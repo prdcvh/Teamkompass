@@ -124,6 +124,9 @@ table {
 .col-count { width: 5.5%; }
 .col-note { width: 15%; }
 
+/* Training (SCRUM-271): eine Minutenspalte mehr, dafür etwas schmalere Kommentarspalten. */
+table:not(.game) .col-note { width: 13%; }
+
 table.game .col-player { width: 13%; }
 table.game .col-attendance { width: 13%; }
 table.game .col-grade { width: 6%; }

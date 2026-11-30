@@ -125,6 +125,63 @@ describe('Profil: Einwilligung (SCRUM-245)', () => {
     });
   });
 
+  it('widerrufen: Aufgabe listet das Befinden aus dem Check-in und löscht es nach Bestätigung, die Anstrengung bleibt (SCRUM-281)', async () => {
+    const { fixture, firebase } = await renderProfile({
+      id: 'p2',
+      consent: 'revoked',
+      setup: (fb) => {
+        fb.selfReports.set('p2', 'wellness', 'e1', { playerId: 'p2', eventId: 'e1', date: '2026-09-01', fatigue: 3, sleep: 4, soreness: 2, stress: 5, by: 'player' });
+        fb.selfReports.set('p2', 'wellness', 'e2', { playerId: 'p2', eventId: 'e2', date: '2026-09-08', fatigue: 2, sleep: 6, soreness: 1, stress: 1, by: 'player' });
+        fb.selfReports.set('p2', 'selfReports', 'e1', { playerId: 'p2', eventId: 'e1', date: '2026-09-01', exertion: 6, by: 'player' });
+      },
+    });
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(q(fixture, '[data-test="consent-task-wellness"]')).not.toBeNull();
+    });
+    expect(text(q(fixture, '[data-test="consent-task-wellness"]'))).toContain('2 Befinden-Angabe(n)');
+    clickByText(fixture, '[data-test="consent-task-wellness"] button', 'Alle löschen');
+    await settle(fixture);
+    expect(qa(fixture, 'tk-dialog').map(text).join(' ')).toContain('Anstrengung nach den Terminen bleibt');
+    // Nichts gelöscht, solange nicht bestätigt.
+    expect(firebase.selfReports.docs.get('p2/wellness')?.size).toBe(2);
+    clickByText(fixture, 'tk-dialog button', 'Abbrechen');
+    await settle(fixture);
+    expect(firebase.selfReports.docs.get('p2/wellness')?.size).toBe(2);
+
+    clickByText(fixture, '[data-test="consent-task-wellness"] button', 'Alle löschen');
+    await settle(fixture);
+    clickByText(fixture, 'tk-dialog button', 'Endgültig löschen');
+    await vi.waitFor(() => expect(firebase.selfReports.docs.get('p2/wellness')?.size ?? 0).toBe(0));
+    expect(firebase.selfReports.docs.get('p2/selfReports')?.size).toBe(1);
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(q(fixture, '[data-test="consent-task-wellness"]')).toBeNull();
+    });
+  });
+
+  it('widerrufen: schlägt das Löschen des Befindens fehl, bleibt der Dialog mit Fehlermeldung offen (SCRUM-281)', async () => {
+    const { fixture, firebase } = await renderProfile({
+      id: 'p2',
+      consent: 'revoked',
+      setup: (fb) => fb.selfReports.set('p2', 'wellness', 'e1', { playerId: 'p2', eventId: 'e1', date: '2026-09-01', fatigue: 3, by: 'player' }),
+    });
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(q(fixture, '[data-test="consent-task-wellness"]')).not.toBeNull();
+    });
+    firebase.selfReports.deleteError = new Error('offline');
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    clickByText(fixture, '[data-test="consent-task-wellness"] button', 'Alle löschen');
+    await settle(fixture);
+    clickByText(fixture, 'tk-dialog button', 'Endgültig löschen');
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(qa(fixture, 'tk-dialog').map(text).join(' ')).toContain('Das hat nicht geklappt');
+    });
+    expect(firebase.selfReports.docs.get('p2/wellness')?.size).toBe(1);
+  });
+
   it('eigenes Team, offen: keine Sperre, Einträge wie bisher', async () => {
     const { fixture } = await renderProfile({ id: 'p2' });
     await vi.waitFor(() => {

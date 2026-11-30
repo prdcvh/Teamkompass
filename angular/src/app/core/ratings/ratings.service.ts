@@ -1,6 +1,7 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { authErrorMessage, errorCode } from '../auth/auth-errors';
 import { EventsService } from '../events/events.service';
+import { minutesCap } from '../events/event';
 import { RatingsApi } from '../firebase/ratings.api';
 import type { RawDoc, SnapshotMeta } from '../firebase/types';
 import { LiveOutboxService } from '../live/live-outbox.service';
@@ -49,6 +50,11 @@ export class RatingsService {
     return event !== null && countsPoints(event);
   });
   readonly matchDuration = computed(() => this.event()?.matchDuration ?? 90);
+  /** Obergrenze für die Minuten eines Spielers (SCRUM-271): Spiel- bzw. Trainingsdauer, siehe {@link minutesCap}. */
+  readonly minutesCap = computed(() => {
+    const event = this.event();
+    return event ? minutesCap(event) : 90;
+  });
 
   private unsubscribers: (() => void)[] = [];
   private generation = 0;
@@ -132,7 +138,7 @@ export class RatingsService {
     const eventId = this.eventId();
     if (!eventId || !this.canWrite() || this.load() !== 'ready') return false;
     const current = this.ratingFor(playerId);
-    const { rating, clearedAuto } = applyChange(current, field, value, this.matchDuration(), this.scale.scale());
+    const { rating, clearedAuto } = applyChange(current, field, value, this.minutesCap(), this.scale.scale());
     if (rating === current) return false;
     this.ratings.update((map) => new Map(map).set(playerId, rating));
     this.markSyncing();

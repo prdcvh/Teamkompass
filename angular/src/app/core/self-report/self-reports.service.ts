@@ -40,6 +40,8 @@ export class SelfReportsService {
   readonly failed = signal(false);
   /** Befinden lesbar und geladen. */
   readonly wellnessReadable = signal(false);
+  /** Laden des Befindens fehlgeschlagen (keine Berechtigung, Verbindung). */
+  readonly wellnessFailed = signal(false);
   readonly saving = signal(false);
 
   /** Spieler und Eltern antworten nur für den eigenen Spieler. */
@@ -78,6 +80,7 @@ export class SelfReportsService {
     this.open(generation, playerId, 'wellness', (docs) => {
       this.wellness.set(new Map(docs.map((entry) => [entry.id, wellnessFromDoc(entry.id, entry.data)])));
       this.wellnessReadable.set(true);
+      this.wellnessFailed.set(false);
     });
   }
 
@@ -91,6 +94,7 @@ export class SelfReportsService {
     this.loaded.set(false);
     this.failed.set(false);
     this.wellnessReadable.set(false);
+    this.wellnessFailed.set(false);
     this.saving.set(false);
   }
 
@@ -121,6 +125,23 @@ export class SelfReportsService {
     }
   }
 
+  /**
+   * Löscht das gesamte Befinden dieses Spielers (nur Trainer; Aufgabe „Gesundheitsdaten prüfen und löschen“ nach
+   * Widerruf der Einwilligung, SCRUM-281). Die Anstrengung (kein Gesundheitsdatum) bleibt. Gibt `false` zurück, wenn
+   * etwas nicht gelöscht werden konnte; Bereits Gelöschtes bleibt gelöscht.
+   */
+  async removeAllWellness(): Promise<boolean> {
+    const playerId = this.playerId();
+    if (!playerId || this.session.role() !== 'trainer') return false;
+    try {
+      for (const eventId of [...this.wellness().keys()]) await this.api.deleteSelfReport(playerId, 'wellness', eventId);
+      return true;
+    } catch (error) {
+      console.error(error);
+      return false;
+    }
+  }
+
   private open(generation: number, playerId: string, kind: SelfReportKind, apply: (docs: RawDoc[]) => void): void {
     const onError = (error: unknown) => {
       if (generation !== this.generation) return;
@@ -130,6 +151,7 @@ export class SelfReportsService {
         this.loaded.set(true);
       } else {
         this.wellnessReadable.set(false);
+        this.wellnessFailed.set(true);
       }
     };
     this.api

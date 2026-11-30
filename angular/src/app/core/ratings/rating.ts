@@ -182,6 +182,19 @@ function count(value: unknown, max: number): number | null {
 }
 
 /**
+ * Eingetragene Minuten (SCRUM-271): leer = keine Angabe (null); sonst eine Zahl von 0 bis zur Dauer des Termins (gerundet),
+ * alles andere ungültig (undefined). Anders als bei Toren wird ein zu großer Wert nicht auf die Dauer abgeschnitten – aus
+ * einem Tippfehler (250 statt 25) würde sonst ein scheinbarer Messwert.
+ */
+export function enteredMinutes(value: string, duration: number): number | null | undefined {
+  if (value.trim() === '') return null;
+  const number = Number(value);
+  if (!Number.isFinite(number) || number < 0) return undefined;
+  const minutes = Math.round(number);
+  return minutes <= Math.max(0, duration) ? minutes : undefined;
+}
+
+/**
  * Dokument → Bewertung. Ältere Dokumente mit einer Gesamtnote `grade`, aber ohne (alle) Teilnoten, behalten diese als
  * historische Gesamtnote (`legacyGrade`, SCRUM-259); fehlende Teilnoten bleiben fehlend und werden nie aus der
  * Gesamtnote abgeleitet. Bei vier Teilnoten wird `grade` wie bisher ignoriert und neu gerechnet.
@@ -246,14 +259,16 @@ export interface RatingChange {
 /**
  * Wendet eine Eingabe auf eine Bewertung an (wie `updateRating` der bisherigen App):
  * - Teilnoten und Zahlen kommen als Text aus dem Formular; leer = nicht erfasst.
- * - Minuten sind auf 0 bis Spieldauer begrenzt, Tore/Vorlagen auf 0 bis 20.
+ * - Minuten (Spiel und Training, SCRUM-271) gelten von 0 bis zur Dauer des Termins (`maxMinutes` = Spiel- bzw.
+ *   Trainingsdauer); ein ungültiger Wert (größer, negativ, keine Zahl) wird nicht abgeschnitten, sondern nicht übernommen –
+ *   die Bewertung bleibt unverändert. Tore/Vorlagen 0 bis 20.
  * - „Fehlt“ und „Nicht im Kader“ löschen Noten, Minuten, Tore und Vorlagen.
  * - Eine Handänderung macht aus einer automatisch gesetzten Abwesenheit eine normale.
  * - Teilnoten gelten in der Skala der Bewertung (`ratingScaleOf`, ohne Teilnote die des Teams, SCRUM-188); Stufen
  *   markieren die Bewertung mit `scale: 'levels'`, eine Schulnote auf einer zuvor so markierten, leeren Bewertung mit
  *   `scale: 'grades'`. Eine Bewertung ohne Markierung bekommt bei Schulnoten keine.
  */
-export function applyChange(rating: Rating, field: RatingField, value: string, matchDuration: number, teamScale: RatingScale = 'grades'): RatingChange {
+export function applyChange(rating: Rating, field: RatingField, value: string, maxMinutes: number, teamScale: RatingScale = 'grades'): RatingChange {
   // Auch eine von einer Absage gesetzte Abwesenheit wird durch die Handänderung zu einer normalen (SCRUM-205).
   const clearedAuto = rating.autoAbsence || rating.rsvpAbsence === true;
   let next: Rating = { ...rating, autoAbsence: false, ...(rating.rsvpAbsence ? { rsvpAbsence: false } : {}) };
@@ -279,9 +294,13 @@ export function applyChange(rating: Rating, field: RatingField, value: string, m
       if (scale === 'levels' || rating.scale !== undefined) next = { ...next, scale };
       break;
     }
-    case 'minutes':
-      next = { ...next, minutes: count(value, Math.max(0, matchDuration)) };
+    case 'minutes': {
+      // Ungültige Minuten: nichts ändern (auch keine bisher eingetragenen Minuten löschen).
+      const minutes = enteredMinutes(value, maxMinutes);
+      if (minutes === undefined) return { rating, clearedAuto: false };
+      next = { ...next, minutes };
       break;
+    }
     case 'goals':
     case 'assists':
       next = { ...next, [field]: count(value, MAX_GOALS_OR_ASSISTS) };
