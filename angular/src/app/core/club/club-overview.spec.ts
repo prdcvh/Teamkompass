@@ -98,7 +98,7 @@ describe('Vereinsübersicht (SCRUM-183)', () => {
     const result = playerSummaries([
       { id: 'p1', data: { playerId: 'p1', version: 1, events: { e1: entry('present', 2, 1), e2: entry('limited', 3), e3: entry('absent', null) } } },
       { id: 'p2', data: { playerId: 'p2', version: 1, events: {} } },
-    ]);
+    ], [{ id: 'e1', date: '2026-11-01' }, { id: 'e2', date: '2026-11-02' }, { id: 'e3', date: '2026-11-03' }], '2026-11-04');
     expect(result.get('p1')).toEqual({ appearances: 2, goals: 1, assists: 3, average: 2.5 });
     expect(result.get('p2')).toEqual({ appearances: 0, goals: 0, assists: 0, average: null });
   });

@@ -161,8 +161,8 @@ export class MemberView implements OnInit {
    * Anzeige-Skala (SCRUM-188). Spieler und Eltern dürfen die Teameinstellungen nicht lesen: Es gilt die Skala ihrer
    * jüngsten Bewertung. Die Scout-Sicht trägt keine Skala je Bewertung, dort gilt der Standard der Altersklasse.
    */
-  protected readonly scale = computed<RatingScale>(() => (this.scout() ? this.teamScale() : displayScaleFor(this.items(), this.teamScale())));
-  protected readonly graded = computed(() => gradedEvents(this.items()));
+  protected readonly scale = computed<RatingScale>(() => (this.scout() ? this.teamScale() : displayScaleFor(this.items(), this.teamScale(), this.today)));
+  protected readonly graded = computed(() => gradedEvents(this.items(), this.today));
   /**
    * Noten anzeigen? Scout: immer (bereinigte Scout-Sicht). Spieler und Eltern nur, solange eine Freigabe gilt
    * (SCRUM-115) – sonst sehen sie nur ihre Werte.

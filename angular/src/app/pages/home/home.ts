@@ -64,7 +64,7 @@ export class Home implements OnInit {
 
   protected readonly figures = computed(() => dashboardFigures(this.team.data(), this.team.events(), todayIso()));
   protected readonly board = computed(() =>
-    leaders(this.team.data(), this.mobile() ? 5 : 6).map((entry) => ({
+    leaders(this.team.data(), this.mobile() ? 5 : 6, todayIso()).map((entry) => ({
       ...entry,
       spark: this.spark(entry.recent),
       trendText: entry.trend ? TREND_TEXT[entry.trend] : '',
