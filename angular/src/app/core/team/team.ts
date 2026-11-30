@@ -117,7 +117,7 @@ export function leaders(data: readonly PlayerData[], limit: number, today: strin
     .map(({ player, items }) => {
       const graded = gradedEvents(items, today);
       const recent: readonly number[] = graded.slice(-FORM_LENGTH).map((entry) => entry.grade);
-      return { player, grade: averageGrade(graded), events: attendanceCount(items), recent, trend: formTrend(recent) };
+      return { player, grade: averageGrade(graded), events: attendanceCount(items, today), recent, trend: formTrend(recent) };
     })
     .filter((entry): entry is Leader => entry.grade !== null)
     .sort((a, b) => a.grade - b.grade)

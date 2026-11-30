@@ -10,6 +10,7 @@
 import type { TeamEvent } from '../events/event';
 import type { RawDoc } from '../firebase/types';
 import type { Player } from '../player/player';
+import { countsForStats } from '../profile/profile';
 import { evaluableGrade } from '../ratings/evaluable';
 import { roundGrade } from '../ratings/rating';
 import { ratingFromStatsEntry } from '../team/player-stats';
@@ -108,7 +109,7 @@ export function lastAndNext(events: readonly Pick<TeamEvent, 'id' | 'date' | 'ti
 }
 
 export interface PlayerSummary {
-  /** Termine mit „Anwesend“ oder „Eingeschränkt“. */
+  /** Tatsächliche Teilnahmen: Termine bis heute mit „Anwesend“ oder „Teilweise“ (SCRUM-262). */
   readonly appearances: number;
   readonly goals: number;
   readonly assists: number;
@@ -134,10 +135,10 @@ export function playerSummaries(stats: readonly RawDoc[], events: readonly Pick<
     const grades: number[] = [];
     for (const [eventId, value] of Object.entries(entries as Record<string, unknown>)) {
       const rating = ratingFromStatsEntry(value);
-      if (rating.attendance === 'present' || rating.attendance === 'limited') appearances += 1;
+      const event = eventsById.get(eventId);
+      if (event && countsForStats(event, rating, today) && (rating.attendance === 'present' || rating.attendance === 'limited')) appearances += 1;
       goals += rating.goals ?? 0;
       assists += rating.assists ?? 0;
-      const event = eventsById.get(eventId);
       const grade = event ? evaluableGrade(event, rating, today) : null;
       if (grade !== null) grades.push(grade);
     }

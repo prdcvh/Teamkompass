@@ -91,14 +91,20 @@ describe('team (Dashboard-Auswertungen)', () => {
         data(player('b'), itemsOf([1, 2])),
         data(player('c'), [{ event: e1, rating: null }]),
         data(player('d'), itemsOf([2, 2])),
-      ], 2, TODAY);
+      ], 2, '2026-10-10');
       expect(list.map((entry) => [entry.player.id, entry.grade, entry.events])).toEqual([['b', 1.5, 2], ['d', 2, 2]]);
       expect(list[0].recent).toEqual([1, 2]);
       expect(list[0].trend).toBe('schlechter');
     });
 
     it('zählt Events als Teilnahmen (Anwesend/Teilweise)', () => {
-      const [entry] = leaders([data(player('a'), [{ event: e1, rating: rated(2) }, { event: e2, rating: rated(2, 'absent') }])], 5, TODAY);
+      const [entry] = leaders([data(player('a'), [{ event: e1, rating: rated(2) }, { event: e2, rating: rated(2, 'absent') }])], 5, '2026-10-10');
+      expect(entry.events).toBe(1);
+    });
+
+    it('zählt zukünftige Anwesenheiten nicht als Teilnahme (SCRUM-262)', () => {
+      const future = event('f1', '2026-10-20');
+      const [entry] = leaders([data(player('a'), [{ event: e1, rating: rated(2) }, { event: future, rating: rated(2) }])], 5, '2026-10-10');
       expect(entry.events).toBe(1);
     });
   });

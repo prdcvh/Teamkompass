@@ -149,7 +149,7 @@ function figures(players: readonly Player[], events: readonly TeamEvent[], ratin
     perPlayer: data.map(({ player: p, items }) => ({
       id: p.id,
       lineupGrade: averageGrade(gradedEvents(items, TODAY)),
-      attendance: attendanceCount(items),
+      attendance: attendanceCount(items, TODAY),
       risk: injuryRisk(p, items, [], [], NOW),
       profile: profileFigures(items, TODAY),
       availability: availability(items, TODAY),
