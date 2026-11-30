@@ -28,8 +28,8 @@ describe('PlayerViewMode: Übernahme bestehender Bewertungen (SCRUM-115)', () =>
     await vi.waitFor(() => expect(mode.state()).toBe('on'));
     expect(firebase.calls).toContain('writePlayerViewCopies:3');
     expect(firebase.ratings.values.get('e2')?.get('p1')).toEqual({ playerId: 'p1', attendance: 'present', minutes: 50, goals: 1, assists: '' });
-    // Alte Bewertung mit nur einer Gesamtnote: Teilnoten werden übernommen, nichts geht verloren.
-    expect(firebase.ratings.grades.get('e2')?.get('p1')).toMatchObject({ effort: 3, technique: 3, tactics: 3, comprehension: 3 });
+    // Alte Bewertung mit nur einer Gesamtnote: die Gesamtnote wird übernommen, ohne erfundene Teilnoten (SCRUM-259).
+    expect(firebase.ratings.grades.get('e2')?.get('p1')).toMatchObject({ grade: 3, effort: '', technique: '', tactics: '', comprehension: '' });
     expect(firebase.ratings.grades.get('e1')?.get('p1')?.['note']).toBeUndefined();
     expect(firebase.ratings.values.get('e2')?.get('p2')?.['attendance']).toBe('absent');
     // Die vollständigen Bewertungen bleiben unverändert (kein Datenverlust).

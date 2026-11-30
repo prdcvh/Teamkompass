@@ -21,7 +21,7 @@ import {
 } from '../../core/profile/profile';
 import { GradeTrendCard } from '../profile/grade-trend-card';
 import { ProfileService } from '../../core/profile/profile.service';
-import { ATTENDANCE_LABELS, type Rating, calculatedGrade, ratingScaleOf } from '../../core/ratings/rating';
+import { ATTENDANCE_LABELS, LEGACY_GRADE_HINT, type Rating, calculatedGrade, isLegacyGrade, ratingScaleOf } from '../../core/ratings/rating';
 import { releaseText } from '../../core/ratings/grade-release';
 import { type RatingScale, scoreLabel, scoreWithWord } from '../../core/ratings/rating-scale';
 import { RatingScaleService } from '../../core/ratings/rating-scale.service';
@@ -271,6 +271,9 @@ export class MemberView implements OnInit {
   protected entryScale(entry: GradedEvent): RatingScale {
     return this.scout() ? this.scale() : ratingScaleOf(entry.rating, this.scale());
   }
+
+  protected readonly isLegacyGrade = isLegacyGrade;
+  protected readonly legacyGradeHint = LEGACY_GRADE_HINT;
 
   protected entryLabel(entry: GradedEvent): string {
     return scoreLabel(entry.grade, this.entryScale(entry));

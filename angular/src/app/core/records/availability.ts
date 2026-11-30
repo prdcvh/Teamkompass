@@ -45,6 +45,7 @@ export function effectiveStatus(player: Player, absences: readonly Absence[], to
 function hasRatingData(rating: Rating): boolean {
   return (
     rating.effort !== null || rating.technique !== null || rating.tactics !== null || rating.comprehension !== null ||
+    rating.legacyGrade !== undefined ||
     rating.minutes !== null || rating.goals !== null || rating.assists !== null || rating.note !== ''
   );
 }

@@ -72,9 +72,10 @@ describe('rating (Logik)', () => {
       expect(ratingFromDoc({ attendance: 'bogus' }).attendance).toBe('open');
     });
 
-    it('füllt bei älteren Dokumenten mit nur einer Gesamtnote alle Teilnoten damit', () => {
+    it('ältere Dokumente mit nur einer Gesamtnote: historische Gesamtnote, keine erfundenen Teilnoten (SCRUM-259)', () => {
       const rating = ratingFromDoc({ attendance: 'present', grade: 3 });
-      expect([rating.effort, rating.technique, rating.tactics, rating.comprehension]).toEqual([3, 3, 3, 3]);
+      expect([rating.effort, rating.technique, rating.tactics, rating.comprehension]).toEqual([null, null, null, null]);
+      expect(rating.legacyGrade).toBe(3);
       expect(calculatedGrade(rating)).toBe(3);
     });
 
