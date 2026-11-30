@@ -38,6 +38,14 @@ export class SelfReportsApi {
     );
   }
 
+  /** Einmaliges Lesen aller Angaben eines Spielers (Datenexport, SCRUM-280); nur Trainer dürfen alle lesen. */
+  async readSelfReports(playerId: string, kind: SelfReportKind): Promise<RawDoc[]> {
+    const { db } = await this.connection.get();
+    const { collection, getDocs } = await import('firebase/firestore');
+    const snapshot = await getDocs(collection(db, 'teams', this.team.id(), 'players', playerId, kind));
+    return snapshot.docs.map((entry) => ({ id: entry.id, data: entry.data() }));
+  }
+
   /** Schreibt die Angabe vollständig, mit Server-Zeitpunkt (die Regeln prüfen Frist und Teilnahme). */
   async saveSelfReport(playerId: string, kind: SelfReportKind, eventId: string, data: Readonly<Record<string, unknown>>): Promise<void> {
     const { db } = await this.connection.get();
