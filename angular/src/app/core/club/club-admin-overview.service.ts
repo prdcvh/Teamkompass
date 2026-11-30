@@ -126,12 +126,12 @@ export class ClubAdminOverviewService {
     }
     try {
       const [stats, events] = await Promise.all([this.api.readPlayerStats(teamId), this.api.readEvents(teamId)]);
-      const parsedEvents = events.map((entry) => eventFromDoc(entry.id, entry.data));
-      const summaries = playerSummaries(stats, parsedEvents, todayIso());
+      const teamEvents = events.map((entry) => eventFromDoc(entry.id, entry.data));
+      const summaries = playerSummaries(stats, teamEvents, today);
       this.detail.set({
         team,
         players: (team.overview?.players ?? []).map((player) => ({ ...player, summary: summaries.get(player.id) ?? null })),
-        events: [...parsedEvents].sort((a, b) => b.date.localeCompare(a.date)),
+        events: [...teamEvents].sort((a, b) => b.date.localeCompare(a.date)),
       });
       this.detailState.set('ready');
     } catch (error) {

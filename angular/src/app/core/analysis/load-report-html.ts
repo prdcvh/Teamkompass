@@ -1,7 +1,7 @@
 /** Druckbarer Bericht zum Belastungsprotokoll (SCRUM-139). Jeder Nutzertext wird maskiert (SCRUM-13). */
 import { escapeHtml } from '../profile/profile-report';
 import { addDays, formatDate } from '../shared/dates';
-import { type LoadReport, type LoadReportWeek, comma } from './load-report';
+import { type LoadReport, type LoadReportWeek, NO_MINUTES_NOTE, comma } from './load-report';
 
 function chartSvg(weeks: readonly LoadReportWeek[]): string {
   const width = 720;
@@ -70,7 +70,7 @@ export function loadReportHtml(report: LoadReport, logoUrl = ''): string {
   const rows = report.rows
     .map(
       (row) =>
-        `<tr><td>${formatDate(row.date)}</td><td>${e(row.type)}${row.title ? `<br><span class="muted">${e(row.title)}</span>` : ''}</td><td>${e(row.attendance)}${row.reason ? `<br><span class="muted">${e(row.reason)}</span>` : ''}</td><td>${row.minutes ?? '–'}</td><td>${row.exertion ?? '–'}</td><td>${row.load ?? '–'}</td></tr>`,
+        `<tr><td>${formatDate(row.date)}</td><td>${e(row.type)}${row.title ? `<br><span class="muted">${e(row.title)}</span>` : ''}</td><td>${e(row.attendance)}${row.reason ? `<br><span class="muted">${e(row.reason)}</span>` : ''}</td><td>${row.minutes ?? '–'}${row.minutesEstimated ? `<br><span class="muted">geschätzt${row.minutesNote && row.minutesNote !== NO_MINUTES_NOTE ? ` (${e(row.minutesNote)})` : ''}</span>` : ''}</td><td>${row.exertion ?? '–'}</td><td>${row.load ?? '–'}</td></tr>`,
     )
     .join('');
   const growth = report.markers.growth.length
@@ -130,7 +130,7 @@ export function loadReportHtml(report: LoadReport, logoUrl = ''): string {
   ${availability}
   <div class="card"><span>Belastung letzte 7 Tage</span><strong>${a.load}</strong><small>Schnitt der 3 Wochen davor: ${a.baseline}</small></div>
   <div class="card"><span>Müdigkeit / Fitness</span><strong>${a.fatigue} / ${a.fitness}</strong><small>Abklingende Mittel über 7 bzw. 28 Tage (pro Woche), Form ${a.form > 0 ? '+' : ''}${a.form}</small></div>
-  <div class="card"><span>Im Zeitraum</span><strong>${report.totals.sessions} Einheiten</strong><small>${report.totals.minutes} Minuten · Belastung ${report.totals.load}${report.totals.missed ? ` · ${report.totals.missed}× gefehlt` : ''}</small></div>
+  <div class="card"><span>Im Zeitraum</span><strong>${report.totals.sessions} Einheiten</strong><small>${report.totals.minutes} Minuten${report.totals.estimated ? ` (bei ${report.totals.estimated} ${report.totals.estimated === 1 ? 'Einheit' : 'Einheiten'} geschätzt)` : ''} · Belastung ${report.totals.load}${report.totals.missed ? ` · ${report.totals.missed}× gefehlt` : ''}</small></div>
 </section>
 <h3>Gründe für die Stufe</h3>
 <ul>${reasons}</ul>
@@ -153,6 +153,7 @@ ${returns}
 <ul>${recovery}</ul>
 <footer>
   <p>Belastung je Termin = Minuten × Anstrengung (0–10, angelehnt an die Borg-CR10-Skala). Die Werte beruhen auf Einschätzungen des Trainers und sind keine medizinische Diagnose.</p>
+  <p>Minuten „geschätzt“: Für den Spieler wurden keine (oder keine plausiblen) Minuten eingetragen. Angenommen wird die geplante Dauer, bei eingeschränkter Teilnahme 60 % davon; fehlt die Dauer des Termins, 90 Minuten.</p>
   ${
     report.includeHealth
       ? '<p><strong>Vertraulich:</strong> Dieses Protokoll enthält Gesundheitsdaten eines Minderjährigen. Nur an die vorgesehene Stelle weitergeben, nicht öffentlich teilen und nach Gebrauch löschen.</p>'

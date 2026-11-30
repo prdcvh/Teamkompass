@@ -108,7 +108,7 @@ export function comparisonFromTeam(
   );
   const players = data
     .map(({ player, items }): ComparisonPlayer => {
-      const graded = gradedEvents(items);
+      const graded = gradedEvents(items, today);
       return {
         id: player.id,
         name: player.name,

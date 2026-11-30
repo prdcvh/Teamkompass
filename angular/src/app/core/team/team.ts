@@ -111,11 +111,11 @@ export interface PlayerData {
   readonly measurements: readonly Measurement[];
 }
 
-/** Bestenliste: Spieler mit Notenschnitt, beste Note zuerst. */
+/** Bestenliste: Spieler mit Notenschnitt aus auswertbaren Noten bis `today` (SCRUM-261), beste Note zuerst. */
 export function leaders(data: readonly PlayerData[], limit: number, today: string): Leader[] {
   return data
     .map(({ player, items }) => {
-      const graded = gradedEvents(items);
+      const graded = gradedEvents(items, today);
       const recent: readonly number[] = graded.slice(-FORM_LENGTH).map((entry) => entry.grade);
       return { player, grade: averageGrade(graded), events: attendanceCount(items, today), recent, trend: formTrend(recent) };
     })
@@ -140,7 +140,7 @@ export interface DashboardFigures {
  * @param now Zeitpunkt der Auswertung; es zählt der Kalendertag (`today`, lokal).
  */
 export function dashboardFigures(data: readonly PlayerData[], events: readonly TeamEvent[], today: string, now: Date = new Date()): DashboardFigures {
-  const grades = data.map(({ items }) => averageGrade(gradedEvents(items))).filter((grade): grade is number => grade !== null);
+  const grades = data.map(({ items }) => averageGrade(gradedEvents(items, today))).filter((grade): grade is number => grade !== null);
   return {
     squad: data.length,
     fit: data.filter(({ player, absences }) => effectiveStatus(player, absences, today) === 'Fit').length,

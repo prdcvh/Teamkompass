@@ -2,8 +2,10 @@
  * Belastungsampel eines Spielers (SCRUM-137). Rechnet wie die bisherige App (Alt-App app.js:
  * `assessLoad`) und ist eine Kernzahl (CLAUDE.md „wrong core numbers“).
  *
- * - Belastung pro Termin = Minuten × Anstrengung (0–10). Minuten: bei Spielen die gespielten Minuten, sonst die Dauer
- *   des Termins (Training: Standard 90); „eingeschränkt“ ohne eingetragene Minuten zählt 60 % der Dauer.
+ * - Belastung pro Termin = Minuten × Anstrengung (0–10). Minuten (SCRUM-271, {@link sessionExposure}): bei Training und
+ *   Spiel zuerst die eingetragenen Minuten des Spielers (auch 0). Fehlen sie oder sind sie unplausibel, wird geschätzt
+ *   (bisherige Regel): die geplante Dauer, bei „eingeschränkt“ 60 % davon; ohne eingetragene Dauer 90 Minuten. Eine
+ *   Schätzung ist als solche gekennzeichnet (Belastungsprotokoll: „geschätzt“), nie als Messwert.
  * - Nur vergangene Termine zählen (SCRUM-136).
  * - Belastungsspitze (SCRUM-176): abklingende Mittel statt fester Wochenfenster (load-curve.ts). Verglichen wird die
  *   Müdigkeit (Mittel über 7 Tage) mit der Fitness (Mittel über 28 Tage): ab dem 1,5-fachen ein Hinweis, ab dem 2-fachen
@@ -28,7 +30,7 @@
  * - Keine Prozentzahl: drei Stufen (Unauffällig / Beobachten / Anpassen) mit den Gründen als Text. Verletzt/Angeschlagen ist
  *   die getrennte „Verfügbarkeit“ und fließt nicht in die Stufe ein.
  */
-import { DEFAULT_TRAINING_DURATION, type TeamEvent, plannedMinutes } from '../events/event';
+import { DEFAULT_TRAINING_DURATION, type TeamEvent, minutesCap, plannedMinutes, recordedDuration } from '../events/event';
 import type { Player } from '../player/player';
 import { type EventRating } from '../profile/profile';
 import { type Absence, activeAbsenceOn, isInjuryAbsence } from '../records/absence';
@@ -37,6 +39,7 @@ import { FRESH_DAYS, MAX_HINT_INTERVAL_DAYS, analyzeGrowth, flaggedDatesAffectin
 import { formatDate } from '../shared/dates';
 import { type Rating, roundGrade } from '../ratings/rating';
 import { type LoadCurvePoint, loadCurve, workloadRatio } from './load-curve';
+import { hardSessionsReason, recentHardSessionPairs } from './hard-sessions';
 
 export type RiskTier = 'unauffaellig' | 'beobachten' | 'anpassen';
 export type AvailabilityKey = 'fit' | 'angeschlagen' | 'verletzt';
@@ -117,15 +120,20 @@ function isoOf(date: Date): string {
 
 const label = (value: number) => roundGrade(value).toFixed(1).replace('.', ',');
 
-/** Wachstumsschub-Hinweis zum Tag `today` (ISO) oder null; Regel siehe {@link analyzeGrowth}. */
+/**
+ * Wachstumsschub-Hinweis zum Tag `today` (ISO) oder null; Regel siehe {@link analyzeGrowth} (dieselbe Rechnung wie im
+ * Reife-Kompass). Der Text nennt die Rate und die beiden Messtage mit Abstand, aus denen sie stammt (SCRUM-260), z. B.
+ * „Wachstumsschub (0,8 cm/Monat, Messungen 01.03.2026 bis 01.07.2026, 122 Tage)“. Ein Hinweis für Trainer, keine
+ * Verletzungswahrscheinlichkeit.
+ */
 export function growthHint(measurements: readonly Measurement[], today: string): { label: string; weight: number } | null {
-  const rate = analyzeGrowth(measurements.filter((item) => item.date <= today), today).currentRate;
-  if (rate === null) return null;
+  const { currentRate: rate, currentInterval: interval } = analyzeGrowth(measurements.filter((item) => item.date <= today), today);
+  if (rate === null || interval === null) return null;
   const monthly = perMonth(rate);
   const level = growthHintLevel(monthly);
-  if (level === 'strong') return { label: `Starker Wachstumsschub (${label(monthly)} cm/Monat)`, weight: 2 };
-  if (level === 'hint') return { label: `Wachstumsschub (${label(monthly)} cm/Monat)`, weight: 1 };
-  return null;
+  if (!level) return null;
+  const detail = `${label(monthly)} cm/Monat, Messungen ${formatDate(interval.from.date)} bis ${formatDate(interval.to.date)}, ${interval.days} Tage`;
+  return level === 'strong' ? { label: `Starker Wachstumsschub (${detail})`, weight: 2 } : { label: `Wachstumsschub (${detail})`, weight: 1 };
 }
 
 /** Ab diesem Verhältnis Müdigkeit / Fitness ein Hinweis bzw. ein starker Hinweis (siehe Kopfkommentar). */
@@ -134,7 +142,7 @@ export const STRONG_SPIKE_RATIO = 2;
 /** So viel mehr als eine übliche Trainingswoche (Tage 8–28) müssen die letzten 7 Tage sein, damit eine Spitze zählt. */
 export const SPIKE_MIN_WEEK_INCREASE = 1.15;
 /** Text des Hinweises „zwei sehr harte Einheiten“; die Wenn-dann-Regel „Wachstum und Belastung“ (SCRUM-257) erkennt ihn daran. */
-export const HARD_SESSIONS_REASON = 'Zwei sehr harte Einheiten innerhalb von 48 Stunden';
+export { HARD_SESSIONS_CALENDAR_REASON, HARD_SESSIONS_REASON } from './hard-sessions';
 
 const tookPart = (rating: Rating | null | undefined) => rating?.attendance === 'present' || rating?.attendance === 'limited';
 
@@ -146,14 +154,53 @@ export function playerLoadCurve(items: readonly EventRating[], today: string): L
   );
 }
 
-/** Minuten eines Spielers bei diesem Termin. */
-export function sessionMinutes(event: TeamEvent, rating: Rating): number {
-  const planned = plannedMinutes(event) || DEFAULT_TRAINING_DURATION;
-  if (event.type === 'Spiel' && rating.minutes !== null) return Math.max(0, Math.min(planned, rating.minutes));
-  return rating.attendance === 'limited' ? planned * 0.6 : planned;
+/** Woher die Minuten eines Termins stammen: eingetragen (Messwert) oder geschätzt (SCRUM-271). */
+export type MinutesSource = 'recorded' | 'estimated';
+/** Warum geschätzt wurde: keine Minuten eingetragen, eingetragene Minuten unplausibel, Termin ohne eingetragene Dauer. */
+export type EstimateReason = 'no-minutes' | 'invalid-minutes' | 'no-duration';
+
+export interface SessionExposure {
+  /** Minuten, die in die Belastung eingehen. */
+  readonly minutes: number;
+  readonly source: MinutesSource;
+  /** Nur bei `estimated`: alle zutreffenden Gründe. */
+  readonly reasons: readonly EstimateReason[];
 }
 
-/** Belastung eines Termins = Minuten × Anstrengung (0–10). */
+/** Anteil der Dauer, der bei „eingeschränkt“ ohne eingetragene Minuten angenommen wird (bisherige Regel, SCRUM-137). */
+export const LIMITED_SHARE = 0.6;
+
+/**
+ * Plausible eingetragene Minuten oder null: eine endliche Zahl von 0 bis {@link minutesCap}. Negative, nichtnumerische
+ * und zu große Werte sind ungültig – sie werden weder abgeschnitten noch als Messwert genommen.
+ */
+export function validRecordedMinutes(event: TeamEvent, value: unknown): number | null {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) return null;
+  return value <= minutesCap(event) ? value : null;
+}
+
+/**
+ * Minuten eines Spielers bei diesem Termin mit Herkunft (SCRUM-271). Ohne Teilnahme („anwesend“/„eingeschränkt“) null:
+ * dann gibt es keine Belastung, auch keine geschätzte. Eingetragene Minuten gehen vor – für Training und Spiel, auch 0.
+ * Sonst die bisherige Schätzung: geplante Dauer, bei „eingeschränkt“ 60 % davon (Dauer fehlt: 90 Minuten).
+ */
+export function sessionExposure(event: TeamEvent, rating: Rating): SessionExposure | null {
+  if (!tookPart(rating)) return null;
+  const recorded = validRecordedMinutes(event, rating.minutes);
+  if (recorded !== null) return { minutes: recorded, source: 'recorded', reasons: [] };
+  const duration = recordedDuration(event);
+  const planned = duration ?? (plannedMinutes(event) || DEFAULT_TRAINING_DURATION);
+  const reasons: EstimateReason[] = [rating.minutes === null || rating.minutes === undefined ? 'no-minutes' : 'invalid-minutes'];
+  if (duration === null) reasons.push('no-duration');
+  return { minutes: rating.attendance === 'limited' ? planned * LIMITED_SHARE : planned, source: 'estimated', reasons };
+}
+
+/** Minuten eines Spielers bei diesem Termin (eingetragen oder geschätzt, siehe {@link sessionExposure}); ohne Teilnahme 0. */
+export function sessionMinutes(event: TeamEvent, rating: Rating): number {
+  return sessionExposure(event, rating)?.minutes ?? 0;
+}
+
+/** Belastung eines Termins = Minuten × Anstrengung (0–10); ohne Teilnahme 0. */
 export function sessionLoad(event: TeamEvent, rating: Rating): number {
   return sessionMinutes(event, rating) * event.exertion;
 }
@@ -215,16 +262,15 @@ export function injuryRisk(
     infos.push('Wiedereinstieg – langsam steigern');
   }
 
-  // Zwei sehr harte Einheiten (Anstrengung ≥ 7) innerhalb von 48 Stunden in den letzten 7 Tagen.
-  const hard = past.filter((item) => item.ago <= 6 && item.exertion >= 7);
-  if (hard.some((item, index) => index > 0 && item.ago - hard[index - 1].ago <= 2)) {
-    hints.push({ label: HARD_SESSIONS_REASON, weight: 1 });
-  }
+  // Zwei sehr harte Einheiten (Anstrengung ≥ 7) innerhalb von 48 Stunden in den letzten 7 Tagen (SCRUM-275: echte Stunden
+  // aus Startzeit und Dauer; ohne Uhrzeit nur „höchstens zwei Kalendertage“, siehe hard-sessions.ts). Operativer Hinweis.
+  const hardReason = hardSessionsReason(recentHardSessionPairs(items.filter(({ rating }) => tookPart(rating)).map(({ event }) => event), todayStr));
+  if (hardReason) hints.push({ label: hardReason, weight: 1 });
 
   // Wachstumsschub (SCRUM-305, Methodenversion 1.0 §6): jüngste gültige Größenmessung höchstens 90 Tage alt, verglichen mit
   // der jüngsten älteren Messung mit 90 bis 365 Tagen Abstand – dieselbe Regel wie Profil und Belastungsbericht. Messungen
   // kurz hintereinander ergeben keine Rate (sonst würde Messrauschen zu „cm/Monat“ hochgerechnet). Eine Messung nur mit
-  // Gewicht zählt nicht (SCRUM-302); Messungen nach dem Stichtag zählen nicht.
+  // Gewicht zählt nicht (SCRUM-302); Messungen nach dem Stichtag und unmögliche Größenwerte zählen nicht (SCRUM-260).
   const growth = growthHint(measurements, todayStr);
   if (growth) hints.push(growth);
   // Markierte Messungen (SCRUM-306, PO 28.11.2026 „B“): Die Rechnung bleibt wie oben (markierte zählen für die Rate nicht),

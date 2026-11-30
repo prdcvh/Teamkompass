@@ -80,12 +80,15 @@ describe('RatingsService', () => {
     expect(ratings.ratingFor('p3')).toMatchObject({ effort: 1, technique: 2, goals: 1 });
   });
 
-  it('begrenzt Minuten auf die Spieldauer des Events', async () => {
+  it('übernimmt Minuten nur bis zur Spieldauer des Events, ein größerer Wert ändert nichts (SCRUM-271)', async () => {
     const ratings = await setup();
     ratings.start('e1');
     await vi.waitFor(() => expect(ratings.load()).toBe('ready'));
-    ratings.setField('p1', 'minutes', '120');
-    expect(ratings.ratingFor('p1').minutes).toBe(70);
+    const before = ratings.ratingFor('p1').minutes;
+    expect(ratings.setField('p1', 'minutes', '120')).toBe(false);
+    expect(ratings.ratingFor('p1').minutes).toBe(before);
+    expect(ratings.setField('p1', 'minutes', '60')).toBe(true);
+    expect(ratings.ratingFor('p1').minutes).toBe(60);
   });
 
   it('schreibt interne Notizen nur in den privaten Pfad, nie in die Bewertung', async () => {
