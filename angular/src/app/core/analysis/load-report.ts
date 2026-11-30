@@ -16,7 +16,7 @@ import { type Absence, absenceTitle, activeAbsenceOn, isInjuryAbsence } from '..
 import type { Measurement } from '../records/measurement';
 import { type GrowthHintLevel, STATUS_LABELS, growthHintLevel, growthPoints, hintRateAt, perMonth } from '../records/growth-velocity';
 import { addDays, formatDate, isIsoDate } from '../shared/dates';
-import { type InjuryRisk, type LoadAvailability, injuryRisk, loadSpike, sessionLoad, sessionMinutes } from './risk';
+import { type EstimateReason, type InjuryRisk, type LoadAvailability, injuryRisk, loadSpike, sessionExposure, sessionLoad } from './risk';
 
 export type LoadReportPeriod = '4' | '8' | '12' | 'custom';
 
@@ -61,6 +61,13 @@ export interface LoadReportRow {
   /** Abwesenheitsgrund – nur mit Gesundheitsdaten. */
   readonly reason: string;
   readonly minutes: number | null;
+  /**
+   * Minuten geschätzt statt eingetragen (SCRUM-271): keine oder unplausible Minuten → geplante Dauer, bei „eingeschränkt“
+   * 60 % davon. Der Bericht zeigt dann „geschätzt“ mit dem Grund ({@link minutesNote}).
+   */
+  readonly minutesEstimated: boolean;
+  /** Grund der Schätzung als Text, z. B. „keine Minuten eingetragen“; leer bei eingetragenen Minuten. */
+  readonly minutesNote: string;
   readonly exertion: number | null;
   readonly load: number | null;
 }
@@ -117,7 +124,8 @@ export interface LoadReport {
   };
   readonly weeks: readonly LoadReportWeek[];
   readonly rows: readonly LoadReportRow[];
-  readonly totals: { readonly sessions: number; readonly minutes: number; readonly load: number; readonly missed: number };
+  /** `estimated`: Einheiten mit geschätzten Minuten (SCRUM-271). */
+  readonly totals: { readonly sessions: number; readonly minutes: number; readonly load: number; readonly missed: number; readonly estimated: number };
   readonly markers: { readonly growth: readonly LoadReportGrowth[]; readonly returns: readonly LoadReportReturn[]; readonly recovery: readonly string[] };
 }
 
@@ -143,7 +151,19 @@ export function canCreateLoadReport(role: string | null, ownPlayerId: string | n
   return role === 'player' && !!ownPlayerId && ownPlayerId === playerId;
 }
 
-const took = (item: EventRating) => item.rating?.attendance === 'present' || item.rating?.attendance === 'limited';
+/** Häufigster Grund einer Schätzung; der Bericht nennt ihn nicht in jeder Zeile (steht in der Fußnote). */
+export const NO_MINUTES_NOTE = 'keine Minuten eingetragen';
+
+const ESTIMATE_NOTES: Readonly<Record<EstimateReason, string>> = {
+  'no-minutes': NO_MINUTES_NOTE,
+  'invalid-minutes': 'eingetragene Minuten unplausibel',
+  'no-duration': 'Dauer des Termins fehlt, 90 Minuten angenommen',
+};
+
+/** Grund einer Schätzung als Text (SCRUM-271), z. B. „keine Minuten eingetragen“. */
+export function estimateNote(reasons: readonly EstimateReason[]): string {
+  return reasons.map((reason) => ESTIMATE_NOTES[reason]).join('; ');
+}
 
 export function buildLoadReport(input: LoadReportInput): LoadReport {
   const { player, from, includeHealth, today } = input;
@@ -161,7 +181,7 @@ export function buildLoadReport(input: LoadReportInput): LoadReport {
     .map((item) => {
       const rating = item.rating!;
       const event: TeamEvent = item.event;
-      const active = took(item);
+      const exposure = sessionExposure(event, rating);
       let reason = '';
       if (includeHealth && rating.attendance === 'absent') {
         const absence = activeAbsenceOn(absences, event.date);
@@ -180,9 +200,11 @@ export function buildLoadReport(input: LoadReportInput): LoadReport {
         title: event.title,
         attendance: ATTENDANCE_TEXT[rating.attendance]!,
         reason,
-        minutes: active ? Math.round(sessionMinutes(event, rating)) : null,
-        exertion: active ? event.exertion : null,
-        load: active ? Math.round(sessionLoad(event, rating)) : null,
+        minutes: exposure ? Math.round(exposure.minutes) : null,
+        minutesEstimated: exposure?.source === 'estimated',
+        minutesNote: exposure ? estimateNote(exposure.reasons) : '',
+        exertion: exposure ? event.exertion : null,
+        load: exposure ? Math.round(sessionLoad(event, rating)) : null,
       };
     });
 
@@ -283,6 +305,7 @@ export function buildLoadReport(input: LoadReportInput): LoadReport {
       minutes: rows.reduce((sum, row) => sum + (row.minutes ?? 0), 0),
       load: rows.reduce((sum, row) => sum + (row.load ?? 0), 0),
       missed: rows.filter((row) => row.attendance === 'gefehlt').length,
+      estimated: rows.filter((row) => row.load !== null && row.minutesEstimated).length,
     },
     markers: { growth, returns, recovery },
   };

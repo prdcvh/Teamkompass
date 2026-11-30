@@ -175,13 +175,20 @@
             @if (isGame()) {
               <div class="numbers">
                 <label class="field"><span class="label">Minuten</span>
-                  <input class="tk-input" type="number" inputmode="numeric" min="0" [max]="ratings.matchDuration()" [value]="ratings.ratingFor(player.id).minutes ?? ''" (change)="set(player, 'minutes', valueOf($event))" />
+                  <input class="tk-input" type="number" inputmode="numeric" min="0" [max]="ratings.minutesCap()" [value]="ratings.ratingFor(player.id).minutes ?? ''" (change)="setMinutes(player, $event)" />
                 </label>
                 <label class="field"><span class="label">Tore</span>
                   <input class="tk-input" type="number" inputmode="numeric" min="0" [max]="limits.goals" [value]="ratings.ratingFor(player.id).goals ?? ''" (change)="set(player, 'goals', valueOf($event))" />
                 </label>
                 <label class="field"><span class="label">Vorlagen</span>
                   <input class="tk-input" type="number" inputmode="numeric" min="0" [max]="limits.goals" [value]="ratings.ratingFor(player.id).assists ?? ''" (change)="set(player, 'assists', valueOf($event))" />
+                </label>
+              </div>
+            } @else {
+              <!-- Tatsächliche Trainingsminuten (SCRUM-271): leer = ganze Einheit bzw. bei „Teilweise“ 60 % (geschätzt). -->
+              <div class="numbers">
+                <label class="field"><span class="label">Minuten</span>
+                  <input class="tk-input" type="number" inputmode="numeric" min="0" [max]="ratings.minutesCap()" [placeholder]="'max. ' + ratings.minutesCap()" [title]="trainingMinutesHint" [value]="ratings.ratingFor(player.id).minutes ?? ''" (change)="setMinutes(player, $event)" />
                 </label>
               </div>
             }
@@ -217,6 +224,8 @@
                   <th scope="col" class="col-count">Min.</th>
                   <th scope="col" class="col-count">Tore</th>
                   <th scope="col" class="col-count">Vor&shy;lagen</th>
+                } @else {
+                  <th scope="col" class="col-count" [title]="trainingMinutesHint">Min.</th>
                 }
                 <th scope="col" class="col-note" title="Spieler und Eltern sehen Kommentare nie (SCRUM-115)">Kommentar (nur Trainer)</th>
                 <th scope="col" class="col-note" title="Nur für Trainer sichtbar, Spieler und Eltern bekommen sie nie zu sehen">Interne Notiz (nur Trainer)</th>
@@ -260,9 +269,11 @@
                     <td><input class="tk-input small" type="number" step="1" placeholder="0" [attr.aria-label]="'Punkte: ' + player.name" [value]="pointsText(player)" (change)="setPoints(player, $event)" /></td>
                   }
                   @if (isGame()) {
-                    <td><input class="tk-input small" type="number" min="0" [max]="ratings.matchDuration()" [attr.aria-label]="'Minuten: ' + player.name" [value]="ratings.ratingFor(player.id).minutes ?? ''" (change)="set(player, 'minutes', valueOf($event))" /></td>
+                    <td><input class="tk-input small" type="number" min="0" [max]="ratings.minutesCap()" [attr.aria-label]="'Minuten: ' + player.name" [value]="ratings.ratingFor(player.id).minutes ?? ''" (change)="setMinutes(player, $event)" /></td>
                     <td><input class="tk-input small" type="number" min="0" [max]="limits.goals" [attr.aria-label]="'Tore: ' + player.name" [value]="ratings.ratingFor(player.id).goals ?? ''" (change)="set(player, 'goals', valueOf($event))" /></td>
                     <td><input class="tk-input small" type="number" min="0" [max]="limits.goals" [attr.aria-label]="'Vorlagen: ' + player.name" [value]="ratings.ratingFor(player.id).assists ?? ''" (change)="set(player, 'assists', valueOf($event))" /></td>
+                  } @else {
+                    <td><input class="tk-input small" type="number" min="0" [max]="ratings.minutesCap()" [attr.aria-label]="'Trainingsminuten: ' + player.name" [title]="trainingMinutesHint" [value]="ratings.ratingFor(player.id).minutes ?? ''" (change)="setMinutes(player, $event)" /></td>
                   }
                   <td><input class="tk-input" [attr.maxlength]="limits.note" [attr.aria-label]="'Kommentar zu ' + player.name" placeholder="Kommentar (nur für Trainer)" [value]="ratings.ratingFor(player.id).note" (change)="set(player, 'note', valueOf($event))" /></td>
                   <td><input class="tk-input" [attr.maxlength]="limits.note" [attr.aria-label]="'Interne Notiz für ' + player.name" placeholder="Nur für Trainer" [value]="ratings.noteFor(player.id)" (change)="setNote(player, valueOf($event))" /></td>
