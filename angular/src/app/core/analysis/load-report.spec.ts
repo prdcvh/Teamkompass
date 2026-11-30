@@ -5,7 +5,7 @@ import type { EventRating } from '../profile/profile';
 import { type Attendance, BLANK_RATING } from '../ratings/rating';
 import type { Absence } from '../records/absence';
 import type { Measurement } from '../records/measurement';
-import { addDays } from '../shared/dates';
+import { addDays, formatDate } from '../shared/dates';
 import { type LoadReportInput, buildLoadReport, canCreateLoadReport, loadReportRange } from './load-report';
 import { injuryRisk } from './risk';
 import { LOAD_REPORT_CSS, loadReportHtml } from './load-report-html';
@@ -195,7 +195,7 @@ describe('buildLoadReport', () => {
       [ago(12), null, null], // 88 Tage nach m1: zu kurz
       [ago(10), ago(100), 1.4],
     ]);
-    expect(report.assessment.reasons).toContain('Starker Wachstumsschub (1,4 cm/Monat)');
+    expect(report.assessment.reasons).toContain(`Starker Wachstumsschub (1,4 cm/Monat, Messungen ${formatDate(ago(100))} bis ${formatDate(ago(10))}, 90 Tage)`);
   });
 
   it('maskiert alle Nutzertexte', () => {

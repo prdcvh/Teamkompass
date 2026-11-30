@@ -116,10 +116,10 @@ describe('risk (Belastungsampel)', () => {
     expect(growth(151.5).tier).toBe('unauffaellig');
     const hint = growth(152.1);
     expect(hint.tier).toBe('beobachten');
-    expect(hint.reasons).toEqual(['Wachstumsschub (0,7 cm/Monat)']);
+    expect(hint.reasons).toEqual(['Wachstumsschub (0,7 cm/Monat, Messungen 01.07.2026 bis 01.10.2026, 92 Tage)']);
     const strong = growth(154);
     expect(strong.tier).toBe('anpassen');
-    expect(strong.reasons[0]).toBe('Starker Wachstumsschub (1,3 cm/Monat)');
+    expect(strong.reasons[0]).toBe('Starker Wachstumsschub (1,3 cm/Monat, Messungen 01.07.2026 bis 01.10.2026, 92 Tage)');
   });
 
   it('Wachstum: jüngste Messung höchstens 90 Tage alt, Vergleichsmessung 90 bis 365 Tage davor (SCRUM-157, SCRUM-305)', () => {
@@ -137,11 +137,11 @@ describe('risk (Belastungsampel)', () => {
     expect(consecutive.reasons).toEqual([]);
     // 89 Tage: noch zu kurz; 90 Tage: zählt.
     expect(risk([], player(), [], [measurement('m1', '2026-07-04', 150), measurement('m2', '2026-10-01', 154)]).reasons).toEqual([]);
-    expect(risk([], player(), [], [measurement('m1', '2026-07-03', 150), measurement('m2', '2026-10-01', 154)]).reasons).toEqual(['Starker Wachstumsschub (1,4 cm/Monat)']);
+    expect(risk([], player(), [], [measurement('m1', '2026-07-03', 150), measurement('m2', '2026-10-01', 154)]).reasons).toEqual(['Starker Wachstumsschub (1,4 cm/Monat, Messungen 03.07.2026 bis 01.10.2026, 90 Tage)']);
     // Eine Messung kurz davor wird übersprungen: Vergleich mit der jüngsten älteren Messung mit mindestens 90 Tagen Abstand
     // (01.07. → 03.10.: 2,5 cm in 94 Tagen), nicht 1,5 cm in 2 Tagen (vorher „22,5 cm/Monat“).
     const skipped = risk([], player(), [], [measurement('m1', '2026-07-01', 150), measurement('m2', '2026-10-01', 151), measurement('m3', '2026-10-03', 152.5)]);
-    expect(skipped.reasons).toEqual(['Wachstumsschub (0,8 cm/Monat)']);
+    expect(skipped.reasons).toEqual(['Wachstumsschub (0,8 cm/Monat, Messungen 01.07.2026 bis 03.10.2026, 94 Tage)']);
     expect(skipped.tier).toBe('beobachten');
   });
 
@@ -176,7 +176,7 @@ describe('risk (Belastungsampel)', () => {
       // Jüngere markierte Messung: würde sie zählen, wäre sie die jüngste Messung (dann Ausreißer, kein Hinweis).
       const marked = risk([], player(), [], [...valid, flaggedAt('2026-10-10', 160)]);
       expect(marked.tier).toBe('anpassen');
-      expect(marked.reasons[0]).toBe('Starker Wachstumsschub (1,3 cm/Monat)');
+      expect(marked.reasons[0]).toBe('Starker Wachstumsschub (1,3 cm/Monat, Messungen 01.07.2026 bis 01.10.2026, 92 Tage)');
       expect(marked.reasons).toContain('Einordnung unsicher – Messung prüfen (Messung vom 10.10.2026 zur Prüfung markiert)');
     });
 
@@ -184,7 +184,7 @@ describe('risk (Belastungsampel)', () => {
       const confirmed = { ...flaggedAt('2026-10-01', 154), review: { at: '2026-10-02T10:00:00Z', by: 'Trainer', byUid: 'c1' } };
       const withConfirmed = risk([], player(), [], [...base, confirmed]);
       expect(withConfirmed.flaggedMeasurementDates).toEqual([]);
-      expect(withConfirmed.reasons).toEqual(['Starker Wachstumsschub (1,3 cm/Monat)']);
+      expect(withConfirmed.reasons).toEqual(['Starker Wachstumsschub (1,3 cm/Monat, Messungen 01.07.2026 bis 01.10.2026, 92 Tage)']);
       // Zwei Jahre alte markierte Messung verändert nichts mehr.
       const ancient = risk([], player(), [], [flaggedAt('2024-06-01', 140), measurement('m1', '2026-07-01', 150), measurement('m2', '2026-10-01', 151)]);
       expect(ancient.flaggedMeasurementDates).toEqual([]);
@@ -200,10 +200,58 @@ describe('risk (Belastungsampel)', () => {
     expect(single.reasons).toEqual([]);
     // Gewicht-only zwischen zwei Größenmessungen verdrängt die ältere Größenmessung nicht: 150 → 154 in 92 Tagen.
     const between = risk([], player(), [], [measurement('m1', '2026-07-01', 150), weightOnly('m2', '2026-09-15'), measurement('m3', '2026-10-01', 154)]);
-    expect(between.reasons).toEqual(['Starker Wachstumsschub (1,3 cm/Monat)']);
+    expect(between.reasons).toEqual(['Starker Wachstumsschub (1,3 cm/Monat, Messungen 01.07.2026 bis 01.10.2026, 92 Tage)']);
     // Gewicht-only als jüngste Messung: die letzten beiden Größenmessungen zählen (kein Sprung auf 0 cm).
     const after = risk([], player(), [], [measurement('m1', '2026-07-01', 150), measurement('m2', '2026-10-01', 150.2), weightOnly('m3', '2026-10-10')]);
     expect(after.tier).toBe('unauffaellig');
+  });
+
+  describe('Wachstumsschub nur aus zwei gültigen, tatsächlich gemessenen Größen (SCRUM-260)', () => {
+    const weightOnly = (id: string, date: string): Measurement => ({ id, date, height: null, weight: 40 });
+    const growthReasons = (measurements: Measurement[]) => risk([], player(), [], measurements).reasons.filter((reason) => reason.includes('Wachstumsschub'));
+
+    it('Ticket-Beispiel: frühere Messung nur mit Gewicht, spätere Größe 160 cm → kein Wachstumsschub', () => {
+      const result = risk([], player(), [], [weightOnly('m1', '2026-07-01'), measurement('m2', '2026-10-01', 160)]);
+      expect(result.tier).toBe('unauffaellig');
+      expect(result.reasons).toEqual([]);
+    });
+
+    it('Messung mit Datum in der Zukunft löst keinen Hinweis aus, auch nicht zusammen mit einer gültigen', () => {
+      // Heute = 16.10.2026; Messung am 01.12.2026 ist ein Datumsfehler.
+      expect(growthReasons([measurement('m1', '2026-08-01', 150), measurement('m2', '2026-12-01', 156)])).toEqual([]);
+      expect(growthReasons([measurement('m1', '2026-11-01', 150), measurement('m2', '2027-03-01', 154)])).toEqual([]);
+      // Eine gültige Rate bleibt, die Zukunftsmessung ändert sie nicht.
+      expect(growthReasons([measurement('m1', '2026-07-01', 150), measurement('m2', '2026-10-01', 154), measurement('m3', '2027-01-15', 170)])).toEqual([
+        'Starker Wachstumsschub (1,3 cm/Monat, Messungen 01.07.2026 bis 01.10.2026, 92 Tage)',
+      ]);
+    });
+
+    it('doppelte Messungen am selben Tag ergeben keine Rate', () => {
+      expect(growthReasons([measurement('m1', '2026-10-01', 150), measurement('m2', '2026-10-01', 150), measurement('m3', '2026-10-01', 154)])).toEqual([]);
+    });
+
+    it('unmögliche oder ungültige Größenwerte werden übersprungen statt gerechnet', () => {
+      // Größe in Metern eingetippt (1,5) bzw. Tippfehler (1540): keine Rate gegen 154 cm.
+      expect(growthReasons([measurement('m1', '2026-07-01', 1.5), measurement('m2', '2026-10-01', 154)])).toEqual([]);
+      expect(growthReasons([measurement('m1', '2026-07-01', 150), measurement('m2', '2026-10-01', 1540)])).toEqual([]);
+      expect(growthReasons([measurement('m1', '2026-07-01', 0), measurement('m2', '2026-10-01', 154)])).toEqual([]);
+      expect(growthReasons([measurement('m1', '2026-07-01', Number.NaN), measurement('m2', '2026-10-01', 154)])).toEqual([]);
+      // Ungültiges Datum.
+      expect(growthReasons([measurement('m1', '2026-13-45', 150), measurement('m2', '2026-10-01', 154)])).toEqual([]);
+      // Unmöglicher Wert zwischen zwei gültigen verdrängt die gültige Vergleichsmessung nicht.
+      expect(growthReasons([measurement('m1', '2026-07-01', 150), measurement('mx', '2026-09-01', 15), measurement('m2', '2026-10-01', 154)])).toEqual([
+        'Starker Wachstumsschub (1,3 cm/Monat, Messungen 01.07.2026 bis 01.10.2026, 92 Tage)',
+      ]);
+    });
+
+    it('rückwärts erfasste Messungen werden nach Datum geordnet; eine gesunkene Größe ergibt keine Warnung', () => {
+      // In umgekehrter Reihenfolge erfasst: gleiche Rate wie in richtiger Reihenfolge.
+      expect(growthReasons([measurement('m2', '2026-10-01', 154), measurement('m1', '2026-07-01', 150)])).toEqual([
+        'Starker Wachstumsschub (1,3 cm/Monat, Messungen 01.07.2026 bis 01.10.2026, 92 Tage)',
+      ]);
+      // Größe gesunken (z. B. Datum vertauscht): nie eine Rate, nie eine Warnung.
+      expect(growthReasons([measurement('m1', '2026-07-01', 154), measurement('m2', '2026-10-01', 150)])).toEqual([]);
+    });
   });
 
   it('Intensität 1/2/3 wird als Anstrengung 3/5/7 gelesen und fließt so in die Belastung ein', () => {
