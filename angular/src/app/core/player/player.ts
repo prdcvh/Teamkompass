@@ -55,6 +55,13 @@ export interface Player {
   readonly consentBy?: string;
   readonly consentByUid?: string;
   /**
+   * Gesonderte Zusatz-Einwilligung für die Check-in-Frage nach Schmerzen/Krankheit (SCRUM-273); nur zusammen mit
+   * „dokumentiert“ wirksam. Fehlt = nie eingetragen (ältere Dokumente bleiben unverändert).
+   */
+  readonly complaintConsent?: boolean;
+  /** „Zusatz dokumentiert am“ (ISO-Datum) oder leer. */
+  readonly complaintConsentDate?: string;
+  /**
    * Nur für Spieler/Eltern bei widerrufener Einwilligung (SCRUM-245): Der Spieler stammt aus der bereinigten Karte
    * (playerCards), Status und „verletzt bis/seit“ sind unbekannt und werden nicht angezeigt.
    */
@@ -73,6 +80,8 @@ export interface PlayerDraft {
   readonly injuryUntil: string;
   readonly consentStatus: ConsentStatus;
   readonly consentDate: string;
+  /** Zusatz-Einwilligung Beschwerden-Frage (SCRUM-273); fehlt = unverändert lassen. */
+  readonly complaintConsent?: boolean;
 }
 
 export type PlayerErrors = Partial<Record<'name' | 'positions' | 'number' | 'birthdate' | 'status' | 'injuryUntil' | 'consentDate', string>>;
@@ -123,6 +132,16 @@ export function draftFromPlayer(player: Player): PlayerDraft {
     consentStatus: player.consentStatus,
     consentDate: player.consentDate,
   };
+}
+
+/**
+ * Zusatz-Einwilligung nach dem Speichern (SCRUM-273): gilt nur bei „dokumentiert“ – wird die Einwilligung offen oder
+ * widerrufen, fällt der Zusatz weg und muss nach einer neuen Einwilligung neu eingetragen werden.
+ */
+function complaintConsentFields(draft: PlayerDraft, previous: Player | null, today: string): Pick<Player, 'complaintConsent' | 'complaintConsentDate'> {
+  const wanted = (draft.complaintConsent ?? previous?.complaintConsent ?? false) && draft.consentStatus === 'granted';
+  if (!wanted) return previous?.complaintConsent !== undefined || draft.complaintConsent !== undefined ? { complaintConsent: false, complaintConsentDate: '' } : {};
+  return { complaintConsent: true, complaintConsentDate: previous?.complaintConsent && previous.complaintConsentDate ? previous.complaintConsentDate : today };
 }
 
 /** Alle gewählten und eigenen Positionen, Standardpositionen zuerst in der festen Reihenfolge. */
@@ -181,6 +200,7 @@ export function playerFromDraft(draft: PlayerDraft, id: string, previous: Player
     consentDate: draft.consentDate,
     ...(previous?.consentBy ? { consentBy: previous.consentBy } : {}),
     ...(previous?.consentByUid ? { consentByUid: previous.consentByUid } : {}),
+    ...complaintConsentFields(draft, previous, todayIso(now)),
   };
 }
 
@@ -208,6 +228,7 @@ export function playerFromDoc(id: string, data: Readonly<Record<string, unknown>
     consentDate: text(data['consentDate']),
     ...(text(data['consentBy']) ? { consentBy: text(data['consentBy']) } : {}),
     ...(text(data['consentByUid']) ? { consentByUid: text(data['consentByUid']) } : {}),
+    ...(typeof data['complaintConsent'] === 'boolean' ? { complaintConsent: data['complaintConsent'], complaintConsentDate: text(data['complaintConsentDate']) } : {}),
   };
 }
 
@@ -247,6 +268,7 @@ export function docFromPlayer(player: Player): Record<string, unknown> {
     // Wer dokumentiert hat (SCRUM-245): nur wenn bekannt; ältere Dokumente behalten ihr Format.
     ...(player.consentBy ? { consentBy: player.consentBy } : {}),
     ...(player.consentByUid ? { consentByUid: player.consentByUid } : {}),
+    ...(player.complaintConsent !== undefined ? { complaintConsent: player.complaintConsent, complaintConsentDate: player.complaintConsentDate ?? '' } : {}),
   };
 }
 

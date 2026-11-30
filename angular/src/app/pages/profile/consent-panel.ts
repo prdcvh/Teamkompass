@@ -27,6 +27,7 @@ import { CurrentTeam } from '../../core/team/current-team.service';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { Dialog } from '../../ui/dialog/dialog';
+import { ComplaintConsent } from './complaint-consent';
 import { HealthReasonsTask } from './health-reasons-task';
 
 type Pending = 'grant' | 'status' | 'absences' | 'measurements' | 'maturity' | 'growthReviews' | 'wellness';
@@ -38,7 +39,7 @@ type Pending = 'grant' | 'status' | 'absences' | 'measurements' | 'maturity' | '
  */
 @Component({
   selector: 'tk-consent-panel',
-  imports: [Button, Card, Dialog, HealthReasonsTask],
+  imports: [Button, Card, ComplaintConsent, Dialog, HealthReasonsTask],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <tk-card>
@@ -92,7 +93,7 @@ type Pending = 'grant' | 'status' | 'absences' | 'measurements' | 'maturity' | '
                 }
                 @if (wellnessCount() > 0) {
                   <li data-test="consent-task-wellness">
-                    <span>{{ wellnessCount() }} Befinden-Angabe(n) aus dem Check-in (Müdigkeit, Schlaf, Muskelkater, Stress)</span>
+                    <span>{{ wellnessCount() }} Befinden-Angabe(n) aus dem Check-in (Müdigkeit, Schlaf, Muskelkater, Stress, Beschwerden)</span>
                     <button tkButton size="sm" type="button" class="danger" (click)="ask('wellness')">Alle löschen</button>
                   </li>
                 }
@@ -123,6 +124,7 @@ type Pending = 'grant' | 'status' | 'absences' | 'measurements' | 'maturity' | '
           <p class="muted">Hinweis: Der Text sollte vom Verein oder dem Datenschutzbeauftragten geprüft werden.</p>
         </details>
         <button tkButton size="sm" type="button" (click)="print()">Einwilligung drucken</button>
+        @if (!revoked()) { <tk-complaint-consent [player]="player()" /> }
       </section>
     </tk-card>
 
@@ -224,7 +226,7 @@ export class ConsentPanel {
       case 'growthReviews':
         return `Alle ${this.reviews.reviews().length} Prüfungen „Wachstum und Belastung“ von ${name} (Datum, Trainer, Maßnahme) werden gelöscht. Die Förderpläne selbst bleiben. Das lässt sich nicht rückgängig machen.`;
       case 'wellness':
-        return `Alle ${this.wellnessCount()} Befinden-Angaben (Müdigkeit, Schlaf, Muskelkater, Stress) von ${name} werden gelöscht. Die Anstrengung nach den Terminen bleibt. Das lässt sich nicht rückgängig machen.`;
+        return `Alle ${this.wellnessCount()} Befinden-Angaben (Müdigkeit, Schlaf, Muskelkater, Stress, Beschwerden) von ${name} werden gelöscht. Die Anstrengung nach den Terminen bleibt. Das lässt sich nicht rückgängig machen.`;
       case 'maturity':
         return `Die Angaben für den Reife-Kompass von ${name} (Größe der Eltern, Einverständnis der Eltern, Geschlecht für die Formel) werden gelöscht. Ein Reifestand lässt sich danach nicht mehr berechnen. Das lässt sich nicht rückgängig machen.`;
       default:

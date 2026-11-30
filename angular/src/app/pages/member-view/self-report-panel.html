@@ -36,6 +36,27 @@
                   </select>
                 </label>
               }
+              @if (showComplaint()) {
+                <label class="tk-label">
+                  <span class="sr-label">{{ complaintQuestion }}</span>
+                  <select class="tk-input" name="complaint" [attr.aria-label]="complaintQuestion + ' ' + title(item.event)">
+                    <option value="" [selected]="complaintOf(item.event) === null">– keine Angabe –</option>
+                    @for (entry of complaintOptions; track entry.value) {
+                      <option [value]="entry.value" [selected]="complaintOf(item.event) === entry.value">{{ entry.label }}</option>
+                    }
+                  </select>
+                </label>
+                <label class="tk-label">
+                  <span class="sr-label">{{ painAreaQuestion }}</span>
+                  <select class="tk-input" name="painArea" [attr.aria-label]="painAreaQuestion + ' ' + title(item.event)">
+                    <option value="" [selected]="painAreaOf(item.event) === null">– keine Angabe –</option>
+                    @for (entry of painAreas; track entry.value) {
+                      <option [value]="entry.value" [selected]="painAreaOf(item.event) === entry.value">{{ entry.label }}</option>
+                    }
+                  </select>
+                </label>
+                <small class="sr-label" data-test="complaint-note">{{ complaintNote }}</small>
+              }
             </fieldset>
           }
           <div class="sr-actions">
