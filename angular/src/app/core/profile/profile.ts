@@ -72,7 +72,7 @@ export function gradeToPercent(grade: number | null): number {
  * Anwesenheit des Spielers schon gesetzt ist (nicht „Offen“). Im Voraus angelegte oder noch nicht bewertete
  * Termine dürfen die Quote nicht verwässern.
  */
-export function countsForStats(event: TeamEvent, rating: Rating | null, today: string): boolean {
+export function countsForStats(event: Pick<TeamEvent, 'date'>, rating: Rating | null, today: string): boolean {
   if (!rating || rating.attendance === 'open') return false;
   return event.date !== '' && event.date <= today;
 }
@@ -93,9 +93,13 @@ export function availability(items: readonly EventRating[], today: string): Avai
   return [row('Anwesend', 'present'), row('Teilweise', 'limited'), row('Fehlt', 'absent'), row('Nicht im Kader', 'excluded')];
 }
 
-/** Teilnahmen: Events mit „Anwesend“ oder „Teilweise“ (ohne Datumsgrenze, wie die bisherige App). */
-export function attendanceCount(items: readonly EventRating[]): number {
-  return items.filter(({ rating }) => rating?.attendance === 'present' || rating?.attendance === 'limited').length;
+/**
+ * Tatsächliche Teilnahmen (SCRUM-262): Events mit „Anwesend“ oder „Teilweise“, deren gültiges Datum nicht nach dem Stichtag
+ * `today` liegt (gleiche Datumsgrenze wie `countsForStats`). Vorab eingetragene („vorgemerkt anwesend“) Termine in der
+ * Zukunft und Events ohne Datum zählen nicht; „Offen“, „Fehlt“ und „Nicht im Kader“ ebenfalls nicht.
+ */
+export function attendanceCount(items: readonly EventRating[], today: string): number {
+  return items.filter(({ event, rating }) => countsForStats(event, rating, today) && (rating!.attendance === 'present' || rating!.attendance === 'limited')).length;
 }
 
 export interface GameStats {
@@ -166,7 +170,7 @@ export function profileFigures(items: readonly EventRating[], today: string, per
     gameAverage: averageGrade(graded.filter((entry) => entry.event.type === 'Spiel')),
     trainingAverage: averageGrade(graded.filter((entry) => entry.event.type === 'Training')),
     ratedEvents: graded.length,
-    attendances: attendanceCount(items),
+    attendances: attendanceCount(items, today),
     trend: last !== undefined && previous !== undefined ? roundGrade(previous - last) : null,
     lastStep: lastStep(graded),
     recentIntensity: recent.length ? roundGrade(recent.reduce((sum, value) => sum + value, 0) / recent.length) : null,

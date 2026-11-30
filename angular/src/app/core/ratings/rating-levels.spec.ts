@@ -57,7 +57,7 @@ describe('Bewertungsskala – Kernzahl Noten (SCRUM-188)', () => {
         absences: [],
         measurements: [],
       }));
-      expect(leaders(data, 5).map((entry) => [entry.player.id, entry.grade, entry.recent, entry.trend])).toEqual([
+      expect(leaders(data, 5, TODAY).map((entry) => [entry.player.id, entry.grade, entry.recent, entry.trend])).toEqual([
         ['p1', 2.2, [2.3, 2, 2.4], 'schlechter'],
         ['p2', 2.9, [4.6, 1.2, 2.6, 3], 'gleich'],
       ]);

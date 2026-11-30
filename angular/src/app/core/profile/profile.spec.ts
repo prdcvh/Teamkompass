@@ -152,8 +152,24 @@ describe('profile (Auswertungen)', () => {
       expect(countsForStats(event('x', ''), att('present'), TODAY)).toBe(false);
     });
 
-    it('Teilnahmen zählen „Anwesend“ und „Teilweise“ ohne Datumsgrenze', () => {
-      expect(attendanceCount(items)).toBe(4); // p1, p2, l1, today
+    it('Teilnahmen (SCRUM-262) zählen „Anwesend“/„Teilweise“ nur bis zum Stichtag, jeden Termin einmal', () => {
+      expect(attendanceCount(items, TODAY)).toBe(4); // p1, p2, l1, today
+    });
+
+    it('Teilnahmen: Zukunft, undatiert, „Offen“, „Fehlt“, „Nicht im Kader“ und fehlende Bewertung zählen nicht', () => {
+      const mixed: EventRating[] = [
+        { event: event('future-present', '2026-10-11'), rating: att('present') },
+        { event: event('future-limited', '2027-01-01'), rating: att('limited') },
+        { event: event('undated', ''), rating: att('present') },
+        { event: event('open', '2026-10-01'), rating: att('open') },
+        { event: event('absent', '2026-10-02'), rating: att('absent') },
+        { event: event('excluded', '2026-10-03'), rating: att('excluded') },
+        { event: event('none', '2026-10-04'), rating: null },
+        { event: event('past-present', '2026-10-05'), rating: att('present') },
+        { event: event('past-limited', '2026-10-06'), rating: att('limited') },
+      ];
+      expect(attendanceCount(mixed, TODAY)).toBe(2);
+      expect(profileFigures(mixed, TODAY).attendances).toBe(2);
     });
   });
 

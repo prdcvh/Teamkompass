@@ -142,13 +142,13 @@ function figures(players: readonly Player[], events: readonly TeamEvent[], ratin
   const data: PlayerData[] = players.map((p) => ({ player: p, items: itemsFor(p.id, events, ratings), absences: [], measurements: [] }));
   return {
     dashboard: dashboardFigures(data, events, TODAY, NOW),
-    leaders: leaders(data, 100),
+    leaders: leaders(data, 100, TODAY),
     teamStats: teamStats(events, ratings, TODAY),
     teamTrend: teamTrend(events, ratings, TODAY),
     perPlayer: data.map(({ player: p, items }) => ({
       id: p.id,
       lineupGrade: averageGrade(gradedEvents(items)),
-      attendance: attendanceCount(items),
+      attendance: attendanceCount(items, TODAY),
       risk: injuryRisk(p, items, [], [], NOW),
       profile: profileFigures(items, TODAY),
       availability: availability(items, TODAY),

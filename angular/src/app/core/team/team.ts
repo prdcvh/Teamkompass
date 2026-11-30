@@ -112,12 +112,12 @@ export interface PlayerData {
 }
 
 /** Bestenliste: Spieler mit Notenschnitt, beste Note zuerst. */
-export function leaders(data: readonly PlayerData[], limit: number): Leader[] {
+export function leaders(data: readonly PlayerData[], limit: number, today: string): Leader[] {
   return data
     .map(({ player, items }) => {
       const graded = gradedEvents(items);
       const recent: readonly number[] = graded.slice(-FORM_LENGTH).map((entry) => entry.grade);
-      return { player, grade: averageGrade(graded), events: attendanceCount(items), recent, trend: formTrend(recent) };
+      return { player, grade: averageGrade(graded), events: attendanceCount(items, today), recent, trend: formTrend(recent) };
     })
     .filter((entry): entry is Leader => entry.grade !== null)
     .sort((a, b) => a.grade - b.grade)
