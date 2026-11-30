@@ -39,6 +39,7 @@ import { FRESH_DAYS, MAX_HINT_INTERVAL_DAYS, analyzeGrowth, flaggedDatesAffectin
 import { formatDate } from '../shared/dates';
 import { type Rating, roundGrade } from '../ratings/rating';
 import { type LoadCurvePoint, loadCurve, workloadRatio } from './load-curve';
+import { hardSessionsReason, recentHardSessionPairs } from './hard-sessions';
 
 export type RiskTier = 'unauffaellig' | 'beobachten' | 'anpassen';
 export type AvailabilityKey = 'fit' | 'angeschlagen' | 'verletzt';
@@ -141,7 +142,7 @@ export const STRONG_SPIKE_RATIO = 2;
 /** So viel mehr als eine übliche Trainingswoche (Tage 8–28) müssen die letzten 7 Tage sein, damit eine Spitze zählt. */
 export const SPIKE_MIN_WEEK_INCREASE = 1.15;
 /** Text des Hinweises „zwei sehr harte Einheiten“; die Wenn-dann-Regel „Wachstum und Belastung“ (SCRUM-257) erkennt ihn daran. */
-export const HARD_SESSIONS_REASON = 'Zwei sehr harte Einheiten innerhalb von 48 Stunden';
+export { HARD_SESSIONS_CALENDAR_REASON, HARD_SESSIONS_REASON } from './hard-sessions';
 
 const tookPart = (rating: Rating | null | undefined) => rating?.attendance === 'present' || rating?.attendance === 'limited';
 
@@ -261,11 +262,10 @@ export function injuryRisk(
     infos.push('Wiedereinstieg – langsam steigern');
   }
 
-  // Zwei sehr harte Einheiten (Anstrengung ≥ 7) innerhalb von 48 Stunden in den letzten 7 Tagen.
-  const hard = past.filter((item) => item.ago <= 6 && item.exertion >= 7);
-  if (hard.some((item, index) => index > 0 && item.ago - hard[index - 1].ago <= 2)) {
-    hints.push({ label: HARD_SESSIONS_REASON, weight: 1 });
-  }
+  // Zwei sehr harte Einheiten (Anstrengung ≥ 7) innerhalb von 48 Stunden in den letzten 7 Tagen (SCRUM-275: echte Stunden
+  // aus Startzeit und Dauer; ohne Uhrzeit nur „höchstens zwei Kalendertage“, siehe hard-sessions.ts). Operativer Hinweis.
+  const hardReason = hardSessionsReason(recentHardSessionPairs(items.filter(({ rating }) => tookPart(rating)).map(({ event }) => event), todayStr));
+  if (hardReason) hints.push({ label: hardReason, weight: 1 });
 
   // Wachstumsschub (SCRUM-305, Methodenversion 1.0 §6): jüngste gültige Größenmessung höchstens 90 Tage alt, verglichen mit
   // der jüngsten älteren Messung mit 90 bis 365 Tagen Abstand – dieselbe Regel wie Profil und Belastungsbericht. Messungen

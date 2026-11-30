@@ -8,7 +8,7 @@
  * einsetzen“ oder eine Sperre und ändert nichts an Belastung, Teilnahme oder Verfügbarkeit.
  */
 import { type WellnessSummary, wellnessSummary } from '../analysis/growth-load-overview';
-import { HARD_SESSIONS_REASON, injuryRisk, measurementCheckText } from '../analysis/risk';
+import { HARD_SESSIONS_CALENDAR_REASON, HARD_SESSIONS_REASON, injuryRisk, measurementCheckText } from '../analysis/risk';
 import type { Player } from '../player/player';
 import { isConsentRevoked } from '../player/player';
 import type { EventRating } from '../profile/profile';
@@ -81,7 +81,7 @@ export function loadReasonsOn(data: GrowthLoadData, day: string): readonly strin
   const cached = cache.get(day);
   if (cached) return cached;
   const risk = injuryRisk(data.player, data.items, data.absences, [], new Date(`${day}T12:00:00`));
-  const reasons = [...(risk.spike ? [SPIKE_REASON] : []), ...(risk.reasons.includes(HARD_SESSIONS_REASON) ? [HARD_SESSIONS_REASON] : [])];
+  const reasons = [...(risk.spike ? [SPIKE_REASON] : []), ...[HARD_SESSIONS_REASON, HARD_SESSIONS_CALENDAR_REASON].filter((reason) => risk.reasons.includes(reason))];
   cache.set(day, reasons);
   return reasons;
 }
