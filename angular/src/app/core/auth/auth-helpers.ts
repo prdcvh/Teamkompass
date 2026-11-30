@@ -1,5 +1,8 @@
 import { ApplicationRef, type Injector, afterNextRender } from '@angular/core';
+import type { AccessApi } from '../firebase/access.api';
 import type { AuthApi } from '../firebase/auth.api';
+import type { InviteRecord } from '../firebase/types';
+import { authErrorMessage, errorCode } from './auth-errors';
 import { LiveOutboxService } from '../live/live-outbox.service';
 import type { Role } from './role';
 
@@ -55,4 +58,29 @@ export function displayNameFor(role: Role, email: string | null): string {
   if (email) return email.split('@')[0];
   if (role === 'scout') return 'Scout';
   return role === 'physio' ? 'Medizin' : 'Trainer';
+}
+
+/**
+ * Spieler-Code einlösen (aus dem AuthService ausgelagert, Verhalten unverändert). Gibt eine Fehlermeldung zurück, leer =
+ * geklappt. Direkt nach der Anmeldung kommt es manchmal kurz zu permission-denied, weil der frische Token noch nicht
+ * überall angekommen ist – ein zweiter Versuch behebt das meist von selbst.
+ */
+export async function claimInvite(api: Pick<AccessApi, 'claimInvite'>, uid: string, code: string, invite: InviteRecord, retryDelayMs: number): Promise<string> {
+  try {
+    await api.claimInvite(uid, code, invite);
+    return '';
+  } catch (first) {
+    if (!errorCode(first).includes('permission-denied')) {
+      console.error(first);
+      return `Zugang konnte nicht angelegt werden. ${authErrorMessage(errorCode(first))}`;
+    }
+  }
+  await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+  try {
+    await api.claimInvite(uid, code, invite);
+    return '';
+  } catch (second) {
+    console.error(second);
+    return `Zugang konnte nicht angelegt werden. ${authErrorMessage(errorCode(second))}`;
+  }
 }

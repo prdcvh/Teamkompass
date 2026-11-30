@@ -105,6 +105,21 @@ describe('RegistrationService', () => {
     expect(firebase.registration.committed[0].map((write) => write.path.join('/'))).toEqual([`clubInvites/${CODE}`, 'teams/U14/members/new-coach']);
   });
 
+  it('Admincode (SCRUM-289): ohne Eingaben Vereinsadmin werden, danach ohne Team in der Vereinsübersicht', async () => {
+    firebase.registration.invites.set(CODE, invite({ kind: 'admin', clubId: 'fc-x', teamId: '' }));
+    firebase.registration.clubNames.set('fc-x', 'FC X');
+    firebase.registration.verified = true;
+    await reg.createAccount(account);
+    await reg.checkVerified();
+    expect(reg.step()).toBe('team');
+    expect(reg.clubName()).toBe('FC X');
+    firebase.registration.adminClubs = [{ clubId: 'fc-x', name: 'FC X', logoUrl: null }];
+    expect(await reg.createTeam({ clubName: '', ageGroup: '', teamName: '' })).toBe(true);
+    expect(firebase.registration.committed[0].map((write) => write.path.join('/'))).toEqual([`clubInvites/${CODE}`, 'clubs/fc-x/admins/new-coach']);
+    expect(auth.status()).toBe('clubAdmin');
+    expect(TestBed.inject(SessionService).role()).toBeNull();
+  });
+
   it('meldet benutzte, abgelaufene oder fremd gebundene Codes verständlich und bleibt im ersten Schritt', async () => {
     firebase.registration.verified = true;
     await reg.createAccount(account);

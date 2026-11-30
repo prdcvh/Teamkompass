@@ -1,8 +1,10 @@
 import { Injectable, inject } from '@angular/core';
 import { AccessApi } from '../firebase/access.api';
+import { RegistrationApi } from '../firebase/registration.api';
 import { TeamsApi } from '../firebase/teams.api';
 import type { FirebaseUser, MemberRecord } from '../firebase/types';
 import { CurrentTeam, activeMemberships } from '../team/current-team.service';
+import { isOfflineError } from './auth-helpers';
 import { normalizeRole } from './role';
 
 /** Befristeter Zugang abgelaufen? (Gleiche Grenze wie die Firestore-Regeln: Ablaufzeit vor jetzt.) */
@@ -18,6 +20,21 @@ export class TeamAccess {
   private readonly teamsApi = inject(TeamsApi);
   private readonly accessApi = inject(AccessApi);
   private readonly team = inject(CurrentTeam);
+  private readonly registration = inject(RegistrationApi);
+
+  /**
+   * Ist das Konto Vereinsadmin (SCRUM-289)? Nur für Konten ohne Team gefragt. Offline wird der Fehler weitergegeben
+   * (dann gilt die Offline-Meldung statt „kein Zugang“), sonst zählt ein Fehler als „nein“.
+   */
+  async isClubAdmin(uid: string): Promise<boolean> {
+    try {
+      return (await this.registration.readMyAdminClubIds(uid)).length > 0;
+    } catch (error) {
+      if (isOfflineError(error)) throw error;
+      console.warn(error);
+      return false;
+    }
+  }
 
   /**
    * Teams des Kontos: Teamsuche über alle `members` mit eigener uid (abgelaufene ausgeblendet). Dazu immer das Team des

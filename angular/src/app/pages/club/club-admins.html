@@ -1,0 +1,70 @@
+<tk-card>
+  <div class="panel" data-testid="club-admins">
+    <h3>Vereinsadmins</h3>
+    <p class="muted">
+      Vereinsadmins sehen diese Übersicht, können Trainer und weitere Vereinsadmins einladen und entfernen. Sie brauchen kein
+      eigenes Team (z. B. der Jugendleiter).
+    </p>
+    @if (state(); as current) {
+      @if (current.failed) {
+        <p class="error">Die Vereinsadmins konnten nicht geladen werden.</p>
+      }
+      <ul class="people">
+        @for (admin of current.admins; track admin.uid) {
+          <li>
+            <span class="email">{{ admin.email || 'Vereinsadmin' }}{{ admin.uid === me() ? ' (du)' : '' }}</span>
+            @if (admin.uid === me()) {
+              <!-- Sich selbst entfernt man nicht (sonst bliebe der Verein evtl. ohne Admin). -->
+            } @else if (confirmRemove() === admin.uid) {
+              <span class="confirm">
+                <span>Wirklich entfernen?</span>
+                <button tkButton variant="primary" type="button" [disabled]="admins.busy()" (click)="remove(admin.uid)">Ja, entfernen</button>
+                <button tkButton type="button" (click)="confirmRemove.set(null)">Abbrechen</button>
+              </span>
+            } @else {
+              <button tkButton type="button" [disabled]="admins.busy()" (click)="remove(admin.uid)">Entfernen</button>
+            }
+          </li>
+        }
+      </ul>
+      @for (invite of current.invites; track invite.code) {
+        <p class="invite">
+          <span>Eingeladen: <code>{{ format(invite.code) }}</code> · bis {{ day(invite.expiresAt) }}{{ invite.email ? ' · ' + invite.email : '' }}</span>
+          <button tkButton type="button" [disabled]="admins.busy()" (click)="admins.revoke(clubId(), invite.code)">Zurückziehen</button>
+        </p>
+      }
+    } @else {
+      <p class="muted" role="status">Wird geladen …</p>
+    }
+
+    @if (inviting()) {
+      <div class="invite-form">
+        <label class="field">
+          <span>E-Mail des neuen Vereinsadmins (empfohlen: dann gilt der Link nur für diese Adresse)</span>
+          <input class="tk-input" type="email" autocomplete="off" [value]="email()" (input)="email.set(value($event))" />
+        </label>
+        <div class="actions">
+          <button tkButton variant="primary" type="button" [disabled]="admins.busy()" (click)="sendInvite()">Einladung erstellen</button>
+          <button tkButton type="button" (click)="inviting.set(false)">Abbrechen</button>
+        </div>
+      </div>
+    } @else {
+      <div>
+        <button tkButton type="button" [disabled]="admins.busy()" (click)="startInvite()">Vereinsadmin einladen</button>
+      </div>
+    }
+    @if (created(); as done) {
+      <div class="invite-result" role="status">
+        <p>Einladung erstellt. Code <code>{{ format(done.code) }}</code> – gültig bis {{ day(done.expiresAt) }}, nur einmal.</p>
+        <p class="link"><code>{{ done.link }}</code></p>
+        <button tkButton type="button" (click)="copy(done.link)">Link kopieren</button>
+        @if (copied()) {
+          <span class="muted">Kopiert.</span>
+        }
+      </div>
+    }
+    @if (admins.error()) {
+      <p class="error" role="alert">{{ admins.error() }}</p>
+    }
+  </div>
+</tk-card>
