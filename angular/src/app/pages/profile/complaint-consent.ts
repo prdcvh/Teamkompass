@@ -26,7 +26,7 @@ type Pending = 'grant' | 'withdraw' | 'delete';
         @if (granted()) {
           Zusatz-Einwilligung dokumentiert@if (player().complaintConsentDate) { am {{ formatDate(player().complaintConsentDate!) }}}. Im Check-in wird freiwillig nach Schmerzen oder Krankheit gefragt.
         } @else {
-          Nicht eingetragen – die Frage nach Schmerzen oder Krankheit wird nicht gestellt.
+          Nicht eingetragen – die Frage nach Schmerzen oder Krankheit wird nicht gestellt.@if (player().consentStatus !== 'granted') { Eintragen geht erst, wenn die Einwilligung dokumentiert ist.}
         }
       </p>
       <details>
