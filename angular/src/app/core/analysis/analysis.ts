@@ -6,15 +6,19 @@
 import { type TeamEvent, TRAINING_FOCUSES } from '../events/event';
 import { type Player, parsePositions } from '../player/player';
 import { type PlotChart, plotChart } from '../profile/profile';
-import { type Rating, calculatedGrade, roundGrade } from '../ratings/rating';
+import { evaluableGrade } from '../ratings/evaluable';
+import { type Rating, roundGrade } from '../ratings/rating';
 import { type RatingsByEvent, type TeamRecord, teamRecord } from '../team/team';
 
-/** Durchschnittsnote eines Events über alle Spieler mit Gesamtnote; ohne Note null. „Fehlt“ zählt nicht. */
-export function eventTeamGrade(ratings: ReadonlyMap<string, Rating> | undefined): number | null {
+/**
+ * Durchschnittsnote eines Events über alle Spieler mit auswertbarer Note (SCRUM-261, `evaluableGrade`: Event mit
+ * gültigem Datum bis `today`, Anwesenheit „Anwesend“/„Teilweise“); sonst null. Künftige, undatierte Events und noch
+ * offene Bewertungen ergeben keine Teamnote.
+ */
+export function eventTeamGrade(event: TeamEvent, ratings: ReadonlyMap<string, Rating> | undefined, today: string): number | null {
   const grades: number[] = [];
   for (const rating of ratings?.values() ?? []) {
-    if (rating.attendance === 'absent') continue;
-    const grade = calculatedGrade(rating);
+    const grade = evaluableGrade(event, rating, today);
     if (grade !== null) grades.push(grade);
   }
   return grades.length ? roundGrade(grades.reduce((sum, grade) => sum + grade, 0) / grades.length) : null;
@@ -49,7 +53,7 @@ export function isPastOrToday(event: TeamEvent, today: string): boolean {
 
 export function teamStats(events: readonly TeamEvent[], ratings: RatingsByEvent, today: string): TeamStats {
   const past = events.filter((event) => isPastOrToday(event, today));
-  const eventGrades = past.map((event) => eventTeamGrade(ratings.get(event.id))).filter((grade): grade is number => grade !== null);
+  const eventGrades = past.map((event) => eventTeamGrade(event, ratings.get(event.id), today)).filter((grade): grade is number => grade !== null);
   const attendances = past
     .flatMap((event) => [...(ratings.get(event.id)?.values() ?? [])].map((rating) => rating.attendance))
     .filter((attendance) => attendance !== 'excluded' && attendance !== 'open');
@@ -110,7 +114,7 @@ export function teamTrend(events: readonly TeamEvent[], ratings: RatingsByEvent,
   const points = events
     .filter((event) => isPastOrToday(event, today))
     .sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title, 'de'))
-    .map((event) => ({ event, grade: eventTeamGrade(ratings.get(event.id)) }))
+    .map((event) => ({ event, grade: eventTeamGrade(event, ratings.get(event.id), today) }))
     .filter((entry): entry is { event: TeamEvent; grade: number } => entry.grade !== null)
     .map(({ event, grade }) => ({
       grade,

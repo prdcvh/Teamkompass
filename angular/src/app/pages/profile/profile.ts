@@ -98,7 +98,7 @@ export class Profile implements OnInit {
   });
 
   protected readonly today = todayIso();
-  protected readonly graded = computed(() => gradedEvents(this.profile.items()));
+  protected readonly graded = computed(() => gradedEvents(this.profile.items(), this.today));
   protected readonly history = computed(() => [...this.graded()].reverse());
   protected readonly figures = computed(() => profileFigures(this.profile.items(), this.today));
   protected readonly skills = computed(() => skillAverages(this.graded()));
