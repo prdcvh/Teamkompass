@@ -134,8 +134,18 @@ describe('buildLoadReport', () => {
     const report = build({ measurements, items: [item('h1', 6, 'present', { exertion: 8 }), item('h2', 5, 'present', { exertion: 8 })] });
     expect(report.markers.growth).toHaveLength(1);
     expect(report.markers.growth[0]).toMatchObject({ from: ago(100), to: ago(10), perMonth: 1.4, level: 'strong' });
-    expect(report.markers.recovery[0]).toContain('48 Stunden');
+    // Ohne Uhrzeit (SCRUM-275): nur Kalendertage bekannt, keine 48-Stunden-Behauptung.
+    expect(report.markers.recovery[0]).toContain('höchstens zwei Kalendertagen Abstand');
+    expect(report.markers.recovery[0]).not.toContain('innerhalb von 48 Stunden');
     expect(loadReportHtml(report)).toContain('starker Wachstumsschub');
+  });
+
+  it('Erholungs-Hinweis mit Uhrzeit: in Stunden gemessen (SCRUM-275)', () => {
+    const timed = (id: string, daysAgo: number, startTime: string) => item(id, daysAgo, 'present', { exertion: 8, startTime });
+    // Mo 08:00 bis Mi 20:00 (Abstand über 48 Stunden): kein Hinweis; Di 18:00 bis Do 17:00: Hinweis mit „48 Stunden“.
+    expect(build({ items: [timed('a', 6, '08:00'), timed('b', 4, '20:00')] }).markers.recovery).toEqual([]);
+    const report = build({ items: [timed('c', 5, '18:00'), timed('d', 3, '17:00')] });
+    expect(report.markers.recovery[0]).toContain('innerhalb von 48 Stunden');
   });
 
   // SCRUM-249: Wochenmarkierung „Belastungsspitze“ = dieselbe Rechnung wie die Ampel (Müdigkeit / Fitness mit Schutzregeln).

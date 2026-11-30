@@ -56,7 +56,8 @@ describe('growth-load-rule (Wachstum und Belastung gemeinsam ansehen)', () => {
     it('auch bei zwei sehr harten Einheiten innerhalb von 48 Stunden', () => {
       const hard = items([[2, 8], [1, 8]]);
       const status = growthLoadStatus(data({ items: hard }), TODAY);
-      expect(status?.loadReasons).toContain('Zwei sehr harte Einheiten innerhalb von 48 Stunden');
+      // Ohne Uhrzeit (SCRUM-275): nur Kalendertage bekannt, keine 48-Stunden-Behauptung.
+      expect(status?.loadReasons).toContain('Zwei sehr harte Einheiten an höchstens zwei Kalendertagen Abstand (Uhrzeit fehlt, 48 Stunden nicht gemessen)');
     });
 
     it('ungeprüfte Messqualität ergibt zuerst „Messung prüfen“, nicht „gemeinsam ansehen“', () => {

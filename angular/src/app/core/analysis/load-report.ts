@@ -16,6 +16,7 @@ import { type Absence, absenceTitle, activeAbsenceOn, isInjuryAbsence } from '..
 import type { Measurement } from '../records/measurement';
 import { type GrowthHintLevel, STATUS_LABELS, growthHintLevel, growthPoints, hintRateAt, perMonth } from '../records/growth-velocity';
 import { addDays, formatDate, isIsoDate } from '../shared/dates';
+import { HARD_SESSIONS_CALENDAR_REASON, HARD_SESSIONS_REASON, hardSessionPairs } from './hard-sessions';
 import { type InjuryRisk, type LoadAvailability, injuryRisk, loadSpike, sessionLoad, sessionMinutes } from './risk';
 
 export type LoadReportPeriod = '4' | '8' | '12' | 'custom';
@@ -196,12 +197,11 @@ export function buildLoadReport(input: LoadReportInput): LoadReport {
 
   // Erholungs-Hinweise: zwei sehr harte Einheiten (≥ 7) innerhalb von 48 Stunden; Belastungsspitze je Woche wie die Ampel.
   const recovery: string[] = [];
-  const hard = rows.filter((row) => row.exertion !== null && row.exertion >= 7);
-  hard.forEach((row, index) => {
-    if (index > 0 && days(hard[index - 1].date, row.date) <= 2) {
-      recovery.push(`Zwei sehr harte Einheiten innerhalb von 48 Stunden (${formatDate(hard[index - 1].date)} und ${formatDate(row.date)})`);
-    }
-  });
+  const hardEvents = past.filter((item) => item.event.date >= from && item.rating && ATTENDANCE_TEXT[item.rating.attendance] && took(item)).map((item) => item.event);
+  for (const pair of hardSessionPairs(hardEvents)) {
+    const dates = `${formatDate(pair.first.date)} und ${formatDate(pair.second.date)}`;
+    recovery.push(pair.basis === 'hours' ? `${HARD_SESSIONS_REASON} (${dates})` : `${HARD_SESSIONS_CALENDAR_REASON} (${dates})`);
+  }
   // Belastungsspitze je Woche (SCRUM-249): dieselbe Rechnung wie die Ampel ({@link loadSpike}: Müdigkeit / Fitness mit beiden
   // Schutzregeln), für jeden Tag der Woche gerechnet; genannt wird der Tag mit dem höchsten Verhältnis.
   for (const week of weeks) {
