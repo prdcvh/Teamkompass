@@ -95,10 +95,11 @@ export interface HintDetail {
  * keine gültige Messung gibt. Zeigt nur an; ob es einen Hinweis gibt, bestimmt `analyzeGrowth` (`currentRate`).
  */
 export function hintDetail(analysis: GrowthAnalysis, today: string): HintDetail | null {
-  const valid = analysis.points.filter((point) => point.quality !== 'flagged');
-  const newest = valid[valid.length - 1];
+  // Gibt es eine Rate, zeigt die Karte genau deren Messintervall (SCRUM-260); sonst die jüngste gültige Messung bis heute.
+  const valid = analysis.points.filter((point) => point.quality !== 'flagged' && point.date <= today);
+  const newest = analysis.currentInterval?.to ?? valid[valid.length - 1];
   if (!newest) return null;
-  const partner = hintRateAt(valid, newest).interval?.from ?? null;
+  const partner = analysis.currentInterval?.from ?? hintRateAt(valid, newest).interval?.from ?? null;
   const ageDays = Math.max(0, daysBetween(newest.date, today));
   const qualityChecks: string[] = [];
   for (const point of partner ? [partner, newest] : [newest]) {

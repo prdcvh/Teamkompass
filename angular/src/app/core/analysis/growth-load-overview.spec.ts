@@ -89,6 +89,12 @@ describe('Wachstum, Belastung und Befinden (SCRUM-257)', () => {
       expect(detail.partner?.date).toBe('2026-05-01');
       expect(detail.days).toBe(172);
     });
+    it('eine Messung mit Datum nach heute verdrängt das Intervall der Rate nicht (SCRUM-260)', () => {
+      const analysis = analyzeGrowth([m('a', '2026-07-01', 150, 'verified'), m('b', '2026-10-15', 152, 'verified'), m('c', '2027-02-01', 170, 'verified')], TODAY);
+      const detail = hintDetail(analysis, TODAY)!;
+      expect([detail.partner?.date, detail.newest.date, detail.days]).toEqual(['2026-07-01', '2026-10-15', 106]);
+      expect(detail.rate).toBe(analysis.currentRate);
+    });
     it('ohne gültige Messung gibt es keine Details', () => {
       expect(hintDetail(analyzeGrowth([], TODAY), TODAY)).toBeNull();
     });

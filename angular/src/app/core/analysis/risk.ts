@@ -119,15 +119,20 @@ function isoOf(date: Date): string {
 
 const label = (value: number) => roundGrade(value).toFixed(1).replace('.', ',');
 
-/** Wachstumsschub-Hinweis zum Tag `today` (ISO) oder null; Regel siehe {@link analyzeGrowth}. */
+/**
+ * Wachstumsschub-Hinweis zum Tag `today` (ISO) oder null; Regel siehe {@link analyzeGrowth} (dieselbe Rechnung wie im
+ * Reife-Kompass). Der Text nennt die Rate und die beiden Messtage mit Abstand, aus denen sie stammt (SCRUM-260), z. B.
+ * „Wachstumsschub (0,8 cm/Monat, Messungen 01.03.2026 bis 01.07.2026, 122 Tage)“. Ein Hinweis für Trainer, keine
+ * Verletzungswahrscheinlichkeit.
+ */
 export function growthHint(measurements: readonly Measurement[], today: string): { label: string; weight: number } | null {
-  const rate = analyzeGrowth(measurements.filter((item) => item.date <= today), today).currentRate;
-  if (rate === null) return null;
+  const { currentRate: rate, currentInterval: interval } = analyzeGrowth(measurements.filter((item) => item.date <= today), today);
+  if (rate === null || interval === null) return null;
   const monthly = perMonth(rate);
   const level = growthHintLevel(monthly);
-  if (level === 'strong') return { label: `Starker Wachstumsschub (${label(monthly)} cm/Monat)`, weight: 2 };
-  if (level === 'hint') return { label: `Wachstumsschub (${label(monthly)} cm/Monat)`, weight: 1 };
-  return null;
+  if (!level) return null;
+  const detail = `${label(monthly)} cm/Monat, Messungen ${formatDate(interval.from.date)} bis ${formatDate(interval.to.date)}, ${interval.days} Tage`;
+  return level === 'strong' ? { label: `Starker Wachstumsschub (${detail})`, weight: 2 } : { label: `Wachstumsschub (${detail})`, weight: 1 };
 }
 
 /** Ab diesem Verhältnis Müdigkeit / Fitness ein Hinweis bzw. ein starker Hinweis (siehe Kopfkommentar). */
@@ -265,7 +270,7 @@ export function injuryRisk(
   // Wachstumsschub (SCRUM-305, Methodenversion 1.0 §6): jüngste gültige Größenmessung höchstens 90 Tage alt, verglichen mit
   // der jüngsten älteren Messung mit 90 bis 365 Tagen Abstand – dieselbe Regel wie Profil und Belastungsbericht. Messungen
   // kurz hintereinander ergeben keine Rate (sonst würde Messrauschen zu „cm/Monat“ hochgerechnet). Eine Messung nur mit
-  // Gewicht zählt nicht (SCRUM-302); Messungen nach dem Stichtag zählen nicht.
+  // Gewicht zählt nicht (SCRUM-302); Messungen nach dem Stichtag und unmögliche Größenwerte zählen nicht (SCRUM-260).
   const growth = growthHint(measurements, todayStr);
   if (growth) hints.push(growth);
   // Markierte Messungen (SCRUM-306, PO 28.11.2026 „B“): Die Rechnung bleibt wie oben (markierte zählen für die Rate nicht),

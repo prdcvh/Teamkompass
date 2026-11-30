@@ -15,6 +15,7 @@ export class FakeSelfReportsApi implements Pick<SelfReportsApi, keyof SelfReport
   /** Fehler beim Abo je Art (z. B. permission-denied für `wellness`). */
   readonly watchErrors = new Map<SelfReportKind, unknown>();
   saveError: unknown = null;
+  deleteError: unknown = null;
   /** Zeitpunkt, den der „Server“ als `updatedAt` setzt. */
   now: () => Date = () => new Date();
   private readonly listeners = new Map<string, Set<Listener>>();
@@ -59,5 +60,12 @@ export class FakeSelfReportsApi implements Pick<SelfReportsApi, keyof SelfReport
     this.calls.push(`saveSelfReport:${playerId}:${kind}:${eventId}`);
     if (this.saveError) throw this.saveError;
     this.set(playerId, kind, eventId, { ...data, updatedAt: this.now() });
+  }
+
+  async deleteSelfReport(playerId: string, kind: SelfReportKind, eventId: string): Promise<void> {
+    this.calls.push(`deleteSelfReport:${playerId}:${kind}:${eventId}`);
+    if (this.deleteError) throw this.deleteError;
+    this.docs.get(`${playerId}/${kind}`)?.delete(eventId);
+    this.emit(`${playerId}/${kind}`);
   }
 }
