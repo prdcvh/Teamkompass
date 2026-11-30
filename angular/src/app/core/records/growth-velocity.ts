@@ -8,6 +8,7 @@
  * Grenzwerte: Methodenversion 1.0, docs/reife-kompass-methoden.md §6 (SCRUM-251), sofern nicht anders vermerkt.
  */
 import { isIsoDate } from '../shared/dates';
+import { MAX_HEIGHT_CM, MIN_HEIGHT_CM } from './measurement-protocol';
 
 /** Tage pro Jahr für die Umrechnung auf cm/Jahr. */
 export const DAYS_PER_YEAR = 365.25;
@@ -111,6 +112,11 @@ export interface GrowthAnalysis {
   readonly lastValidDate: string | null;
   /** Aktuelle Rate für Hinweise (jüngste gültige Messung gegen die jüngste ältere mit 90 bis 365 Tagen Abstand). */
   readonly currentRate: number | null;
+  /**
+   * Das Messintervall hinter `currentRate` (Vergleichsmessung → jüngste gültige Messung bis heute); null, wenn es keine
+   * Rate gibt. Damit zeigen Ampel und Reife-Kompass dieselben zwei Messtage, aus denen die Rate stammt (SCRUM-260).
+   */
+  readonly currentInterval: GrowthInterval | null;
   /** Warum es keinen aktuellen Hinweis gibt (leer, wenn es einen gibt oder keine Messung existiert). */
   readonly noHintReason: string;
 }
@@ -193,10 +199,21 @@ export function validGrowthPoints(measurements: readonly GrowthMeasurement[]): G
   return growthPoints(measurements).filter((point) => point.quality !== 'flagged');
 }
 
-/** Alle Größenmessungen (Größe > 0, gültiges Datum), aufsteigend nach Datum; Messungen nur mit Gewicht entfallen. */
+/**
+ * Eine tatsächlich gemessene Größe in cm (SCRUM-260): eine endliche Zahl innerhalb der harten Eingabegrenzen
+ * (MIN_HEIGHT_CM–MAX_HEIGHT_CM, z. B. nicht „1,62“ in Metern). Fehlt die Größe (Messung nur mit Gewicht), ist sie nie 0.
+ */
+export function isMeasuredHeight(height: unknown): height is number {
+  return typeof height === 'number' && Number.isFinite(height) && height >= MIN_HEIGHT_CM && height <= MAX_HEIGHT_CM;
+}
+
+/**
+ * Alle Größenmessungen (tatsächlich gemessene Größe, gültiges Datum), aufsteigend nach Datum; Messungen nur mit Gewicht
+ * und unmögliche Größenwerte entfallen (SCRUM-302, SCRUM-260).
+ */
 export function growthPoints(measurements: readonly GrowthMeasurement[]): GrowthPoint[] {
   return measurements
-    .filter((item): item is GrowthMeasurement & { height: number } => item.height !== null && item.height > 0 && isIsoDate(item.date))
+    .filter((item): item is GrowthMeasurement & { height: number } => isMeasuredHeight(item.height) && isIsoDate(item.date))
     .map((item) => ({ id: item.id, date: item.date, height: item.height, quality: effectiveQuality(item) }))
     .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
 }
@@ -229,19 +246,25 @@ export function analyzeGrowth(measurements: readonly GrowthMeasurement[], today:
     points.length === 0 ? 'none' : points.length === 1 ? 'baseline' : points.length === 2 ? 'single-interval' : 'multiple-intervals';
   const last = points[points.length - 1] ?? null;
   const dataAgeDays = last ? Math.max(0, daysBetween(last.date, today)) : null;
-  const validPoints = points.filter((point) => point.quality !== 'flagged');
+  // Für Hinweise zählen nur gültige Messungen bis heute (SCRUM-260): eine Messung mit Datum in der Zukunft (Tippfehler im
+  // Datum) wäre sonst „0 Tage alt“ und würde eine Rate auslösen. Im Verlauf bleibt sie sichtbar.
+  const validPoints = points.filter((point) => point.quality !== 'flagged' && point.date <= today);
   const newest = validPoints[validPoints.length - 1] ?? null;
-  const newestAge = newest ? Math.max(0, daysBetween(newest.date, today)) : null;
+  const newestAge = newest ? daysBetween(newest.date, today) : null;
+  const futureOnly = points.some((point) => point.date > today);
 
   let currentRate: number | null = null;
+  let currentInterval: GrowthInterval | null = null;
   let noHintReason = '';
   if (last) {
-    if (!newest) noHintReason = 'Alle Messungen sind als auffällig markiert: kein Hinweis.';
+    if (!newest && futureOnly) noHintReason = 'Keine gültige Messung bis heute (Messdatum liegt in der Zukunft): kein Hinweis.';
+    else if (!newest) noHintReason = 'Alle Messungen sind als auffällig markiert: kein Hinweis.';
     else if (validPoints.length < 2) noHintReason = 'Erst eine Messung: Ausgangswert, noch keine Rate.';
     else if ((newestAge ?? 0) > FRESH_DAYS) noHintReason = `Letzte gültige Messung ${newestAge} Tage alt (mehr als ${FRESH_DAYS}): kein aktueller Hinweis, der Verlauf bleibt sichtbar.`;
     else {
       const hint = hintRateAt(validPoints, newest);
       currentRate = hint.rate;
+      currentInterval = hint.rate === null ? null : hint.interval;
       noHintReason = hint.reason;
     }
   }
@@ -254,6 +277,7 @@ export function analyzeGrowth(measurements: readonly GrowthMeasurement[], today:
     lastMeasurementDate: last?.date ?? null,
     lastValidDate: newest?.date ?? null,
     currentRate,
+    currentInterval,
     noHintReason,
   };
 }

@@ -1,4 +1,4 @@
-import { FRESH_DAYS, GAP_DAYS, OUTLIER_RATE_CM_PER_YEAR, analyzeGrowth, growthRate, growthVelocityChart, rateText } from './growth-velocity';
+import { FRESH_DAYS, GAP_DAYS, OUTLIER_RATE_CM_PER_YEAR, analyzeGrowth, growthRate, growthVelocityChart, isMeasuredHeight, rateText } from './growth-velocity';
 
 describe('growth-velocity', () => {
   const m = (id: string, date: string, height: number | null) => ({ id, date, height });
@@ -136,5 +136,45 @@ describe('growth-velocity', () => {
     );
     expect(analysis.intervals[0].status).toBe('flagged');
     expect(analysis.currentRate).toBeNull();
+  });
+
+  describe('gemeinsame Rechenlogik für Ampel und Reife-Kompass (SCRUM-260)', () => {
+    it('nur tatsächlich gemessene Größen zählen: fehlend, 0, NaN, in Metern oder unmöglich groß entfallen', () => {
+      expect([null, 0, -150, Number.NaN, Number.POSITIVE_INFINITY, 1.62, 49.9, 250.1].map(isMeasuredHeight)).toEqual([false, false, false, false, false, false, false, false]);
+      expect([50, 160, 250].map(isMeasuredHeight)).toEqual([true, true, true]);
+      const analysis = analyzeGrowth([m('a', '2026-07-01', null), m('b', '2026-08-01', 1.6), m('c', '2026-10-01', 160)], '2026-10-05');
+      expect(analysis.points.map((p) => p.id)).toEqual(['c']);
+      expect(analysis.currentRate).toBeNull();
+      expect(analysis.currentInterval).toBeNull();
+    });
+
+    it('Messung mit Datum nach heute zählt nicht für die Rate (auch ohne Vorfilter, wie im Reife-Kompass)', () => {
+      // Vorher: Zukunftsmessung galt als „0 Tage alt“ und ergab 154 → 160 als Rate.
+      const analysis = analyzeGrowth([m('a', '2026-07-01', 150), m('b', '2026-10-01', 154), m('c', '2027-01-10', 160)], '2026-10-05');
+      expect(analysis.lastValidDate).toBe('2026-10-01');
+      expect(analysis.currentInterval?.from.id).toBe('a');
+      expect(analysis.currentInterval?.to.id).toBe('b');
+      expect(analysis.currentInterval?.days).toBe(92);
+      expect(rateText(analysis.currentRate as number)).toBe(rateText(growthRate(150, 154, 92) as number));
+      // Nur Zukunftsmessungen: kein Hinweis, mit Begründung.
+      const future = analyzeGrowth([m('a', '2026-11-01', 150), m('b', '2027-02-01', 154)], '2026-10-05');
+      expect(future.currentRate).toBeNull();
+      expect(future.noHintReason).toContain('Zukunft');
+    });
+
+    it('das Messintervall hinter der Rate ist sichtbar: Tage, Messtage, beide bis heute und in richtiger Reihenfolge', () => {
+      const analysis = analyzeGrowth([m('b', '2026-05-01', 154), m('a', '2026-01-01', 150)], '2026-05-10');
+      expect(analysis.currentInterval).not.toBeNull();
+      const interval = analysis.currentInterval!;
+      expect([interval.from.date, interval.to.date, interval.days, interval.status]).toEqual(['2026-01-01', '2026-05-01', 120, 'ok']);
+      expect(interval.days).toBeGreaterThan(0);
+      expect(analysis.currentRate).toBe(interval.rate);
+    });
+
+    it('ohne gültige Rate gibt es auch kein Intervall (gesunken, gleicher Tag, Ausreißer)', () => {
+      expect(analyzeGrowth([m('a', '2026-01-01', 154), m('b', '2026-05-01', 150)], '2026-05-10').currentInterval).toBeNull();
+      expect(analyzeGrowth([m('a', '2026-05-01', 150), m('b', '2026-05-01', 154)], '2026-05-10').currentInterval).toBeNull();
+      expect(analyzeGrowth([m('a', '2026-01-01', 150), m('b', '2026-05-01', 160)], '2026-05-10').currentInterval).toBeNull();
+    });
   });
 });
