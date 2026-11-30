@@ -21,7 +21,7 @@ import {
 } from '../../core/profile/profile';
 import { GradeTrendCard } from '../profile/grade-trend-card';
 import { ProfileService } from '../../core/profile/profile.service';
-import { ATTENDANCE_LABELS, type Rating, calculatedGrade, ratingScaleOf } from '../../core/ratings/rating';
+import { ATTENDANCE_LABELS, LEGACY_GRADE_HINT, type Rating, calculatedGrade, isLegacyGrade, ratingScaleOf } from '../../core/ratings/rating';
 import { releaseText } from '../../core/ratings/grade-release';
 import { type RatingScale, scoreLabel, scoreWithWord } from '../../core/ratings/rating-scale';
 import { RatingScaleService } from '../../core/ratings/rating-scale.service';
@@ -161,8 +161,8 @@ export class MemberView implements OnInit {
    * Anzeige-Skala (SCRUM-188). Spieler und Eltern dürfen die Teameinstellungen nicht lesen: Es gilt die Skala ihrer
    * jüngsten Bewertung. Die Scout-Sicht trägt keine Skala je Bewertung, dort gilt der Standard der Altersklasse.
    */
-  protected readonly scale = computed<RatingScale>(() => (this.scout() ? this.teamScale() : displayScaleFor(this.items(), this.teamScale())));
-  protected readonly graded = computed(() => gradedEvents(this.items()));
+  protected readonly scale = computed<RatingScale>(() => (this.scout() ? this.teamScale() : displayScaleFor(this.items(), this.teamScale(), this.today)));
+  protected readonly graded = computed(() => gradedEvents(this.items(), this.today));
   /**
    * Noten anzeigen? Scout: immer (bereinigte Scout-Sicht). Spieler und Eltern nur, solange eine Freigabe gilt
    * (SCRUM-115) – sonst sehen sie nur ihre Werte.
@@ -271,6 +271,9 @@ export class MemberView implements OnInit {
   protected entryScale(entry: GradedEvent): RatingScale {
     return this.scout() ? this.scale() : ratingScaleOf(entry.rating, this.scale());
   }
+
+  protected readonly isLegacyGrade = isLegacyGrade;
+  protected readonly legacyGradeHint = LEGACY_GRADE_HINT;
 
   protected entryLabel(entry: GradedEvent): string {
     return scoreLabel(entry.grade, this.entryScale(entry));

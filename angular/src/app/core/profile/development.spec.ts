@@ -22,8 +22,8 @@ const rated = (grade: number, overrides: Partial<Rating> = {}): Rating => ({
 });
 const series = (entries: readonly [string, number, Partial<Rating>?][]): EventRating[] =>
   entries.map(([date, grade, overrides], index) => ({ event: event(`e${index}`, date), rating: rated(grade, overrides) }));
-const all = (items: EventRating[]) => developmentPeriod('all', TODAY, gradedEvents(items));
-const summary = (items: EventRating[], period: DevelopmentPeriod = all(items)) => developmentSummary(gradedEvents(items), period, TODAY);
+const all = (items: EventRating[]) => developmentPeriod('all', TODAY, gradedEvents(items, TODAY));
+const summary = (items: EventRating[], period: DevelopmentPeriod = all(items)) => developmentSummary(gradedEvents(items, TODAY), period, TODAY);
 
 describe('Entwicklung über die Zeit (SCRUM-265)', () => {
   describe('gleicher Notenabstand, verschiedene Zeiträume', () => {
@@ -74,13 +74,13 @@ describe('Entwicklung über die Zeit (SCRUM-265)', () => {
     });
 
     it('die Kachel „Letzte Änderung“ nennt den Zeitabstand', () => {
-      const quick = lastStep(gradedEvents(series([['2026-10-01', 3], ['2026-10-04', 2]])));
-      const slow = lastStep(gradedEvents(series([['2026-01-01', 3], ['2026-10-04', 2]])));
+      const quick = lastStep(gradedEvents(series([['2026-10-01', 3], ['2026-10-04', 2]]), TODAY));
+      const slow = lastStep(gradedEvents(series([['2026-01-01', 3], ['2026-10-04', 2]]), TODAY));
       expect(quick).toEqual({ change: 1, days: 3, scaleChanged: false });
       expect(lastStepLabel(quick, 'grades')).toBe('+1 nach 3 Tagen');
       expect(lastStepLabel(slow, 'grades')).toBe('+1 nach 9 Monaten');
       expect(lastStepLabel(quick, 'levels')).toBe('besser nach 3 Tagen');
-      expect(lastStepLabel(lastStep(gradedEvents(series([['2026-10-04', 3], ['2026-10-04', 3]]))), 'grades')).toBe('0 am selben Tag');
+      expect(lastStepLabel(lastStep(gradedEvents(series([['2026-10-04', 3], ['2026-10-04', 3]]), TODAY)), 'grades')).toBe('0 am selben Tag');
       expect(lastStepLabel(null, 'grades')).toBe('–');
     });
   });
@@ -166,7 +166,7 @@ describe('Entwicklung über die Zeit (SCRUM-265)', () => {
     });
 
     it('Diagramm unterbricht die Linie und markiert den Wechsel', () => {
-      const chart = trendChart(gradedEvents(items));
+      const chart = trendChart(gradedEvents(items, TODAY));
       expect(chart.markers).toHaveLength(1);
       expect(chart.markers[0].label).toBe('Skala gewechselt');
       expect(chart.markers[0].x).toBeGreaterThan(chart.points[2].x);
@@ -177,13 +177,13 @@ describe('Entwicklung über die Zeit (SCRUM-265)', () => {
     });
 
     it('„Letzte Änderung“ über einen Skalenwechsel hinweg ist kein Vergleich', () => {
-      expect(lastStepLabel(lastStep(gradedEvents(items.slice(2, 4))), 'levels')).toBe('Skala gewechselt');
+      expect(lastStepLabel(lastStep(gradedEvents(items.slice(2, 4), TODAY)), 'levels')).toBe('Skala gewechselt');
     });
   });
 
   describe('Zeitachse im Diagramm', () => {
     it('gleiche Kalenderabstände ergeben gleiche X-Abstände', () => {
-      const chart = trendChart(gradedEvents(series([['2026-10-01', 3], ['2026-10-08', 2], ['2026-10-15', 2], ['2026-11-12', 1]])));
+      const chart = trendChart(gradedEvents(series([['2026-10-01', 3], ['2026-10-08', 2], ['2026-10-15', 2], ['2026-11-12', 1]]), '2026-11-30'));
       const [a, b, c, d] = chart.points.map((point) => point.x);
       expect(chart.timeScaled).toBe(true);
       expect(b - a).toBeCloseTo(c - b, 6);
@@ -193,7 +193,7 @@ describe('Entwicklung über die Zeit (SCRUM-265)', () => {
 
     it('die Achse reicht über den ganzen Beobachtungszeitraum', () => {
       const period = { from: '2026-07-01', to: '2026-10-20' };
-      const chart = trendChart(gradedEvents(series([['2026-06-20', 6], ['2026-07-01', 3], ['2026-10-20', 2]])), 'grades', period);
+      const chart = trendChart(gradedEvents(series([['2026-06-20', 6], ['2026-07-01', 3], ['2026-10-20', 2]]), TODAY), 'grades', period);
       // Die Bewertung vor dem Zeitraum fällt weg; Beginn ganz links (54), Ende ganz rechts (760 − 24).
       expect(chart.points.map((point) => point.x)).toEqual([54, 736]);
       expect(chart.from).toBe('2026-07-01');
@@ -203,22 +203,22 @@ describe('Entwicklung über die Zeit (SCRUM-265)', () => {
 
     it('kurzer Zeitraum: Achse alle 14 Tage', () => {
       const period = developmentPeriod('12w', TODAY);
-      const chart = trendChart(gradedEvents(series([['2026-10-01', 3]])), 'grades', period);
+      const chart = trendChart(gradedEvents(series([['2026-10-01', 3]]), TODAY), 'grades', period);
       expect(chart.ticks[0].label).toBe('29.07.');
       expect(chart.ticks).toHaveLength(6);
     });
 
     it('sehr kurzer Zeitraum: Anfang und Ende beschriftet; dichte Werte überlappen nicht', () => {
-      const chart = trendChart(gradedEvents(series([['2026-10-10', 2.6], ['2026-10-11', 2.6], ['2026-10-13', 2.6]])));
+      const chart = trendChart(gradedEvents(series([['2026-10-10', 2.6], ['2026-10-11', 2.6], ['2026-10-13', 2.6]]), TODAY));
       expect(chart.ticks.map((tick) => tick.label)).toEqual(['10.10.', '13.10.']);
       // Abstand 1 Tag von 3 = 227 Einheiten: alle beschriftet; dichter als 44 Einheiten nur der letzte.
       expect(chart.points.map((point) => point.showValue)).toEqual([true, true, true]);
-      const dense = trendChart(gradedEvents(series([['2026-10-10', 2.6], ['2026-10-13', 2.6]])), 'grades', { from: '2026-07-01', to: '2026-11-23' });
+      const dense = trendChart(gradedEvents(series([['2026-10-10', 2.6], ['2026-10-13', 2.6]]), TODAY), 'grades', { from: '2026-07-01', to: '2026-11-23' });
       expect(dense.points.map((point) => point.showValue)).toEqual([false, true]);
     });
 
     it('Lücken über 6 Wochen werden gestrichelt statt durchgezogen', () => {
-      const chart = trendChart(gradedEvents(series([['2026-05-01', 3], ['2026-05-08', 3], ['2026-09-01', 2], ['2026-09-08', 2]])));
+      const chart = trendChart(gradedEvents(series([['2026-05-01', 3], ['2026-05-08', 3], ['2026-09-01', 2], ['2026-09-08', 2]]), TODAY));
       expect(chart.gaps).toHaveLength(1);
       expect(chart.gaps[0].x1).toBe(chart.points[1].x);
       expect(chart.path.match(/M /g)).toHaveLength(2);
@@ -241,7 +241,7 @@ describe('Entwicklung über die Zeit (SCRUM-265)', () => {
       expect(developmentPeriod('12w', TODAY)).toMatchObject({ from: '2026-07-29', to: TODAY });
       expect(developmentPeriod('season', TODAY)).toMatchObject({ from: '2026-07-01', to: TODAY, label: 'Saison seit 01.07.2026' });
       expect(developmentPeriod('12m', TODAY)).toMatchObject({ from: '2025-10-21', to: TODAY });
-      expect(developmentPeriod('all', TODAY, gradedEvents(series([['2025-03-01', 2]])))).toMatchObject({ from: '2025-03-01' });
+      expect(developmentPeriod('all', TODAY, gradedEvents(series([['2025-03-01', 2]]), TODAY))).toMatchObject({ from: '2025-03-01' });
       expect(spanText(1)).toBe('1 Tag');
       expect(spanText(13)).toBe('13 Tage');
       expect(spanText(119)).toBe('17 Wochen');
@@ -258,7 +258,7 @@ describe('Entwicklung über die Zeit (SCRUM-265)', () => {
       ['2026-10-12', 2],
     ]);
     const player = { id: 'p1', name: 'Max', positions: ['ST'], number: 9, birthdate: '2012-02-05', status: 'Fit', injuryUntil: '', injuredSince: '', consentStatus: 'granted', consentDate: '' } as Player;
-    const expected = developmentSummary(gradedEvents(items), developmentPeriod('season', TODAY), TODAY);
+    const expected = developmentSummary(gradedEvents(items, TODAY), developmentPeriod('season', TODAY), TODAY);
 
     it('Profilkennzahl = Saison-Entwicklung (die Juni-Bewertung zählt nicht mit)', () => {
       expect(expected.label).toBe('besser (+1,0)');
@@ -292,7 +292,7 @@ describe('Entwicklung über die Zeit (SCRUM-265)', () => {
           today: TODAY,
         });
       const season = report('2026-07-01');
-      expect(season.development).toEqual(developmentSummary(gradedEvents(items), { key: 'custom', from: '2026-07-01', to: TODAY, label: 'Berichtszeitraum' }, TODAY));
+      expect(season.development).toEqual(developmentSummary(gradedEvents(items, TODAY), { key: 'custom', from: '2026-07-01', to: TODAY, label: 'Berichtszeitraum' }, TODAY));
       expect(seasonReportsHtml([season])).toContain('Entwicklung im Zeitraum: besser (+1,0)');
       // Nur Oktober: zwei Bewertungen eine Woche auseinander.
       const october = seasonReportsHtml([report('2026-10-01')]);

@@ -98,7 +98,7 @@ export class TeamAnalysis implements OnInit {
     ];
   });
 
-  protected readonly topForm = computed(() => leaders(this.team.data(), 3));
+  protected readonly topForm = computed(() => leaders(this.team.data(), 3, todayIso()));
   protected readonly loadWatch = computed(() => {
     const now = new Date();
     return this.team

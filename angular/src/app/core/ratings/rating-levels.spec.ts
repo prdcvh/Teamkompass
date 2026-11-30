@@ -41,13 +41,16 @@ describe('Bewertungsskala – Kernzahl Noten (SCRUM-188)', () => {
       const p1 = profileFigures(itemsOf(schoolDocs['p1']), TODAY);
       expect([p1.average, p1.gameAverage, p1.trainingAverage, p1.trend, p1.development.state, p1.best?.grade]).toEqual([2.2, 2.3, 2, -0.4, 'insufficient', 2]);
       const p2 = profileFigures(itemsOf(schoolDocs['p2']), TODAY);
-      expect([p2.average, p2.gameAverage, p2.trainingAverage, p2.trend, p2.development.state, p2.best?.grade]).toEqual([2.9, 3.6, 2.1, -0.4, 'insufficient', 1.2]);
+      // SCRUM-261: p2/e4 ist ein Altdokument ohne Anwesenheit („Offen“) – seine Note 3 zählt in keine Kennzahl mehr
+      // (vorher 2,9 / 3,6 / 2,1 / −0,4).
+      expect([p2.average, p2.gameAverage, p2.trainingAverage, p2.trend, p2.development.state, p2.best?.grade]).toEqual([2.8, 3.6, 1.2, -1.4, 'insufficient', 1.2]);
       // SCRUM-265: vier Bewertungen innerhalb einer Woche ergeben keine Entwicklung mehr (früher „erste minus letzte“: −0,1 bzw. 1,6).
     });
 
     it('Kompetenzprofil (Schnitt je Teilnote)', () => {
-      expect(skillAverages(gradedEvents(itemsOf(schoolDocs['p1']))).map((skill) => skill.value)).toEqual([2, 2.3, 2.3, 2.3]);
-      expect(skillAverages(gradedEvents(itemsOf(schoolDocs['p2']))).map((skill) => skill.value)).toEqual([2.5, 2.8, 3, 3.3]);
+      expect(skillAverages(gradedEvents(itemsOf(schoolDocs['p1']), TODAY)).map((skill) => skill.value)).toEqual([2, 2.3, 2.3, 2.3]);
+      // SCRUM-261: das offene Altdokument e4 zählt nicht; SCRUM-259: es hätte ohnehin nur eine historische Gesamtnote (vorher 2,5 / 2,8 / 3 / 3,3).
+      expect(skillAverages(gradedEvents(itemsOf(schoolDocs['p2']), TODAY)).map((skill) => skill.value)).toEqual([2.3, 2.7, 3, 3.3]);
     });
 
     it('Formkurve, Bestenliste, Teamnote und Event-Durchschnitt', () => {
@@ -57,14 +60,14 @@ describe('Bewertungsskala – Kernzahl Noten (SCRUM-188)', () => {
         absences: [],
         measurements: [],
       }));
-      expect(leaders(data, 5).map((entry) => [entry.player.id, entry.grade, entry.recent, entry.trend])).toEqual([
+      expect(leaders(data, 5, TODAY).map((entry) => [entry.player.id, entry.grade, entry.recent, entry.trend])).toEqual([
         ['p1', 2.2, [2.3, 2, 2.4], 'schlechter'],
-        ['p2', 2.9, [4.6, 1.2, 2.6, 3], 'gleich'],
+        ['p2', 2.8, [4.6, 1.2, 2.6], 'besser'], // SCRUM-261: ohne das offene Altdokument e4 (vorher 2,9 mit 3 am Ende)
       ]);
-      expect(dashboardFigures(data, events, TODAY).teamGrade).toBe(2.6);
+      expect(dashboardFigures(data, events, TODAY).teamGrade).toBe(2.5);
       const byEvent = new Map(['p1', 'p2'].map((id) => [id, ratingFromDoc(schoolDocs[id]['e1'])]));
-      expect(eventTeamGrade(byEvent)).toBe(3.5);
-      expect(trendChart(gradedEvents(itemsOf(schoolDocs['p1']))).points.map((point) => point.valueLabel)).toEqual(['2,3', '2,0', '2,4']);
+      expect(eventTeamGrade(events[0], byEvent, TODAY)).toBe(3.5);
+      expect(trendChart(gradedEvents(itemsOf(schoolDocs['p1']), TODAY)).points.map((point) => point.valueLabel)).toEqual(['2,3', '2,0', '2,4']);
     });
 
     it('Dokument hin und zurück: kein neues Feld, keine geänderte Zahl', () => {
@@ -119,10 +122,10 @@ describe('Bewertungsskala – Kernzahl Noten (SCRUM-188)', () => {
         { event: events[0], rating: levelRating(['3', '3', '3', '3']) },
         { event: events[1], rating: levelRating(['1.5', '1.5', '1.5', '1.5']) },
       ];
-      expect(averageGrade(gradedEvents(items))).toBe(2.3);
-      expect(displayScaleFor(items, 'grades')).toBe('levels');
-      expect(trendChart(gradedEvents(items), 'levels').points.map((point) => point.valueLabel)).toEqual(['kann es', 'kann es sicher']);
-      expect(trendChart(gradedEvents(items), 'levels').grid.map((line) => line.label)).toEqual(['lernt', 'kann', 'sicher']);
+      expect(averageGrade(gradedEvents(items, TODAY))).toBe(2.3);
+      expect(displayScaleFor(items, 'grades', TODAY)).toBe('levels');
+      expect(trendChart(gradedEvents(items, TODAY), 'levels').points.map((point) => point.valueLabel)).toEqual(['kann es', 'kann es sicher']);
+      expect(trendChart(gradedEvents(items, TODAY), 'levels').grid.map((line) => line.label)).toEqual(['lernt', 'kann', 'sicher']);
     });
 
     it('bleibt nach dem Speichern und über die Zusammenfassung je Spieler lesbar', () => {

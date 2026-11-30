@@ -44,4 +44,11 @@ export class SelfReportsApi {
     const { doc, serverTimestamp, setDoc } = await import('firebase/firestore');
     await setDoc(doc(db, 'teams', this.team.id(), 'players', playerId, kind, eventId), { ...data, updatedAt: serverTimestamp() });
   }
+
+  /** Löscht eine Angabe (nur Trainer, Regeln): z. B. das Befinden eines Spielers nach Widerruf der Einwilligung (SCRUM-281). */
+  async deleteSelfReport(playerId: string, kind: SelfReportKind, eventId: string): Promise<void> {
+    const { db } = await this.connection.get();
+    const { deleteDoc, doc } = await import('firebase/firestore');
+    await deleteDoc(doc(db, 'teams', this.team.id(), 'players', playerId, kind, eventId));
+  }
 }
