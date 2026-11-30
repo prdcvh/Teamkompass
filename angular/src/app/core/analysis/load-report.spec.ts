@@ -223,3 +223,43 @@ describe('canCreateLoadReport', () => {
     for (const role of ['parent', 'medical', 'scout', 'physio', null]) expect(canCreateLoadReport(role, 'p1', 'p1')).toBe(false);
   });
 });
+
+describe('Minuten im Belastungsprotokoll: eingetragen oder geschätzt (SCRUM-271)', () => {
+  const items = [
+    item('t1', 1, 'limited', { exertion: 6 }, 25),
+    item('t2', 3, 'limited', { exertion: 6 }),
+    item('g1', 5, 'present', { type: 'Spiel', matchDuration: 70, durationMinutes: null, exertion: 7 }, 30),
+    item('t3', 6, 'present', { durationMinutes: 60 }, 250),
+    item('t4', 8, 'present', { durationMinutes: null }),
+    item('t5', 9, 'absent', {}, 90),
+  ];
+
+  it('nimmt eingetragene Minuten (auch beim Training) und kennzeichnet Schätzungen mit Grund', () => {
+    const report = build({ items });
+    const byTitle = (title: string) => report.rows.find((row) => row.title === title)!;
+    expect(byTitle('Training t1')).toMatchObject({ minutes: 25, load: 150, minutesEstimated: false, minutesNote: '' });
+    expect(byTitle('Training t2')).toMatchObject({ minutes: 54, load: 324, minutesEstimated: true, minutesNote: 'keine Minuten eingetragen' });
+    expect(byTitle('Training g1')).toMatchObject({ minutes: 30, load: 210, minutesEstimated: false });
+    expect(byTitle('Training t3')).toMatchObject({ minutes: 60, load: 300, minutesEstimated: true, minutesNote: 'eingetragene Minuten unplausibel' });
+    expect(byTitle('Training t4')).toMatchObject({ minutes: 90, minutesEstimated: true, minutesNote: 'keine Minuten eingetragen; Dauer des Termins fehlt, 90 Minuten angenommen' });
+    expect(byTitle('Training t5')).toMatchObject({ attendance: 'gefehlt', minutes: null, load: null, minutesEstimated: false });
+    expect(report.totals).toMatchObject({ sessions: 5, estimated: 3, minutes: 25 + 54 + 30 + 60 + 90 });
+  });
+
+  it('Bericht, Ampel und Wochenverlauf rechnen mit denselben Werten', () => {
+    const report = build({ items });
+    const rowsLast7 = report.rows.filter((row) => row.load !== null && row.date >= ago(6)).reduce((sum, row) => sum + (row.load ?? 0), 0);
+    expect(report.assessment.load).toBe(rowsLast7);
+    expect(injuryRisk(player, items, [], [], new Date(`${TODAY}T12:00:00`)).load).toBe(rowsLast7);
+    expect(report.weeks.reduce((sum, week) => sum + week.load, 0)).toBe(report.totals.load);
+  });
+
+  it('zeigt „geschätzt“ im druckbaren Bericht, den Grund nur, wenn er vom Normalfall abweicht', () => {
+    const html = loadReportHtml(build({ items }));
+    expect(html).toContain('54<br><span class="muted">geschätzt</span>');
+    expect(html).toContain('60<br><span class="muted">geschätzt (eingetragene Minuten unplausibel)</span>');
+    expect(html).toContain('<td>25</td>');
+    expect(html).toContain('(bei 3 Einheiten geschätzt)');
+    expect(html).toContain('Minuten „geschätzt“');
+  });
+});

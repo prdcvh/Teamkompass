@@ -9,7 +9,7 @@ import { type WarmupProgram, warmupFromDoc } from './warmup';
 import { DEFAULT_EXERTION, DEFAULT_TRAINING_DURATION, exertionFromLegacyIntensity, legacyIntensityForExertion } from './exertion';
 
 export { formatDate };
-export { DEFAULT_EXERTION, DEFAULT_TRAINING_DURATION, EXERTIONS, exertionFromLegacyIntensity, exertionLabel, legacyIntensityForExertion, plannedMinutes } from './exertion';
+export { DEFAULT_EXERTION, DEFAULT_TRAINING_DURATION, EXERTIONS, exertionFromLegacyIntensity, exertionLabel, legacyIntensityForExertion, minutesCap, plannedMinutes, recordedDuration } from './exertion';
 
 export const EVENT_TYPES = ['Training', 'Spiel'] as const;
 export type EventType = (typeof EVENT_TYPES)[number];
