@@ -47,7 +47,8 @@ describe('Bewertungsskala – Kernzahl Noten (SCRUM-188)', () => {
 
     it('Kompetenzprofil (Schnitt je Teilnote)', () => {
       expect(skillAverages(gradedEvents(itemsOf(schoolDocs['p1']))).map((skill) => skill.value)).toEqual([2, 2.3, 2.3, 2.3]);
-      expect(skillAverages(gradedEvents(itemsOf(schoolDocs['p2']))).map((skill) => skill.value)).toEqual([2.5, 2.8, 3, 3.3]);
+      // SCRUM-259: e4 hat nur eine historische Gesamtnote (3) – sie zählt in keine Teilnote mehr (früher 2,5 / 2,8 / 3 / 3,3).
+      expect(skillAverages(gradedEvents(itemsOf(schoolDocs['p2']))).map((skill) => skill.value)).toEqual([2.3, 2.7, 3, 3.3]);
     });
 
     it('Formkurve, Bestenliste, Teamnote und Event-Durchschnitt', () => {

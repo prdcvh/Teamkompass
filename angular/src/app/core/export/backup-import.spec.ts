@@ -135,7 +135,8 @@ describe('Sicherung einspielen: Zusammenfassung und Schreibliste', () => {
   it('ältere Felder der bisherigen App kommen sauber an (Messwerte als Text, Gesamtnote)', () => {
     const raw = { ...liveBackup(), events: [{ ...liveBackup().events[0], ratings: { p1: { attendance: 'present', grade: 3, note: '' } } }] };
     const rating = parseBackup(raw, TODAY).events[0].ratings['p1'];
-    expect(rating['effort']).toBe(3);
+    // Die Gesamtnote bleibt erhalten, es entstehen keine erfundenen Teilnoten (SCRUM-259).
+    expect(rating).toMatchObject({ grade: 3, effort: '', technique: '', tactics: '', comprehension: '' });
     expect(parseBackup(liveBackup(), TODAY).players[0]['positions']).toEqual(['ZM', 'DM']);
   });
 });

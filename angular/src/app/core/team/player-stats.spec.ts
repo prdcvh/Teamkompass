@@ -180,7 +180,7 @@ describe('Zusammenfassung je Spieler (SCRUM-201)', () => {
   describe('Eintrag', () => {
     it('übernimmt genau Anwesenheit, Teilnoten, Minuten, Tore und Vorlagen – keine Rückmeldung', () => {
       const rating: Rating = { ...BLANK_RATING, attendance: 'limited', effort: 2, technique: 3, tactics: null, comprehension: 1, minutes: 30, goals: 1, assists: 0, note: 'Krank', autoAbsence: true };
-      expect(statsEntry(rating)).toEqual({ attendance: 'limited', effort: 2, technique: 3, tactics: null, comprehension: 1, minutes: 30, goals: 1, assists: 0 });
+      expect(statsEntry(rating)).toEqual({ attendance: 'limited', effort: 2, technique: 3, tactics: null, comprehension: 1, legacyGrade: null, minutes: 30, goals: 1, assists: 0 });
       expect(ratingFromStatsEntry(statsEntry(rating))).toEqual({ ...rating, note: '', autoAbsence: false });
       expect(ratingFromStatsEntry(null)).toEqual(BLANK_RATING);
     });
@@ -191,7 +191,7 @@ describe('Zusammenfassung je Spieler (SCRUM-201)', () => {
           const doc = docFromRating({ ...BLANK_RATING, attendance, autoAbsence });
           expect(hasStatsSource(doc)).toBe(true);
           expect(Object.keys(statsUpdate('p1', 'e1', doc).events['e1']).sort()).toEqual(
-            ['assists', 'attendance', 'comprehension', 'effort', 'goals', 'minutes', 'tactics', 'technique'],
+            ['assists', 'attendance', 'comprehension', 'effort', 'goals', 'legacyGrade', 'minutes', 'tactics', 'technique'],
           );
         }
       }
@@ -200,13 +200,16 @@ describe('Zusammenfassung je Spieler (SCRUM-201)', () => {
       expect(statsUpdate('p1', 'e1', docFromRating(BLANK_RATING))).toEqual({
         playerId: 'p1',
         version: PLAYER_STATS_VERSION,
-        events: { e1: { attendance: 'open', effort: null, technique: null, tactics: null, comprehension: null, minutes: null, goals: null, assists: null } },
+        events: { e1: { attendance: 'open', effort: null, technique: null, tactics: null, comprehension: null, legacyGrade: null, minutes: null, goals: null, assists: null } },
       });
     });
 
-    it('altes Dokument nur mit Gesamtnote: Teilnoten werden wie beim Lesen der Bewertung aufgefüllt', () => {
+    it('altes Dokument nur mit Gesamtnote: getrennt als historische Gesamtnote, keine erfundenen Teilnoten (SCRUM-259)', () => {
       const legacy = { grade: 3, attendance: 'present' };
+      expect(statsEntry(ratingFromDoc(legacy))).toMatchObject({ effort: null, technique: null, tactics: null, comprehension: null, legacyGrade: 3 });
+      expect(statsUpdate('p1', 'e1', legacy).events['e1']).toMatchObject({ effort: null, legacyGrade: 3 });
       expect(ratingFromStatsEntry(statsEntry(ratingFromDoc(legacy)))).toEqual({ ...ratingFromDoc(legacy), note: '', autoAbsence: false });
+      expect(calculatedGrade(ratingFromStatsEntry(statsEntry(ratingFromDoc(legacy))))).toBe(3);
     });
   });
 
@@ -229,8 +232,8 @@ describe('Zusammenfassung je Spieler (SCRUM-201)', () => {
         expect(expected.perPlayer.some((entry) => entry.risk.load > 0)).toBe(true);
         // Gegenprobe: eine einzige abweichende Teilnote eines benoteten Events ändert die Kennzahlen (der Vergleich sieht Unterschiede).
         const tampered = new Map(fromStats);
-        const [eventId, byPlayer] = [...tampered].find(([, entries]) => [...entries.values()].some((r) => calculatedGrade(r) !== null))!;
-        const [playerId, original] = [...byPlayer].find(([, r]) => calculatedGrade(r) !== null)!;
+        const [eventId, byPlayer] = [...tampered].find(([, entries]) => [...entries.values()].some((r) => calculatedGrade(r) !== null && r.legacyGrade === undefined))!;
+        const [playerId, original] = [...byPlayer].find(([, r]) => calculatedGrade(r) !== null && r.legacyGrade === undefined)!;
         tampered.set(eventId, new Map(byPlayer).set(playerId, { ...original, effort: original.effort === 6 ? 1 : 6 }));
         expect(numbers(figures(players, events, tampered))).not.toEqual(numbers(expected));
       });

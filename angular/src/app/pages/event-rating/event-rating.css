@@ -450,3 +450,11 @@ table.words .grade-select {
   padding-inline: 6px 2px;
   font-size: 0.8rem;
 }
+
+/* Gesamtnote aus Altdaten ohne Einzelkriterien (SCRUM-259). */
+.legacy-grade {
+  display: block;
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+  font-style: italic;
+}

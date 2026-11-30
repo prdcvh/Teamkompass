@@ -26,7 +26,7 @@ import { SelfReportsService } from '../../core/self-report/self-reports.service'
 import { injuryRisk, playerLoadCurve } from '../../core/analysis/risk';
 import { canCreateLoadReport } from '../../core/analysis/load-report';
 import { SessionService } from '../../core/auth/session.service';
-import { ratingScaleOf } from '../../core/ratings/rating';
+import { LEGACY_GRADE_HINT, isLegacyGrade, ratingScaleOf } from '../../core/ratings/rating';
 import { scoreLabel, scoreWithWord } from '../../core/ratings/rating-scale';
 import { RatingScaleService } from '../../core/ratings/rating-scale.service';
 import { SquadService } from '../../core/player/squad.service';
@@ -202,6 +202,9 @@ export class Profile implements OnInit {
   protected entryScale(entry: GradedEvent) {
     return ratingScaleOf(entry.rating, this.scale());
   }
+
+  protected readonly isLegacyGrade = isLegacyGrade;
+  protected readonly legacyGradeHint = LEGACY_GRADE_HINT;
 
   protected entryLabel(entry: GradedEvent): string {
     return scoreLabel(entry.grade, this.entryScale(entry));

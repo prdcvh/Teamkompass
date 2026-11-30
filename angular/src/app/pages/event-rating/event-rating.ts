@@ -20,6 +20,7 @@ import {
   GRADE_FIELDS,
   type GradeField,
   GRADE_LABELS,
+  LEGACY_GRADE_HINT,
   MAX_GOALS_OR_ASSISTS,
   MAX_NOTE_LENGTH,
   RATING_VIEWS,
@@ -27,6 +28,7 @@ import {
   type RatingView,
   attendanceTone,
   calculatedGrade,
+  isLegacyGrade,
   matchesView,
   progress,
   ratingScaleOf,
@@ -189,6 +191,11 @@ export class EventRating implements OnInit {
     if (response.status === 'yes') return { label: `Zugesagt${by}`, tone: 'green' };
     const reason = rsvpReason(response.reason);
     return { label: `Abgesagt${by}${reason ? `: ${reason}` : ''}`, tone: 'red' };
+  }
+
+  /** Gesamtnote aus Altdaten ohne Einzelkriterien (SCRUM-259): Hinweis statt vier erfundener Teilnoten. */
+  protected legacyHint(player: Player): string {
+    return isLegacyGrade(this.ratings.ratingFor(player.id)) ? LEGACY_GRADE_HINT : '';
   }
 
   protected total(player: Player): string {
