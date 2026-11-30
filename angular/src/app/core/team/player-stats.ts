@@ -7,6 +7,8 @@
  * {@link RatingsByEvent}-Struktur wie aus den Einzelbewertungen, und alle Kennzahlen laufen unverändert durch dieselben
  * Funktionen. So sind sie per Konstruktion identisch, statt eine zweite Rechnung abgleichen zu müssen.
  *
+ * Eine historische Gesamtnote ohne Einzelkriterien (SCRUM-259) steht getrennt in `legacyGrade`, nie in den Teilnoten.
+ *
  * Dokument: `{ playerId, version, events: { <eventId>: StatsEntry } }`. Ein Eintrag hat immer alle Felder (fehlend =
  * null), damit ein Firestore-„merge“ den Eintrag vollständig ersetzt und nie alte Teilwerte stehen bleiben.
  */
@@ -14,15 +16,19 @@ import { type TeamEvent } from '../events/event';
 import { type Rating, ratingFromDoc } from '../ratings/rating';
 import type { RatingsByEvent } from './team';
 
-/** Datenformat der Zusammenfassung; eine andere Version gilt als „nicht eingerichtet“ (dann wie bisher rechnen). */
-export const PLAYER_STATS_VERSION = 1;
+/**
+ * Datenformat der Zusammenfassung; eine andere Version gilt als „nicht eingerichtet“ (dann wie bisher rechnen).
+ * Version 2 (SCRUM-259): `legacyGrade` statt aus der Gesamtnote aufgefüllter Teilnoten – Zusammenfassungen der Version 1
+ * können solche erfundenen Teilnoten enthalten und werden bis zur nächsten Neuberechnung nicht mehr gelesen.
+ */
+export const PLAYER_STATS_VERSION = 2;
 
 /** Felder einer Bewertung, die in die Zusammenfassung übernommen werden. */
-export const STATS_FIELDS = ['attendance', 'effort', 'technique', 'tactics', 'comprehension', 'minutes', 'goals', 'assists'] as const;
+export const STATS_FIELDS = ['attendance', 'effort', 'technique', 'tactics', 'comprehension', 'legacyGrade', 'minutes', 'goals', 'assists'] as const;
 
 /**
  * Felder, die ein Bewertungs-Schreibvorgang vollständig enthalten muss, damit die Zusammenfassung aus ihm allein
- * gebildet werden kann (`grade` gehört dazu: ältere Dokumente füllen fehlende Teilnoten damit).
+ * gebildet werden kann (`grade` gehört dazu: die historische Gesamtnote älterer Dokumente ohne Teilnoten).
  */
 export const RATING_SOURCE_FIELDS = ['attendance', 'grade', 'effort', 'technique', 'tactics', 'comprehension', 'minutes', 'goals', 'assists'] as const;
 
@@ -32,6 +38,8 @@ export interface StatsEntry {
   readonly technique: number | null;
   readonly tactics: number | null;
   readonly comprehension: number | null;
+  /** Historische Gesamtnote ohne Einzelkriterien (SCRUM-259), sonst null. */
+  readonly legacyGrade: number | null;
   readonly minutes: number | null;
   readonly goals: number | null;
   readonly assists: number | null;
@@ -50,6 +58,7 @@ export function statsEntry(rating: Rating): StatsEntry {
     technique: rating.technique,
     tactics: rating.tactics,
     comprehension: rating.comprehension,
+    legacyGrade: rating.legacyGrade ?? null,
     minutes: rating.minutes,
     goals: rating.goals,
     assists: rating.assists,
@@ -61,6 +70,7 @@ export function ratingFromStatsEntry(value: unknown): Rating {
   const data = value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
   const picked: Record<string, unknown> = {};
   for (const field of STATS_FIELDS) picked[field] = data[field];
+  picked['grade'] = data['legacyGrade'];
   return ratingFromDoc(picked);
 }
 

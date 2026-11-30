@@ -72,9 +72,10 @@ describe('rating (Logik)', () => {
       expect(ratingFromDoc({ attendance: 'bogus' }).attendance).toBe('open');
     });
 
-    it('füllt bei älteren Dokumenten mit nur einer Gesamtnote alle Teilnoten damit', () => {
+    it('ältere Dokumente mit nur einer Gesamtnote: historische Gesamtnote, keine erfundenen Teilnoten (SCRUM-259)', () => {
       const rating = ratingFromDoc({ attendance: 'present', grade: 3 });
-      expect([rating.effort, rating.technique, rating.tactics, rating.comprehension]).toEqual([3, 3, 3, 3]);
+      expect([rating.effort, rating.technique, rating.tactics, rating.comprehension]).toEqual([null, null, null, null]);
+      expect(rating.legacyGrade).toBe(3);
       expect(calculatedGrade(rating)).toBe(3);
     });
 
@@ -104,9 +105,17 @@ describe('rating (Logik)', () => {
       expect(applyChange(full(), 'effort', '2.5', 90).rating.effort).toBeNull();
     });
 
-    it('begrenzt Minuten auf die Spieldauer und Tore/Vorlagen auf 20', () => {
-      expect(applyChange(full(), 'minutes', '120', 80).rating.minutes).toBe(80);
-      expect(applyChange(full(), 'minutes', '-5', 80).rating.minutes).toBeNull();
+    it('Minuten nur von 0 bis zur Dauer des Termins (SCRUM-271: zu große Werte nicht abschneiden), Tore/Vorlagen auf 20', () => {
+      const withMinutes = full({ minutes: 45 });
+      for (const invalid of ['120', '-5', 'abc', 'Infinity']) {
+        const change = applyChange(withMinutes, 'minutes', invalid, 80);
+        expect(change.rating).toBe(withMinutes); // nichts geschrieben, bisherige Minuten bleiben
+        expect(change.clearedAuto).toBe(false);
+      }
+      expect(applyChange(withMinutes, 'minutes', '', 80).rating.minutes).toBeNull();
+      expect(applyChange(full(), 'minutes', '80', 80).rating.minutes).toBe(80);
+      expect(applyChange(full(), 'minutes', '0', 80).rating.minutes).toBe(0);
+      expect(applyChange(full(), 'minutes', '25', 90).rating.minutes).toBe(25);
       expect(applyChange(full(), 'goals', '25', 90).rating.goals).toBe(20);
       expect(applyChange(full(), 'assists', '2', 90).rating.assists).toBe(2);
       expect(applyChange(full(), 'goals', 'abc', 90).rating.goals).toBeNull();

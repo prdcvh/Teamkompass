@@ -49,7 +49,7 @@ describe('Bewertungsskala – Kernzahl Noten (SCRUM-188)', () => {
 
     it('Kompetenzprofil (Schnitt je Teilnote)', () => {
       expect(skillAverages(gradedEvents(itemsOf(schoolDocs['p1']), TODAY)).map((skill) => skill.value)).toEqual([2, 2.3, 2.3, 2.3]);
-      // SCRUM-261: ohne das offene Altdokument e4 (vorher 2,5 / 2,8 / 3 / 3,3).
+      // SCRUM-261: das offene Altdokument e4 zählt nicht; SCRUM-259: es hätte ohnehin nur eine historische Gesamtnote (vorher 2,5 / 2,8 / 3 / 3,3).
       expect(skillAverages(gradedEvents(itemsOf(schoolDocs['p2']), TODAY)).map((skill) => skill.value)).toEqual([2.3, 2.7, 3, 3.3]);
     });
 
