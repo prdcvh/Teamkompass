@@ -288,13 +288,13 @@ describe('EventRating (Event bewerten)', () => {
       expect(text(q(fixture, '.card-head'))).toContain('Gesamtnote –');
     });
 
-    it('zeigt Spielfelder nur bei Spielen und die interne Notiz', async () => {
+    it('zeigt Tore/Vorlagen nur bei Spielen, Minuten auch beim Training (SCRUM-271), und die interne Notiz', async () => {
       const game = await render({ mobile: true });
-      expect(q(game, '.numbers')).not.toBeNull();
+      expect(qa(game, '.numbers .label').map(text)).toEqual(['Minuten', 'Tore', 'Vorlagen']);
       expect(q<HTMLInputElement>(game, 'input[placeholder="Nur für Trainer"]')?.value).toBe('Vertraulich');
       TestBed.resetTestingModule();
       const training = await render({ mobile: true, game: false });
-      expect(q(training, '.numbers')).toBeNull();
+      expect(qa(training, '.numbers .label').map(text)).toEqual(['Minuten']);
     });
   });
 

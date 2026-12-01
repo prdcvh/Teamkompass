@@ -87,7 +87,7 @@ export class Lineup implements OnInit {
     const today = todayIso();
     return this.team.data().map(({ player, items, absences }) => ({
       player,
-      grade: averageGrade(gradedEvents(items)),
+      grade: averageGrade(gradedEvents(items, today)),
       status: effectiveStatus(player, absences, today),
     }));
   });

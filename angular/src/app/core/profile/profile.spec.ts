@@ -36,7 +36,7 @@ describe('profile (Auswertungen)', () => {
         { event: event('e', '2026-10-08'), rating: { ...rated(2), tactics: null } },
         { event: event('f', '2026-10-09'), rating: null },
       ];
-      const graded = gradedEvents(items);
+      const graded = gradedEvents(items, TODAY);
       expect(graded.map((entry) => entry.event.id)).toEqual(['a', 'b']);
       expect(profileFigures(items, TODAY).average).toBe(2.5);
     });
@@ -103,7 +103,7 @@ describe('profile (Auswertungen)', () => {
         { event: event('a', '2026-10-01'), rating: { ...rated(2), effort: 1, technique: 2, tactics: 3, comprehension: 4 } },
         { event: event('b', '2026-10-02'), rating: { ...rated(2), effort: 3, technique: 4, tactics: 3, comprehension: 4 } },
       ];
-      const skills = skillAverages(gradedEvents(items));
+      const skills = skillAverages(gradedEvents(items, TODAY));
       expect(skills.map((skill) => [skill.label, skill.value])).toEqual([
         ['Einsatz', 2], ['Fehlerquote', 3], ['Spielwirkung', 3], ['Lernfähigkeit', 4],
       ]);
@@ -152,8 +152,24 @@ describe('profile (Auswertungen)', () => {
       expect(countsForStats(event('x', ''), att('present'), TODAY)).toBe(false);
     });
 
-    it('Teilnahmen zählen „Anwesend“ und „Teilweise“ ohne Datumsgrenze', () => {
-      expect(attendanceCount(items)).toBe(4); // p1, p2, l1, today
+    it('Teilnahmen (SCRUM-262) zählen „Anwesend“/„Teilweise“ nur bis zum Stichtag, jeden Termin einmal', () => {
+      expect(attendanceCount(items, TODAY)).toBe(4); // p1, p2, l1, today
+    });
+
+    it('Teilnahmen: Zukunft, undatiert, „Offen“, „Fehlt“, „Nicht im Kader“ und fehlende Bewertung zählen nicht', () => {
+      const mixed: EventRating[] = [
+        { event: event('future-present', '2026-10-11'), rating: att('present') },
+        { event: event('future-limited', '2027-01-01'), rating: att('limited') },
+        { event: event('undated', ''), rating: att('present') },
+        { event: event('open', '2026-10-01'), rating: att('open') },
+        { event: event('absent', '2026-10-02'), rating: att('absent') },
+        { event: event('excluded', '2026-10-03'), rating: att('excluded') },
+        { event: event('none', '2026-10-04'), rating: null },
+        { event: event('past-present', '2026-10-05'), rating: att('present') },
+        { event: event('past-limited', '2026-10-06'), rating: att('limited') },
+      ];
+      expect(attendanceCount(mixed, TODAY)).toBe(2);
+      expect(profileFigures(mixed, TODAY).attendances).toBe(2);
     });
   });
 
@@ -198,7 +214,7 @@ describe('profile (Auswertungen)', () => {
         { event: event('a', '2026-10-01'), rating: rated(1) },
         { event: event('b', '2026-10-02'), rating: rated(6) },
       ];
-      const chart = trendChart(gradedEvents(items));
+      const chart = trendChart(gradedEvents(items, TODAY));
       expect(chart.grid.map((line) => line.grade)).toEqual([1, 2, 3, 4, 5, 6]);
       expect(chart.points[0].y).toBeLessThan(chart.points[1].y);
       expect(chart.points[0].x).toBeLessThan(chart.points[1].x);
@@ -213,7 +229,7 @@ describe('profile (Auswertungen)', () => {
         { event: event('b', '2026-10-02'), rating: rated(1) },
         { event: event('c', '2026-10-03'), rating: rated(2) },
       ];
-      const chart = trendChart(gradedEvents(items));
+      const chart = trendChart(gradedEvents(items, TODAY));
       expect(chart.area.endsWith('Z')).toBe(true);
       expect(chart.points.map((point) => point.valueLabel)).toEqual(['3,0', '1,0', '2,0']);
       expect(chart.best).toBe(1);
@@ -222,7 +238,7 @@ describe('profile (Auswertungen)', () => {
     });
 
     it('ein einzelner Punkt steht links, ohne Daten gibt es keinen Pfad', () => {
-      const single = trendChart(gradedEvents([{ event: event('a', '2026-10-01'), rating: rated(2) }]));
+      const single = trendChart(gradedEvents([{ event: event('a', '2026-10-01'), rating: rated(2) }], TODAY));
       expect(single.points).toHaveLength(1);
       expect(single.points[0].x).toBe(54);
       expect(trendChart([]).path).toBe('');

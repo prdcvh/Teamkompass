@@ -64,9 +64,9 @@ describe('Teamanalyse', () => {
       ['c', rating(1, { attendance: 'absent' })],
       ['d', { ...BLANK_RATING, attendance: 'present', effort: 1 }],
     ]);
-    expect(eventTeamGrade(map)).toBe(2.5);
-    expect(eventTeamGrade(new Map())).toBeNull();
-    expect(eventTeamGrade(undefined)).toBeNull();
+    expect(eventTeamGrade(event('e'), map, '2026-10-05')).toBe(2.5);
+    expect(eventTeamGrade(event('e'), new Map(), '2026-10-05')).toBeNull();
+    expect(eventTeamGrade(event('e'), undefined, '2026-10-05')).toBeNull();
   });
 
   it('Kennzahlen: Bilanz ohne Zukunftsspiele, Teamnote, Teilnahmequote, Intensität', () => {
