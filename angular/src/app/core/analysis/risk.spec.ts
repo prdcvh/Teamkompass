@@ -274,8 +274,18 @@ describe('risk (Belastungsampel)', () => {
     expect(rate(game, { attendance: 'limited' })).toBe(294);
   });
 
-  it('Erholung: zwei Einheiten mit Anstrengung ≥ 7 innerhalb von 48 Stunden ergeben einen Hinweis', () => {
+  it('Erholung mit Uhrzeit: in Stunden gemessen (NOW = Fr 16.10.2026, SCRUM-275)', () => {
     const hint = 'Zwei sehr harte Einheiten innerhalb von 48 Stunden';
+    const timed = (ago: number, startTime: string): EventRating => ({ ...entry(ago, 8, 90), event: { ...entry(ago, 8, 90).event, startTime } });
+    // Mo 08:00 bis Mi 20:00: kein Hinweis, auch nicht der Kalendertage-Hinweis.
+    expect(risk([...normalWeeks, timed(4, '08:00'), timed(2, '20:00')]).reasons.join()).not.toContain('Zwei sehr harte');
+    // Di 18:00 bis Do 17:00: Hinweis.
+    expect(risk([...normalWeeks, timed(3, '18:00'), timed(1, '17:00')]).reasons).toContain(hint);
+  });
+
+  it('Erholung ohne Uhrzeit: höchstens zwei Kalendertage Abstand, keine 48-Stunden-Behauptung', () => {
+    const hint = 'Zwei sehr harte Einheiten an höchstens zwei Kalendertagen Abstand (Uhrzeit fehlt, 48 Stunden nicht gemessen)';
+    expect(risk([...normalWeeks, entry(3, 7, 60), entry(1, 7, 60)]).reasons).not.toContain('Zwei sehr harte Einheiten innerhalb von 48 Stunden');
     expect(risk([...normalWeeks, entry(3, 7, 60), entry(1, 7, 60)]).reasons).toContain(hint);
     expect(risk([...normalWeeks, entry(5, 7, 60), entry(1, 7, 60)]).reasons).not.toContain(hint);
     expect(risk([...normalWeeks, entry(3, 6, 60), entry(1, 7, 60)]).reasons).not.toContain(hint);

@@ -138,7 +138,7 @@ export function buildSeasonReport(input: SeasonReportInput): SeasonReport {
 
   const counted = inRange.filter(({ event, rating }) => countsForStats(event, rating, today));
   const took = counted.filter(({ rating }) => rating!.attendance === 'present' || rating!.attendance === 'limited');
-  const graded = gradedEvents(inRange);
+  const graded = gradedEvents(inRange, today);
 
   const byMonth = new Map<string, typeof graded>();
   for (const entry of graded) {

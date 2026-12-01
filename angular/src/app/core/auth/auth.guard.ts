@@ -39,6 +39,15 @@ export const guestGuard: CanActivateFn = async () => {
   return auth.status() === 'ready' ? router.createUrlTree([homeFor(session.role())]) : true;
 };
 
+/**
+ * Registrierung/Code einlösen (SCRUM-290): auch für schon Angemeldete offen – sie lösen den Code mit ihrem Konto ein,
+ * statt vom Einladungslink weggeschickt zu werden.
+ */
+export const registerGuard: CanActivateFn = async () => {
+  await inject(AuthService).whenResolved();
+  return true;
+};
+
 /** Teamauswahl (SCRUM-181): nach der Anmeldung mit mehreren Teams oder später zum Wechseln. */
 export const teamChoiceGuard: CanActivateFn = async () => {
   const auth = inject(AuthService);

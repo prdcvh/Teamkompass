@@ -4,6 +4,7 @@ import { teamStats, teamTrend } from '../analysis/analysis';
 import { injuryRisk } from '../analysis/risk';
 import { attendanceCount, availability, averageGrade, gameStats, gradedEvents, profileFigures } from '../profile/profile';
 import { ATTENDANCES, BLANK_RATING, type Rating, applyChange, calculatedGrade, docFromRating, ratingFromDoc } from '../ratings/rating';
+import { evaluableGrade } from '../ratings/evaluable';
 import { buildScoutProfiles } from '../scout/scout-profile';
 import {
   PLAYER_STATS_VERSION,
@@ -142,13 +143,13 @@ function figures(players: readonly Player[], events: readonly TeamEvent[], ratin
   const data: PlayerData[] = players.map((p) => ({ player: p, items: itemsFor(p.id, events, ratings), absences: [], measurements: [] }));
   return {
     dashboard: dashboardFigures(data, events, TODAY, NOW),
-    leaders: leaders(data, 100),
+    leaders: leaders(data, 100, TODAY),
     teamStats: teamStats(events, ratings, TODAY),
     teamTrend: teamTrend(events, ratings, TODAY),
     perPlayer: data.map(({ player: p, items }) => ({
       id: p.id,
-      lineupGrade: averageGrade(gradedEvents(items)),
-      attendance: attendanceCount(items),
+      lineupGrade: averageGrade(gradedEvents(items, TODAY)),
+      attendance: attendanceCount(items, TODAY),
       risk: injuryRisk(p, items, [], [], NOW),
       profile: profileFigures(items, TODAY),
       availability: availability(items, TODAY),
@@ -232,8 +233,10 @@ describe('Zusammenfassung je Spieler (SCRUM-201)', () => {
         expect(expected.perPlayer.some((entry) => entry.risk.load > 0)).toBe(true);
         // Gegenprobe: eine einzige abweichende Teilnote eines benoteten Events ändert die Kennzahlen (der Vergleich sieht Unterschiede).
         const tampered = new Map(fromStats);
-        const [eventId, byPlayer] = [...tampered].find(([, entries]) => [...entries.values()].some((r) => calculatedGrade(r) !== null && r.legacyGrade === undefined))!;
-        const [playerId, original] = [...byPlayer].find(([, r]) => calculatedGrade(r) !== null && r.legacyGrade === undefined)!;
+        // Nur eine Note, die für Kennzahlen zählt (SCRUM-261: vergangen, anwesend, benotet) und aus vier Teilnoten besteht (SCRUM-259).
+        const counts = (eventId: string, r: Rating) => evaluableGrade(events.find((e) => e.id === eventId)!, r, TODAY) !== null && r.legacyGrade === undefined;
+        const [eventId, byPlayer] = [...tampered].find(([id, entries]) => [...entries.values()].some((r) => counts(id, r)))!;
+        const [playerId, original] = [...byPlayer].find(([, r]) => counts(eventId, r))!;
         tampered.set(eventId, new Map(byPlayer).set(playerId, { ...original, effort: original.effort === 6 ? 1 : 6 }));
         expect(numbers(figures(players, events, tampered))).not.toEqual(numbers(expected));
       });

@@ -10,7 +10,9 @@
 import type { TeamEvent } from '../events/event';
 import type { RawDoc } from '../firebase/types';
 import type { Player } from '../player/player';
-import { calculatedGrade, roundGrade } from '../ratings/rating';
+import { countsForStats } from '../profile/profile';
+import { evaluableGrade } from '../ratings/evaluable';
+import { roundGrade } from '../ratings/rating';
 import { ratingFromStatsEntry } from '../team/player-stats';
 
 /** Datenformat der Kurzfassung (Feld `version`). */
@@ -107,33 +109,37 @@ export function lastAndNext(events: readonly Pick<TeamEvent, 'id' | 'date' | 'ti
 }
 
 export interface PlayerSummary {
-  /** Termine mit „Anwesend“ oder „Eingeschränkt“. */
+  /** Tatsächliche Teilnahmen: Termine bis heute mit „Anwesend“ oder „Teilweise“ (SCRUM-262). */
   readonly appearances: number;
   readonly goals: number;
   readonly assists: number;
-  /** Schnitt der Gesamtnoten (null = keine vollständige Bewertung). */
+  /** Schnitt der auswertbaren Gesamtnoten bis heute (null = keine auswertbare Bewertung, SCRUM-261). */
   readonly average: number | null;
 }
 
 /**
  * Kennzahlen je Spieler aus playerStats (Anwesenheit, Teilnoten, Tore, Vorlagen – keine Rückmeldung, keine Gründe).
- * Gleiche Gesamtnote wie überall in der App (`calculatedGrade`).
+ * Gleiche Gesamtnote und gleiche Auswahl der zählenden Noten wie überall in der App (`evaluableGrade`, SCRUM-261): nur
+ * Termine aus `events` mit gültigem Datum bis `today` und Anwesenheit „Anwesend“/„Teilweise“. Die Zusammenfassung
+ * kennt kein Datum, deshalb kommt es aus den Terminen; ein Eintrag zu einem unbekannten Termin zählt für die Note nicht.
  */
-export function playerSummaries(stats: readonly RawDoc[]): Map<string, PlayerSummary> {
+export function playerSummaries(stats: readonly RawDoc[], events: readonly Pick<TeamEvent, 'id' | 'date'>[], today: string): Map<string, PlayerSummary> {
   const result = new Map<string, PlayerSummary>();
+  const eventsById = new Map(events.map((event) => [event.id, event]));
   for (const entry of stats) {
-    const events = entry.data['events'];
-    if (!events || typeof events !== 'object') continue;
+    const entries = entry.data['events'];
+    if (!entries || typeof entries !== 'object') continue;
     let appearances = 0;
     let goals = 0;
     let assists = 0;
     const grades: number[] = [];
-    for (const value of Object.values(events as Record<string, unknown>)) {
+    for (const [eventId, value] of Object.entries(entries as Record<string, unknown>)) {
       const rating = ratingFromStatsEntry(value);
-      if (rating.attendance === 'present' || rating.attendance === 'limited') appearances += 1;
+      const event = eventsById.get(eventId);
+      if (event && countsForStats(event, rating, today) && (rating.attendance === 'present' || rating.attendance === 'limited')) appearances += 1;
       goals += rating.goals ?? 0;
       assists += rating.assists ?? 0;
-      const grade = calculatedGrade(rating);
+      const grade = event ? evaluableGrade(event, rating, today) : null;
       if (grade !== null) grades.push(grade);
     }
     result.set(entry.id, {

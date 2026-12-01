@@ -8,7 +8,7 @@ import { Register } from './register';
 describe('Register (Seite)', () => {
   let firebase: FakeFirebase;
 
-  async function render(query: Record<string, string> = {}) {
+  async function render(query: Record<string, string> = {}, options: { signedIn?: boolean } = {}) {
     localStorage.removeItem(LAST_TEAM_KEY);
     firebase = new FakeFirebase();
     await TestBed.configureTestingModule({
@@ -21,7 +21,14 @@ describe('Register (Seite)', () => {
     }).compileComponents();
     const auth = TestBed.inject(AuthService);
     auth.start(0);
-    firebase.auth.emit(null);
+    if (options.signedIn) {
+      firebase.teams.memberships.set('uid-1', [{ teamId: 'A', role: 'trainer', playerId: null, expiresAt: null }]);
+      localStorage.setItem(LAST_TEAM_KEY, 'A');
+      await auth.signInTrainer('coach@verein.de', 'x');
+      await vi.waitFor(() => expect(auth.status()).toBe('ready'));
+    } else {
+      firebase.auth.emit(null);
+    }
     await auth.whenResolved();
     const fixture = TestBed.createComponent(Register);
     await fixture.whenStable();
@@ -125,5 +132,36 @@ describe('Register (Seite)', () => {
     (root(fixture).querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
     await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith('/start'));
     expect(firebase.registration.committed[0].map((write) => write.path.join('/'))).toEqual(['clubInvites/ABCDEFGHJKLMNPQR', 'teams/U14/members/new-coach']);
+  });
+
+  it('angemeldet (SCRUM-290): „Mit deinem Konto beitreten“ ohne Konto-Felder, Beitritt ohne Abmelden', async () => {
+    const fixture = await render({ code: 'ABCDEFGHJKLMNPQR' }, { signedIn: true });
+    expect(root(fixture).querySelector('h1')?.textContent).toContain('Mit deinem Konto beitreten');
+    expect(root(fixture).textContent).toContain('coach@verein.de');
+    expect(root(fixture).querySelector('input[name="email"]')).toBeNull();
+    expect(root(fixture).querySelector('input[name="password"]')).toBeNull();
+    firebase.registration.invites.set('ABCDEFGHJKLMNPQR', {
+      code: 'ABCDEFGHJKLMNPQR',
+      kind: 'trainer',
+      clubId: 'c1',
+      teamId: 'U14',
+      teamName: 'FC X U14',
+      expiresAt: new Date(Date.now() + 86_400_000),
+      email: null,
+    });
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    firebase.registration.verified = true;
+    (root(fixture).querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(root(fixture).textContent).toContain('FC X U14');
+    });
+    firebase.teams.memberships.set('uid-1', [
+      { teamId: 'A', role: 'trainer', playerId: null, expiresAt: null },
+      { teamId: 'U14', role: 'trainer', playerId: null, expiresAt: null },
+    ]);
+    (root(fixture).querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith('/start'));
+    expect(firebase.calls).not.toContain('signOut');
   });
 });

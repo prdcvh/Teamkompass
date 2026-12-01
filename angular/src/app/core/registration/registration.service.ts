@@ -1,9 +1,11 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { authErrorMessage, errorCode } from '../auth/auth-errors';
 import { AuthService } from '../auth/auth.service';
+import { TeamAccess } from '../auth/team-access';
+import { TeamSwitch } from '../auth/team-switch.service';
 import { AuthApi } from '../firebase/auth.api';
 import { RegistrationApi } from '../firebase/registration.api';
-import type { FirebaseUser } from '../firebase/types';
+import type { FirebaseUser, MemberRecord } from '../firebase/types';
 import {
   type AccountDraft,
   type AccountErrors,
@@ -30,7 +32,13 @@ export class RegistrationService {
   private readonly api = inject(RegistrationApi);
   private readonly authApi = inject(AuthApi);
   private readonly auth = inject(AuthService);
+  private readonly teamAccess = inject(TeamAccess);
+  private readonly teamSwitch = inject(TeamSwitch);
 
+  /** SCRUM-290: Code mit dem schon angemeldeten Konto einlösen (ohne Abmelden). */
+  readonly signedIn = signal(false);
+  /** Nach dem Beitritt mit angemeldetem Konto: ist das neue Team schon geöffnet? Sonst steht es unter „Team wechseln“. */
+  readonly opened = signal(true);
   readonly step = signal<RegistrationStep>('account');
   readonly busy = signal(false);
   readonly error = signal('');
@@ -46,6 +54,7 @@ export class RegistrationService {
   private code = '';
   private user: FirebaseUser | null = null;
   private origin = '';
+  private teams = new Map<string, MemberRecord>();
 
   /** Seite geöffnet: ab jetzt wird ein Konto ohne Team nicht gleich wieder abgemeldet. */
   begin(origin: string): void {
@@ -58,13 +67,56 @@ export class RegistrationService {
     this.invite.set(null);
     this.teamId.set(null);
     this.user = null;
+    this.signedIn.set(false);
+    this.opened.set(true);
     this.auth.beginRegistration();
+  }
+
+  /**
+   * SCRUM-290: Wer schon angemeldet ist (z. B. Trainer in einem Team), löst den Code mit diesem Konto ein – kein
+   * Abmelden, keine neue Registrierung. Gibt es kein angemeldetes Konto, bleibt es beim normalen Ablauf.
+   */
+  useSignedInAccount(): boolean {
+    const user = this.auth.signedInUser;
+    if (!user) return false;
+    this.user = user;
+    this.email.set(user.email ?? '');
+    this.signedIn.set(true);
+    return true;
+  }
+
+  /** Schritt 1 mit angemeldetem Konto: Code prüfen, Rolle prüfen, dann wie sonst weiter (E-Mail-Bestätigung, Code lesen). */
+  async joinWithSignedInAccount(rawCode: string): Promise<void> {
+    if (this.busy() || !this.user) return;
+    const codeError = validateAccountDraft({ code: rawCode, email: 'a@b.de', password: 'Aa345678901234', repeat: 'Aa345678901234' }).code;
+    this.accountErrors.set(codeError ? { code: codeError } : {});
+    this.error.set('');
+    if (codeError) return;
+    this.code = normalizeInviteCode(rawCode);
+    this.busy.set(true);
+    try {
+      this.teams = await this.teamAccess.find(this.user);
+    } catch (error) {
+      this.error.set(authErrorMessage(errorCode(error)));
+      this.busy.set(false);
+      return;
+    }
+    this.busy.set(false);
+    // Ein Trainer-Zugang ist nur für Trainer-Konten gedacht; ein Spieler-/Eltern-Konto bekommt ihn nicht „nebenbei“.
+    if (!this.user.email || ![...this.teams.values()].some((member) => member.role === 'trainer')) {
+      this.error.set(
+        'Mit diesem Konto bist du als Spieler oder Elternteil angemeldet. Einen Trainer-Code kannst du hier nicht einlösen. Melde dich ab und lege mit dem Code ein eigenes Trainer-Konto an.',
+      );
+      return;
+    }
+    await this.checkVerified();
   }
 
   /** Seite verlassen. Ein angefangenes Konto ohne Team wird abgemeldet (es kann später weitermachen). */
   async leave(): Promise<void> {
     this.auth.endRegistration();
-    if (this.user && this.step() !== 'done') {
+    // Ein schon angemeldetes Konto (SCRUM-290) bleibt angemeldet.
+    if (this.user && this.step() !== 'done' && !this.signedIn()) {
       this.user = null;
       await this.authApi.signOut().catch(() => undefined);
     }
@@ -175,6 +227,11 @@ export class RegistrationService {
       this.error.set(inviteProblemText(problem));
       return;
     }
+    if (this.signedIn() && this.teams.has(invite.teamId)) {
+      this.step.set('account');
+      this.error.set('Mit diesem Konto bist du schon Mitglied in diesem Team. Du musst den Code nicht einlösen; das Team findest du unter „Team wechseln“.');
+      return;
+    }
     this.invite.set(invite);
     this.clubName.set(invite.kind !== 'club' ? await this.api.readClubName(invite.clubId).catch(() => '') : '');
     this.step.set('team');
@@ -207,7 +264,22 @@ export class RegistrationService {
     try {
       this.teamId.set(invite.teamId || null);
       this.step.set('done');
-      await this.auth.completeRegistration(this.user, invite.kind === 'admin' ? null : invite.teamId);
+      if (invite.kind === 'admin') {
+        // Admincode (SCRUM-289): kein Team – Zugang neu prüfen, danach Vereinsübersicht; gilt auch für schon angemeldete Konten (SCRUM-290).
+        await this.auth.completeRegistration(this.user, null);
+        return true;
+      }
+      if (this.signedIn()) {
+        // SCRUM-290: Konto war schon angemeldet – ins neue Team wechseln; klappt das nicht, steht es unter „Team wechseln“.
+        this.auth.endRegistration();
+        const switched =
+          this.auth.status() === 'chooseTeam'
+            ? await this.auth.completeRegistration(this.user, invite.teamId).then(() => true)
+            : await this.teamSwitch.switchTo(invite.teamId);
+        this.opened.set(switched);
+        return true;
+      }
+      await this.auth.completeRegistration(this.user, invite.teamId);
       return true;
     } finally {
       this.busy.set(false);

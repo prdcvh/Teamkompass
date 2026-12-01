@@ -11,6 +11,8 @@ import { applyChange, calculatedGrade, docFromRating, isLegacyGrade, ratingFromD
  */
 describe('Altdaten: historische Gesamtnote ohne Einzelkriterien (SCRUM-259)', () => {
   const full = { attendance: 'present', effort: 1, technique: 2, tactics: 3, comprehension: 4 };
+  /** Stichtag nach allen Testterminen (SCRUM-261: nur vergangene Termine zählen). */
+  const TODAY = '2026-10-01';
   const event = (id: string, date: string) => eventFromDoc(id, { type: 'Training', title: id, date });
   const items = (docs: Record<string, Record<string, unknown>>): EventRating[] =>
     Object.entries(docs).map(([id, doc], index) => ({ event: event(id, `2026-09-0${index + 1}`), rating: ratingFromDoc(doc) }));
@@ -26,7 +28,7 @@ describe('Altdaten: historische Gesamtnote ohne Einzelkriterien (SCRUM-259)', ()
     });
 
     it('fließt in den Notendurchschnitt ein, aber in kein Kompetenzprofil', () => {
-      const graded = gradedEvents(items({ a: { attendance: 'present', grade: 2 } }));
+      const graded = gradedEvents(items({ a: { attendance: 'present', grade: 2 } }), TODAY);
       expect(averageGrade(graded)).toBe(2);
       expect(skillAverages(graded).map((skill) => skill.value)).toEqual([null, null, null, null]);
     });
@@ -92,6 +94,7 @@ describe('Altdaten: historische Gesamtnote ohne Einzelkriterien (SCRUM-259)', ()
           b: { attendance: 'present', grade: 6 },
           c: { attendance: 'present', grade: 1, effort: 3 },
         }),
+        TODAY,
       );
       // Früher: Einsatz (1 + 6 + 3) / 3 = 3,3, Fehlerquote (2 + 6 + 1) / 3 = 3 … – jetzt nur echte Teilnoten.
       expect(skillAverages(graded).map((skill) => skill.value)).toEqual([2, 2, 3, 4]);

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { type CanActivateChildFn, type CanActivateFn, Router, UrlTree, convertToParamMap } from '@angular/router';
 import { AuthService } from './auth.service';
-import { authGuard, guestGuard, memberViewGuard, teamChoiceGuard, trainerGuard } from './auth.guard';
+import { authGuard, guestGuard, memberViewGuard, registerGuard, teamChoiceGuard, trainerGuard } from './auth.guard';
 import type { Role } from './role';
 import { SessionService } from './session.service';
 
@@ -54,6 +54,14 @@ describe('Guards', () => {
     status.value = 'unavailable';
     resolve();
     expect(path(await run(authGuard))).toBe('/anmelden');
+  });
+
+  it('registerGuard lässt auch Angemeldete auf die Seite zum Code-Einlösen (SCRUM-290)', async () => {
+    for (const value of ['signedOut', 'ready', 'chooseTeam']) {
+      status.value = value;
+      resolve();
+      expect(await run(registerGuard)).toBe(true);
+    }
   });
 
   it('guestGuard schickt Angemeldete von der Anmeldeseite weg', async () => {
