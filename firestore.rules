@@ -61,6 +61,8 @@ service cloud.firestore {
     // - kind "team": Beitritt zu einem bestehenden Verein. Legt der Vereinsadmin (in der App oder der PO per Skript)
     //   an. Der Einloesende legt das Team teams/{teamId} im Verein an und wird dessen erster Trainer - aber NICHT
     //   Vereinsadmin und ohne Zugriff auf andere Teams des Vereins.
+    // - kind "admin" (SCRUM-289): weiterer Vereinsadmin eines bestehenden Vereins, ohne eigenes Team. Legt nur ein
+    //   Admin dieses Vereins an; der Einloesende legt seinen Admin-Eintrag (mit dem Code) an und loescht den Code.
     // Einloesen nur mit bestaetigter E-Mail-Adresse (E-Mail-Bestaetigung), nur vor Ablauf, nur einmal (der Code wird im
     // selben Schreibvorgang geloescht), und - falls der Code an eine E-Mail gebunden ist - nur mit genau dieser Adresse.
     // ---------------------------------------------------------------------------------------------
@@ -115,6 +117,7 @@ service cloud.firestore {
       // - "team" (SCRUM-181): das kuenftige Team hat eine noch freie Zufalls-ID;
       // - "trainer" (SCRUM-183): weiterer Trainer fuer ein BESTEHENDES Team des eigenen Vereins (teamName = Anzeigename
       //   fuer die Einladung - der Eingeladene darf das Team-Dokument vor dem Beitritt nicht lesen).
+      // - "admin" (SCRUM-289): weiterer Vereinsadmin des eigenen Vereins, ohne Team (teamId ist leer).
       allow create: if code.matches('^[A-HJ-NP-Z2-9]{16}$')
         && isClubAdmin(request.resource.data.get('clubId', null))
         && request.resource.data.keys().hasOnly(['kind', 'clubId', 'teamId', 'teamName', 'expiresAt', 'createdAt', 'email', 'createdBy'])
@@ -130,6 +133,9 @@ service cloud.firestore {
             && request.resource.data.teamId.size() > 0 && request.resource.data.teamId.size() <= 64
             && exists(/databases/$(database)/documents/teams/$(request.resource.data.teamId))
             && get(/databases/$(database)/documents/teams/$(request.resource.data.teamId)).data.get('clubId', null) == request.resource.data.clubId)
+          || (request.resource.data.kind == "admin"
+            && request.resource.data.get('teamName', null) == null
+            && request.resource.data.teamId == "")
         )
         && request.resource.data.expiresAt is timestamp
         && request.resource.data.expiresAt > request.time
@@ -143,7 +149,13 @@ service cloud.firestore {
       // Loeschen: der Vereinsadmin zieht einen Beitritts- oder Trainercode zurueck - oder der Code wird beim Einloesen
       // verbraucht (Beitrittscode: im selben Schreibvorgang entstehen das Team mit dem eigenen Konto als erstem Trainer
       // und dessen Zugang; Trainercode: im selben Schreibvorgang entsteht der eigene Trainer-Zugang, der den Code traegt).
-      allow delete: if (resource.data.kind in ["team", "trainer"] && isClubAdmin(resource.data.clubId))
+      allow delete: if (resource.data.kind in ["team", "trainer", "admin"] && isClubAdmin(resource.data.clubId))
+        // Admincode (SCRUM-289): im selben Schreibvorgang entsteht der eigene Admin-Eintrag, der den Code traegt.
+        || (signedIn()
+          && resource.data.kind == "admin"
+          && resource.data.clubId is string && resource.data.clubId.size() > 0
+          && !exists(/databases/$(database)/documents/clubs/$(resource.data.clubId)/admins/$(request.auth.uid))
+          && getAfter(/databases/$(database)/documents/clubs/$(resource.data.clubId)/admins/$(request.auth.uid)).data.get('inviteCode', null) == code)
         || (signedIn()
           && resource.data.kind == "trainer"
           && resource.data.teamId is string
@@ -209,7 +221,21 @@ service cloud.firestore {
           && !exists(/databases/$(database)/documents/clubs/$(clubId))
           && existsAfter(/databases/$(database)/documents/clubs/$(clubId))
           && claimsClubInvite(request.resource.data.inviteCode, "club", clubId,
-            get(clubInvitePath(request.resource.data.inviteCode)).data.get('teamId', null)));
+            get(clubInvitePath(request.resource.data.inviteCode)).data.get('teamId', null)))
+          // SCRUM-289: Admincode eines bestehenden Admins einloesen - nur fuer den Verein im Code (der schon besteht),
+          // nur einmal (Code wird im selben Schreibvorgang geloescht), nur solange der Einladende noch Admin ist (ein
+          // entfernter Admin kommt nicht ueber einen vorher erzeugten Code zurueck). Kein Team, keine Trainerrechte.
+          || (signedIn() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['uid', 'role', 'createdAt', 'inviteCode', 'email'])
+          && request.resource.data.uid == uid
+          && request.resource.data.role == "admin"
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.inviteCode is string
+          && request.resource.data.get('email', null) == request.auth.token.get('email', '').lower()
+          && exists(/databases/$(database)/documents/clubs/$(clubId))
+          && claimsClubInvite(request.resource.data.inviteCode, "admin", clubId, "")
+          && get(clubInvitePath(request.resource.data.inviteCode)).data.createdBy is string
+          && exists(/databases/$(database)/documents/clubs/$(clubId)/admins/$(get(clubInvitePath(request.resource.data.inviteCode)).data.createdBy)));
         allow update: if false;
         // Niemand entfernt sich selbst (der Verein bliebe sonst ggf. ohne Admin).
         allow delete: if isClubAdmin(clubId) && request.auth.uid != uid;

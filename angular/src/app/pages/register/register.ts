@@ -96,10 +96,11 @@ export class Register implements OnDestroy {
 
   protected async submitTeam(): Promise<void> {
     // Trainercode (SCRUM-183): das Team besteht schon – direkt zur Übersicht statt zum Einstieg für neue Teams.
-    const joining = this.reg.invite()?.kind === 'trainer';
+    // Admincode (SCRUM-289): kein Team – direkt in die Vereinsübersicht.
+    const kind = this.reg.invite()?.kind;
     const done = await this.reg.createTeam({ clubName: this.clubName, ageGroup: this.ageGroup(), teamName: this.teamName });
     // Angemeldetes Konto (SCRUM-290): nur weiter, wenn das neue Team schon offen ist – sonst bleibt der Hinweis stehen.
-    if (done && this.reg.opened()) await this.router.navigateByUrl(joining ? '/start' : '/willkommen');
+    if (done && this.reg.opened()) await this.router.navigateByUrl(kind === 'admin' ? '/verein' : kind === 'trainer' ? '/start' : '/willkommen');
   }
 
   protected value(event: Event): string {

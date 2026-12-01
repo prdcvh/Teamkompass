@@ -241,8 +241,8 @@ export class RegistrationService {
   async createTeam(draft: TeamDraft): Promise<boolean> {
     const invite = this.invite();
     if (this.busy() || !invite || !this.user) return false;
-    // Trainercode (SCRUM-183): es wird kein Team angelegt, nur beigetreten – nichts einzugeben.
-    const errors = invite.kind === 'trainer' ? {} : validateTeamDraft(draft, invite.kind);
+    // Trainercode (SCRUM-183) und Admincode (SCRUM-289): es wird kein Team angelegt – nichts einzugeben.
+    const errors = invite.kind === 'trainer' || invite.kind === 'admin' ? {} : validateTeamDraft(draft, invite.kind);
     this.teamErrors.set(errors);
     this.error.set('');
     if (Object.keys(errors).length) return false;
@@ -254,7 +254,7 @@ export class RegistrationService {
       this.error.set(
         code.includes('permission-denied')
           ? 'Das hat nicht geklappt: Der Code ist inzwischen benutzt, abgelaufen oder gilt nicht für dieses Konto. Bitte frage nach einem neuen Code.'
-          : invite.kind === 'trainer'
+          : invite.kind === 'trainer' || invite.kind === 'admin'
             ? `Beitritt hat nicht geklappt. ${authErrorMessage(code)}`
             : `Verein/Team konnte nicht angelegt werden. ${authErrorMessage(code)}`,
       );
@@ -262,8 +262,13 @@ export class RegistrationService {
       return false;
     }
     try {
-      this.teamId.set(invite.teamId);
+      this.teamId.set(invite.teamId || null);
       this.step.set('done');
+      if (invite.kind === 'admin') {
+        // Admincode (SCRUM-289): kein Team – Zugang neu prüfen, danach Vereinsübersicht; gilt auch für schon angemeldete Konten (SCRUM-290).
+        await this.auth.completeRegistration(this.user, null);
+        return true;
+      }
       if (this.signedIn()) {
         // SCRUM-290: Konto war schon angemeldet – ins neue Team wechseln; klappt das nicht, steht es unter „Team wechseln“.
         this.auth.endRegistration();

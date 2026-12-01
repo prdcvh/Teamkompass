@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { AuthService } from '../../core/auth/auth.service';
 import { SessionService } from '../../core/auth/session.service';
 import { type ClubTeamSummary, ClubAdminOverviewService } from '../../core/club/club-admin-overview.service';
 import { gradeLabel } from '../../core/ratings/rating';
@@ -7,6 +8,7 @@ import { formatInviteCode } from '../../core/registration/registration';
 import { formatDate } from '../../core/shared/dates';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
+import { ClubAdmins } from './club-admins';
 
 /**
  * Vereinsübersicht für Vereinsadmins (SCRUM-183): `/verein` zeigt alle Teams des eigenen Vereins, `/verein/:teamId`
@@ -14,14 +16,17 @@ import { Card } from '../../ui/card/card';
  */
 @Component({
   selector: 'tk-club',
-  imports: [Button, Card, RouterLink],
+  imports: [Button, Card, ClubAdmins, RouterLink],
   templateUrl: './club.html',
   styleUrl: './club.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Club {
   protected readonly overview = inject(ClubAdminOverviewService);
+  private readonly auth = inject(AuthService);
   protected readonly me = inject(SessionService).uid;
+  /** Vereinsadmin ohne eigenes Team (SCRUM-289): die Übersicht ist seine ganze App – Abmelden steht hier. */
+  protected readonly withoutTeam = computed(() => this.auth.status() === 'clubAdmin');
   protected readonly teamId = signal<string | null>(null);
   /** Team, für das gerade eine Einladung ausgefüllt wird, und die E-Mail dazu. */
   protected readonly inviting = signal<string | null>(null);

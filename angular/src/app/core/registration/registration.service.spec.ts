@@ -105,6 +105,21 @@ describe('RegistrationService', () => {
     expect(firebase.registration.committed[0].map((write) => write.path.join('/'))).toEqual([`clubInvites/${CODE}`, 'teams/U14/members/new-coach']);
   });
 
+  it('Admincode (SCRUM-289): ohne Eingaben Vereinsadmin werden, danach ohne Team in der Vereinsübersicht', async () => {
+    firebase.registration.invites.set(CODE, invite({ kind: 'admin', clubId: 'fc-x', teamId: '' }));
+    firebase.registration.clubNames.set('fc-x', 'FC X');
+    firebase.registration.verified = true;
+    await reg.createAccount(account);
+    await reg.checkVerified();
+    expect(reg.step()).toBe('team');
+    expect(reg.clubName()).toBe('FC X');
+    firebase.registration.adminClubs = [{ clubId: 'fc-x', name: 'FC X', logoUrl: null }];
+    expect(await reg.createTeam({ clubName: '', ageGroup: '', teamName: '' })).toBe(true);
+    expect(firebase.registration.committed[0].map((write) => write.path.join('/'))).toEqual([`clubInvites/${CODE}`, 'clubs/fc-x/admins/new-coach']);
+    expect(auth.status()).toBe('clubAdmin');
+    expect(TestBed.inject(SessionService).role()).toBeNull();
+  });
+
   it('meldet benutzte, abgelaufene oder fremd gebundene Codes verständlich und bleibt im ersten Schritt', async () => {
     firebase.registration.verified = true;
     await reg.createAccount(account);
@@ -194,6 +209,23 @@ describe('RegistrationService – schon angemeldet (SCRUM-290)', () => {
     expect(auth.status()).toBe('ready');
     expect(TestBed.inject(CurrentTeam).id()).toBe('U14');
     expect(TestBed.inject(CurrentTeam).choices().map((choice) => choice.teamId).sort()).toEqual(['A', 'U14']);
+    await reg.leave();
+    expect(firebase.calls).not.toContain('signOut');
+  });
+
+  it('Trainer löst einen Admincode ein (SCRUM-289): wird Vereinsadmin, bleibt angemeldet und behält sein Team', async () => {
+    await setup([trainerA]);
+    firebase.registration.invites.set(CODE, invite({ kind: 'admin', clubId: 'c1', teamId: '' }));
+    expect(reg.useSignedInAccount()).toBe(true);
+    await reg.joinWithSignedInAccount(CODE);
+    expect(reg.step()).toBe('team');
+    firebase.registration.adminClubs = [{ clubId: 'c1', name: 'SV Muster', logoUrl: null }];
+    expect(await reg.createTeam({ clubName: '', ageGroup: '', teamName: '' })).toBe(true);
+    expect(firebase.registration.committed[0].map((write) => write.path.join('/'))).toEqual([`clubInvites/${CODE}`, 'clubs/c1/admins/uid-1']);
+    expect(reg.opened()).toBe(true);
+    expect(reg.error()).toBe('');
+    expect(auth.status()).toBe('ready');
+    expect(TestBed.inject(CurrentTeam).id()).toBe('A');
     await reg.leave();
     expect(firebase.calls).not.toContain('signOut');
   });
