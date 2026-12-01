@@ -5,7 +5,7 @@
       <h1>
         @switch (reg.step()) {
           @case ('account') {
-            Konto anlegen
+            {{ signedIn() ? 'Mit deinem Konto beitreten' : 'Konto anlegen' }}
           }
           @case ('verify') {
             E-Mail bestätigen
@@ -15,6 +15,7 @@
           }
         }
       </h1>
+      @if (!signedIn()) {
       <ol class="steps" aria-label="Schritte">
         @for (label of ['Konto', 'E-Mail', 'Team']; track label; let index = $index) {
           <li [class.done]="index + 1 < stepNumber()" [class.current]="index + 1 === stepNumber()" [attr.aria-current]="index + 1 === stepNumber() ? 'step' : null">
@@ -22,11 +23,32 @@
           </li>
         }
       </ol>
+      }
     </header>
 
     <div class="card">
       @switch (reg.step()) {
         @case ('account') {
+          @if (signedIn()) {
+            <!-- SCRUM-290: schon angemeldet – Code mit dem eigenen Konto einlösen, ohne Abmelden. -->
+            <form (ngSubmit)="submitAccount()" novalidate>
+              <p class="hint">
+                Du bist angemeldet als <strong>{{ reg.email() }}</strong>. Mit dem Einladungscode trittst du mit diesem Konto bei – du musst dich
+                nicht abmelden. Das neue Team findest du danach unter „Team wechseln“.
+              </p>
+              <div class="field">
+                <label class="tk-label">
+                  Einladungscode
+                  <input class="tk-input code" type="text" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH-JKLM-NPQR" required [(ngModel)]="code" [attr.aria-invalid]="reg.accountErrors().code ? 'true' : null" />
+                </label>
+                @if (reg.accountErrors().code) {
+                  <span class="error" role="alert">{{ reg.accountErrors().code }}</span>
+                }
+              </div>
+              <button tkButton variant="primary" type="submit" [disabled]="reg.busy()" [attr.aria-busy]="reg.busy()">Mit meinem Konto beitreten</button>
+              <a class="linklike" routerLink="/abmelden">Mit einem anderen Konto: abmelden</a>
+            </form>
+          } @else {
           <form (ngSubmit)="submitAccount()" novalidate>
             <p class="hint">
               TeamKompass ist im Moment nur mit Einladung nutzbar. Den Code hast du per Mail oder Link bekommen.
@@ -84,6 +106,7 @@
               {{ existing() ? 'Ich brauche noch ein Konto' : 'Ich habe schon ein Konto (E-Mail bestätigt?)' }}
             </button>
           </form>
+          }
         }
         @case ('verify') {
           <div class="verify">
@@ -165,7 +188,12 @@
           }
         }
         @default {
-          <p role="status">Fertig! Dein Team wird geöffnet …</p>
+          @if (reg.signedIn() && !reg.opened()) {
+            <p role="status">Du bist beigetreten. Das neue Team findest du unter „Team wechseln“.</p>
+            <a tkButton variant="primary" routerLink="/">Zur Übersicht</a>
+          } @else {
+            <p role="status">Fertig! Dein Team wird geöffnet …</p>
+          }
         }
       }
 
@@ -177,6 +205,12 @@
       }
     </div>
 
-    <p class="foot"><a routerLink="/anmelden">Zurück zur Anmeldung</a></p>
+    <p class="foot">
+      @if (signedIn()) {
+        <a routerLink="/">Zurück zur App</a>
+      } @else {
+        <a routerLink="/anmelden">Zurück zur Anmeldung</a>
+      }
+    </p>
   </div>
 </main>
