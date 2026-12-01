@@ -18,6 +18,16 @@ import {
   wellnessOptions,
 } from '../../core/self-report/self-report';
 import { SelfReportsService } from '../../core/self-report/self-reports.service';
+import {
+  COMPLAINTS,
+  COMPLAINT_OPTIONS,
+  COMPLAINT_QUESTION,
+  type Complaint,
+  PAIN_AREAS,
+  PAIN_AREA_LABELS,
+  PAIN_AREA_QUESTION,
+  type PainArea,
+} from '../../core/self-report/complaint';
 import { addDays } from '../../core/shared/dates';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
@@ -53,6 +63,13 @@ export class SelfReportPanel {
   protected readonly askWellness = computed(() => this.player().consentStatus === 'granted');
   /** Fragen nur zeigen, wenn das Befinden auch gelesen (und damit gespeichert) werden kann. */
   protected readonly showWellness = computed(() => this.askWellness() && this.reports.wellnessReadable());
+  /** Frage nach Schmerzen/Krankheit nur mit der gesonderten Zusatz-Einwilligung (SCRUM-273). */
+  protected readonly showComplaint = computed(() => this.showWellness() && this.player().complaintConsent === true);
+  protected readonly complaintQuestion = COMPLAINT_QUESTION;
+  protected readonly painAreaQuestion = PAIN_AREA_QUESTION;
+  protected readonly complaintOptions = COMPLAINTS.map((value) => ({ value, label: COMPLAINT_OPTIONS[value] }));
+  protected readonly painAreas = PAIN_AREAS.map((value) => ({ value, label: PAIN_AREA_LABELS[value] }));
+  protected readonly complaintNote = 'Freiwillig. Bei Schmerzen oder wenn du dich krank fühlst, sag es bitte auch direkt deinem Trainerteam. Die App stellt keine Diagnose.';
   protected readonly notice = computed(() => (this.showWellness() ? `${SELF_REPORT_NOTICE} ${WELLNESS_NOTICE}` : SELF_REPORT_NOTICE));
   protected readonly open = computed(() => (this.reports.loaded() ? openReportItems(this.profile.items(), this.now()) : []));
   protected readonly exertions = EXERTIONS;
@@ -99,6 +116,14 @@ export class SelfReportPanel {
     return this.reports.wellness().get(event.id)?.[field] ?? null;
   }
 
+  protected complaintOf(event: TeamEvent): Complaint | null {
+    return this.reports.wellness().get(event.id)?.complaint ?? null;
+  }
+
+  protected painAreaOf(event: TeamEvent): PainArea | null {
+    return this.reports.wellness().get(event.id)?.painArea ?? null;
+  }
+
   protected number = (value: number) => value.toLocaleString('de-DE');
 
   protected submit(domEvent: Event, event: TeamEvent): void {
@@ -110,7 +135,11 @@ export class SelfReportPanel {
     };
     const exertion = read('exertion');
     if (exertion === null) return;
-    const wellness = this.showWellness() ? (Object.fromEntries(WELLNESS_FIELDS.map((field) => [field, read(field)])) as unknown as WellnessAnswers) : null;
+    const answers = this.showWellness() ? (Object.fromEntries(WELLNESS_FIELDS.map((field) => [field, read(field)])) as unknown as WellnessAnswers) : null;
+    const text = (name: string) => (form.elements.namedItem(name) as HTMLSelectElement | null)?.value ?? '';
+    const complaint = this.showComplaint() ? (COMPLAINTS.find((value) => value === text('complaint')) ?? null) : null;
+    const painArea = complaint === 'pain' ? (PAIN_AREAS.find((value) => value === text('painArea')) ?? null) : null;
+    const wellness = answers && { ...answers, complaint, painArea };
     void this.reports.save(event, exertion, wellness).then((ok) => {
       if (ok) this.saved.update((set) => new Set(set).add(event.id));
     });

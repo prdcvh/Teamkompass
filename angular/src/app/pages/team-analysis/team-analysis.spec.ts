@@ -134,7 +134,7 @@ describe('TeamAnalysis (Teamanalyse)', () => {
     expect(text(fixture)).toContain('Noch keine Bewertungen.');
     expect(text(fixture)).toContain('Noch keine Spieler im Kader.');
     expect(text(fixture)).toContain('keine auffälligen Lücken');
-    expect(text(fixture)).toContain('Keine Auffälligkeiten.');
+    expect(text(fixture)).toContain('Keine Auffälligkeiten in der Belastung');
     expect(root(fixture).querySelectorAll('.insight-empty')).toHaveLength(2);
   });
 

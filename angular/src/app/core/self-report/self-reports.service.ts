@@ -11,10 +11,11 @@ import {
   type WellnessEntry,
   docFromSelfReport,
   docFromWellness,
-  hasWellnessAnswer,
+  hasAnyWellnessAnswer,
   selfReportFromDoc,
   wellnessFromDoc,
 } from './self-report';
+import type { ComplaintAnswer } from './complaint';
 
 /**
  * Angaben EINES Spielers nach den Terminen (SCRUM-138): Anstrengung und Befinden in Echtzeit. Gestartet von Profil
@@ -100,10 +101,11 @@ export class SelfReportsService {
 
   /**
    * Speichert die Anstrengung und – falls übergeben – das Befinden des eigenen Spielers. `wellness` nur bei
-   * dokumentierter Einwilligung übergeben (sonst lehnen die Regeln ab). Leeres Befinden wird nur geschrieben, wenn
-   * es schon eine Antwort gab (zum Zurücknehmen); sonst bleibt es ganz weg.
+   * dokumentierter Einwilligung übergeben (sonst lehnen die Regeln ab), Beschwerden nur mit Zusatz-Einwilligung
+   * (SCRUM-273). Leeres Befinden wird nur geschrieben, wenn es schon eine Antwort gab (zum Zurücknehmen); sonst bleibt
+   * es ganz weg.
    */
-  async save(event: TeamEvent, exertion: number, wellness: WellnessAnswers | null): Promise<boolean> {
+  async save(event: TeamEvent, exertion: number, wellness: (WellnessAnswers & Partial<ComplaintAnswer>) | null): Promise<boolean> {
     const playerId = this.playerId();
     const role = this.session.role();
     if (!this.canAnswer() || !playerId || !role || !Number.isInteger(exertion) || exertion < 0 || exertion > 10) return false;
@@ -111,7 +113,7 @@ export class SelfReportsService {
     if (!this.sync.isFailed()) this.sync.state.set('syncing');
     try {
       await this.api.saveSelfReport(playerId, 'selfReports', event.id, docFromSelfReport(playerId, event, exertion, role));
-      if (wellness && (hasWellnessAnswer(wellness) || this.wellness().has(event.id))) {
+      if (wellness && (hasAnyWellnessAnswer(wellness) || this.wellness().has(event.id))) {
         await this.api.saveSelfReport(playerId, 'wellness', event.id, docFromWellness(playerId, event, wellness, role));
       }
       this.sync.clearError();
@@ -135,6 +137,23 @@ export class SelfReportsService {
     if (!playerId || this.session.role() !== 'trainer') return false;
     try {
       for (const eventId of [...this.wellness().keys()]) await this.api.deleteSelfReport(playerId, 'wellness', eventId);
+      return true;
+    } catch (error) {
+      console.error(error);
+      return false;
+    }
+  }
+
+  /**
+   * Löscht die Befinden-Einträge mit einer Beschwerden-Angabe (nur Trainer; nach Widerruf der Zusatz-Einwilligung,
+   * SCRUM-273). Die Regeln erlauben dem Trainer nur ganze Dokumente zu löschen – die 4 Befindensfragen dieser Tage
+   * gehen mit. Gibt `false` zurück, wenn etwas nicht gelöscht werden konnte.
+   */
+  async removeComplaintEntries(): Promise<boolean> {
+    const playerId = this.playerId();
+    if (!playerId || this.session.role() !== 'trainer') return false;
+    try {
+      for (const [eventId, entry] of [...this.wellness()]) if (entry.complaint) await this.api.deleteSelfReport(playerId, 'wellness', eventId);
       return true;
     } catch (error) {
       console.error(error);

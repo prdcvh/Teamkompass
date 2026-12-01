@@ -12,7 +12,10 @@
  * geändert (z. B. eine Bewertung nachgetragen), passt sich auch das Protokoll an.
  *
  * Schwellen (Vorschlag, im Ticket erklärt):
- * - Schmerz wiederholt: Die App fragt keinen eigenen Schmerzwert ab; der nächste Wert ist die Frage „Muskelkater“
+ * - Beschwerden gemeldet (SCRUM-273, vorrangig, darum zuerst): Die jüngste Antwort auf die Check-in-Frage „Schmerzen
+ *   oder krank?“ der letzten 7 Tage lautet „Schmerzen“ oder „krank“ (complaint.ts). Unabhängig von Last und
+ *   Verfügbarkeit; der Hinweis heißt „Spieler persönlich prüfen – bei Bedarf medizinisch abklären“ und entscheidet nichts.
+ * - Schmerz wiederholt: Die App fragt keinen Schmerzwert (0–10) ab; der nächste Wert ist die Frage „Muskelkater“
  *   (1–7, 7 = keiner). „Schmerz ab 6 von 10“ entspricht dort „deutlich“ oder stärker (Wert 3 oder kleiner). Regel:
  *   mindestens 2 solche Antworten innerhalb von 14 Tagen.
  * - Befinden schlechter als üblich: jüngste vollständige Antwort (Summe der 4 Fragen, 4–28) mindestens 3 Punkte unter
@@ -38,12 +41,13 @@ import { type EventRating } from '../profile/profile';
 import { isRated } from '../ratings/rating';
 import type { Absence } from '../records/absence';
 import type { Measurement } from '../records/measurement';
-import { hasWellnessAnswer, type WellnessEntry } from '../self-report/self-report';
+import { COMPLAINT_ACTION, complaintSignal, complaintSignalText, injuryContext } from '../self-report/complaint';
+import { hasAnyWellnessAnswer, type WellnessEntry } from '../self-report/self-report';
 import { wellnessStatus } from '../self-report/self-report-hints';
 import { addDays } from '../shared/dates';
 import { type GrowthLoadData, growthLoadDetail, growthLoadMatch } from './growth-load-rule';
 
-export const ALERT_RULE_IDS = ['pain', 'wellness', 'loadSpike', 'growthLoad', 'consentRevoked', 'openRatings'] as const;
+export const ALERT_RULE_IDS = ['complaint', 'pain', 'wellness', 'loadSpike', 'growthLoad', 'consentRevoked', 'openRatings'] as const;
 export type AlertRuleId = (typeof ALERT_RULE_IDS)[number];
 
 /** Wer den Hinweis sieht. Scouts, Spieler und Eltern nie. */
@@ -71,6 +75,13 @@ export const ALERT_LOG_DAYS = 28;
  * lesen, und bei widerrufener Einwilligung sieht sie den Spieler gar nicht.
  */
 export const ALERT_RULES: readonly AlertRule[] = [
+  {
+    id: 'complaint',
+    title: 'Beschwerden gemeldet',
+    when: 'Ein Spieler meldet im Check-in aktuelle Schmerzen (mehr als normaler Muskelkater) oder dass er sich krank fühlt (jüngste Angabe der letzten 7 Tage). Gilt auch bei niedriger Belastung. Spieler persönlich prüfen – bei Bedarf medizinisch abklären; keine automatische Freigabe oder Sperre.',
+    health: true,
+    audience: ['trainer', 'physio'],
+  },
   {
     id: 'pain',
     title: 'Schmerz wiederholt',
@@ -121,7 +132,7 @@ export function alertRule(id: AlertRuleId): AlertRule {
 
 /** Ein/Aus je Vorlage. Standard: alle an (möglichst wenig Handarbeit). */
 export type AlertSwitches = Readonly<Record<AlertRuleId, boolean>>;
-export const DEFAULT_ALERT_SWITCHES: AlertSwitches = { pain: true, wellness: true, loadSpike: true, growthLoad: true, consentRevoked: true, openRatings: true };
+export const DEFAULT_ALERT_SWITCHES: AlertSwitches = { complaint: true, pain: true, wellness: true, loadSpike: true, growthLoad: true, consentRevoked: true, openRatings: true };
 
 /** Dokument `meta/settings` → Schalter; fehlende oder ungültige Werte gelten als „an“. */
 export function alertSwitchesFromDoc(doc: Readonly<Record<string, unknown>> | null): AlertSwitches {
@@ -162,6 +173,15 @@ const dayDate = (iso: string) => new Date(`${iso}T12:00:00`);
 const comma = (value: number) => (Math.round(value * 10) / 10).toFixed(1).replace('.', ',').replace(/,0$/, '');
 const shortDate = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.`;
 
+/** Beschwerden gemeldet am Tag `day` (SCRUM-273): Text mit Art, Stelle, Datum und ggf. Rückkehr nach Verletzung. */
+export function complaintMatch(data: Pick<AlertPlayerData, 'player' | 'absences' | 'wellness'>, day: string): string | null {
+  if (!data.wellness) return null;
+  const signal = complaintSignal(data.wellness, day);
+  if (signal.state !== 'reported') return null;
+  const context = injuryContext(data.player, data.absences.filter((item) => item.from <= day), day);
+  return [complaintSignalText(signal), context, COMPLAINT_ACTION].filter(Boolean).join(' · ');
+}
+
 /** Schmerz wiederholt am Tag `day`. */
 export function painMatch(wellness: readonly WellnessEntry[] | null, day: string): { count: number } | null {
   if (!wellness) return null;
@@ -194,7 +214,7 @@ export function consentRevokedMatch(data: AlertPlayerData): boolean {
     statusStored ||
     data.absences.length > 0 ||
     data.measurements.length > 0 ||
-    (data.wellness ?? []).some(hasWellnessAnswer) ||
+    (data.wellness ?? []).some(hasAnyWellnessAnswer) ||
     (data.growthReviews ?? []).length > 0 ||
     (!!data.maturity && hasMaturityData(data.maturity))
   );
@@ -231,6 +251,10 @@ export function alertMatchesOn(
   const add = (ruleId: AlertRuleId, data: AlertPlayerData, detail: string, key = `${ruleId}:${data.player.id}`) =>
     matches.push({ key, ruleId, playerId: data.player.id, eventId: null, subject: data.player.name, detail });
   for (const data of players) {
+    if (on('complaint')) {
+      const complaint = complaintMatch(data, day);
+      if (complaint) add('complaint', data, complaint);
+    }
     if (on('pain')) {
       const pain = painMatch(data.wellness, day);
       if (pain) add('pain', data, `${pain.count}× Muskelkater/Schmerz „deutlich“ oder stärker in ${PAIN_WINDOW_DAYS} Tagen`);
