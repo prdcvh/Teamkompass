@@ -40,6 +40,9 @@ const ALLOWED = {
   "core/records/maturity-assessment.ts": "Erklaerung der Einordnung (SCRUM-256), rechnet nur mit den Angaben aus maturityInputsForCalculation",
   "core/records/bio-banding.ts":"Vorschlag, rechnet ueber maturityInputsForCalculation",
   "core/records/bio-banding.service.ts": "nur Trainer/Medizin, ohne widerrufene Spieler",
+  "core/export/backup-import.ts": "Sicherung einspielen (SCRUM-280, PO 04.11.2026): Reife-Angaben zurueckschreiben, nur Trainer, Widerruf ohne Groessen",
+  "core/export/export.ts": "Datensicherung (SCRUM-280, PO 04.11.2026): Reife-Angaben je Spieler, Export nur fuer Trainer",
+  "pages/export/export.ts": "liest die Reife-Angaben fuer Sicherung und Einspielen (nur Trainer)",
   "pages/event-rating/event-details.ts": "Bio-Banding bei Trainings, nur Trainer/Medizin",
   "pages/profile/maturity-card.ts": "Karte im Profil, nur Trainer/Medizin",
   "pages/profile/maturity-explanation.ts": "Erklaerung in der Karte (SCRUM-256), bekommt die fertige Einschaetzung von der Karte",
@@ -47,7 +50,7 @@ const ALLOWED = {
   "pages/profile/consent-panel.ts": "Aufgabe Gesundheitsdaten pruefen und loeschen (nur Trainer)"
 };
 
-test("Reifedaten werden nur an den bekannten Stellen verwendet (kein Export, keine Suche, keine Noten/Punkte)", async () => {
+test("Reifedaten werden nur an den bekannten Stellen verwendet (Datensicherung nur fuer Trainer, keine Suche, keine Noten/Punkte)", async () => {
   const found = [];
   for (const file of await sourceFiles(root)) {
     const text = await readFile(file, "utf8");
@@ -56,11 +59,8 @@ test("Reifedaten werden nur an den bekannten Stellen verwendet (kein Export, kei
   assert.deepEqual(found.sort(), Object.keys(ALLOWED).sort());
 });
 
-test("Export, Datensicherung, Profil-PDF, Suche und Spielerkarte kennen keine Reifedaten", async () => {
+test("Profil-PDF, Suche und Spielerkarte kennen keine Reifedaten (die Datensicherung ausgenommen, SCRUM-280)", async () => {
   for (const path of [
-    "angular/src/app/core/export/export.ts",
-    "angular/src/app/core/export/backup-import.ts",
-    "angular/src/app/pages/export/export.ts",
     "angular/src/app/core/shell/search.ts",
     "angular/src/app/core/profile/profile-report.ts",
     "angular/src/app/core/player/consent-card.service.ts"

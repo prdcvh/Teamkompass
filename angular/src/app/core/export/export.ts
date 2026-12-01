@@ -1,9 +1,12 @@
 /**
  * Datenexport (JSON): Sicherung aller Teamdaten als Datei. Enthält Spieler, Events mit allen Bewertungen, Förderpläne,
- * Abwesenheiten, Messwerte und Gegnerprofile in demselben Aufbau wie die Dokumente in der Datenbank. Interne
+ * Abwesenheiten, Messwerte, die Angaben nach dem Termin (Anstrengung `selfReports`, Befinden `wellness`, SCRUM-138),
+ * die Angaben für den Reife-Kompass (`maturity`, SCRUM-190) und Gegnerprofile in demselben Aufbau wie die Dokumente in der
+ * Datenbank. Exportiert werden nur Daten, die der Trainer ohnehin lesen darf (der Export ist nur für Trainer). Interne
  * Trainer-Notizen (privateNotes) gehören bewusst nicht dazu. Spieler mit widerrufener Einwilligung werden vor dem
  * Export benannt (SCRUM-51), damit niemand sie unbemerkt weitergibt.
  */
+import type { RawDoc } from '../firebase/types';
 import { type TeamEvent, docFromEvent } from '../events/event';
 import { type Opponent, docFromOpponent } from '../opponents/opponent';
 import { type Player, docFromPlayer, isConsentRevoked } from '../player/player';
@@ -12,6 +15,8 @@ import { type Absence, docFromAbsence } from '../records/absence';
 import { type FieldTestResult, docFromFieldTest } from '../records/field-test';
 import { type Measurement, docFromMeasurement } from '../records/measurement';
 import { type DevelopmentPlan, docFromPlan } from '../records/plan';
+import { type MaturityInputs, docFromMaturityInputs, hasMaturityData } from '../records/maturity';
+import { WELLNESS_FIELDS, selfReportFromDoc } from '../self-report/self-report';
 import { type RatingsByEvent } from '../team/team';
 
 export interface ExportInput {
@@ -26,6 +31,12 @@ export interface ExportInput {
   /** Feldtest-Ergebnisse (SCRUM-263); landen wie in der Datenbank bei den Messwerten des Spielers. */
   readonly fieldTests?: ReadonlyMap<string, readonly FieldTestResult[]>;
   readonly opponents: readonly Opponent[];
+  /** Rohdokumente `players/{id}/selfReports` (Dokument-ID = Event-ID), SCRUM-280. */
+  readonly selfReports?: ReadonlyMap<string, readonly RawDoc[]>;
+  /** Rohdokumente `players/{id}/wellness` (Dokument-ID = Event-ID), SCRUM-280. */
+  readonly wellness?: ReadonlyMap<string, readonly RawDoc[]>;
+  /** Angaben für den Reife-Kompass je Spieler (`players/{id}/maturity/parents`); fehlt = nichts erfasst. */
+  readonly maturity?: ReadonlyMap<string, MaturityInputs>;
 }
 
 type Doc = Record<string, unknown>;
@@ -40,12 +51,33 @@ export interface ExportData {
   readonly absences: Record<string, Doc[]>;
   readonly measurements: Record<string, Doc[]>;
   readonly opponents: Doc[];
+  readonly selfReports: Record<string, Doc[]>;
+  readonly wellness: Record<string, Doc[]>;
+  readonly maturity: Record<string, Doc>;
 }
 
-function byPlayer<T>(source: ReadonlyMap<string, readonly T[]>, players: readonly Player[], toDoc: (item: T) => Doc & { id?: string }): Record<string, Doc[]> {
+/** Zeitstempel (Firestore-Timestamp, Date oder Text) als ISO-Text; sonst weglassen. */
+function isoOf(value: unknown): string | undefined {
+  const date = value instanceof Date ? value : value && typeof (value as { toDate?: unknown }).toDate === 'function' ? (value as { toDate: () => Date }).toDate() : typeof value === 'string' ? new Date(value) : null;
+  return date && !Number.isNaN(date.getTime()) ? date.toISOString() : undefined;
+}
+
+/** Nur die bekannten Felder, wie sie die Regeln erlauben; `updatedAt` als ISO-Text, damit die Datei JSON-tauglich bleibt. */
+function reportDoc(raw: RawDoc, fields: readonly string[]): Doc {
+  const doc: Doc = { id: raw.id };
+  for (const field of fields) if (raw.data[field] !== undefined) doc[field] = raw.data[field];
+  const updatedAt = isoOf(raw.data['updatedAt']);
+  if (updatedAt) doc['updatedAt'] = updatedAt;
+  return doc;
+}
+
+const SELF_REPORT_FIELDS = ['playerId', 'eventId', 'date', 'exertion', 'by'] as const;
+const WELLNESS_DOC_FIELDS = ['playerId', 'eventId', 'date', ...WELLNESS_FIELDS, 'by'] as const;
+
+function byPlayer<T>(source: ReadonlyMap<string, readonly T[]>, players: readonly Player[], toDoc: (item: T) => Doc & { id?: string }, keep: (item: T) => boolean = () => true): Record<string, Doc[]> {
   const result: Record<string, Doc[]> = {};
   for (const player of players) {
-    const items = source.get(player.id) ?? [];
+    const items = (source.get(player.id) ?? []).filter(keep);
     if (items.length) result[player.id] = items.map((item) => toDoc(item));
   }
   return result;
@@ -75,6 +107,14 @@ export function buildExport(input: ExportInput): ExportData {
       ]])),
       players,
       (doc) => doc,
+    ),
+    selfReports: byPlayer(input.selfReports ?? new Map(), players, (raw) => reportDoc(raw, SELF_REPORT_FIELDS), (raw) => selfReportFromDoc(raw.id, raw.data) !== null),
+    wellness: byPlayer(input.wellness ?? new Map(), players, (raw) => reportDoc(raw, WELLNESS_DOC_FIELDS)),
+    maturity: Object.fromEntries(
+      players.flatMap((player) => {
+        const inputs = input.maturity?.get(player.id);
+        return inputs && hasMaturityData(inputs) ? [[player.id, docFromMaturityInputs(player.id, inputs, inputs.updatedAt ?? '')] as const] : [];
+      }),
     ),
     opponents: [...input.opponents].sort((a, b) => a.name.localeCompare(b.name, 'de')).map((opponent) => ({ id: opponent.id, ...docFromOpponent(opponent) })),
   };

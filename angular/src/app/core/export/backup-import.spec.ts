@@ -204,4 +204,85 @@ describe('Sicherung einspielen: Sicherungen der bisherigen App und dieser App', 
     expect(ops.find((op) => op.path.join('/') === 'players/p1/measurements/ft1')!.data).toEqual({ ...fieldTest, kind: 'fieldTest', playerId: 'p1' });
     expect(ops.find((op) => op.path.join('/') === 'players/p1/measurements/m1')!.data).toMatchObject({ height: '150', weight: '40' });
   });
+
+  describe('Reife-Angaben, Anstrengung und Befinden (SCRUM-280)', () => {
+    const exportWith = (consent: 'granted' | 'revoked' = 'granted', evidence = true) =>
+      JSON.parse(
+        JSON.stringify(
+          buildExport({
+            teamId: 'U14', now: new Date('2026-10-15T20:00:00Z'), players: [{ ...player('p1', 'Ali'), consentStatus: consent }], events: [], ratings: new Map(), plans: new Map(),
+            absences: new Map(), measurements: new Map(), opponents: [],
+            selfReports: new Map([['p1', [{ id: 'e1', data: { playerId: 'p1', eventId: 'e1', date: '2026-09-01', exertion: 5, by: 'player' } }]]]),
+            wellness: new Map([['p1', [{ id: 'e1', data: { playerId: 'p1', eventId: 'e1', date: '2026-09-01', fatigue: 4, sleep: 4, soreness: 4, stress: 4, by: 'player' } }]]]),
+            maturity: new Map([['p1', { sex: 'm' as const, parentsConsent: true, motherHeight: 170, fatherHeight: 182, motherHeightSource: 'measured' as const, fatherHeightSource: 'reported' as const, ...(evidence ? { parentsConsentDate: '2026-10-01', parentsConsentBy: 'a@b.de', parentsConsentByUid: 'u1' } : {}) }]]),
+          }),
+        ),
+      );
+
+    it('die Datei wird akzeptiert und enthält alle drei Abschnitte', () => {
+      const exported = exportWith();
+      expect(validateBackup(exported).ok).toBe(true);
+      expect(Object.keys(exported.maturity)).toEqual(['p1']);
+      expect(parseBackup(exported, TODAY).maturity['p1']).toMatchObject({ motherHeight: 170, motherHeightSource: 'measured', fatherHeightSource: 'reported' });
+    });
+
+    it('lehnt kaputte Abschnitte ab', () => {
+      const base = { players: [{ id: 'p1', name: 'A' }], events: [] };
+      for (const extra of [{ maturity: [] }, { maturity: { 'a/b': {} } }, { maturity: { p1: 'x' } }, { selfReports: { p1: [{ id: '../x' }] } }, { wellness: { p1: 'x' } }, { selfReports: { p1: [{}] } }]) {
+        expect(validateBackup({ ...base, ...extra }).ok, JSON.stringify(extra)).toBe(false);
+      }
+    });
+
+    it('spielt die Reife-Angaben samt Herkunft und Nachweis ein (Konto des einspielenden Trainers, wie bei der Einwilligung)', () => {
+      const ops = backupOperations(parseBackup(exportWith(), TODAY), 'uid-trainer');
+      const op = ops.find((entry) => entry.path.join('/') === 'players/p1/maturity/parents')!;
+      expect(op.merge).toBe(false);
+      expect(op.data).toMatchObject({ playerId: 'p1', sex: 'm', parentsConsent: true, motherHeight: 170, fatherHeight: 182, motherHeightSource: 'measured', fatherHeightSource: 'reported', parentsConsentDate: '2026-10-01', parentsConsentByUid: 'uid-trainer' });
+    });
+
+    it('behält einen bestehenden Nachweis unverändert (die Regeln verlangen das)', () => {
+      const existing = new Map([['p1', { parentsConsent: true, parentsConsentDate: '2026-09-01', parentsConsentBy: 'x@y.de', parentsConsentByUid: 'alt' }]]);
+      const op = backupOperations(parseBackup(exportWith(), TODAY), 'uid-trainer', { existingMaturity: existing }).find((entry) => entry.path.join('/') === 'players/p1/maturity/parents')!;
+      expect(op.data).toMatchObject({ parentsConsentDate: '2026-09-01', parentsConsentBy: 'x@y.de', parentsConsentByUid: 'alt' });
+    });
+
+    it('ohne Nachweis in der Datei und ohne bestehenden Eintrag wird nichts erfunden, das steht in der Zusammenfassung', () => {
+      const backup = parseBackup(exportWith('granted', false), TODAY);
+      expect(backupOperations(backup, 'uid-trainer').some((entry) => entry.path.includes('maturity'))).toBe(false);
+      const summary = summarizeBackup(noCurrent(), backup);
+      expect(summary.maturity).toEqual({ restorable: 0, skipped: 1 });
+      expect(summaryLines(summary).join('\n')).toContain('ohne Nachweis');
+      // Mit bestehendem Eintrag (Häkchen schon gesetzt) geht es.
+      const existing = new Map([['p1', { parentsConsent: true }]]);
+      expect(backupOperations(backup, 'uid-trainer', { existingMaturity: existing }).some((entry) => entry.path.includes('maturity'))).toBe(true);
+    });
+
+    it('bei widerrufener Einwilligung kommen keine Größen der Eltern zurück (Regeln, SCRUM-252)', () => {
+      const exported = exportWith('revoked');
+      expect(exported.maturity.p1.motherHeight).toBe(170);
+      const maturity = parseBackup(exported, TODAY).maturity['p1'];
+      expect(maturity['motherHeight']).toBeNull();
+      expect(maturity['fatherHeight']).toBeNull();
+      expect(maturity['motherHeightSource']).toBeUndefined();
+      expect(maturity['sex']).toBe('m');
+    });
+
+    it('Anstrengung und Befinden werden gezählt, aber nicht geschrieben (nur der Spieler selbst darf sie eintragen)', () => {
+      const backup = parseBackup(exportWith(), TODAY);
+      const ops = backupOperations(backup, 'uid-trainer');
+      expect(ops.some((entry) => entry.path.includes('selfReports') || entry.path.includes('wellness'))).toBe(false);
+      const summary = summarizeBackup(noCurrent(), backup);
+      expect(summary.skippedReports).toEqual({ selfReports: 1, wellness: 1 });
+      expect(summaryLines(summary).join('\n')).toContain('nicht eingespielt');
+    });
+
+    it('Daten fremder Spieler (nicht in der Datei) werden verworfen', () => {
+      const exported = exportWith();
+      exported.maturity.pX = exported.maturity.p1;
+      exported.selfReports.pX = exported.selfReports.p1;
+      const backup = parseBackup(exported, TODAY);
+      expect(Object.keys(backup.maturity)).toEqual(['p1']);
+      expect(Object.keys(backup.selfReports)).toEqual(['p1']);
+    });
+  });
 });

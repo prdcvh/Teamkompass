@@ -13,12 +13,16 @@ import { SERVER_TIME, gradesDoc, valuesDoc } from '../ratings/player-view';
 import { absenceFromDoc, docFromAbsence } from '../records/absence';
 import { docFromFieldTest, fieldTestFromDoc, isFieldTestDoc } from '../records/field-test';
 import { docFromMeasurement, measurementFromDoc } from '../records/measurement';
+import { docFromMaturityInputs, hasMaturityData, maturityInputsFromDoc } from '../records/maturity';
 import { docFromPlan, planFromDoc } from '../records/plan';
+import { isConsentRevoked } from '../player/player';
 
 type Doc = Record<string, unknown>;
 
 const BACKUP_ID_PATTERN = /^[A-Za-z0-9_.-]{1,128}$/;
 const GROUPS = ['developmentPlans', 'absences', 'measurements'] as const;
+/** Angaben des Spielers nach einem Termin (SCRUM-138): in der Datei enthalten, aber nicht einspielbar (siehe parseBackup). */
+const REPORT_GROUPS = ['selfReports', 'wellness'] as const;
 
 /** Höchstgröße der Datei (eine Sicherung eines Teams ist weit kleiner); schützt den Browser vor Fehlgriffen. */
 export const MAX_BACKUP_BYTES = 20 * 1024 * 1024;
@@ -59,6 +63,18 @@ export function validateBackup(raw: unknown): BackupCheck {
       if (!isBackupId(playerId) || !Array.isArray(items) || items.some((item) => !isObject(item) || (item['id'] !== undefined && !isBackupId(item['id'])))) return fail(message);
     }
   }
+  for (const name of REPORT_GROUPS) {
+    const group = raw[name];
+    if (group === undefined) continue;
+    const valid =
+      isObject(group) &&
+      Object.entries(group).every(([playerId, items]) => isBackupId(playerId) && Array.isArray(items) && items.every((item) => isObject(item) && isBackupId(item['id'])));
+    if (!valid) return fail('Die Datei enthält ungültige Angaben zu Anstrengung oder Befinden.');
+  }
+  const maturity = raw['maturity'];
+  if (maturity !== undefined && !(isObject(maturity) && Object.entries(maturity).every(([playerId, doc]) => isBackupId(playerId) && isObject(doc)))) {
+    return fail('Die Datei enthält ungültige Angaben für den Reife-Kompass.');
+  }
   const opponents = raw['opponents'];
   if (opponents !== undefined && (!Array.isArray(opponents) || opponents.some((item) => !isObject(item) || (item['id'] !== undefined && !isBackupId(item['id']))))) {
     return fail('Die Datei enthält ungültige Gegner.');
@@ -81,6 +97,14 @@ export interface Backup {
   readonly absences: Readonly<Record<string, readonly Doc[]>>;
   readonly measurements: Readonly<Record<string, readonly Doc[]>>;
   readonly opponents: readonly Doc[];
+  /** Angaben für den Reife-Kompass je Spieler (SCRUM-280); bei widerrufener Einwilligung ohne Größen der Eltern. */
+  readonly maturity: Readonly<Record<string, Doc>>;
+  /**
+   * Anstrengung und Befinden (SCRUM-138) stehen in der Datei, werden aber nicht eingespielt: Die Regeln erlauben nur
+   * dem Spieler selbst (innerhalb der Frist nach dem Termin) das Schreiben, nicht dem Trainer. Nur für die Anzeige.
+   */
+  readonly selfReports: Readonly<Record<string, readonly Doc[]>>;
+  readonly wellness: Readonly<Record<string, readonly Doc[]>>;
   /** Nur gesetzt, wenn die Datei eine nicht leere Startelf enthält (wie Live-App: sonst bleibt die bestehende). */
   readonly lineup: Doc | null;
 }
@@ -109,6 +133,22 @@ export function parseBackup(raw: Record<string, unknown>, today: string, newId: 
     return result;
   };
   const lineup = normalizeLineup(raw['lineup'], playerIds);
+  const revoked = new Set(list(raw['players']).filter((doc) => isConsentRevoked(playerFromDoc(String(doc['id']), doc))).map((doc) => String(doc['id'])));
+  const maturity: Record<string, Doc> = {};
+  for (const [playerId, doc] of Object.entries((raw['maturity'] as Record<string, Doc> | undefined) ?? {})) {
+    if (!playerIds.has(playerId)) continue;
+    let inputs = maturityInputsFromDoc(doc);
+    // Widerruf (SCRUM-252): die Regeln lassen dann keine Größen der Eltern mehr zu; Geschlecht und Häkchen bleiben.
+    if (revoked.has(playerId)) inputs = { ...inputs, motherHeight: null, fatherHeight: null, motherHeightSource: null, fatherHeightSource: null };
+    if (hasMaturityData(inputs)) maturity[playerId] = docFromMaturityInputs(playerId, inputs, inputs.updatedAt ?? '');
+  }
+  const reports = (name: (typeof REPORT_GROUPS)[number]): Record<string, Doc[]> => {
+    const result: Record<string, Doc[]> = {};
+    for (const [playerId, items] of Object.entries((raw[name] as Record<string, unknown> | undefined) ?? {})) {
+      if (playerIds.has(playerId) && list(items).length) result[playerId] = list(items);
+    }
+    return result;
+  };
   return {
     players,
     events,
@@ -117,6 +157,9 @@ export function parseBackup(raw: Record<string, unknown>, today: string, newId: 
     // Feldtests (SCRUM-263) liegen in derselben Sammlung wie die Messwerte und behalten ihr eigenes Format.
     measurements: group('measurements', 'me', (id, data) => (isFieldTestDoc(data) ? { id, ...docFromFieldTest(fieldTestFromDoc(id, data)) } : docFromMeasurement(measurementFromDoc(id, data, today)))),
     opponents: list(raw['opponents']).map((doc) => docFromOpponent(opponentFromDoc(idOf(doc, 'o'), doc))),
+    maturity,
+    selfReports: reports('selfReports'),
+    wellness: reports('wellness'),
     lineup: lineupIsEmpty(lineup) ? null : docFromLineup(lineup),
   };
 }
@@ -129,6 +172,8 @@ export interface CurrentIds {
   readonly developmentPlans: ReadonlyMap<string, ReadonlySet<string>>;
   readonly absences: ReadonlyMap<string, ReadonlySet<string>>;
   readonly measurements: ReadonlyMap<string, ReadonlySet<string>>;
+  /** Bestehende Reife-Angaben je Spieler (Rohdokument), um den Nachweis des Einverständnisses zu erhalten (SCRUM-280). */
+  readonly maturity?: ReadonlyMap<string, Doc | null>;
 }
 
 export interface Split {
@@ -144,6 +189,10 @@ export interface BackupSummary {
   readonly plans: Split;
   readonly absences: Split;
   readonly measurements: Split;
+  /** Reife-Angaben (SCRUM-280): ohne Nachweis des Einverständnisses der Eltern lassen die Regeln kein Einspielen zu. */
+  readonly maturity: { readonly restorable: number; readonly skipped: number };
+  /** Anstrengung und Befinden in der Datei (werden nicht eingespielt). */
+  readonly skippedReports: { readonly selfReports: number; readonly wellness: number };
   readonly lineup: boolean;
 }
 
@@ -173,8 +222,27 @@ export function summarizeBackup(current: CurrentIds, backup: Backup): BackupSumm
     plans: splitGroups(current.developmentPlans, backup.developmentPlans),
     absences: splitGroups(current.absences, backup.absences),
     measurements: splitGroups(current.measurements, backup.measurements),
+    maturity: {
+      restorable: Object.keys(backup.maturity).filter((playerId) => canRestoreMaturity(backup.maturity[playerId], current.maturity?.get(playerId) ?? null)).length,
+      skipped: Object.keys(backup.maturity).filter((playerId) => !canRestoreMaturity(backup.maturity[playerId], current.maturity?.get(playerId) ?? null)).length,
+    },
+    skippedReports: { selfReports: countItems(backup.selfReports), wellness: countItems(backup.wellness) },
     lineup: backup.lineup !== null,
   };
+}
+
+const countItems = (groups: Readonly<Record<string, readonly Doc[]>>) => Object.values(groups).reduce((sum, items) => sum + items.length, 0);
+
+const isDay = (value: unknown) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
+
+/**
+ * Reife-Angaben (SCRUM-190/252): Das Häkchen „Eltern sind einverstanden“ verlangt einen Nachweis (Tag, Konto). Die
+ * Regeln lassen ein neu gesetztes Häkchen nur mit dem Konto des Schreibenden zu, ein bestehendes nur unverändert. Ohne
+ * Nachweis in der Datei und ohne bestehenden Eintrag wird nichts erfunden – dann wird dieser Spieler nicht eingespielt.
+ */
+function canRestoreMaturity(doc: Doc, existing: Doc | null): boolean {
+  if (doc['parentsConsent'] !== true) return true;
+  return existing?.['parentsConsent'] === true || isDay(doc['parentsConsentDate']);
 }
 
 export function overwriteCount(summary: BackupSummary): number {
@@ -192,6 +260,11 @@ export function summaryLines(summary: BackupSummary): string[] {
     line('Förderpläne', summary.plans),
     line('Abwesenheiten', summary.absences),
     line('Messungen', summary.measurements),
+    summary.maturity.restorable ? `Reife-Angaben: ${summary.maturity.restorable} Spieler` : '',
+    summary.maturity.skipped ? `Reife-Angaben ohne Nachweis des Einverständnisses der Eltern: ${summary.maturity.skipped} Spieler werden nicht eingespielt (bitte im Profil neu eintragen)` : '',
+    summary.skippedReports.selfReports || summary.skippedReports.wellness
+      ? `Anstrengung (${summary.skippedReports.selfReports}) und Befinden (${summary.skippedReports.wellness}) nach Terminen stehen in der Datei, werden aber nicht eingespielt – nur die Spieler selbst dürfen sie eintragen`
+      : '',
     summary.lineup ? 'Startelf: wird aus der Sicherung übernommen' : '',
   ].filter(Boolean);
 }
@@ -203,7 +276,11 @@ export interface BackupOperation {
 }
 
 /** Schreibliste: dieselben Dokumente und Felder wie die einzelnen Speichern-Funktionen der App (Pfade unterhalb von `teams/{teamId}`). */
-export function backupOperations(backup: Backup, uid: string | null = null, options: { playerCopies?: boolean } = {}): BackupOperation[] {
+export function backupOperations(
+  backup: Backup,
+  uid: string | null = null,
+  options: { playerCopies?: boolean; existingMaturity?: ReadonlyMap<string, Doc | null> } = {},
+): BackupOperation[] {
   const copies = options.playerCopies ?? true;
   const ops: BackupOperation[] = [];
   for (const player of backup.players) {
@@ -228,6 +305,24 @@ export function backupOperations(backup: Backup, uid: string | null = null, opti
     for (const [playerId, items] of Object.entries(backup[name])) {
       for (const item of items) ops.push({ path: ['players', playerId, name, String(item['id'])], data: { ...item, playerId }, merge: false });
     }
+  }
+  // Reife-Angaben (SCRUM-280): vollständig überschreiben wie beim Speichern im Profil. Den Nachweis des Einverständnisses
+  // erzwingen die Regeln: war das Häkchen schon gesetzt, bleibt der bestehende Nachweis; sonst trägt sich der Trainer ein.
+  for (const [playerId, maturity] of Object.entries(backup.maturity)) {
+    const existing = options.existingMaturity?.get(playerId) ?? null;
+    if (!canRestoreMaturity(maturity, existing)) continue;
+    const data: Doc = { ...maturity };
+    if (maturity['parentsConsent'] === true) {
+      const keep = existing?.['parentsConsent'] === true;
+      for (const key of ['parentsConsentDate', 'parentsConsentBy', 'parentsConsentByUid']) {
+        if (keep) {
+          if (existing![key] === undefined || existing![key] === null) delete data[key];
+          else data[key] = existing![key];
+        }
+      }
+      if (!keep && uid) data['parentsConsentByUid'] = uid;
+    }
+    ops.push({ path: ['players', playerId, 'maturity', 'parents'], data, merge: false });
   }
   for (const opponent of backup.opponents) ops.push({ path: ['opponents', String(opponent['id'])], data: opponent, merge: false });
   // Zusammenführen (merge): die je Spiel gespeicherten Aufstellungen im selben Dokument dürfen nicht verloren gehen.
