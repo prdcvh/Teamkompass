@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, si
 import { EventsService } from '../../core/events/events.service';
 import { type TeamEvent, exertionLabel, formatDate } from '../../core/events/event';
 import { WELLNESS_FIELDS, WELLNESS_QUESTIONS, type WellnessEntry, wellnessSum, wellnessWord } from '../../core/self-report/self-report';
+import { COMPLAINT_ACTION, complaintLabel, complaintSignal, complaintSignalText } from '../../core/self-report/complaint';
 import { exertionPairs, lighterHint, wellnessRisk, wellnessStatus } from '../../core/self-report/self-report-hints';
 import { SelfReportsService } from '../../core/self-report/self-reports.service';
 import { todayIso } from '../../core/shared/dates';
@@ -63,6 +64,13 @@ export class SelfReportHistory implements OnInit {
   protected readonly riskReasons = computed(() =>
     (this.risk()?.contributions ?? []).map((item) => item.label).join(', '),
   );
+  /** Gemeldete Beschwerden (SCRUM-273), nur Trainer und Medizin; vorrangig vor dem Befinden-Hinweis. */
+  protected readonly complaint = computed(() => {
+    if (!this.compare()) return null;
+    const signal = complaintSignal([...this.reports.wellness().values()], this.today);
+    return signal.state === 'reported' ? complaintSignalText(signal) : null;
+  });
+  protected readonly complaintAction = COMPLAINT_ACTION;
   protected readonly status = computed(() => wellnessStatus([...this.reports.wellness().values()], this.today));
   /** Befindensverlauf: die letzten 12 vollständigen Antworten, älteste zuerst (Höhe = Summe 4–28). */
   protected readonly trend = computed(() =>
@@ -85,8 +93,10 @@ export class SelfReportHistory implements OnInit {
   protected wellnessWord = wellnessWord;
 
   protected wellnessText(entry: WellnessEntry): string {
-    return WELLNESS_FIELDS.filter((field) => entry[field] !== null)
-      .map((field) => `${WELLNESS_QUESTIONS[field].label}: ${wellnessWord(field, entry[field])}`)
-      .join(' · ');
+    const complaint = complaintLabel(entry);
+    return [
+      ...WELLNESS_FIELDS.filter((field) => entry[field] !== null).map((field) => `${WELLNESS_QUESTIONS[field].label}: ${wellnessWord(field, entry[field])}`),
+      ...(complaint ? [`Beschwerden: ${complaint}`] : []),
+    ].join(' · ');
   }
 }

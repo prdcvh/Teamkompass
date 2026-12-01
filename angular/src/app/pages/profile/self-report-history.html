@@ -5,11 +5,14 @@
       @if (reports.failed()) {
         <p class="sr-hint" role="status">Die Angaben des Spielers können gerade nicht geladen werden. Die Belastung rechnet mit dem Wert des Trainerteams.</p>
       }
+      @if (complaint(); as c) {
+        <p class="sr-alert" role="alert" data-test="history-complaint">Beschwerden: {{ c }} – {{ complaintAction }}</p>
+      }
       @if (risk(); as r) {
         @if (!r.hasData) {
           <p class="sr-hint" role="status">Befinden: keine aktuellen Angaben</p>
         } @else if (r.tier === 'unauffaellig') {
-          <p class="sr-hint" role="status">Befinden: {{ r.level }}@if (r.basis === 'exertion') { (nur Anstrengung bewertet)}</p>
+          <p class="sr-hint" role="status">Befinden: {{ r.level }}@if (r.basis === 'exertion') { (nur Anstrengung bewertet)}@if (complaint()) { (nur Befindensfragen und Anstrengung – keine Entwarnung für die gemeldeten Beschwerden)}</p>
         } @else {
           <p class="sr-alert" role="status">
             Befinden: {{ r.level }}@if (riskReasons()) { – wegen {{ riskReasons() }}}@if (r.basis === 'exertion') { (nur Anstrengung bewertet)}

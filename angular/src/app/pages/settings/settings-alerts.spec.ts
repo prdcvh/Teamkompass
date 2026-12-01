@@ -33,7 +33,7 @@ describe('Settings: Automatische Hinweise (SCRUM-195)', () => {
     input.checked = false;
     input.dispatchEvent(new Event('change'));
     await vi.waitFor(() =>
-      expect(firebase.settings.settings).toEqual({ alertRules: { pain: true, wellness: true, loadSpike: true, growthLoad: true, consentRevoked: true, openRatings: false } }),
+      expect(firebase.settings.settings).toEqual({ alertRules: { complaint: true, pain: true, wellness: true, loadSpike: true, growthLoad: true, consentRevoked: true, openRatings: false } }),
     );
   });
 });

@@ -53,6 +53,7 @@
             <strong>{{ gradeLabel(figures().average) }}</strong>
           </div>
         </div>
+        <tk-complaint-signal [player]="p" [absences]="records.absences()" />
         @if (risk(); as r) {
           <div class="risk" [attr.data-tier]="r.tier">
             <div class="risk-head">
