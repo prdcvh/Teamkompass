@@ -6,7 +6,8 @@
  * Einsatzquote zählen nur Events, die nicht in der Zukunft liegen und deren Anwesenheit schon gesetzt ist (SCRUM-20).
  */
 import { type TeamEvent } from '../events/event';
-import { GRADE_FIELDS, GRADE_LABELS, type GradeField, type Rating, calculatedGrade, roundGrade } from '../ratings/rating';
+import { evaluableGrade } from '../ratings/evaluable';
+import { GRADE_FIELDS, GRADE_LABELS, type GradeField, type Rating, roundGrade } from '../ratings/rating';
 import { type RatingScale } from '../ratings/rating-scale';
 import { type DevelopmentPeriodKey, type DevelopmentSummary, type StepChange, developmentPeriod, developmentSummary, lastStep } from './development';
 
@@ -23,13 +24,16 @@ export interface GradedEvent {
   readonly grade: number;
 }
 
-/** Benotete Events, älteste zuerst. „Fehlt“ und „Nicht im Kader“ haben keine Gesamtnote und zählen nicht. */
-export function gradedEvents(items: readonly EventRating[]): GradedEvent[] {
+/**
+ * Benotete und auswertbare Events bis zum Stichtag `today` (JJJJ-MM-TT), älteste zuerst (SCRUM-261, `evaluableGrade`):
+ * nur Events mit gültigem Datum bis heute, Anwesenheit „Anwesend“/„Teilweise“ und Gesamtnote. Künftige, undatierte und
+ * noch offene Bewertungen zählen nicht, ebenso wenig „Fehlt“ und „Nicht im Kader“.
+ */
+export function gradedEvents(items: readonly EventRating[], today: string): GradedEvent[] {
   const graded: GradedEvent[] = [];
   for (const { event, rating } of items) {
-    if (!rating || rating.attendance === 'absent') continue;
-    const grade = calculatedGrade(rating);
-    if (grade !== null) graded.push({ event, rating, grade });
+    const grade = evaluableGrade(event, rating, today);
+    if (grade !== null && rating) graded.push({ event, rating, grade });
   }
   return graded.sort((a, b) => a.event.date.localeCompare(b.event.date) || a.event.title.localeCompare(b.event.title, 'de'));
 }
@@ -39,8 +43,8 @@ export function gradedEvents(items: readonly EventRating[]): GradedEvent[] {
  * Bewertung `fallback`. Für Spieler und Eltern, die die Teameinstellungen nicht lesen dürfen – so sehen sie Schnitt und
  * Verlauf in der Skala, mit der der Trainer zuletzt bewertet hat.
  */
-export function displayScaleFor(items: readonly EventRating[], fallback: RatingScale): RatingScale {
-  const last = gradedEvents(items).at(-1);
+export function displayScaleFor(items: readonly EventRating[], fallback: RatingScale, today: string): RatingScale {
+  const last = gradedEvents(items, today).at(-1);
   return last ? (last.rating.scale ?? 'grades') : fallback;
 }
 
@@ -72,7 +76,7 @@ export function gradeToPercent(grade: number | null): number {
  * Anwesenheit des Spielers schon gesetzt ist (nicht „Offen“). Im Voraus angelegte oder noch nicht bewertete
  * Termine dürfen die Quote nicht verwässern.
  */
-export function countsForStats(event: TeamEvent, rating: Rating | null, today: string): boolean {
+export function countsForStats(event: Pick<TeamEvent, 'date'>, rating: Rating | null, today: string): boolean {
   if (!rating || rating.attendance === 'open') return false;
   return event.date !== '' && event.date <= today;
 }
@@ -93,9 +97,13 @@ export function availability(items: readonly EventRating[], today: string): Avai
   return [row('Anwesend', 'present'), row('Teilweise', 'limited'), row('Fehlt', 'absent'), row('Nicht im Kader', 'excluded')];
 }
 
-/** Teilnahmen: Events mit „Anwesend“ oder „Teilweise“ (ohne Datumsgrenze, wie die bisherige App). */
-export function attendanceCount(items: readonly EventRating[]): number {
-  return items.filter(({ rating }) => rating?.attendance === 'present' || rating?.attendance === 'limited').length;
+/**
+ * Tatsächliche Teilnahmen (SCRUM-262): Events mit „Anwesend“ oder „Teilweise“, deren gültiges Datum nicht nach dem Stichtag
+ * `today` liegt (gleiche Datumsgrenze wie `countsForStats`). Vorab eingetragene („vorgemerkt anwesend“) Termine in der
+ * Zukunft und Events ohne Datum zählen nicht; „Offen“, „Fehlt“ und „Nicht im Kader“ ebenfalls nicht.
+ */
+export function attendanceCount(items: readonly EventRating[], today: string): number {
+  return items.filter(({ event, rating }) => countsForStats(event, rating, today) && (rating!.attendance === 'present' || rating!.attendance === 'limited')).length;
 }
 
 export interface GameStats {
@@ -157,7 +165,7 @@ export interface ProfileFigures {
 }
 
 export function profileFigures(items: readonly EventRating[], today: string, period: DevelopmentPeriodKey = 'season'): ProfileFigures {
-  const graded = gradedEvents(items);
+  const graded = gradedEvents(items, today);
   const last = graded.at(-1)?.grade;
   const previous = graded.at(-2)?.grade;
   const recent = graded.slice(-3).map((entry) => entry.event.exertion);
@@ -166,7 +174,7 @@ export function profileFigures(items: readonly EventRating[], today: string, per
     gameAverage: averageGrade(graded.filter((entry) => entry.event.type === 'Spiel')),
     trainingAverage: averageGrade(graded.filter((entry) => entry.event.type === 'Training')),
     ratedEvents: graded.length,
-    attendances: attendanceCount(items),
+    attendances: attendanceCount(items, today),
     trend: last !== undefined && previous !== undefined ? roundGrade(previous - last) : null,
     lastStep: lastStep(graded),
     recentIntensity: recent.length ? roundGrade(recent.reduce((sum, value) => sum + value, 0) / recent.length) : null,

@@ -263,6 +263,9 @@ export class AuthService {
     return true;
   }
 
+  /** Angemeldetes Konto, auch bei offener Teamauswahl (SCRUM-290). */
+  get signedInUser(): FirebaseUser | null { return { ready: this.currentUser, chooseTeam: this.pendingUser }[this.status() as 'ready' | 'chooseTeam'] ?? null; }
+
   /** Konto des geöffneten Teams (nur im Zustand „ready“) – für den Teamwechsel, siehe TeamSwitch. */
   get user(): FirebaseUser | null {
     return this.status() === 'ready' ? this.currentUser : null;

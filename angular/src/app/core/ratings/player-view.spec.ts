@@ -27,10 +27,11 @@ describe('Kopien für die Spieleransicht (SCRUM-115)', () => {
     expect(gradesDoc('p1', { ...full, effort: 4.5, technique: 3, tactics: 1.5, comprehension: 3 })['scale']).toBe('levels');
   });
 
-  it('übernimmt alte Bewertungen mit nur einer Gesamtnote ohne Verlust (alle Teilnoten = Gesamtnote)', () => {
+  it('übernimmt alte Bewertungen mit nur einer Gesamtnote ohne Verlust – als Gesamtnote, ohne erfundene Teilnoten (SCRUM-259)', () => {
     const legacy = { attendance: 'present', grade: 3, minutes: 45 };
+    expect(gradesDoc('p1', legacy)).toEqual({ playerId: 'p1', grade: 3, effort: '', technique: '', tactics: '', comprehension: '' });
     const rating = playerRating(valuesDoc('p1', legacy), gradesDoc('p1', legacy));
-    expect(rating).toMatchObject({ effort: 3, technique: 3, tactics: 3, comprehension: 3, minutes: 45 });
+    expect(rating).toMatchObject({ effort: null, technique: null, tactics: null, comprehension: null, legacyGrade: 3, minutes: 45 });
     expect(calculatedGrade(rating!)).toBe(calculatedGrade(ratingFromDoc(legacy)));
   });
 

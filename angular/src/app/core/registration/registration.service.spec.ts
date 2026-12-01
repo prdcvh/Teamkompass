@@ -150,3 +150,87 @@ describe('RegistrationService', () => {
     expect(firebase.calls).toContain('signOut');
   });
 });
+
+/** SCRUM-290: Code mit dem schon angemeldeten Konto einlösen (ohne Abmelden). */
+describe('RegistrationService – schon angemeldet (SCRUM-290)', () => {
+  let firebase: FakeFirebase;
+  let reg: RegistrationService;
+  let auth: AuthService;
+  const trainerA = { teamId: 'A', role: 'trainer', playerId: null, expiresAt: null };
+
+  async function setup(memberships: unknown[]): Promise<void> {
+    localStorage.clear();
+    localStorage.setItem(LAST_TEAM_KEY, 'A');
+    firebase = new FakeFirebase();
+    firebase.teams.memberships.set('uid-1', memberships as never);
+    firebase.teams.metas.set('A', { name: 'SV Muster U11', label: 'U11', clubId: 'c1', clubName: 'SV Muster', logoUrl: null });
+    firebase.teams.metas.set('U14', { name: 'SV Muster U14', label: 'U14', clubId: 'c1', clubName: 'SV Muster', logoUrl: null });
+    firebase.registration.verified = true;
+    TestBed.configureTestingModule({ providers: [...provideFakeFirebase(firebase)] });
+    auth = TestBed.inject(AuthService);
+    reg = TestBed.inject(RegistrationService);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    auth.start(0);
+    await auth.signInTrainer('coach@verein.de', 'x');
+    await vi.waitFor(() => expect(auth.status()).toBe('ready'));
+    reg.begin('https://app.example');
+  }
+  afterEach(() => {
+    vi.restoreAllMocks();
+    localStorage.clear();
+  });
+
+  it('Trainer löst einen Trainercode ein, bleibt angemeldet und landet im neuen Team', async () => {
+    await setup([trainerA]);
+    firebase.registration.invites.set(CODE, invite({ kind: 'trainer', clubId: 'c1', teamId: 'U14', teamName: 'SV Muster U14' }));
+    expect(reg.useSignedInAccount()).toBe(true);
+    await reg.joinWithSignedInAccount('abcd-efgh-jklm-npqr');
+    expect(reg.step()).toBe('team');
+    // Erst der Beitritt legt den Zugang an.
+    firebase.teams.memberships.set('uid-1', [trainerA, { teamId: 'U14', role: 'trainer', playerId: null, expiresAt: null }]);
+    expect(await reg.createTeam({ clubName: '', ageGroup: '', teamName: '' })).toBe(true);
+    expect(firebase.registration.committed[0].map((write) => write.path.join('/'))).toEqual([`clubInvites/${CODE}`, 'teams/U14/members/uid-1']);
+    expect(reg.opened()).toBe(true);
+    expect(auth.status()).toBe('ready');
+    expect(TestBed.inject(CurrentTeam).id()).toBe('U14');
+    expect(TestBed.inject(CurrentTeam).choices().map((choice) => choice.teamId).sort()).toEqual(['A', 'U14']);
+    await reg.leave();
+    expect(firebase.calls).not.toContain('signOut');
+  });
+
+  it('ein Code für ein Team, in dem man schon Mitglied ist, wird nicht eingelöst', async () => {
+    await setup([trainerA]);
+    firebase.registration.invites.set(CODE, invite({ kind: 'trainer', clubId: 'c1', teamId: 'A', teamName: 'SV Muster U11' }));
+    reg.useSignedInAccount();
+    await reg.joinWithSignedInAccount(CODE);
+    expect(reg.step()).toBe('account');
+    expect(reg.error()).toContain('schon Mitglied');
+    expect(firebase.registration.committed).toEqual([]);
+  });
+
+  it('ein Spieler- oder Eltern-Konto bekommt keinen Trainercode, und der Code bleibt unberührt', async () => {
+    await setup([{ teamId: 'A', role: 'parent', playerId: 'p7', expiresAt: null }]);
+    firebase.registration.invites.set(CODE, invite({ kind: 'trainer', clubId: 'c1', teamId: 'U14' }));
+    reg.useSignedInAccount();
+    await reg.joinWithSignedInAccount(CODE);
+    expect(reg.error()).toContain('Spieler oder Elternteil');
+    expect(reg.step()).toBe('account');
+    expect(firebase.registration.calls).not.toContain(`invite:${CODE}`);
+  });
+
+  it('prüft das Format des Codes, ohne ihn anzufassen', async () => {
+    await setup([trainerA]);
+    reg.useSignedInAccount();
+    await reg.joinWithSignedInAccount('falsch');
+    expect(reg.accountErrors().code).toBeTruthy();
+    expect(firebase.registration.calls).toEqual([]);
+  });
+
+  it('ohne Anmeldung gibt es kein Konto zum Verwenden', async () => {
+    await setup([trainerA]);
+    firebase.auth.emit(null);
+    await vi.waitFor(() => expect(auth.status()).toBe('signedOut'));
+    reg.begin('https://app.example');
+    expect(reg.useSignedInAccount()).toBe(false);
+  });
+});

@@ -124,6 +124,9 @@ table {
 .col-count { width: 5.5%; }
 .col-note { width: 15%; }
 
+/* Training (SCRUM-271): eine Minutenspalte mehr, dafür etwas schmalere Kommentarspalten. */
+table:not(.game) .col-note { width: 13%; }
+
 table.game .col-player { width: 13%; }
 table.game .col-attendance { width: 13%; }
 table.game .col-grade { width: 6%; }
@@ -446,4 +449,12 @@ table.words.game .col-note { width: 6.5%; }
 table.words .grade-select {
   padding-inline: 6px 2px;
   font-size: 0.8rem;
+}
+
+/* Gesamtnote aus Altdaten ohne Einzelkriterien (SCRUM-259). */
+.legacy-grade {
+  display: block;
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+  font-style: italic;
 }

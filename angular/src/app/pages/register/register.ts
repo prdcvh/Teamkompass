@@ -26,6 +26,8 @@ export class Register implements OnDestroy {
   /** Neues Konto oder „Ich habe schon ein Konto“ (z. B. nach dem Klick auf den Bestätigungslink). */
   protected readonly existing = signal(false);
   protected readonly showPassword = signal(false);
+  /** SCRUM-290: schon angemeldet – der Code wird mit dem eigenen Konto eingelöst. */
+  protected readonly signedIn = signal(false);
 
   protected code = '';
   protected email = '';
@@ -47,6 +49,7 @@ export class Register implements OnDestroy {
     this.code = formatInviteCode(normalizeInviteCode(params.get('code') ?? '').slice(0, 16));
     // Rücksprung aus der Bestätigungsmail: Konto gibt es schon.
     if (params.get('weiter') === '1') this.existing.set(true);
+    this.signedIn.set(this.reg.useSignedInAccount());
   }
 
   ngOnDestroy(): void {
@@ -60,6 +63,10 @@ export class Register implements OnDestroy {
   }
 
   protected async submitAccount(): Promise<void> {
+    if (this.signedIn()) {
+      await this.reg.joinWithSignedInAccount(this.code);
+      return;
+    }
     if (this.existing()) await this.reg.signIn({ code: this.code, email: this.email, password: this.password });
     else await this.reg.createAccount({ code: this.code, email: this.email, password: this.password, repeat: this.repeat });
     this.password = '';
@@ -91,7 +98,8 @@ export class Register implements OnDestroy {
     // Trainercode (SCRUM-183): das Team besteht schon – direkt zur Übersicht statt zum Einstieg für neue Teams.
     const joining = this.reg.invite()?.kind === 'trainer';
     const done = await this.reg.createTeam({ clubName: this.clubName, ageGroup: this.ageGroup(), teamName: this.teamName });
-    if (done) await this.router.navigateByUrl(joining ? '/start' : '/willkommen');
+    // Angemeldetes Konto (SCRUM-290): nur weiter, wenn das neue Team schon offen ist – sonst bleibt der Hinweis stehen.
+    if (done && this.reg.opened()) await this.router.navigateByUrl(joining ? '/start' : '/willkommen');
   }
 
   protected value(event: Event): string {

@@ -44,6 +44,12 @@ describe('profileReportHtml', () => {
     expect(html).toContain('01.10.2026');
   });
 
+  it('Teilnahmen im Bericht zählen nur vergangene Termine (SCRUM-262)', () => {
+    const future = { ...event, id: 'e2', date: '2026-10-20' } as TeamEvent;
+    const report = profileReportHtml({ teamName: 'T', player, items: [{ event, rating }, { event: future, rating }], absences: [], today: '2026-10-12' });
+    expect(report).toContain('<span>Teilnahmen</span><strong>1</strong>');
+  });
+
   it('enthält keine Inline-Styles; die Gestaltung kommt getrennt per CSSOM (SCRUM-119/121)', () => {
     expect(html).not.toMatch(/<style|style=/i);
     expect(PROFILE_REPORT_CSS).toContain('body {');

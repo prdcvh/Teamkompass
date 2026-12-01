@@ -61,7 +61,7 @@ export function profileReportHtml(input: ProfileReportInput): string {
   const heading = scale === 'levels' ? 'Ø Stufe' : 'Ø Note';
   const figures = profileFigures(items, today);
   const games = gameStats(items, today);
-  const graded = gradedEvents(items);
+  const graded = gradedEvents(items, today);
   const skills = skillAverages(graded)
     .map((skill) => `<tr><td>${escapeHtml(skill.label)}</td><td>${escapeHtml(gradeLabel(skill.value))}</td></tr>`)
     .join('');

@@ -190,8 +190,9 @@ describe('Zusammenfassungen je Spieler (Dienste)', () => {
       expect(firebase.playerStats.marker?.['version']).toBe(PLAYER_STATS_VERSION);
       await vi.waitFor(() => expect(mode.state()).toBe('on'));
       expect(firebase.playerStats.stats.get('p1')?.['events']).toEqual({
-        e1: { attendance: 'present', effort: 2, technique: 2, tactics: 3, comprehension: 1, minutes: null, goals: null, assists: null },
-        e2: { attendance: 'limited', effort: 3, technique: 3, tactics: 3, comprehension: 3, minutes: 40, goals: 1, assists: null },
+        e1: { attendance: 'present', effort: 2, technique: 2, tactics: 3, comprehension: 1, legacyGrade: null, minutes: null, goals: null, assists: null },
+        // Altes Dokument nur mit Gesamtnote: getrennt als historische Gesamtnote, keine Teilnoten (SCRUM-259).
+        e2: { attendance: 'limited', effort: null, technique: null, tactics: null, comprehension: null, legacyGrade: 3, minutes: 40, goals: 1, assists: null },
       });
     });
 

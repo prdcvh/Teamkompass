@@ -184,7 +184,7 @@
                 <div>
                   <strong>{{ entry.event.title }}</strong>
                   <small>
-                    {{ formatDate(entry.event.date) }} · {{ entry.event.type }}@if (entry.event.goalsFor !== null && entry.event.goalsAgainst !== null) { · {{ entry.event.goalsFor }}:{{ entry.event.goalsAgainst }}} · {{ noteWord(entryScale(entry)) }} {{ entryLabel(entry) }}
+                    {{ formatDate(entry.event.date) }} · {{ entry.event.type }}@if (entry.event.goalsFor !== null && entry.event.goalsAgainst !== null) { · {{ entry.event.goalsFor }}:{{ entry.event.goalsAgainst }}} · {{ noteWord(entryScale(entry)) }} {{ entryLabel(entry) }}@if (isLegacyGrade(entry.rating)) { · {{ legacyGradeHint }}}
                   </small>
                   <p class="muted">{{ entry.rating.note || entry.event.notes || 'Keine Notiz' }}</p>
                 </div>
