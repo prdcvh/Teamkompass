@@ -51,6 +51,42 @@ describe('Login', () => {
     expect(tabs[1].getAttribute('aria-selected')).toBe('true');
   });
 
+  it('übernimmt „Anzeigen“ nicht in das andere Formular, in beide Richtungen (SCRUM-415)', async () => {
+    const fixture = await render();
+    const reveal = () => root(fixture).querySelector<HTMLButtonElement>('button.reveal')!;
+    const types = () => Array.from(root(fixture).querySelectorAll<HTMLInputElement>('input[name$="assword"], input[name="newRepeat"]')).map((i) => i.type);
+    const click = async (el: HTMLElement) => {
+      el.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+    };
+    const expectHidden = () => {
+      expect(types().length).toBeGreaterThan(0);
+      expect(types().every((t) => t === 'password')).toBe(true);
+      expect(reveal().getAttribute('aria-pressed')).toBe('false');
+      expect(reveal().textContent?.trim()).toBe('Anzeigen');
+      expect(reveal().getAttribute('aria-label')).toBe('Passwort anzeigen');
+    };
+    // Anmelden -> Einladungscode
+    await click(reveal());
+    expect(types()).toEqual(['text']);
+    expect(reveal().getAttribute('aria-pressed')).toBe('true');
+    expect(reveal().textContent?.trim()).toBe('Verbergen');
+    await click(root(fixture).querySelector<HTMLElement>('#tab-code')!);
+    expect(types()).toHaveLength(2);
+    expectHidden();
+    // Einladungscode -> Anmelden
+    await click(reveal());
+    expect(types()).toEqual(['text', 'text']);
+    await click(root(fixture).querySelector<HTMLElement>('#tab-email')!);
+    expectHidden();
+    // Anzeigen/Verbergen funktioniert weiter im aktiven Formular
+    await click(reveal());
+    expect(types()).toEqual(['text']);
+    await click(reveal());
+    expectHidden();
+  });
+
   it('füllt den Code aus einem Einladungslink der bisherigen App vor und entfernt ihn aus der Adresszeile (SCRUM-169)', async () => {
     const code = 'cd'.repeat(24);
     firebase = new FakeFirebase();
@@ -244,6 +280,25 @@ describe('Login', () => {
       await fixture.whenStable();
       fixture.detectChanges();
       expect(root(fixture).querySelector('h3')?.textContent).toBe('Mit E-Mail anmelden');
+    });
+
+    it('setzt den Fokus beim Öffnen auf die Überschrift und beim Zurückkehren auf „Passwort vergessen?“ (SCRUM-412)', async () => {
+      const fixture = await render();
+      document.body.appendChild(root(fixture));
+      try {
+        await openReset(fixture);
+        const heading = root(fixture).querySelector('h3') as HTMLElement;
+        expect(heading.textContent).toBe('Passwort zurücksetzen');
+        expect(document.activeElement).toBe(heading);
+        (root(fixture).querySelector('.linklike') as HTMLButtonElement).click();
+        await fixture.whenStable();
+        fixture.detectChanges();
+        const open = root(fixture).querySelector('#reset-open');
+        expect(open?.textContent).toContain('Passwort vergessen?');
+        expect(document.activeElement).toBe(open);
+      } finally {
+        root(fixture).remove();
+      }
     });
 
     it('schickt die Mail und bestätigt neutral', async () => {

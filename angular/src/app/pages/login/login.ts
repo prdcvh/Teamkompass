@@ -34,6 +34,7 @@ export class Login {
   private readonly router = inject(Router);
   private readonly session = inject(SessionService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
   protected readonly tab = signal<Tab>('email');
   protected readonly showPassword = signal(false);
@@ -52,7 +53,6 @@ export class Login {
   protected readonly accountErrors = signal<StaffErrors>({});
   /** Fehlender Einladungscode (SCRUM-414): Hinweis direkt am Feld statt unter dem Formular. */
   protected readonly codeError = signal('');
-  private readonly injector = inject(Injector);
   protected readonly minPassword = MIN_PASSWORD_LENGTH;
   protected readonly club = environment.clubName;
   protected readonly team = environment.teamLabel;
@@ -82,6 +82,8 @@ export class Login {
 
   protected select(tab: Tab): void {
     this.tab.set(tab);
+    // „Anzeigen“ gilt nur für das gerade offene Formular (SCRUM-415): jeder Wechsel startet mit verdeckten Feldern.
+    this.showPassword.set(false);
     this.auth.error.set('');
     this.resetting.set(false);
   }
@@ -91,10 +93,17 @@ export class Login {
     this.resetMessage.set('');
     this.resetFailed.set(false);
     this.resetting.set(true);
+    this.focusAfterRender('#reset-heading');
   }
 
   protected closeReset(): void {
     this.resetting.set(false);
+    this.focusAfterRender('#reset-open');
+  }
+
+  /** SCRUM-412: Beim Wechsel zwischen Anmeldung und Passwort-Hilfe verschwindet das fokussierte Element; der Fokus wandert sonst auf das Dokument. */
+  private focusAfterRender(selector: string): void {
+    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus(), { injector: this.injector });
   }
 
   protected async submitReset(): Promise<void> {
