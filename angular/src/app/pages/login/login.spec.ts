@@ -175,8 +175,24 @@ describe('Login', () => {
     submit(fixture);
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(root(fixture).querySelector('.error[role="alert"]')?.textContent).toContain('Einladungscode');
+    const input = root(fixture).querySelector('input[name="code"]') as HTMLInputElement;
+    const error = root(fixture).querySelector('#code-error') as HTMLElement;
+    expect(error.textContent).toContain('Einladungscode');
+    expect(error.getAttribute('role')).toBe('alert');
+    expect(input.getAttribute('aria-invalid')).toBe('true');
+    expect(input.getAttribute('aria-describedby')).toBe('code-error');
+    // Hinweis steht direkt hinter dem Codefeld (nicht unter dem Formular), das Feld hat den Fokus.
+    expect(input.closest('label')?.nextElementSibling).toBe(error);
+    expect(root(fixture).querySelector('.card > .error')).toBeNull();
+    expect(document.activeElement).toBe(input);
     expect(firebase.calls).not.toContain('anonymous');
+    expect(firebase.calls.some((call) => call.startsWith('invite:') || call.startsWith('claim:'))).toBe(false);
+
+    type(fixture, 'code', 'ABC123');
+    fixture.detectChanges();
+    expect(root(fixture).querySelector('#code-error')).toBeNull();
+    expect(input.getAttribute('aria-invalid')).toBeNull();
+    expect(input.getAttribute('aria-describedby')).toBeNull();
   });
 
   it('meldet einen Spieler mit Konto über E-Mail und Passwort an (anderes Gerät)', async () => {
