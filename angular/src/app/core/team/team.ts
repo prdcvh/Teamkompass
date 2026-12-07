@@ -10,7 +10,7 @@ import { type Rating, roundGrade } from '../ratings/rating';
 import type { Absence } from '../records/absence';
 import { effectiveStatus } from '../records/availability';
 import type { Measurement } from '../records/measurement';
-import { injuryRisk } from '../analysis/risk';
+import { type LoadStatusKey, injuryRisk } from '../analysis/risk';
 
 /** Bewertungen aller Spieler je Event: eventId → (playerId → Bewertung). */
 export type RatingsByEvent = ReadonlyMap<string, ReadonlyMap<string, Rating>>;
@@ -140,14 +140,20 @@ export interface DashboardFigures {
   /** Mittel der Spieler-Schnitte; null, solange niemand benotet ist. */
   readonly teamGrade: number | null;
   readonly record: TeamRecord;
-  /** Spieler mit Belastungsstufe „Anpassen“. */
+  /** Spieler mit Belastungsstufe „Belastung überprüfen“ (SCRUM-269; nicht die Verfügbarkeit). */
   readonly highLoad: number;
+  /** Spieler, deren Belastung mangels Angaben „Noch nicht beurteilbar“ ist (SCRUM-269) – keine Entwarnung. */
+  readonly loadUnknown: number;
   readonly next: TeamEvent | null;
 }
 
 /**
  * @param now Zeitpunkt der Auswertung; es zählt der Kalendertag (`today`, lokal).
  */
+function loadCounts(statuses: readonly LoadStatusKey[]): Pick<DashboardFigures, 'highLoad' | 'loadUnknown'> {
+  return { highLoad: statuses.filter((status) => status === 'review').length, loadUnknown: statuses.filter((status) => status === 'insufficient').length };
+}
+
 export function dashboardFigures(data: readonly PlayerData[], events: readonly TeamEvent[], today: string, now: Date = new Date()): DashboardFigures {
   const grades = data.map(({ items }) => averageGrade(gradedEvents(items, today))).filter((grade): grade is number => grade !== null);
   return {
@@ -156,9 +162,7 @@ export function dashboardFigures(data: readonly PlayerData[], events: readonly T
     events: events.length,
     teamGrade: grades.length ? roundGrade(grades.reduce((sum, grade) => sum + grade, 0) / grades.length) : null,
     record: teamRecord(events, today),
-    highLoad: data.filter(({ player, items, absences, measurements }) => {
-      return injuryRisk(player, items, absences, measurements, now).tier === 'anpassen';
-    }).length,
+    ...loadCounts(data.map(({ player, items, absences, measurements }) => injuryRisk(player, items, absences, measurements, now).status)),
     next: nextUpcomingEvent(events, today),
   };
 }

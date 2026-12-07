@@ -12,7 +12,7 @@
  * Frage offen: ab dem Ende des Termins (Beginn + Dauer, Europe/Berlin) bis zum Ende des Folgetags, nur wenn der
  * Spieler als „anwesend“ oder „eingeschränkt“ eingetragen ist. Danach gilt der Trainerwert.
  */
-import { type TeamEvent, berlinInstant, plannedMinutes } from '../events/event';
+import { type ScaleOption, type TeamEvent, berlinInstant, plannedMinutes } from '../events/event';
 import { addDays } from '../shared/dates';
 import type { EventRating } from '../profile/profile';
 import type { Rating } from '../ratings/rating';
@@ -32,8 +32,17 @@ export const WELLNESS_QUESTIONS: Readonly<Record<WellnessField, { readonly label
   stress: { label: 'Stress', words: ['sehr gestresst', 'gestresst', 'eher gestresst', 'normal', 'eher entspannt', 'entspannt', 'sehr entspannt'] },
 };
 
-export function wellnessOptions(field: WellnessField): readonly { value: number; label: string }[] {
-  return WELLNESS_QUESTIONS[field].words.map((word, index) => ({ value: index + 1, label: `${index + 1} · ${word}` }));
+/** Richtung aller Befindensfragen in einem Satz (SCRUM-270): überall gleich, damit sich nichts vertauscht. */
+export const WELLNESS_DIRECTION = 'Bei allen Fragen gilt: 1 = am schlechtesten, 7 = am besten.';
+
+/** Werte 1–7 einer Befindensfrage; Endpunkte und Mitte sind auf der Skala beschriftet (SCRUM-270). */
+export function wellnessOptions(field: WellnessField): readonly ScaleOption[] {
+  return WELLNESS_QUESTIONS[field].words.map((word, index) => ({
+    value: index + 1,
+    label: `${index + 1} · ${word}`,
+    word,
+    anchor: index === 0 || index === 3 || index === 6,
+  }));
 }
 
 export function wellnessWord(field: WellnessField, value: number | null): string {

@@ -55,22 +55,32 @@
         </div>
         <tk-complaint-signal [player]="p" [absences]="records.absences()" />
         @if (risk(); as r) {
-          <div class="risk" [attr.data-tier]="r.tier">
+          <div class="risk" [attr.data-status]="r.status">
             <div class="risk-head">
               <span>Belastung</span>
               <strong class="risk-level">{{ r.level }}</strong>
             </div>
+            <small class="risk-meaning">{{ r.meaning }}</small>
             @if (r.flaggedMeasurementDates.length) {
               <strong class="risk-check" data-test="risk-measurement-check">Einordnung unsicher – Messung prüfen</strong>
             }
-            <small>{{ r.reason }}</small>
+            @if (r.status === 'insufficient') {
+              <small class="risk-reasons" data-test="risk-missing"><b>Es fehlt:</b> {{ r.coverage.issueText }}</small>
+            }
+            @if (r.reasons.length) {
+              <small class="risk-reasons"><b>Gründe:</b> {{ r.reason }}</small>
+            }
+            <p class="risk-action" data-test="risk-action"><b>Nächster Schritt:</b> {{ r.action }}</p>
             <div class="risk-compare">
               <div><span>Belastung letzte 7 Tage</span><strong>{{ numberLabel(r.load) }}</strong></div>
               <div><span>Schnitt der 3 Wochen davor</span><strong>{{ numberLabel(r.baseline) }}</strong></div>
             </div>
-            <small>Belastung je Termin = Minuten × Anstrengung (0–10). {{ r.action }}</small>
-            <small class="risk-disclaimer">Die Ampel ist keine Verletzungswahrscheinlichkeit. Sie zeigt nur, ob die Belastung gerade deutlich über dem Gewohnten liegt (Müdigkeit im Verhältnis zur Fitness, siehe Belastungskurve).</small>
-            <small class="risk-availability" [attr.data-availability]="r.availability.key">Verfügbarkeit: <b>{{ r.availability.label }}</b>@if (r.availability.action) { – {{ r.availability.action }}}</small>
+            <small class="risk-coverage" data-test="risk-coverage">
+              <b>Datengrundlage:</b> {{ r.coverage.summary }}@if (!r.coverage.sufficient && r.status !== 'insufficient') { – lückenhaft: {{ r.coverage.issueText }}}
+            </small>
+            <small>Belastung je Termin = Minuten × Anstrengung (0–10).</small>
+            <small class="risk-disclaimer">Hinweis zur Trainingssteuerung – keine Verletzungswahrscheinlichkeit und keine Einsatzfreigabe. Die Stufe zeigt, ob die Belastung gerade deutlich über dem Gewohnten liegt (Müdigkeit im Verhältnis zur Fitness, siehe Belastungskurve) und ob weitere Hinweise vorliegen.</small>
+            <small class="risk-availability" [attr.data-availability]="r.availability.key">Verfügbarkeit (getrennt von der Belastung): <b>{{ r.availability.label }}</b>@if (r.availability.action) { – {{ r.availability.action }}}</small>
           </div>
         }
         @if (reportAllowed()) {

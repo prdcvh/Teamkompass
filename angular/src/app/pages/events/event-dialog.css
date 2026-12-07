@@ -17,6 +17,10 @@ form {
   gap: var(--tk-space-3);
 }
 
+.full {
+  grid-column: 1 / -1;
+}
+
 textarea {
   resize: vertical;
 }

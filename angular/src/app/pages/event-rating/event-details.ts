@@ -54,7 +54,7 @@ export class EventDetails {
       { label: 'Ergebnis', value: resultText(event) },
       // Punkte sehen nur Trainer.
       { label: 'Punkte vergeben', value: event.type === 'Spiel' && this.canEdit() ? (event.pointsEnabled ? 'Ja' : 'Nein') : '' },
-      { label: 'Anstrengung', value: exertionLabel(event.exertion) },
+      { label: 'Anstrengung (geplant, Trainerteam)', value: exertionLabel(event.exertion) },
       { label: 'Trainingsschwerpunkt', value: event.type === 'Training' ? event.trainingFocus : '' },
     ];
     return rows.filter((row) => row.value.trim() !== '');

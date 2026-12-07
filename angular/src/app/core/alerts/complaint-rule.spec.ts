@@ -16,7 +16,7 @@ describe('alert-rules: Beschwerden gemeldet (SCRUM-273)', () => {
   const wellness = (date: string, extra: Partial<WellnessEntry> = {}): WellnessEntry => ({
     eventId: `w-${date}`, date, fatigue: 6, sleep: 6, soreness: 7, stress: 6, updatedAt: null, ...extra,
   });
-  // Keine Termine, keine Bewertungen: Belastung 0, Ampel „Unauffällig“.
+  // Keine Termine, keine Bewertungen: Belastung 0, Belastung „Noch nicht beurteilbar“.
   const data = (overrides: Partial<AlertPlayerData> = {}): AlertPlayerData => ({ player: player(), items: [], absences: [], measurements: [], wellness: [], ...overrides });
   const only = (id: (typeof ALERT_RULE_IDS)[number]): AlertSwitches => Object.fromEntries(ALERT_RULE_IDS.map((rule) => [rule, rule === id])) as unknown as AlertSwitches;
 

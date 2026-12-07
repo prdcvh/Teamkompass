@@ -52,11 +52,11 @@ describe('Profile: Zusatzdaten', () => {
     expect(risk).toContain('Schnitt der 3 Wochen davor');
     expect(risk).not.toContain('%');
     // Verfügbarkeit steht für sich: „Nicht einsetzen“ kommt nur von der Verletzung, nicht aus der Belastungsstufe.
-    expect(risk).toContain('Verfügbarkeit: Verletzt – Nicht einsetzen');
+    expect(risk).toContain('Verfügbarkeit (getrennt von der Belastung): Verletzt – Nicht einsetzen');
     // Die Verletzung hebt die Belastungsstufe nicht an. Die beiden Messwerte liegen nur 61 Tage auseinander: zu kurz für
     // eine Wachstumsrate (Mindestabstand 90 Tage, SCRUM-305), also auch kein Wachstumshinweis (vorher „2,5 cm/Monat“).
     expect(risk).not.toContain('Wachstumsschub');
-    expect(q(fixture, '.risk')?.getAttribute('data-tier')).toBe('unauffaellig');
+    expect(q(fixture, '.risk')?.getAttribute('data-status')).toBe('insufficient');
   });
 
   it('Belastungsampel: markierte Messung, die den Wachstumshinweis ändern würde, ist gekennzeichnet (SCRUM-306)', async () => {
@@ -71,7 +71,7 @@ describe('Profile: Zusatzdaten', () => {
     expect(text(q(fixture, '[data-test="risk-measurement-check"]'))).toBe('Einordnung unsicher – Messung prüfen');
     expect(text(q(fixture, '.risk'))).toContain('Messung vom 01.10.2026 zur Prüfung markiert');
     // Die Stufe bleibt: die markierte Messung zählt für die Rate weiterhin nicht.
-    expect(q(fixture, '.risk')?.getAttribute('data-tier')).toBe('unauffaellig');
+    expect(q(fixture, '.risk')?.getAttribute('data-status')).toBe('insufficient');
     TestBed.resetTestingModule();
     const plain = await renderExtras();
     expect(q(plain, '[data-test="risk-measurement-check"]')).toBeNull();
