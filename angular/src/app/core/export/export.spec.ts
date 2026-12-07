@@ -73,16 +73,22 @@ describe('buildExport: alle Unterdaten eines Spielers (SCRUM-280)', () => {
     opponents: [],
     selfReports: new Map([['p1', [{ id: 'e1', data: { playerId: 'p1', eventId: 'e1', date: '2026-09-01', exertion: 6, by: 'player', updatedAt: new Date('2026-09-01T20:00:00Z'), fremd: 'x' } }, { id: 'kaputt', data: { exertion: 99 } }]]]),
     wellness: new Map([['p1', [{ id: 'e1', data: { playerId: 'p1', eventId: 'e1', date: '2026-09-01', fatigue: 2, sleep: 3, soreness: 4, stress: 5, by: 'player' } }]]]),
+    growthReviews: new Map([['p1', [{ id: 'g1', data: { playerId: 'p1', planId: 'f1', hintKey: 'k', date: '2026-09-02', by: 'Tom', byUid: 'u1', action: 'Pause', createdAt: '2026-09-02T10:00:00Z', fremd: 'x' } }]]]),
+    behaviorObservations: new Map([['p1', [{ id: 'b1', data: { playerId: 'p1', framework: 'anker-1', criterionId: 'communication', value: 3, date: '2026-09-02', periodFrom: '2026-08-01', periodTo: '2026-09-01', opportunities: 6, eventId: null, evidence: '', source: 'trainer', by: 'Tom', byUid: 'u1', createdAt: '2026-09-02T10:00:00Z' } }]]]),
+    competenceObservations: new Map([['p1', [{ id: 'c1', data: { playerId: 'p1', framework: 'raster-1', criterionId: 'tech.passing', value: 2, date: '2026-09-02', occasion: 'training', eventId: null, position: null, source: 'trainer', note: '', by: 'Tom', byUid: 'u1', createdAt: '2026-09-02T10:00:00Z' } }]]]),
     maturity: new Map([['p1', { ...EMPTY_MATURITY_INPUTS, sex: 'f' as const, parentsConsent: true, motherHeight: 170, fatherHeight: 180, motherHeightSource: 'reported' as const, parentsConsentDate: '2026-10-01', parentsConsentBy: 'a@b.de', parentsConsentByUid: 'u1' }], ['p2', EMPTY_MATURITY_INPUTS]]),
   };
 
-  it('legt Förderpläne, Abwesenheiten, Messwerte, Anstrengung, Befinden und Reife-Angaben des Spielers in die Datei', () => {
+  it('legt Förderpläne, Abwesenheiten, Messwerte, Anstrengung, Befinden, Reife-Angaben, Wachstums-Prüfungen sowie Verhaltens- und Kompetenzbeobachtungen des Spielers in die Datei', () => {
     const data = buildExport(full);
     expect(data.developmentPlans['p1']).toHaveLength(1);
     expect(data.absences['p1']).toHaveLength(1);
     expect(data.measurements['p1']).toHaveLength(1);
     expect(data.selfReports['p1']).toEqual([{ id: 'e1', playerId: 'p1', eventId: 'e1', date: '2026-09-01', exertion: 6, by: 'player', updatedAt: '2026-09-01T20:00:00.000Z' }]);
     expect(data.wellness['p1'][0]).toMatchObject({ id: 'e1', fatigue: 2, sleep: 3, soreness: 4, stress: 5 });
+    expect(data.growthReviews['p1']).toEqual([{ id: 'g1', playerId: 'p1', planId: 'f1', hintKey: 'k', date: '2026-09-02', by: 'Tom', byUid: 'u1', action: 'Pause', createdAt: '2026-09-02T10:00:00Z' }]);
+    expect(data.behaviorObservations['p1'][0]).toMatchObject({ id: 'b1', criterionId: 'communication', value: 3, opportunities: 6 });
+    expect(data.competenceObservations['p1'][0]).toMatchObject({ id: 'c1', criterionId: 'tech.passing', value: 2, occasion: 'training' });
     expect(data.maturity['p1']).toMatchObject({ sex: 'f', parentsConsent: true, motherHeight: 170, fatherHeight: 180, motherHeightSource: 'reported', parentsConsentDate: '2026-10-01', parentsConsentBy: 'a@b.de' });
   });
 
@@ -91,17 +97,23 @@ describe('buildExport: alle Unterdaten eines Spielers (SCRUM-280)', () => {
     expect(data.selfReports['p2']).toBeUndefined();
     expect(data.wellness['p2']).toBeUndefined();
     expect(data.maturity['p2']).toBeUndefined();
+    expect(data.growthReviews['p2']).toBeUndefined();
+    expect(data.behaviorObservations['p2']).toBeUndefined();
+    expect(data.competenceObservations['p2']).toBeUndefined();
     expect(JSON.stringify(data)).not.toContain('fremd');
     expect(() => JSON.parse(JSON.stringify(data))).not.toThrow();
   });
 
   it('ohne diese Angaben im Input bleiben die Abschnitte leer', () => {
-    const { selfReports, wellness, maturity, ...rest } = full;
-    void selfReports; void wellness; void maturity;
+    const { selfReports, wellness, maturity, growthReviews, behaviorObservations, competenceObservations, ...rest } = full;
+    void selfReports; void wellness; void maturity; void growthReviews; void behaviorObservations; void competenceObservations;
     const data = buildExport(rest);
     expect(data.selfReports).toEqual({});
     expect(data.wellness).toEqual({});
     expect(data.maturity).toEqual({});
+    expect(data.growthReviews).toEqual({});
+    expect(data.behaviorObservations).toEqual({});
+    expect(data.competenceObservations).toEqual({});
   });
 });
 
