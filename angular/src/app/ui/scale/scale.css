@@ -120,6 +120,12 @@
   justify-content: space-between;
   gap: var(--tk-space-2);
 }
+/* „keine Angabe“ gewählt: nur leicht hervorgehoben – Überspringen ist erlaubt und soll nicht wie eine Antwort aussehen. */
+.scale-none .scale-input:checked + .scale-box {
+  border-color: var(--tk-muted);
+  background: var(--tk-soft-neutral);
+  color: var(--tk-ink);
+}
 .scale-none .scale-box {
   min-height: 36px;
   padding: 4px 12px;
