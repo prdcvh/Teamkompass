@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { CurrentTeam } from '../../core/team/current-team.service';
-import { type Backup, MAX_BACKUP_BYTES, type CurrentIds, type ReportState, backupOperations, overwriteCount, parseBackup, summarizeBackup, summaryLines, validateBackup } from '../../core/export/backup-import';
+import { type Backup, MAX_BACKUP_BYTES, type CurrentIds, backupOperations, overwriteCount, parseBackup, summarizeBackup, summaryLines, validateBackup } from '../../core/export/backup-import';
 import { EventsService } from '../../core/events/events.service';
 import { buildExport, exportFileName, revokedPlayers } from '../../core/export/export';
 import { PlayerViewMode } from '../../core/ratings/player-view-mode';
@@ -12,7 +12,8 @@ import { type MaturityInputs, maturityInputsFromDoc } from '../../core/records/m
 import { PlayerRecordsApi } from '../../core/firebase/player-records.api';
 import { OpponentsService } from '../../core/opponents/opponents.service';
 import { todayIso } from '../../core/shared/dates';
-import { type Player, consentRevokedMessage, isConsentRevoked } from '../../core/player/player';
+import { type Player, consentRevokedMessage } from '../../core/player/player';
+import { readReportState } from '../../core/export/report-restore';
 import { RatingScaleService } from '../../core/ratings/rating-scale.service';
 import { PROFILE_REPORT_CSS, profileReportHtml } from '../../core/profile/profile-report';
 import { type Absence, absenceFromDoc } from '../../core/records/absence';
@@ -294,31 +295,14 @@ export class Export implements OnInit, OnDestroy {
     };
   }
 
-  /**
-   * Anstrengung und Befinden, die es schon gibt (bleiben unverändert), und Spieler mit widerrufener Einwilligung (kein
-   * Befinden zurück), SCRUM-280. Gelesen für die Spieler, zu denen die Datei solche Angaben enthält.
-   */
-  private async existingReports(backup: Backup): Promise<ReportState> {
-    const playerIds = [...new Set([...Object.keys(backup.selfReports), ...Object.keys(backup.wellness)])];
-    const rows = await Promise.all(
-      playerIds.map(async (playerId) => {
-        const [selfReports, wellness] = await Promise.all([
-          backup.selfReports[playerId] ? this.selfReportsApi.readSelfReports(playerId, 'selfReports') : [],
-          backup.wellness[playerId] ? this.selfReportsApi.readSelfReports(playerId, 'wellness') : [],
-        ]);
-        return { playerId, selfReports: new Set(selfReports.map((doc) => doc.id)), wellness: new Set(wellness.map((doc) => doc.id)) };
-      }),
-    );
-    return {
-      selfReports: new Map(rows.map((row) => [row.playerId, row.selfReports] as const)),
-      wellness: new Map(rows.map((row) => [row.playerId, row.wellness] as const)),
-      revoked: new Set(this.team.data().filter((entry) => isConsentRevoked(entry.player)).map((entry) => entry.player.id)),
-    };
-  }
-
   /** Bestehende Reife-Angaben der Spieler, für die die Datei welche enthält (Nachweis des Einverständnisses bleibt erhalten). */
   private async existingMaturity(playerIds: readonly string[]): Promise<Map<string, Readonly<Record<string, unknown>> | null>> {
     return new Map(await Promise.all(playerIds.map(async (playerId) => [playerId, await this.maturityApi.readMaturity(playerId)] as const)));
+  }
+
+  /** Anstrengung/Befinden, die es schon gibt, und Widerrufe im Kader (SCRUM-280). */
+  private existingReports(backup: Backup) {
+    return readReportState(this.selfReportsApi, backup, this.team.data().map((entry) => entry.player));
   }
 
   protected cancelImport(): void {
