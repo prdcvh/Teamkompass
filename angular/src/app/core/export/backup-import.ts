@@ -129,6 +129,45 @@ export interface CurrentIds {
   readonly developmentPlans: ReadonlyMap<string, ReadonlySet<string>>;
   readonly absences: ReadonlyMap<string, ReadonlySet<string>>;
   readonly measurements: ReadonlyMap<string, ReadonlySet<string>>;
+  /** Widerrufene Einwilligungen in der Datenbank (SCRUM-416); fehlt = keine. */
+  readonly revoked?: RevokedConsent;
+}
+
+/** Stand der Einwilligungen in der Datenbank, unmittelbar vor dem Einspielen gelesen (SCRUM-416). */
+export interface RevokedConsent {
+  /** Spieler, deren Einwilligung in der Datenbank widerrufen ist. */
+  readonly players: ReadonlySet<string>;
+  /** Fremder Verein (requiresDocumentedConsent): Gesundheitsdaten speichern die Regeln nur mit dokumentierter Einwilligung. */
+  readonly strictHealth: boolean;
+}
+
+/** Einwilligungsfelder im Spielerdokument: bei widerrufener Einwilligung bleiben sie alle so, wie sie in der Datenbank stehen. */
+const CONSENT_FIELDS = ['consentStatus', 'consentDate', 'consentBy', 'consentByUid', 'complaintConsent', 'complaintConsentDate'] as const;
+/** Gesundheitsangaben im Spielerdokument (Status, „verletzt bis/seit“), siehe hasHealthFields. */
+const HEALTH_FIELDS = ['status', 'injuryUntil', 'injuredSince'] as const;
+/** Sammlungen mit Gesundheitsdaten (Abwesenheiten, Messwerte samt Feldtests). */
+const HEALTH_GROUPS = ['absences', 'measurements'] as const;
+
+/**
+ * Ein Widerruf der Einwilligung wird durch das Einspielen nie rückgängig gemacht (SCRUM-416): Für Spieler, deren
+ * Einwilligung in der Datenbank widerrufen ist, schreibt die Sicherung keines der Einwilligungsfelder – Status, Datum,
+ * wer eingetragen hat und die Zusatz-Einwilligung bleiben vollständig so, wie sie sind (Zusammenführen). In fremden
+ * Vereinen bleiben außerdem ihre Gesundheitsdaten aus der Datei weg: die Regeln lassen sie ohne dokumentierte
+ * Einwilligung nicht zu, sonst bräche das Einspielen ab.
+ */
+export function keepRevokedConsent(backup: Backup, revoked: RevokedConsent | undefined): Backup {
+  if (!revoked?.players.size) return backup;
+  const strip = (doc: Doc) => {
+    const copy = { ...doc };
+    for (const key of [...CONSENT_FIELDS, ...(revoked.strictHealth ? HEALTH_FIELDS : [])]) delete copy[key];
+    return copy;
+  };
+  const withoutRevoked = (groups: Readonly<Record<string, readonly Doc[]>>) => Object.fromEntries(Object.entries(groups).filter(([playerId]) => !revoked.players.has(playerId)));
+  return {
+    ...backup,
+    players: backup.players.map((player) => (revoked.players.has(String(player['id'])) ? strip(player) : player)),
+    ...(revoked.strictHealth ? Object.fromEntries(HEALTH_GROUPS.map((name) => [name, withoutRevoked(backup[name])])) : {}),
+  };
 }
 
 export interface Split {
@@ -145,6 +184,10 @@ export interface BackupSummary {
   readonly absences: Split;
   readonly measurements: Split;
   readonly lineup: boolean;
+  /** Namen der Spieler, deren widerrufene Einwilligung trotz anderer Angabe in der Datei widerrufen bleibt (SCRUM-416). */
+  readonly revokedKept: readonly string[];
+  /** Abwesenheiten und Messungen, die wegen widerrufener Einwilligung nicht eingespielt werden (nur fremde Vereine). */
+  readonly healthSkipped: number;
 }
 
 function split(existing: ReadonlySet<string>, ids: readonly string[]): Split {
@@ -164,7 +207,10 @@ function splitGroups(existing: ReadonlyMap<string, ReadonlySet<string>>, groups:
 }
 
 /** Zählt für die Bestätigung, was die Sicherung neu anlegt und was sie überschreibt. */
-export function summarizeBackup(current: CurrentIds, backup: Backup): BackupSummary {
+export function summarizeBackup(current: CurrentIds, file: Backup): BackupSummary {
+  const backup = keepRevokedConsent(file, current.revoked);
+  const revoked = current.revoked?.players ?? new Set<string>();
+  const count = (source: Backup) => HEALTH_GROUPS.reduce((sum, name) => sum + Object.values(source[name]).reduce((total, items) => total + items.length, 0), 0);
   return {
     players: split(current.players, backup.players.map((player) => String(player['id']))),
     events: split(current.events, backup.events.map((event) => event.id)),
@@ -174,6 +220,8 @@ export function summarizeBackup(current: CurrentIds, backup: Backup): BackupSumm
     absences: splitGroups(current.absences, backup.absences),
     measurements: splitGroups(current.measurements, backup.measurements),
     lineup: backup.lineup !== null,
+    revokedKept: file.players.filter((player) => revoked.has(String(player['id'])) && player['consentStatus'] !== 'revoked').map((player) => String(player['name'])),
+    healthSkipped: count(file) - count(backup),
   };
 }
 
@@ -193,6 +241,8 @@ export function summaryLines(summary: BackupSummary): string[] {
     line('Abwesenheiten', summary.absences),
     line('Messungen', summary.measurements),
     summary.lineup ? 'Startelf: wird aus der Sicherung übernommen' : '',
+    summary.revokedKept.length ? `Einwilligung widerrufen – bleibt widerrufen: ${summary.revokedKept.join(', ')}` : '',
+    summary.healthSkipped ? `Abwesenheiten und Messungen von Spielern mit widerrufener Einwilligung: ${summary.healthSkipped} werden nicht eingespielt` : '',
   ].filter(Boolean);
 }
 
@@ -202,8 +252,12 @@ export interface BackupOperation {
   readonly merge: boolean;
 }
 
-/** Schreibliste: dieselben Dokumente und Felder wie die einzelnen Speichern-Funktionen der App (Pfade unterhalb von `teams/{teamId}`). */
-export function backupOperations(backup: Backup, uid: string | null = null, options: { playerCopies?: boolean } = {}): BackupOperation[] {
+/**
+ * Schreibliste: dieselben Dokumente und Felder wie die einzelnen Speichern-Funktionen der App (Pfade unterhalb von
+ * `teams/{teamId}`). `revoked`: unmittelbar vor dem Schreiben gelesene Widerrufe – sie bleiben bestehen (SCRUM-416).
+ */
+export function backupOperations(file: Backup, uid: string | null = null, options: { playerCopies?: boolean; revoked?: RevokedConsent } = {}): BackupOperation[] {
+  const backup = keepRevokedConsent(file, options.revoked);
   const copies = options.playerCopies ?? true;
   const ops: BackupOperation[] = [];
   for (const player of backup.players) {

@@ -112,6 +112,17 @@ export class PlayersApi {
     await batch.commit();
   }
 
+  /**
+   * Alle Spielerdokumente einmalig lesen (nur Trainer). Beim Einspielen einer Sicherung unmittelbar vor dem Schreiben,
+   * damit ein gerade eingetragener Widerruf der Einwilligung sicher erkannt wird (SCRUM-416).
+   */
+  async readPlayers(): Promise<RawDoc[]> {
+    const { db } = await this.connection.get();
+    const { collection, getDocs } = await import('firebase/firestore');
+    const snapshot = await getDocs(collection(db, 'teams', this.team.id(), 'players'));
+    return snapshot.docs.map((entry) => ({ id: entry.id, data: entry.data() }));
+  }
+
   /** Legt einen Spieler an oder aktualisiert ihn (merge: unbekannte Felder älterer Versionen bleiben erhalten). */
   async savePlayer(id: string, data: Readonly<Record<string, unknown>>): Promise<void> {
     const { db } = await this.connection.get();

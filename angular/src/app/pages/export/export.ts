@@ -1,12 +1,14 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { CurrentTeam } from '../../core/team/current-team.service';
-import { type Backup, MAX_BACKUP_BYTES, type CurrentIds, backupOperations, overwriteCount, parseBackup, summarizeBackup, summaryLines, validateBackup } from '../../core/export/backup-import';
+import { type Backup, MAX_BACKUP_BYTES, type CurrentIds, type RevokedConsent, backupOperations, overwriteCount, parseBackup, summarizeBackup, summaryLines, validateBackup } from '../../core/export/backup-import';
 import { EventsService } from '../../core/events/events.service';
 import { buildExport, exportFileName, revokedPlayers } from '../../core/export/export';
 import { PlayerViewMode } from '../../core/ratings/player-view-mode';
 import { BackupApi } from '../../core/firebase/backup.api';
 import { FileOutput } from '../../core/export/file-output';
 import { PlayerRecordsApi } from '../../core/firebase/player-records.api';
+import { PlayersApi } from '../../core/firebase/players.api';
+import { requiresDocumentedConsent } from '../../core/player/consent';
 import { OpponentsService } from '../../core/opponents/opponents.service';
 import { todayIso } from '../../core/shared/dates';
 import { type Player, consentRevokedMessage } from '../../core/player/player';
@@ -52,6 +54,7 @@ export class Export implements OnInit, OnDestroy {
   private readonly eventsService = inject(EventsService);
   private readonly opponents = inject(OpponentsService);
   private readonly playerRecordsApi = inject(PlayerRecordsApi);
+  private readonly playersApi = inject(PlayersApi);
   private readonly files = inject(FileOutput);
   private readonly backupApi = inject(BackupApi);
   private readonly playerView = inject(PlayerViewMode);
@@ -261,6 +264,16 @@ export class Export implements OnInit, OnDestroy {
       developmentPlans: plans,
       absences: new Map(entries.map((entry) => [entry.player.id, ids(history.get(entry.player.id)!.absences)])),
       measurements: new Map(entries.map((entry) => [entry.player.id, ids([...history.get(entry.player.id)!.measurements, ...history.get(entry.player.id)!.fieldTests])])),
+      revoked: await this.revokedConsent(),
+    };
+  }
+
+  /** Widerrufene Einwilligungen, frisch aus der Datenbank gelesen: sie bleiben beim Einspielen widerrufen (SCRUM-416). */
+  private async revokedConsent(): Promise<RevokedConsent> {
+    const docs = await this.playersApi.readPlayers();
+    return {
+      players: new Set(docs.filter((entry) => entry.data['consentStatus'] === 'revoked').map((entry) => entry.id)),
+      strictHealth: requiresDocumentedConsent(this.current.id()),
     };
   }
 
@@ -276,7 +289,9 @@ export class Export implements OnInit, OnDestroy {
     this.importError.set('');
     this.importDone.set('');
     try {
-      await this.backupApi.writeAll(backupOperations(pending.backup, this.session.uid(), { playerCopies: await this.playerView.writesCopies() }));
+      // Unmittelbar vor dem Schreiben neu gelesen: ein inzwischen eingetragener Widerruf gilt sofort (SCRUM-416).
+      const revoked = await this.revokedConsent();
+      await this.backupApi.writeAll(backupOperations(pending.backup, this.session.uid(), { playerCopies: await this.playerView.writesCopies(), revoked }));
       // Die Sicherung schreibt Bewertungen direkt: eingerichtete Zusammenfassungen danach neu berechnen (SCRUM-201).
       const statsOk = this.stats.state() !== 'on' || (await this.stats.rebuild())?.differences.length === 0;
       this.workspace.record(`Sicherung eingespielt (${pending.fileName})`);

@@ -115,6 +115,50 @@ describe('Sicherung einspielen: Zusammenfassung und Schreibliste', () => {
     expect(backupOperations(backup()).find((op) => op.path.join('/') === 'players/p1')!.data['consentByUid']).toBeUndefined();
   });
 
+  it('SCRUM-416: ein Widerruf in der Datenbank bleibt bestehen, auch wenn die Datei „dokumentiert“ enthält', () => {
+    const file = parseBackup(
+      { ...liveBackup(), players: [{ ...liveBackup().players[0], complaintConsent: true, complaintConsentDate: '2026-09-01', consentBy: 'alt@example.org' }, liveBackup().players[1]] },
+      TODAY,
+    );
+    const revoked = { players: new Set(['p1']), strictHealth: false };
+    const ops = backupOperations(file, 'uid-trainer', { revoked });
+    const p1 = ops.find((op) => op.path.join('/') === 'players/p1')!;
+    // Zusammenführen ohne Einwilligungsfelder: Status, Datum, wer eingetragen hat und Zusatz bleiben wie in der Datenbank.
+    expect(p1.merge).toBe(true);
+    for (const key of ['consentStatus', 'consentDate', 'consentBy', 'consentByUid', 'complaintConsent', 'complaintConsentDate']) expect(p1.data).not.toHaveProperty(key);
+    expect(p1.data['name']).toBe('Ali Adler');
+    // Eigene Teams: Gesundheitsdaten wie bisher (der Trainer darf sie dort speichern); andere Spieler unverändert.
+    expect(p1.data['status']).toBe('Verletzt');
+    expect(ops.map((op) => op.path.join('/'))).toContain('players/p1/absences/a1');
+    expect(ops.find((op) => op.path.join('/') === 'players/p2')!.data['consentStatus']).toBe('pending');
+    // Ohne Widerruf in der Datenbank: wie bisher.
+    expect(backupOperations(file, 'uid-trainer').find((op) => op.path.join('/') === 'players/p1')!.data['consentStatus']).toBe('granted');
+
+    const summary = summarizeBackup({ ...noCurrent(), players: new Set(['p1', 'p2']), revoked }, file);
+    expect(summary.revokedKept).toEqual(['Ali Adler']);
+    expect(summaryLines(summary)).toContain('Einwilligung widerrufen – bleibt widerrufen: Ali Adler');
+    expect(summary.healthSkipped).toBe(0);
+    // Steht auch in der Datei „widerrufen“, ändert sich nichts – kein Hinweis nötig, die Felder bleiben trotzdem unberührt.
+    const alsoRevoked = parseBackup({ ...liveBackup(), players: [{ ...liveBackup().players[0], consentStatus: 'revoked' }, liveBackup().players[1]] }, TODAY);
+    expect(summarizeBackup({ ...noCurrent(), revoked }, alsoRevoked).revokedKept).toEqual([]);
+    expect(backupOperations(alsoRevoked, 'uid-trainer', { revoked }).find((op) => op.path.join('/') === 'players/p1')!.data).not.toHaveProperty('consentStatus');
+  });
+
+  it('SCRUM-416: fremde Vereine – Gesundheitsdaten eines Spielers mit Widerruf werden nicht eingespielt', () => {
+    const revoked = { players: new Set(['p1']), strictHealth: true };
+    const ops = backupOperations(backup(), 'uid-trainer', { revoked });
+    const paths = ops.map((op) => op.path.join('/'));
+    expect(paths).not.toContain('players/p1/absences/a1');
+    expect(paths).not.toContain('players/p1/measurements/m1');
+    expect(paths).toContain('players/p1/developmentPlans/d1');
+    const p1 = ops.find((op) => op.path.join('/') === 'players/p1')!.data;
+    for (const key of ['status', 'injuryUntil', 'injuredSince', 'consentStatus']) expect(p1).not.toHaveProperty(key);
+    const summary = summarizeBackup({ ...noCurrent(), revoked }, backup());
+    expect(summary.absences).toEqual({ created: 0, overwritten: 0 });
+    expect(summary.healthSkipped).toBe(2);
+    expect(summaryLines(summary)).toContain('Abwesenheiten und Messungen von Spielern mit widerrufener Einwilligung: 2 werden nicht eingespielt');
+  });
+
   it('übernimmt die Startelf nur mit bekannten Spielern, führt sie zusammen und lässt eine leere weg', () => {
     const ops = backupOperations(backup());
     const lineup = ops.find((op) => op.path.join('/') === 'meta/lineup')!;
