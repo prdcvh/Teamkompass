@@ -274,6 +274,7 @@ export class Export implements OnInit, OnDestroy {
     return {
       players: new Set(docs.filter((entry) => entry.data['consentStatus'] === 'revoked').map((entry) => entry.id)),
       strictHealth: requiresDocumentedConsent(this.current.id()),
+      complaintWithdrawn: new Set(docs.filter((entry) => entry.data['complaintConsent'] === false).map((entry) => entry.id)),
     };
   }
 

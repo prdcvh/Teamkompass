@@ -159,6 +159,16 @@ describe('Sicherung einspielen: Zusammenfassung und Schreibliste', () => {
     expect(summaryLines(summary)).toContain('Abwesenheiten und Messungen von Spielern mit widerrufener Einwilligung: 2 werden nicht eingespielt');
   });
 
+  it('SCRUM-416: eine zurückgenommene Zusatz-Einwilligung (Schmerzen/Krankheit) bleibt zurückgenommen', () => {
+    const file = parseBackup({ ...liveBackup(), players: [{ ...liveBackup().players[0], complaintConsent: true, complaintConsentDate: '2026-09-01' }, liveBackup().players[1]] }, TODAY);
+    const revoked = { players: new Set<string>(), strictHealth: false, complaintWithdrawn: new Set(['p1']) };
+    const p1 = backupOperations(file, 'uid-trainer', { revoked }).find((op) => op.path.join('/') === 'players/p1')!.data;
+    expect(p1).not.toHaveProperty('complaintConsent');
+    expect(p1).not.toHaveProperty('complaintConsentDate');
+    expect(p1['consentStatus']).toBe('granted');
+    expect(summaryLines(summarizeBackup({ ...noCurrent(), revoked }, file))).toContain('Zusatz-Einwilligung (Schmerzen/Krankheit) zurückgenommen – bleibt zurückgenommen: Ali Adler');
+  });
+
   it('übernimmt die Startelf nur mit bekannten Spielern, führt sie zusammen und lässt eine leere weg', () => {
     const ops = backupOperations(backup());
     const lineup = ops.find((op) => op.path.join('/') === 'meta/lineup')!;

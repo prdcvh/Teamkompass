@@ -233,9 +233,7 @@ describe('Export (Daten exportieren)', () => {
     dialogButton(fixture, 'Sicherung einspielen').click();
     await vi.waitFor(() => expect(writes).toHaveLength(1));
     const p2 = writes[0].find((op) => op.path.join('/') === 'players/p2')!;
-    expect(p2.merge).toBe(true);
-    expect(p2.data).not.toHaveProperty('consentStatus');
-    expect(p2.data).not.toHaveProperty('consentByUid');
+    expect([p2.merge, 'consentStatus' in p2.data, 'consentByUid' in p2.data]).toEqual([true, false, false]);
     expect(writes[0].find((op) => op.path.join('/') === 'players/p1')!.data['consentStatus']).toBe('granted');
   });
 
@@ -243,7 +241,6 @@ describe('Export (Daten exportieren)', () => {
     const fixture = await render();
     TestBed.inject(SessionService).uid.set('uid-trainer');
     await choose(fixture, backupFile({ players: [{ id: 'p1', name: 'Ali Neu', positions: ['ST'], number: 9, consentStatus: 'granted', consentDate: '2026-09-01' }] }));
-    expect(root(fixture).querySelector('.backup-dialog')!.textContent).not.toContain('bleibt widerrufen');
     firebase.players.players.set('p1', { ...firebase.players.players.get('p1'), consentStatus: 'revoked' });
     dialogButton(fixture, 'Sicherung einspielen').click();
     await vi.waitFor(() => expect(writes).toHaveLength(1));

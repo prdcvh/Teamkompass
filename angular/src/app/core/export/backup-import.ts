@@ -139,10 +139,13 @@ export interface RevokedConsent {
   readonly players: ReadonlySet<string>;
   /** Fremder Verein (requiresDocumentedConsent): Gesundheitsdaten speichern die Regeln nur mit dokumentierter Einwilligung. */
   readonly strictHealth: boolean;
+  /** Spieler, bei denen die Zusatz-Einwilligung (Schmerzen/Krankheit, SCRUM-273) in der Datenbank ausdrücklich „nein“ ist. */
+  readonly complaintWithdrawn?: ReadonlySet<string>;
 }
 
 /** Einwilligungsfelder im Spielerdokument: bei widerrufener Einwilligung bleiben sie alle so, wie sie in der Datenbank stehen. */
 const CONSENT_FIELDS = ['consentStatus', 'consentDate', 'consentBy', 'consentByUid', 'complaintConsent', 'complaintConsentDate'] as const;
+const COMPLAINT_FIELDS = ['complaintConsent', 'complaintConsentDate'] as const;
 /** Gesundheitsangaben im Spielerdokument (Status, „verletzt bis/seit“), siehe hasHealthFields. */
 const HEALTH_FIELDS = ['status', 'injuryUntil', 'injuredSince'] as const;
 /** Sammlungen mit Gesundheitsdaten (Abwesenheiten, Messwerte samt Feldtests). */
@@ -153,19 +156,25 @@ const HEALTH_GROUPS = ['absences', 'measurements'] as const;
  * Einwilligung in der Datenbank widerrufen ist, schreibt die Sicherung keines der Einwilligungsfelder – Status, Datum,
  * wer eingetragen hat und die Zusatz-Einwilligung bleiben vollständig so, wie sie sind (Zusammenführen). In fremden
  * Vereinen bleiben außerdem ihre Gesundheitsdaten aus der Datei weg: die Regeln lassen sie ohne dokumentierte
- * Einwilligung nicht zu, sonst bräche das Einspielen ab.
+ * Einwilligung nicht zu, sonst bräche das Einspielen ab. Ebenso bleibt eine zurückgenommene Zusatz-Einwilligung
+ * (Schmerzen/Krankheit) zurückgenommen.
  */
 export function keepRevokedConsent(backup: Backup, revoked: RevokedConsent | undefined): Backup {
-  if (!revoked?.players.size) return backup;
-  const strip = (doc: Doc) => {
+  if (!revoked?.players.size && !revoked?.complaintWithdrawn?.size) return backup;
+  const strip = (doc: Doc, keys: readonly string[]) => {
     const copy = { ...doc };
-    for (const key of [...CONSENT_FIELDS, ...(revoked.strictHealth ? HEALTH_FIELDS : [])]) delete copy[key];
+    for (const key of keys) delete copy[key];
     return copy;
+  };
+  const protect = (player: Doc) => {
+    const id = String(player['id']);
+    if (revoked.players.has(id)) return strip(player, [...CONSENT_FIELDS, ...(revoked.strictHealth ? HEALTH_FIELDS : [])]);
+    return revoked.complaintWithdrawn?.has(id) ? strip(player, COMPLAINT_FIELDS) : player;
   };
   const withoutRevoked = (groups: Readonly<Record<string, readonly Doc[]>>) => Object.fromEntries(Object.entries(groups).filter(([playerId]) => !revoked.players.has(playerId)));
   return {
     ...backup,
-    players: backup.players.map((player) => (revoked.players.has(String(player['id'])) ? strip(player) : player)),
+    players: backup.players.map(protect),
     ...(revoked.strictHealth ? Object.fromEntries(HEALTH_GROUPS.map((name) => [name, withoutRevoked(backup[name])])) : {}),
   };
 }
@@ -186,6 +195,8 @@ export interface BackupSummary {
   readonly lineup: boolean;
   /** Namen der Spieler, deren widerrufene Einwilligung trotz anderer Angabe in der Datei widerrufen bleibt (SCRUM-416). */
   readonly revokedKept: readonly string[];
+  /** Namen der Spieler, deren zurückgenommene Zusatz-Einwilligung (Schmerzen/Krankheit) zurückgenommen bleibt. */
+  readonly complaintKept: readonly string[];
   /** Abwesenheiten und Messungen, die wegen widerrufener Einwilligung nicht eingespielt werden (nur fremde Vereine). */
   readonly healthSkipped: number;
 }
@@ -221,6 +232,9 @@ export function summarizeBackup(current: CurrentIds, file: Backup): BackupSummar
     measurements: splitGroups(current.measurements, backup.measurements),
     lineup: backup.lineup !== null,
     revokedKept: file.players.filter((player) => revoked.has(String(player['id'])) && player['consentStatus'] !== 'revoked').map((player) => String(player['name'])),
+    complaintKept: file.players
+      .filter((player) => !revoked.has(String(player['id'])) && current.revoked?.complaintWithdrawn?.has(String(player['id'])) && player['complaintConsent'] === true)
+      .map((player) => String(player['name'])),
     healthSkipped: count(file) - count(backup),
   };
 }
@@ -242,6 +256,7 @@ export function summaryLines(summary: BackupSummary): string[] {
     line('Messungen', summary.measurements),
     summary.lineup ? 'Startelf: wird aus der Sicherung übernommen' : '',
     summary.revokedKept.length ? `Einwilligung widerrufen – bleibt widerrufen: ${summary.revokedKept.join(', ')}` : '',
+    summary.complaintKept.length ? `Zusatz-Einwilligung (Schmerzen/Krankheit) zurückgenommen – bleibt zurückgenommen: ${summary.complaintKept.join(', ')}` : '',
     summary.healthSkipped ? `Abwesenheiten und Messungen von Spielern mit widerrufener Einwilligung: ${summary.healthSkipped} werden nicht eingespielt` : '',
   ].filter(Boolean);
 }
