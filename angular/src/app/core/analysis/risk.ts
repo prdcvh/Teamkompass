@@ -27,8 +27,10 @@
  *   kommt nur aus Messpaaren mit 90 bis 365 Tagen Abstand (Methodenversion 1.0 §6, SCRUM-305), nie aus Messungen kurz
  *   hintereinander.
  * - Rückkehr nach Verletzung/Abwesenheit wie bisher.
- * - Keine Prozentzahl: drei Stufen (Unauffällig / Beobachten / Anpassen) mit den Gründen als Text. Verletzt/Angeschlagen ist
- *   die getrennte „Verfügbarkeit“ und fließt nicht in die Stufe ein.
+ * - Keine Prozentzahl: drei Handlungsstufen (Weiter wie geplant / Genauer hinschauen / Belastung überprüfen) plus der
+ *   eigenständige Datenstatus „Noch nicht beurteilbar“ (SCRUM-269, Modell und Datendeckung in load-status.ts), jeweils mit
+ *   nächster Handlung und den Gründen als Text. Verletzt/Angeschlagen ist die getrennte „Verfügbarkeit“ und fließt nicht in
+ *   die Stufe ein.
  */
 import { DEFAULT_TRAINING_DURATION, type TeamEvent, minutesCap, plannedMinutes, recordedDuration } from '../events/event';
 import type { Player } from '../player/player';
@@ -40,15 +42,20 @@ import { formatDate } from '../shared/dates';
 import { type Rating, roundGrade } from '../ratings/rating';
 import { type LoadCurvePoint, loadCurve, workloadRatio } from './load-curve';
 import { hardSessionsReason, recentHardSessionPairs } from './hard-sessions';
+import {
+  LOAD_STATUS,
+  type LoadCoverage,
+  type LoadSignal,
+  type LoadStage,
+  type LoadStatusKey,
+  insufficientAction,
+  loadCoverage,
+  loadStatusOf,
+  stageFromSignals,
+} from './load-status';
 
-export type RiskTier = 'unauffaellig' | 'beobachten' | 'anpassen';
 export type AvailabilityKey = 'fit' | 'angeschlagen' | 'verletzt';
-
-export const LOAD_TIERS: Readonly<Record<RiskTier, { level: string; action: string }>> = {
-  unauffaellig: { level: 'Unauffällig', action: 'Keine Auffälligkeit in der Belastung.' },
-  beobachten: { level: 'Beobachten', action: 'Aktuell keine Anpassung nötig, Entwicklung im Blick behalten.' },
-  anpassen: { level: 'Anpassen', action: 'Umfang bzw. Anstrengung dosieren und auf ausreichend Erholung achten.' },
-};
+export { LOAD_STATUS, LOAD_STATUS_DISCLAIMER, LOAD_STATUS_RANK, type LoadCoverage, type LoadSignal, type LoadStage, type LoadStatusKey } from './load-status';
 
 export interface LoadAvailability {
   readonly key: AvailabilityKey;
@@ -62,15 +69,33 @@ const AVAILABILITY: Readonly<Record<AvailabilityKey, LoadAvailability>> = {
   verletzt: { key: 'verletzt', label: 'Verletzt', action: 'Nicht einsetzen – ärztliche/physiotherapeutische Abklärung empfohlen.' },
 };
 
-export const RISK_TIER_RANK: Readonly<Record<RiskTier, number>> = { unauffaellig: 0, beobachten: 1, anpassen: 2 };
-
+/**
+ * Belastungseinschätzung eines Spielers (SCRUM-137, Anzeige SCRUM-269). Der frühere Wert `tier`
+ * (unauffaellig/beobachten/anpassen) ist entfallen: Anzeigen nutzen `status`, Rechnungen `signalStage`. Er wurde nirgends
+ * gespeichert, nur zur Laufzeit berechnet.
+ */
 export interface InjuryRisk {
-  readonly tier: RiskTier;
+  /** Was angezeigt wird: drei Handlungsstufen oder „Noch nicht beurteilbar“ ({@link LOAD_STATUS}). */
+  readonly status: LoadStatusKey;
+  /**
+   * Handlungsstufe allein aus den Hinweisen, ohne Blick auf die Datendeckung. Nur Rechengröße (z. B. für Regeln) –
+   * nie anzeigen, denn `continue` heißt hier auch „keine Daten“.
+   */
+  readonly signalStage: LoadStage;
+  /** Sichtbarer Name des Status, z. B. „Genauer hinschauen“. */
   readonly level: string;
+  /** Was der Status bedeutet (ohne Farbe verständlich). */
+  readonly meaning: string;
+  /** Empfohlene nächste Handlung; bei „Noch nicht beurteilbar“ „Angaben ergänzen: …“. */
   readonly action: string;
+  /** Hinweise (Gewicht ≥ 1) und Infos (Gewicht 0) mit festem Schlüssel; Grundlage für die Gründe. */
+  readonly signals: readonly LoadSignal[];
   /** Gründe als Text (Hinweise, dann Infos wie „Wiedereinstieg – langsam steigern“). */
   readonly reasons: readonly string[];
+  /** Gründe in einer Zeile; ohne Gründe der passende Satz zum Status (nie „alles unauffällig“ bei fehlenden Daten). */
   readonly reason: string;
+  /** Datengrundlage (erfasste Termine, Vergleichswochen, Lücken). */
+  readonly coverage: LoadCoverage;
   /** Belastung der letzten 7 Tage (Minuten × Anstrengung). */
   readonly load: number;
   /** Schnitt der 3 Wochen davor (Tage 8–28). */
@@ -253,30 +278,31 @@ export function injuryRisk(
   // Nur vergangene Termine mit Teilnahme; „ago“ = Tage seit dem Termin (0 = heute).
   const past = pastLoads(items, today);
   const { acute, baseline, weeksWithLoad, current, ratio, spike, spikeHint } = loadSpike(items, todayStr);
-  const hints: { label: string; weight: number }[] = [];
-  const infos: string[] = [];
+  const hints: LoadSignal[] = [];
+  const infos: LoadSignal[] = [];
+  const info = (key: LoadSignal['key'], text: string) => infos.push({ key, label: text, weight: 0 });
 
   if (spikeHint && ratio !== null) {
-    hints.push({ label: `Belastungsspitze (Müdigkeit ${label(ratio)}-fach der Fitness)`, weight: ratio >= STRONG_SPIKE_RATIO ? 2 : 1 });
+    hints.push({ key: 'spike', label: `Belastungsspitze (Müdigkeit ${label(ratio)}-fach der Fitness)`, weight: ratio >= STRONG_SPIKE_RATIO ? 2 : 1 });
   } else if (spike && weeksWithLoad < 4) {
-    infos.push('Wiedereinstieg – langsam steigern');
+    info('reentry', 'Wiedereinstieg – langsam steigern');
   }
 
   // Zwei sehr harte Einheiten (Anstrengung ≥ 7) innerhalb von 48 Stunden in den letzten 7 Tagen (SCRUM-275: echte Stunden
   // aus Startzeit und Dauer; ohne Uhrzeit nur „höchstens zwei Kalendertage“, siehe hard-sessions.ts). Operativer Hinweis.
   const hardReason = hardSessionsReason(recentHardSessionPairs(items.filter(({ rating }) => tookPart(rating)).map(({ event }) => event), todayStr));
-  if (hardReason) hints.push({ label: hardReason, weight: 1 });
+  if (hardReason) hints.push({ key: 'hard-sessions', label: hardReason, weight: 1 });
 
   // Wachstumsschub (SCRUM-305, Methodenversion 1.0 §6): jüngste gültige Größenmessung höchstens 90 Tage alt, verglichen mit
   // der jüngsten älteren Messung mit 90 bis 365 Tagen Abstand – dieselbe Regel wie Profil und Belastungsbericht. Messungen
   // kurz hintereinander ergeben keine Rate (sonst würde Messrauschen zu „cm/Monat“ hochgerechnet). Eine Messung nur mit
   // Gewicht zählt nicht (SCRUM-302); Messungen nach dem Stichtag und unmögliche Größenwerte zählen nicht (SCRUM-260).
   const growth = growthHint(measurements, todayStr);
-  if (growth) hints.push(growth);
+  if (growth) hints.push({ key: 'growth', ...growth });
   // Markierte Messungen (SCRUM-306, PO 28.11.2026 „B“): Die Rechnung bleibt wie oben (markierte zählen für die Rate nicht),
   // aber die Ampel sagt, wenn eine markierte, nicht bestätigte Messung den Wachstumshinweis verändern würde.
   const flaggedMeasurementDates = flaggedDatesAffectingRate(measurements, todayStr);
-  if (flaggedMeasurementDates.length) infos.push(measurementCheckText(flaggedMeasurementDates));
+  if (flaggedMeasurementDates.length) info('measurement-check', measurementCheckText(flaggedMeasurementDates));
 
   // Rückkehr nach Verletzung: das Statusfeld („ca. verletzt bis“) und eine eingetragene Verletzung beschreiben oft dieselbe
   // Rückkehr; deshalb zählt nur die jüngste der beiden.
@@ -285,7 +311,7 @@ export function injuryRisk(
   const lastInjuryEnd = endedInjuries.sort().at(-1);
   if (lastInjuryEnd) {
     const daysSinceReturn = daysBetween(localMidnight(lastInjuryEnd), today);
-    if (daysSinceReturn >= 0 && daysSinceReturn <= ABSENCE_LOOKBACK_DAYS) hints.push({ label: 'Rückkehr nach Verletzung', weight: 1 });
+    if (daysSinceReturn >= 0 && daysSinceReturn <= ABSENCE_LOOKBACK_DAYS) hints.push({ key: 'injury-return', label: 'Rückkehr nach Verletzung', weight: 1 });
   }
   // Abwesenheiten ohne Verletzung (Urlaub, Klassenfahrt) wiegen beim Wiedereinstieg leichter: nur ein Hinweistext.
   const lastEndedAbsence = absences
@@ -293,24 +319,32 @@ export function injuryRisk(
     .sort((a, b) => localMidnight(b.to).getTime() - localMidnight(a.to).getTime())[0];
   if (lastEndedAbsence) {
     const daysSinceEnd = daysBetween(localMidnight(lastEndedAbsence.to), today);
-    if (daysSinceEnd >= 0 && daysSinceEnd <= 14) infos.push('Kurz nach Abwesenheit (Wiedereinstieg)');
+    if (daysSinceEnd >= 0 && daysSinceEnd <= 14) info('after-absence', 'Kurz nach Abwesenheit (Wiedereinstieg)');
   }
 
-  // Zwei Gewichtspunkte (oder ein starker Hinweis) ergeben „Anpassen“, ein Hinweis „Beobachten“.
-  const score = hints.reduce((sum, hint) => sum + hint.weight, 0);
-  const tier: RiskTier = score >= 2 ? 'anpassen' : score >= 1 ? 'beobachten' : 'unauffaellig';
-  const reasons = [...hints.map((hint) => hint.label), ...infos];
+  // Zwei Gewichtspunkte (oder ein starker Hinweis) ergeben „Belastung überprüfen“, ein Hinweis „Genauer hinschauen“
+  // (unveränderte Schwellen aus SCRUM-137). Ohne Hinweis und ohne genügend Angaben: „Noch nicht beurteilbar“ (SCRUM-269).
+  const signals = [...hints, ...infos];
+  const signalStage = stageFromSignals(signals);
+  const coverage = loadCoverage(items, todayStr, ({ event, rating }) => !!rating && sessionExposure(event, rating)?.source === 'estimated');
+  const status = loadStatusOf(signalStage, coverage);
+  const reasons = signals.map((signal) => signal.label);
+  const fallbackReason = status === 'insufficient' ? coverage.issueText : 'Kein Warnhinweis in den erfassten Daten';
 
   // Verfügbarkeit: getrennt von der Belastung. Eine heute laufende eingetragene Verletzung zählt wie der Status „Verletzt“.
   const injuredNow = player.status === 'Verletzt' || isInjuryAbsence(activeAbsenceOn(absences, todayStr));
   const availability = injuredNow ? AVAILABILITY.verletzt : player.status === 'Angeschlagen' ? AVAILABILITY.angeschlagen : AVAILABILITY.fit;
 
   return {
-    tier,
-    level: LOAD_TIERS[tier].level,
-    action: LOAD_TIERS[tier].action,
+    status,
+    signalStage,
+    level: LOAD_STATUS[status].label,
+    meaning: LOAD_STATUS[status].meaning,
+    action: status === 'insufficient' ? insufficientAction(coverage) : LOAD_STATUS[status].action,
+    signals,
     reasons,
-    reason: reasons.join(' · ') || 'Keine auffälligen Belastungsfaktoren',
+    reason: reasons.join(' · ') || fallbackReason,
+    coverage,
     load: roundGrade(acute),
     baseline: roundGrade(baseline),
     fatigue: Math.round(current?.fatigue ?? 0),

@@ -40,9 +40,9 @@ describe('ComplaintSignal (Profil)', () => {
     return root;
   }
 
-  it('Schmerzen und Belastung 0: Ampel „Unauffällig“, aber deutlicher Prüfhinweis statt Entwarnung', async () => {
+  it('Schmerzen und Belastung 0: Belastung „Noch nicht beurteilbar“, dazu deutlicher Prüfhinweis statt Entwarnung', async () => {
     const player = playerFromDoc('p1', doc);
-    expect(injuryRisk(player, [], [], [], new Date('2026-11-30T12:00:00')).level).toBe('Unauffällig');
+    expect(injuryRisk(player, [], [], [], new Date('2026-11-30T12:00:00')).level).toBe('Noch nicht beurteilbar');
     const root = await render('trainer', [{ date: '2026-11-29', fatigue: 7, sleep: 7, soreness: 7, stress: 7, complaint: 'pain', painArea: 'knee' }], player);
     const alert = root.querySelector('[data-test="complaint-reported"]');
     expect(alert?.getAttribute('role')).toBe('alert');
