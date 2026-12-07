@@ -285,6 +285,34 @@ describe('Export (Daten exportieren)', () => {
     expect(firebase.calls.some((call) => call.startsWith('writeRebuild:'))).toBe(false);
   });
 
+  it('SCRUM-280: Anstrengung und Befinden – fehlende werden wiederhergestellt, bestehende bleiben, Widerruf gilt', async () => {
+    const fixture = await render('trainer', 'revoked');
+    TestBed.inject(SessionService).uid.set('uid-trainer');
+    // p1: Anstrengung gibt es schon (bleibt), Befinden fehlt (kommt zurück). p2: Einwilligung in der Datenbank widerrufen.
+    firebase.selfReports.set('p1', 'selfReports', 'e1', { playerId: 'p1', eventId: 'e1', date: '2026-09-01', exertion: 9, by: 'player' });
+    const at = '2026-09-01T19:00:00.000Z';
+    const report = (playerId: string, extra: Record<string, unknown>) => [{ id: 'e1', playerId, eventId: 'e1', date: '2026-09-01', by: 'player', updatedAt: at, ...extra }];
+    await choose(
+      fixture,
+      JSON.stringify({
+        players: [{ id: 'p1', name: 'Ali', consentStatus: 'granted' }, { id: 'p2', name: 'Ben', consentStatus: 'granted' }],
+        events: [{ id: 'e1', type: 'Training', title: 'Neu', date: '2026-09-01', ratings: { p1: { attendance: 'present' }, p2: { attendance: 'present' } } }],
+        selfReports: { p1: report('p1', { exertion: 6 }), p2: report('p2', { exertion: 5 }) },
+        wellness: { p1: report('p1', { fatigue: 3, sleep: 4, soreness: 5, stress: 6 }), p2: report('p2', { fatigue: 3, sleep: 4, soreness: 5, stress: 6 }) },
+      }),
+    );
+    const dialog = root(fixture).querySelector('.backup-dialog')!;
+    expect(dialog.textContent).toContain('Anstrengung nach Terminen: 1 fehlende Angaben werden wiederhergestellt');
+    expect(dialog.textContent).toContain('Befinden nach Terminen: 1 fehlende Angaben werden wiederhergestellt');
+    expect(dialog.textContent).toContain('1 Angaben gibt es schon');
+    expect(dialog.textContent).toContain('Befinden: 1 Angaben werden nicht eingespielt');
+    dialogButton(fixture, 'Sicherung einspielen').click();
+    await vi.waitFor(() => expect(writes).toHaveLength(1));
+    const reports = writes[0].filter((op) => op.alone);
+    expect(reports.map((op) => op.path.join('/')).sort()).toEqual(['players/p1/wellness/e1', 'players/p2/selfReports/e1']);
+    expect(reports.every((op) => op.data['restoredBy'] === 'uid-trainer')).toBe(true);
+  });
+
   it('Sicherung einspielen: Abbrechen schreibt nichts', async () => {
     const fixture = await render();
     await choose(fixture, backupFile());

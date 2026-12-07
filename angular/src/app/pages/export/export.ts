@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { CurrentTeam } from '../../core/team/current-team.service';
-import { type Backup, MAX_BACKUP_BYTES, type CurrentIds, backupOperations, overwriteCount, parseBackup, summarizeBackup, summaryLines, validateBackup } from '../../core/export/backup-import';
+import { type Backup, MAX_BACKUP_BYTES, type CurrentIds, type ReportState, backupOperations, overwriteCount, parseBackup, summarizeBackup, summaryLines, validateBackup } from '../../core/export/backup-import';
 import { EventsService } from '../../core/events/events.service';
 import { buildExport, exportFileName, revokedPlayers } from '../../core/export/export';
 import { PlayerViewMode } from '../../core/ratings/player-view-mode';
@@ -12,7 +12,7 @@ import { type MaturityInputs, maturityInputsFromDoc } from '../../core/records/m
 import { PlayerRecordsApi } from '../../core/firebase/player-records.api';
 import { OpponentsService } from '../../core/opponents/opponents.service';
 import { todayIso } from '../../core/shared/dates';
-import { type Player, consentRevokedMessage } from '../../core/player/player';
+import { type Player, consentRevokedMessage, isConsentRevoked } from '../../core/player/player';
 import { RatingScaleService } from '../../core/ratings/rating-scale.service';
 import { PROFILE_REPORT_CSS, profileReportHtml } from '../../core/profile/profile-report';
 import { type Absence, absenceFromDoc } from '../../core/records/absence';
@@ -290,6 +290,29 @@ export class Export implements OnInit, OnDestroy {
       absences: new Map(entries.map((entry) => [entry.player.id, ids(history.get(entry.player.id)!.absences)])),
       measurements: new Map(entries.map((entry) => [entry.player.id, ids([...history.get(entry.player.id)!.measurements, ...history.get(entry.player.id)!.fieldTests])])),
       maturity: await this.existingMaturity(Object.keys(backup.maturity)),
+      reports: await this.existingReports(backup),
+    };
+  }
+
+  /**
+   * Anstrengung und Befinden, die es schon gibt (bleiben unverändert), und Spieler mit widerrufener Einwilligung (kein
+   * Befinden zurück), SCRUM-280. Gelesen für die Spieler, zu denen die Datei solche Angaben enthält.
+   */
+  private async existingReports(backup: Backup): Promise<ReportState> {
+    const playerIds = [...new Set([...Object.keys(backup.selfReports), ...Object.keys(backup.wellness)])];
+    const rows = await Promise.all(
+      playerIds.map(async (playerId) => {
+        const [selfReports, wellness] = await Promise.all([
+          backup.selfReports[playerId] ? this.selfReportsApi.readSelfReports(playerId, 'selfReports') : [],
+          backup.wellness[playerId] ? this.selfReportsApi.readSelfReports(playerId, 'wellness') : [],
+        ]);
+        return { playerId, selfReports: new Set(selfReports.map((doc) => doc.id)), wellness: new Set(wellness.map((doc) => doc.id)) };
+      }),
+    );
+    return {
+      selfReports: new Map(rows.map((row) => [row.playerId, row.selfReports] as const)),
+      wellness: new Map(rows.map((row) => [row.playerId, row.wellness] as const)),
+      revoked: new Set(this.team.data().filter((entry) => isConsentRevoked(entry.player)).map((entry) => entry.player.id)),
     };
   }
 
@@ -311,7 +334,9 @@ export class Export implements OnInit, OnDestroy {
     this.importDone.set('');
     try {
       const existingMaturity = await this.existingMaturity(Object.keys(pending.backup.maturity));
-      await this.backupApi.writeAll(backupOperations(pending.backup, this.session.uid(), { playerCopies: await this.playerView.writesCopies(), existingMaturity }));
+      // Vor dem Schreiben neu gelesen: inzwischen eingetragene Angaben bleiben, ein Widerruf gilt sofort (SCRUM-280).
+      const reports = await this.existingReports(pending.backup);
+      await this.backupApi.writeAll(backupOperations(pending.backup, this.session.uid(), { playerCopies: await this.playerView.writesCopies(), existingMaturity, reports }));
       // Die Sicherung schreibt Bewertungen direkt: eingerichtete Zusammenfassungen danach neu berechnen (SCRUM-201).
       const statsOk = this.stats.state() !== 'on' || (await this.stats.rebuild())?.differences.length === 0;
       this.workspace.record(`Sicherung eingespielt (${pending.fileName})`);

@@ -8,7 +8,8 @@ export type SelfReportKind = 'selfReports' | 'wellness';
 
 /**
  * Lesen und Schreiben der Spielerangaben unter `teams/{teamId}/players/{playerId}/{selfReports|wellness}`.
- * Schreiben dürfen nur der Spieler selbst und seine Eltern (Regeln); lesen Trainer, Medizin und der eigene Spieler.
+ * Schreiben dürfen der Spieler selbst und seine Eltern (Regeln); der Trainer legt nur beim Einspielen einer Sicherung
+ * fehlende Angaben an (SCRUM-280, backup-import.ts). Lesen: Trainer, Medizin und der eigene Spieler.
  */
 @Injectable({ providedIn: 'root' })
 export class SelfReportsApi {
