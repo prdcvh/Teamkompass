@@ -95,8 +95,11 @@
             </p>
             <label class="tk-label">
               Einladungscode
-              <input class="tk-input" type="text" name="code" autocomplete="off" autocapitalize="off" spellcheck="false" required [(ngModel)]="code" />
+              <input class="tk-input" type="text" name="code" autocomplete="off" autocapitalize="off" spellcheck="false" required [attr.aria-invalid]="codeError() ? 'true' : null" [attr.aria-describedby]="codeError() ? 'code-error' : null" [(ngModel)]="code" (ngModelChange)="codeError.set('')" />
             </label>
+            @if (codeError()) {
+              <span class="field-error" id="code-error" role="alert">{{ codeError() }}</span>
+            }
             <label class="tk-label">
               E-Mail
               <input class="tk-input" type="email" name="newEmail" autocomplete="email" required [attr.aria-invalid]="accountErrors().email ? 'true' : null" [attr.aria-describedby]="accountErrors().email ? 'new-email-error' : null" [(ngModel)]="newEmail" />
