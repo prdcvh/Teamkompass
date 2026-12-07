@@ -3,8 +3,9 @@
  *
  * Drei Handlungsstufen zur Trainingssteuerung plus ein eigenständiger Datenstatus:
  * - „Weiter wie geplant“ (`continue`): genügend Angaben, kein Warnhinweis in den erfassten Daten – keine Garantie.
- * - „Genauer hinschauen“ (`watch`): ein Hinweis (ein Gewichtspunkt).
- * - „Belastung überprüfen“ (`review`): mehrere Hinweise oder ein starker Hinweis (ab zwei Gewichtspunkten).
+ * - „Genauer hinschauen“ (`watch`): ein Hinweis (Regelwerk {@link LOAD_RULES_VERSION}, siehe {@link stageFromSignals}).
+ * - „Belastung überprüfen“ (`review`): eine starke Belastungsspitze oder zwei zusammentreffende Hinweise aus
+ *   verschiedenen Bereichen (SCRUM-272, kein additiver Punktwert mehr).
  * - „Noch nicht beurteilbar“ (`insufficient`): keine, zu wenige oder veraltete Angaben und kein Hinweis. Das ist KEINE
  *   niedrigste Belastungsstufe und nie eine Entwarnung; die nächste Handlung heißt dann „Angaben ergänzen“.
  * Die Labels sind Hinweise zur Trainingssteuerung, keine Verletzungswahrscheinlichkeit und keine Einsatzfreigabe. Die
@@ -52,13 +53,13 @@ export const LOAD_STATUS: Readonly<Record<LoadStatusKey, LoadStatusInfo>> = {
   watch: {
     key: 'watch',
     label: 'Genauer hinschauen',
-    meaning: 'Ein Hinweis in den erfassten Daten.',
+    meaning: 'Ein Hinweis in den erfassten Daten – zur Beobachtung, noch keine Kombination mehrerer Hinweise.',
     action: 'Mit dem Spieler sprechen und die nächsten Einheiten bewusst beobachten.',
   },
   review: {
     key: 'review',
     label: 'Belastung überprüfen',
-    meaning: 'Mehrere Hinweise oder ein starker Hinweis in den erfassten Daten.',
+    meaning: 'Eine starke Belastungsspitze oder zwei zusammentreffende Hinweise aus verschiedenen Bereichen (z. B. hohe Last und schlechte Erholung).',
     action: 'Umfang bzw. Anstrengung der nächsten Einheiten überprüfen und auf ausreichend Erholung achten.',
   },
   insufficient: {
@@ -76,19 +77,111 @@ export const LOAD_STATUS_DISCLAIMER =
 /** Reihenfolge für Listen (dringendste zuerst): überprüfen, hinschauen, nicht beurteilbar, weiter wie geplant. */
 export const LOAD_STATUS_RANK: Readonly<Record<LoadStatusKey, number>> = { review: 3, watch: 2, insufficient: 1, continue: 0 };
 
-/** Hinweis oder Info der Belastungseinschätzung; `weight` 0 = nur Info (zählt nicht für die Stufe). */
-export type LoadSignalKey = 'spike' | 'reentry' | 'hard-sessions' | 'growth' | 'measurement-check' | 'injury-return' | 'after-absence';
+/**
+ * Regelwerk der Belastungsstufen (SCRUM-272). Version steigt bei jeder Änderung an Signalen, Schwellen oder
+ * Kombinationsregeln; die Anzeige nennt sie, die Tests in risk.spec.ts sichern jede Regel ab. Beschreibung und
+ * Vorher/Nachher: docs/belastungsstufen.md.
+ * - 1.x (SCRUM-137 bis SCRUM-269): additiver Punktwert, Hinweis 1 Punkt, „stark“ 2 Punkte, ab 2 Punkten „überprüfen“.
+ * - 2.0 (SCRUM-272): getrennte Signale mit festen Rollen und benannten Kombinationen (siehe {@link stageFromSignals}).
+ */
+export const LOAD_RULES_VERSION = '2.0';
+
+/**
+ * Hinweis oder Info der Belastungseinschätzung, je Bereich ein Schlüssel (SCRUM-272):
+ * - `spike` Lasttrend (Belastungsspitze über dem persönlich Gewohnten), `hard-sessions` kurzfristige Häufung,
+ *   `recovery` Erholung (Befinden unter dem eigenen Normalwert), `pain` gemeldete Schmerzen, `growth` Wachstumsschub,
+ *   `injury-return` Rückkehr nach Verletzung;
+ * - Infos ohne Einfluss auf die Stufe: `reentry` (Lastsprung nach Pause), `habituated` (hohe, aber gewohnte Last),
+ *   `measurement-check`, `after-absence`.
+ */
+export type LoadSignalKey =
+  | 'spike'
+  | 'hard-sessions'
+  | 'recovery'
+  | 'pain'
+  | 'growth'
+  | 'injury-return'
+  | 'reentry'
+  | 'habituated'
+  | 'measurement-check'
+  | 'after-absence';
+
+/**
+ * Rolle eines Signals im Regelwerk:
+ * - `strong`: allein „Belastung überprüfen“ (nur die starke Belastungsspitze);
+ * - `hint`: allein „Genauer hinschauen“, mit einem zweiten Hinweis „Belastung überprüfen“;
+ * - `combo`: zählt nur zusammen mit einem `hint`/`strong` (Schmerzen, schlechte Erholung – sie haben eigene,
+ *   vorrangige Prüfhinweise, SCRUM-138/273, und ändern allein die Belastungsstufe nicht);
+ * - `info`: nur Erklärung, nie für die Stufe.
+ */
+export type LoadSignalRole = 'strong' | 'hint' | 'combo' | 'info';
+
 export interface LoadSignal {
   readonly key: LoadSignalKey;
+  /** Kurzer Grund, z. B. „Belastungsspitze (Müdigkeit 1,6-fach der Fitness)“. */
   readonly label: string;
-  readonly weight: number;
+  readonly role: LoadSignalRole;
+  /** Datengrundlage des Hinweises in einem Satz (leer, wenn der Grund sie schon nennt). */
+  readonly basis: string;
 }
 
-/** Handlungsstufe allein aus den Hinweisen (ab 2 Gewichtspunkten überprüfen, ab 1 hinschauen). Nur Rechengröße. */
-export function stageFromSignals(signals: readonly LoadSignal[]): LoadStage {
-  const score = signals.reduce((sum, signal) => sum + signal.weight, 0);
-  return score >= 2 ? 'review' : score >= 1 ? 'watch' : 'continue';
+/** Kurzname je Signal für „Ausgelöst durch: … + …“. */
+export const SIGNAL_NAMES: Readonly<Record<LoadSignalKey, string>> = {
+  spike: 'Belastungsspitze',
+  'hard-sessions': 'zwei harte Einheiten kurz hintereinander',
+  recovery: 'schlechte Erholung',
+  pain: 'Schmerzen',
+  growth: 'Wachstumsschub',
+  'injury-return': 'Rückkehr nach Verletzung',
+  reentry: 'Wiedereinstieg nach Pause',
+  habituated: 'gewohnte hohe Belastung',
+  'measurement-check': 'Messung prüfen',
+  'after-absence': 'kurz nach Abwesenheit',
+};
+
+/** Welche Signalkombination die Stufe ausgelöst hat (SCRUM-272); `null` bei „Weiter wie geplant“. */
+export interface LoadTrigger {
+  /** Regel: `strong` (starke Spitze), `combination` (zwei Bereiche) oder `single` (ein Hinweis). */
+  readonly rule: 'strong' | 'combination' | 'single';
+  /** Beteiligte Signale. */
+  readonly keys: readonly LoadSignalKey[];
+  /** Satz für die Anzeige, z. B. „Wachstumsschub + Schmerzen (zwei Hinweise aus verschiedenen Bereichen)“. */
+  readonly text: string;
 }
+
+/**
+ * Handlungsstufe allein aus den Signalen (Regelwerk {@link LOAD_RULES_VERSION}). Nur Rechengröße – angezeigt wird der
+ * Status mit Datendeckung ({@link loadStatusOf}).
+ * 1. „Belastung überprüfen“, wenn ein `strong`-Signal vorliegt (starke Belastungsspitze).
+ * 2. „Belastung überprüfen“, wenn mindestens ein `hint` mit einem weiteren `hint` oder `combo` zusammentrifft, z. B.
+ *    Wachstumsschub + Schmerzen, Belastungsspitze + schlechte Erholung, Rückkehr nach Verletzung + harte Einheiten.
+ * 3. „Genauer hinschauen“ bei genau einem `hint` (z. B. Wachstumsschub allein: Beobachtungshinweis, nie stärker).
+ * 4. Sonst „Weiter wie geplant“ – `combo`-Signale allein (Schmerzen, schlechte Erholung) und Infos ändern die Stufe
+ *    nicht; Schmerzen haben ihren eigenen, vorrangigen Prüfhinweis.
+ */
+export function stageFromSignals(signals: readonly LoadSignal[]): { stage: LoadStage; trigger: LoadTrigger | null } {
+  const of = (role: LoadSignalRole) => signals.filter((signal) => signal.role === role).map((signal) => signal.key);
+  const strong = of('strong');
+  const hints = of('hint');
+  const combos = of('combo');
+  const names = (keys: readonly LoadSignalKey[]) => keys.map((key) => SIGNAL_NAMES[key]).join(' + ');
+  if (strong.length) {
+    const others = [...hints, ...combos];
+    const also = others.length ? ` – außerdem: ${names(others)}` : '';
+    return { stage: 'review', trigger: { rule: 'strong', keys: [...strong, ...others], text: `Starke ${names(strong)} (allein schon „Belastung überprüfen“)${also}` } };
+  }
+  const counted = hints.length ? [...hints, ...combos] : [];
+  if (counted.length >= 2) {
+    return { stage: 'review', trigger: { rule: 'combination', keys: counted, text: `${capitalize(names(counted))} (Hinweise aus verschiedenen Bereichen treffen zusammen)` } };
+  }
+  if (hints.length === 1) {
+    const note = hints[0] === 'growth' ? 'Beobachtungshinweis – Wachstum allein ergibt keine stärkere Stufe' : 'ein Hinweis allein';
+    return { stage: 'watch', trigger: { rule: 'single', keys: hints, text: `${capitalize(names(hints))} (${note})` } };
+  }
+  return { stage: 'continue', trigger: null };
+}
+
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 export const COVERAGE_WINDOW_DAYS = 28;
 export const STALE_AFTER_DAYS = 14;
