@@ -94,9 +94,14 @@
       <p class="tk-eyebrow">Verein</p>
       <h1>Vereinsübersicht</h1>
       <p class="muted">
-        Alle Teams deines Vereins. Du kannst in jedes Team hineinschauen (nur lesen) sowie Trainer einladen und entfernen.
-        Gesundheitsdaten siehst du nicht.
+        Alle Teams deines Vereins. Du kannst in jedes Team hineinschauen (nur lesen) sowie Trainer und weitere Vereinsadmins
+        einladen und entfernen. Gesundheitsdaten siehst du nicht.
       </p>
+      @if (withoutTeam()) {
+        <p class="muted">
+          Du bist Vereinsadmin ohne eigenes Team. <a routerLink="/abmelden" data-testid="club-sign-out">Abmelden</a>
+        </p>
+      }
     </header>
 
     @switch (overview.state()) {
@@ -123,6 +128,8 @@
               </div>
             </div>
           </tk-card>
+          <!-- Weitere Vereinsadmins (SCRUM-289). -->
+          <tk-club-admins [clubId]="club.clubId" />
           @if (club.teams.length === 0) {
             <p class="muted">Noch keine Teams in diesem Verein.</p>
           }

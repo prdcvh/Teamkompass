@@ -71,6 +71,7 @@ summary:focus-visible {
   border-radius: var(--tk-radius-sm);
 }
 
+.hint[data-rule='complaint'],
 .hint[data-rule='pain'],
 .hint[data-rule='loadSpike'] {
   background: var(--tk-soft-red);

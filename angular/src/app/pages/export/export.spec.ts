@@ -4,6 +4,7 @@ import { FileOutput } from '../../core/export/file-output';
 import { SessionService } from '../../core/auth/session.service';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
 import { WorkspaceService } from '../../core/device/workspace.service';
+import { PLAYER_STATS_VERSION } from '../../core/team/player-stats';
 import { Export } from './export';
 
 describe('Export (Daten exportieren)', () => {
@@ -250,7 +251,7 @@ describe('Export (Daten exportieren)', () => {
   it('SCRUM-201: mit Zusammenfassungen enthält die Sicherung trotzdem die Rückmeldungen (einmalig gelesen)', async () => {
     const fixture = await render();
     firebase.ratings.ratings.get('e1')!.set('p1', { ...firebase.ratings.ratings.get('e1')!.get('p1'), note: 'Starkes Spiel' });
-    firebase.playerStats.marker = { version: 1, builtAt: '2026-10-21T20:00:00.000Z' };
+    firebase.playerStats.marker = { version: PLAYER_STATS_VERSION, builtAt: '2026-10-21T20:00:00.000Z' };
     firebase.playerStats.emitMarker();
     await vi.waitFor(() => {
       fixture.detectChanges();
@@ -266,7 +267,7 @@ describe('Export (Daten exportieren)', () => {
 
   it('SCRUM-201: nach dem Einspielen werden eingerichtete Zusammenfassungen neu berechnet', async () => {
     const fixture = await render();
-    firebase.playerStats.marker = { version: 1, builtAt: '2026-10-21T20:00:00.000Z' };
+    firebase.playerStats.marker = { version: PLAYER_STATS_VERSION, builtAt: '2026-10-21T20:00:00.000Z' };
     firebase.playerStats.emitMarker();
     await choose(fixture, backupFile());
     dialogButton(fixture, 'Sicherung einspielen').click();

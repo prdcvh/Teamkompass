@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { type CanActivateChildFn, type CanActivateFn, Router, UrlTree, convertToParamMap } from '@angular/router';
 import { AuthService } from './auth.service';
-import { authGuard, guestGuard, memberViewGuard, trainerGuard } from './auth.guard';
+import { authGuard, guestGuard, memberViewGuard, registerGuard, teamChoiceGuard, trainerGuard } from './auth.guard';
 import type { Role } from './role';
 import { SessionService } from './session.service';
 
@@ -56,6 +56,14 @@ describe('Guards', () => {
     expect(path(await run(authGuard))).toBe('/anmelden');
   });
 
+  it('registerGuard lässt auch Angemeldete auf die Seite zum Code-Einlösen (SCRUM-290)', async () => {
+    for (const value of ['signedOut', 'ready', 'chooseTeam']) {
+      status.value = value;
+      resolve();
+      expect(await run(registerGuard)).toBe(true);
+    }
+  });
+
   it('guestGuard schickt Angemeldete von der Anmeldeseite weg', async () => {
     status.value = 'ready';
     resolve();
@@ -92,5 +100,18 @@ describe('Guards', () => {
     const result = TestBed.runInInjectionContext(() => memberViewGuard({} as never, {} as never));
     if (expected === true) expect(result).toBe(true);
     else expect(path(result)).toBe(expected);
+  });
+
+  it('Vereinsadmin ohne Team (SCRUM-289): nur die Vereinsübersicht, alles andere führt dorthin', async () => {
+    status.value = 'clubAdmin';
+    resolve();
+    const to = (url: string) => TestBed.runInInjectionContext(() => authGuard({} as never, { url } as never));
+    expect(await to('/verein')).toBe(true);
+    expect(await to('/verein/T1?x=1')).toBe(true);
+    for (const url of ['/', '/start', '/kader', '/ansicht', '/vereinsfremd', '/events/e1/live']) expect(path(await to(url))).toBe('/verein');
+    expect(path(await run(guestGuard))).toBe('/verein');
+    expect(path(await run(teamChoiceGuard))).toBe('/verein');
+    expect(path(TestBed.runInInjectionContext(() => (trainerGuard as CanActivateChildFn)({} as never, {} as never)))).toBe('/verein');
+    expect(path(TestBed.runInInjectionContext(() => memberViewGuard({} as never, {} as never)))).toBe('/verein');
   });
 });

@@ -65,6 +65,15 @@ export function consentTextParagraphs(club: string): readonly string[] {
 
 export const CONSENT_SIGNATURE_LINE = 'Datum, Name, Unterschrift Spieler/Eltern';
 
+/**
+ * Gesonderte Zusatz-Einwilligung für die Check-in-Frage nach Schmerzen/Krankheit (SCRUM-273). Bewusst getrennt vom
+ * Haupttext (der nur Müdigkeit, Schlaf, Muskelkater und Stress nennt): ohne eigenes Kreuz und Unterschrift wird die
+ * Frage nicht gestellt. ENTWURF – Freigabe durch den PO bzw. Verein/Datenschutzbeauftragten offen.
+ */
+export const COMPLAINT_CONSENT_TITLE = 'Zusatz (freiwillig, gesondert): Frage nach Schmerzen oder Krankheit im Check-in';
+export const COMPLAINT_CONSENT_TEXT =
+  'Ich bin / wir sind zusätzlich einverstanden, dass im Check-in nach Training und Spiel freiwillig gefragt wird, ob gerade Schmerzen (mehr als normaler Muskelkater) bestehen oder ein Krankheitsgefühl, und bei Schmerzen grob die Stelle (z. B. Knie, Ferse/Fuß). Es gibt keinen Freitext und keine Diagnose: Die Angabe ist nur ein Hinweis an das Trainerteam (und ggf. die medizinische Betreuung), den Spieler persönlich anzusprechen. Über Training und Einsatz entscheiden weiterhin Menschen. Diese Zusatz-Einwilligung kann getrennt widerrufen werden; dann wird nicht mehr gefragt und die Angaben werden auf Wunsch gelöscht.';
+
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char] ?? char);
 }
@@ -74,12 +83,13 @@ export function consentPrintHtml(club: string, playerName: string): string {
   const paragraphs = consentTextParagraphs(club)
     .map((text) => `<p>${escapeHtml(text)}</p>`)
     .join('');
-  return `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>${escapeHtml(CONSENT_TITLE)}</title></head><body><h1>${escapeHtml(CONSENT_TITLE)}</h1><p class="player">Spieler/in: <strong>${escapeHtml(playerName)}</strong></p>${paragraphs}<div class="sign"><span></span><p>${escapeHtml(CONSENT_SIGNATURE_LINE)}</p></div><div class="sign"><span></span><p>${escapeHtml(CONSENT_SIGNATURE_LINE)}</p></div></body></html>`;
+  return `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>${escapeHtml(CONSENT_TITLE)}</title></head><body><h1>${escapeHtml(CONSENT_TITLE)}</h1><p class="player">Spieler/in: <strong>${escapeHtml(playerName)}</strong></p>${paragraphs}<div class="sign"><span></span><p>${escapeHtml(CONSENT_SIGNATURE_LINE)}</p></div><div class="sign"><span></span><p>${escapeHtml(CONSENT_SIGNATURE_LINE)}</p></div><h2>${escapeHtml(COMPLAINT_CONSENT_TITLE)}</h2><p>&#9744; ${escapeHtml(COMPLAINT_CONSENT_TEXT)}</p><div class="sign"><span></span><p>${escapeHtml(CONSENT_SIGNATURE_LINE)}</p></div></body></html>`;
 }
 
 export const CONSENT_PRINT_CSS = `
   body { font-family: system-ui, sans-serif; color: #111; line-height: 1.5; max-width: 720px; }
   h1 { font-size: 20px; }
+  h2 { font-size: 16px; margin-top: 40px; }
   .player { margin: 12px 0 20px; }
   .sign { margin-top: 48px; }
   .sign span { display: block; border-bottom: 1px solid #111; height: 24px; }

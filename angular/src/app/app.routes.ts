@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard, memberViewGuard, teamChoiceGuard, trainerGuard } from './core/auth/auth.guard';
+import { authGuard, guestGuard, registerGuard, memberViewGuard, teamChoiceGuard, trainerGuard } from './core/auth/auth.guard';
 import { Shell } from './shell/shell';
 
 export const routes: Routes = [
@@ -15,7 +15,7 @@ export const routes: Routes = [
   {
     // Registrierung nur mit Einladungscode (SCRUM-181).
     path: 'registrieren',
-    canActivate: [guestGuard],
+    canActivate: [registerGuard],
     loadComponent: () => import('./pages/register/register').then((m) => m.Register),
   },
   {

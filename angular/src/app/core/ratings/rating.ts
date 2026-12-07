@@ -85,6 +85,13 @@ export interface Rating {
    * Wird nur geschrieben, wenn gesetzt – eine Schulnoten-Bewertung ohne Feld bleibt Feld für Feld wie bisher.
    */
   readonly scale?: RatingScale;
+  /**
+   * Historische Gesamtnote ohne Einzelkriterien (SCRUM-259): Ältere Dokumente haben nur `grade` und keine (oder nicht
+   * alle) Teilnoten. Die Gesamtnote zählt weiter für Notendurchschnitte (`calculatedGrade`), wird aber nie als Teilnote
+   * ausgegeben – fehlende Teilnoten bleiben fehlend (null) und fließen in keine Kompetenz-/Domänenauswertung ein.
+   * Fehlt = keine historische Gesamtnote (jedes vollständig in Teilnoten bewertete Dokument).
+   */
+  readonly legacyGrade?: number;
 }
 
 export const BLANK_RATING: Rating = {
@@ -104,16 +111,29 @@ export function roundGrade(value: number): number {
   return Math.round(value * 10) / 10;
 }
 
-/** Gesamtnote; null bei fehlender Teilnote sowie bei „Fehlt“ und „Nicht im Kader“. */
+/** Hat die Bewertung alle vier Teilnoten? */
+function hasAllGrades(rating: Rating): boolean {
+  return GRADE_FIELDS.every((field) => rating[field] !== null);
+}
+
+/**
+ * Gesamtnote: gewichteter Schnitt der vier Teilnoten. Fehlt eine Teilnote, die historische Gesamtnote eines älteren
+ * Dokuments (SCRUM-259), sonst null. Null auch bei „Fehlt“ und „Nicht im Kader“.
+ */
 export function calculatedGrade(rating: Rating): number | null {
   if (rating.attendance === 'absent' || rating.attendance === 'excluded') return null;
+  if (!hasAllGrades(rating)) return rating.legacyGrade ?? null;
   let sum = 0;
-  for (const field of GRADE_FIELDS) {
-    const grade = rating[field];
-    if (grade === null) return null;
-    sum += grade * GRADE_WEIGHTS[field];
-  }
+  for (const field of GRADE_FIELDS) sum += (rating[field] as number) * GRADE_WEIGHTS[field];
   return roundGrade(sum);
+}
+
+/** Hinweis zu einer Gesamtnote aus Altdaten, für die es keine (vollständigen) Einzelkriterien gibt. */
+export const LEGACY_GRADE_HINT = 'Historische Gesamtnote ohne Einzelkriterien';
+
+/** Beruht die Gesamtnote auf einer historischen Gesamtnote statt auf vier Teilnoten (SCRUM-259)? */
+export function isLegacyGrade(rating: Rating): boolean {
+  return rating.legacyGrade !== undefined && !hasAllGrades(rating) && calculatedGrade(rating) !== null;
 }
 
 /** „2,3“; ohne Note „–“. */
@@ -151,7 +171,8 @@ function hasGrade(rating: Rating): boolean {
  * ein Wechsel der Teamskala nie zwei Skalen in einer Bewertung); sonst die des Teams.
  */
 export function ratingScaleOf(rating: Rating, teamScale: RatingScale): RatingScale {
-  return hasGrade(rating) ? (rating.scale ?? 'grades') : teamScale;
+  // Eine historische Gesamtnote ist immer eine Schulnote (sie stammt aus der Zeit vor SCRUM-188).
+  return hasGrade(rating) || rating.legacyGrade !== undefined ? (rating.scale ?? 'grades') : teamScale;
 }
 
 function count(value: unknown, max: number): number | null {
@@ -160,18 +181,37 @@ function count(value: unknown, max: number): number | null {
   return Number.isFinite(number) && number >= 0 ? Math.min(Math.round(number), max) : null;
 }
 
-/** Dokument → Bewertung; ältere Dokumente mit nur einer Gesamtnote füllen alle vier Teilnoten damit. */
+/**
+ * Eingetragene Minuten (SCRUM-271): leer = keine Angabe (null); sonst eine Zahl von 0 bis zur Dauer des Termins (gerundet),
+ * alles andere ungültig (undefined). Anders als bei Toren wird ein zu großer Wert nicht auf die Dauer abgeschnitten – aus
+ * einem Tippfehler (250 statt 25) würde sonst ein scheinbarer Messwert.
+ */
+export function enteredMinutes(value: string, duration: number): number | null | undefined {
+  if (value.trim() === '') return null;
+  const number = Number(value);
+  if (!Number.isFinite(number) || number < 0) return undefined;
+  const minutes = Math.round(number);
+  return minutes <= Math.max(0, duration) ? minutes : undefined;
+}
+
+/**
+ * Dokument → Bewertung. Ältere Dokumente mit einer Gesamtnote `grade`, aber ohne (alle) Teilnoten, behalten diese als
+ * historische Gesamtnote (`legacyGrade`, SCRUM-259); fehlende Teilnoten bleiben fehlend und werden nie aus der
+ * Gesamtnote abgeleitet. Bei vier Teilnoten wird `grade` wie bisher ignoriert und neu gerechnet.
+ */
 export function ratingFromDoc(data: Readonly<Record<string, unknown>> | undefined): Rating {
   if (!data) return BLANK_RATING;
-  const fallback = gradeValue(data['grade']);
-  const grade = (field: GradeField) => gradeValue(data[field]) ?? fallback;
   const attendance = ATTENDANCES.find((value) => value === data['attendance']) ?? 'open';
+  const grades = {
+    effort: gradeValue(data['effort']),
+    technique: gradeValue(data['technique']),
+    tactics: gradeValue(data['tactics']),
+    comprehension: gradeValue(data['comprehension']),
+  };
+  const legacyGrade = GRADE_FIELDS.every((field) => grades[field] !== null) ? null : gradeValue(data['grade']);
   return {
     attendance,
-    effort: grade('effort'),
-    technique: grade('technique'),
-    tactics: grade('tactics'),
-    comprehension: grade('comprehension'),
+    ...grades,
     minutes: count(data['minutes'], 999),
     goals: count(data['goals'], MAX_GOALS_OR_ASSISTS),
     assists: count(data['assists'], MAX_GOALS_OR_ASSISTS),
@@ -179,6 +219,7 @@ export function ratingFromDoc(data: Readonly<Record<string, unknown>> | undefine
     autoAbsence: data['autoAbsence'] === true,
     ...(data['rsvpAbsence'] === true ? { rsvpAbsence: true } : {}),
     ...(data['scale'] === 'levels' || data['scale'] === 'grades' ? { scale: data['scale'] } : {}),
+    ...(legacyGrade !== null ? { legacyGrade } : {}),
   };
 }
 
@@ -218,14 +259,16 @@ export interface RatingChange {
 /**
  * Wendet eine Eingabe auf eine Bewertung an (wie `updateRating` der bisherigen App):
  * - Teilnoten und Zahlen kommen als Text aus dem Formular; leer = nicht erfasst.
- * - Minuten sind auf 0 bis Spieldauer begrenzt, Tore/Vorlagen auf 0 bis 20.
+ * - Minuten (Spiel und Training, SCRUM-271) gelten von 0 bis zur Dauer des Termins (`maxMinutes` = Spiel- bzw.
+ *   Trainingsdauer); ein ungültiger Wert (größer, negativ, keine Zahl) wird nicht abgeschnitten, sondern nicht übernommen –
+ *   die Bewertung bleibt unverändert. Tore/Vorlagen 0 bis 20.
  * - „Fehlt“ und „Nicht im Kader“ löschen Noten, Minuten, Tore und Vorlagen.
  * - Eine Handänderung macht aus einer automatisch gesetzten Abwesenheit eine normale.
  * - Teilnoten gelten in der Skala der Bewertung (`ratingScaleOf`, ohne Teilnote die des Teams, SCRUM-188); Stufen
  *   markieren die Bewertung mit `scale: 'levels'`, eine Schulnote auf einer zuvor so markierten, leeren Bewertung mit
  *   `scale: 'grades'`. Eine Bewertung ohne Markierung bekommt bei Schulnoten keine.
  */
-export function applyChange(rating: Rating, field: RatingField, value: string, matchDuration: number, teamScale: RatingScale = 'grades'): RatingChange {
+export function applyChange(rating: Rating, field: RatingField, value: string, maxMinutes: number, teamScale: RatingScale = 'grades'): RatingChange {
   // Auch eine von einer Absage gesetzte Abwesenheit wird durch die Handänderung zu einer normalen (SCRUM-205).
   const clearedAuto = rating.autoAbsence || rating.rsvpAbsence === true;
   let next: Rating = { ...rating, autoAbsence: false, ...(rating.rsvpAbsence ? { rsvpAbsence: false } : {}) };
@@ -235,7 +278,10 @@ export function applyChange(rating: Rating, field: RatingField, value: string, m
       if (!attendance) return { rating, clearedAuto: false };
       next = { ...next, attendance };
       if (attendance === 'absent' || attendance === 'excluded') {
-        next = { ...next, effort: null, technique: null, tactics: null, comprehension: null, minutes: null, goals: null, assists: null };
+        // Wie die Teilnoten verfällt auch eine historische Gesamtnote (vorher wurde sie als vier Teilnoten gelöscht).
+        const rest: { legacyGrade?: number } & Omit<Rating, 'legacyGrade'> = { ...next };
+        delete rest.legacyGrade;
+        next = { ...rest, effort: null, technique: null, tactics: null, comprehension: null, minutes: null, goals: null, assists: null };
       }
       break;
     }
@@ -248,9 +294,13 @@ export function applyChange(rating: Rating, field: RatingField, value: string, m
       if (scale === 'levels' || rating.scale !== undefined) next = { ...next, scale };
       break;
     }
-    case 'minutes':
-      next = { ...next, minutes: count(value, Math.max(0, matchDuration)) };
+    case 'minutes': {
+      // Ungültige Minuten: nichts ändern (auch keine bisher eingetragenen Minuten löschen).
+      const minutes = enteredMinutes(value, maxMinutes);
+      if (minutes === undefined) return { rating, clearedAuto: false };
+      next = { ...next, minutes };
       break;
+    }
     case 'goals':
     case 'assists':
       next = { ...next, [field]: count(value, MAX_GOALS_OR_ASSISTS) };

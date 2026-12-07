@@ -65,7 +65,7 @@ export class RegistrationApi {
     const snapshot = await getDoc(doc(db, 'clubInvites', code));
     if (!snapshot.exists()) return null;
     const data = snapshot.data();
-    const kind = data['kind'] === 'club' || data['kind'] === 'team' || data['kind'] === 'trainer' ? data['kind'] : null;
+    const kind = (['club', 'team', 'trainer', 'admin'] as const).find((value) => value === data['kind']) ?? null;
     if (!kind || typeof data['clubId'] !== 'string' || typeof data['teamId'] !== 'string') return null;
     const expires = (data['expiresAt'] as { toDate?: () => Date } | null | undefined)?.toDate?.() ?? null;
     return {
@@ -108,12 +108,19 @@ export class RegistrationApi {
 
   // --- Vereinsadmin: Beitrittscodes für den eigenen Verein ---
 
-  /** Vereine, in denen das Konto Admin ist (Teamsuche über `admins` mit eigener uid). */
-  async readMyAdminClubs(uid: string): Promise<AdminClubInfo[]> {
+  /** IDs der Vereine, in denen das Konto Admin ist (Suche über `admins` mit eigener uid). */
+  async readMyAdminClubIds(uid: string): Promise<string[]> {
     const { db } = await this.connection.get();
-    const { collectionGroup, doc, getDoc, getDocs, query, where } = await import('firebase/firestore');
+    const { collectionGroup, getDocs, query, where } = await import('firebase/firestore');
     const snapshot = await getDocs(query(collectionGroup(db, 'admins'), where('uid', '==', uid)));
-    const clubIds = snapshot.docs.filter((entry) => entry.ref.parent.parent?.parent.id === 'clubs').map((entry) => entry.ref.parent.parent!.id);
+    return snapshot.docs.filter((entry) => entry.ref.parent.parent?.parent.id === 'clubs').map((entry) => entry.ref.parent.parent!.id);
+  }
+
+  /** Vereine, in denen das Konto Admin ist, mit Name und Logo. */
+  async readMyAdminClubs(uid: string): Promise<AdminClubInfo[]> {
+    const clubIds = await this.readMyAdminClubIds(uid);
+    const { db } = await this.connection.get();
+    const { doc, getDoc } = await import('firebase/firestore');
     return Promise.all(
       clubIds.map(async (clubId) => {
         const club = await getDoc(doc(db, 'clubs', clubId));

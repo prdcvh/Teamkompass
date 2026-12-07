@@ -6,6 +6,7 @@ import { environment } from '../../../environments/environment';
 import { MIN_PASSWORD_LENGTH, type StaffErrors, TEAM_ID_PATTERN, validateStaffDraft } from '../../core/access/access';
 import { CurrentTeam } from '../../core/team/current-team.service';
 import { AccountService } from '../../core/auth/account.service';
+import { CLUB_HOME } from '../../core/auth/auth.guard';
 import { AuthService } from '../../core/auth/auth.service';
 import { INVITE_PARAM, inviteCodeFromParam } from '../../core/auth/invite-link';
 import { homeFor } from '../../core/auth/role';
@@ -140,5 +141,7 @@ export class Login {
 
   private async leaveIfSignedIn(): Promise<void> {
     if (this.auth.status() === 'ready') await this.router.navigateByUrl(homeFor(this.session.role()));
+    // Vereinsadmin ohne eigenes Team (SCRUM-289): direkt in die Vereinsübersicht.
+    if (this.auth.status() === 'clubAdmin') await this.router.navigateByUrl(CLUB_HOME);
   }
 }

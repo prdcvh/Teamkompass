@@ -152,8 +152,8 @@ describe('alert-rules (Wenn-dann-Regeln)', () => {
       expect(alertMatchesOn([painful], [], { ...DEFAULT_ALERT_SWITCHES, pain: false }, 'trainer', TODAY).map((match) => match.ruleId)).toEqual(['consentRevoked']);
     });
 
-    it('Medizin bekommt nur Schmerz und Befinden, nie Belastung, Einwilligung oder Bewertungen', () => {
-      expect(ALERT_RULES.filter((rule) => rule.audience.includes('physio')).map((rule) => rule.id)).toEqual(['pain', 'wellness']);
+    it('Medizin bekommt nur Beschwerden, Schmerz und Befinden, nie Belastung, Einwilligung oder Bewertungen', () => {
+      expect(ALERT_RULES.filter((rule) => rule.audience.includes('physio')).map((rule) => rule.id)).toEqual(['complaint', 'pain', 'wellness']);
       expect(alertMatchesOn([painful], [], DEFAULT_ALERT_SWITCHES, 'physio', TODAY).map((match) => match.ruleId)).toEqual(['pain']);
     });
 
@@ -161,7 +161,7 @@ describe('alert-rules (Wenn-dann-Regeln)', () => {
       expect(alertSwitchesFromDoc(null)).toEqual(DEFAULT_ALERT_SWITCHES);
       expect(alertSwitchesFromDoc({ alertRules: { pain: false, wellness: 'nein' } })).toEqual({ ...DEFAULT_ALERT_SWITCHES, pain: false });
       expect(docFromAlertSwitches({ ...DEFAULT_ALERT_SWITCHES, openRatings: false })).toEqual({
-        alertRules: { pain: true, wellness: true, loadSpike: true, growthLoad: true, consentRevoked: true, openRatings: false },
+        alertRules: { complaint: true, pain: true, wellness: true, loadSpike: true, growthLoad: true, consentRevoked: true, openRatings: false },
       });
     });
   });

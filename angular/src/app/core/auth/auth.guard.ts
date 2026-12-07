@@ -6,11 +6,15 @@ import { INVITE_PARAM, inviteCodeFromParam } from './invite-link';
 import { homeFor } from './role';
 import { SessionService } from './session.service';
 
+/** Vereinsübersicht – das Einzige, was ein Vereinsadmin ohne eigenes Team sieht (SCRUM-289). */
+export const CLUB_HOME = '/verein';
+
 /**
  * Seiten nur für Angemeldete. Wartet, bis der Anmeldezustand feststeht – vorher wird nichts gezeigt.
  * Ein Einladungslink der bisherigen App (`/?invite=<code>`) behält beim Weiterleiten seinen Code (SCRUM-169).
+ * Vereinsadmin ohne Team (SCRUM-289): nur `/verein` und `/verein/<team>`, alles andere führt dorthin.
  */
-export const authGuard: CanActivateFn = async (route) => {
+export const authGuard: CanActivateFn = async (route, state) => {
   // inject() nur vor dem ersten await: danach gibt es keinen Injection-Kontext mehr.
   const auth = inject(AuthService);
   const router = inject(Router);
@@ -20,6 +24,7 @@ export const authGuard: CanActivateFn = async (route) => {
     return router.createUrlTree(['/team-waehlen'], invite ? { queryParams: { [INVITE_PARAM]: invite } } : {});
   }
   if (auth.status() === 'ready') return true;
+  if (auth.status() === 'clubAdmin') return isClubUrl(state?.url) || router.createUrlTree([CLUB_HOME]);
   return router.createUrlTree(['/anmelden'], invite ? { queryParams: { [INVITE_PARAM]: invite } } : {});
 };
 
@@ -30,7 +35,17 @@ export const guestGuard: CanActivateFn = async () => {
   const session = inject(SessionService);
   await auth.whenResolved();
   if (auth.status() === 'chooseTeam') return router.createUrlTree(['/team-waehlen']);
+  if (auth.status() === 'clubAdmin') return router.createUrlTree([CLUB_HOME]);
   return auth.status() === 'ready' ? router.createUrlTree([homeFor(session.role())]) : true;
+};
+
+/**
+ * Registrierung/Code einlösen (SCRUM-290): auch für schon Angemeldete offen – sie lösen den Code mit ihrem Konto ein,
+ * statt vom Einladungslink weggeschickt zu werden.
+ */
+export const registerGuard: CanActivateFn = async () => {
+  await inject(AuthService).whenResolved();
+  return true;
 };
 
 /** Teamauswahl (SCRUM-181): nach der Anmeldung mit mehreren Teams oder später zum Wechseln. */
@@ -40,6 +55,7 @@ export const teamChoiceGuard: CanActivateFn = async () => {
   const team = inject(CurrentTeam);
   await auth.whenResolved();
   if (auth.status() === 'chooseTeam') return true;
+  if (auth.status() === 'clubAdmin') return router.createUrlTree([CLUB_HOME]);
   if (auth.status() !== 'ready') return router.createUrlTree(['/anmelden']);
   return team.choices().length > 1 ? true : router.createUrlTree(['/']);
 };
@@ -47,6 +63,7 @@ export const teamChoiceGuard: CanActivateFn = async () => {
 /** Trainer-Bereiche. Spieler, Eltern und Medizin gehen zu ihrer einen Ansicht. */
 export const trainerGuard: CanActivateChildFn = () => {
   const session = inject(SessionService);
+  if (inject(AuthService).status() === 'clubAdmin') return inject(Router).createUrlTree([CLUB_HOME]);
   return session.role() === 'trainer' ? true : inject(Router).createUrlTree(['/ansicht']);
 };
 
@@ -56,5 +73,11 @@ export const trainerGuard: CanActivateChildFn = () => {
  */
 export const memberViewGuard: CanActivateFn = () => {
   const role = inject(SessionService).role();
+  if (inject(AuthService).status() === 'clubAdmin') return inject(Router).createUrlTree([CLUB_HOME]);
   return role === null || role === 'trainer' ? inject(Router).createUrlTree(['/start']) : true;
 };
+
+function isClubUrl(url: string | undefined): boolean {
+  const path = (url ?? '').split(/[?#]/)[0];
+  return path === CLUB_HOME || path.startsWith(`${CLUB_HOME}/`);
+}

@@ -5,7 +5,7 @@ import { AuthApi } from '../firebase/auth.api';
 import type { FirebaseUser, InviteRecord, MemberRecord } from '../firebase/types';
 import { clearLocalTeamData } from '../device/local-data';
 import { CurrentTeam, pickTeam, rememberTeam, rememberedTeam } from '../team/current-team.service';
-import { OFFLINE_VERIFY_MESSAGE, displayNameFor, isOfflineError, purgeLocalCaches } from './auth-helpers';
+import { OFFLINE_VERIFY_MESSAGE, claimInvite, displayNameFor, isOfflineError, purgeLocalCaches } from './auth-helpers';
 import { SessionService } from './session.service';
 import { TeamAccess } from './team-access';
 
@@ -16,8 +16,9 @@ import { TeamAccess } from './team-access';
  * unavailable: Firebase nicht erreichbar – die App bleibt gesperrt statt Daten zu zeigen
  * chooseTeam: angemeldet, mehrere Teams und keins auf diesem Gerät gemerkt – erst die Teamauswahl (SCRUM-181)
  * switching: Teamwechsel läuft (SCRUM-182) – die Oberfläche ist abgebaut, Rolle und Teamdaten sind geleert
+ * clubAdmin: angemeldet als Vereinsadmin ohne eigenes Team (SCRUM-289) – nur die Vereinsübersicht, keine Rolle, kein Team
  */
-export type AuthStatus = 'loading' | 'signedOut' | 'ready' | 'unavailable' | 'chooseTeam' | 'switching';
+export type AuthStatus = 'loading' | 'signedOut' | 'ready' | 'unavailable' | 'chooseTeam' | 'switching' | 'clubAdmin';
 
 /** Wartezeit vor dem zweiten Versuch, ein frisch angemeldetes Konto anzulegen (siehe claim). */
 export const CLAIM_RETRY_DELAY_MS = 1500;
@@ -148,7 +149,8 @@ export class AuthService {
         return;
       }
 
-      if (!(await this.claim(uid, code, invite))) return;
+      const claimError = await claimInvite(this.accessApi, uid, code, invite, this.retryDelayMs);
+      if (claimError) return this.error.set(claimError);
       let user: FirebaseUser = { uid, isAnonymous: true, email: null };
       if (account) {
         try {
@@ -181,30 +183,6 @@ export class AuthService {
     // Erst weiterleiten, wenn auch der lokale Firestore-Speicher leer ist (geteilte Geräte, Daten von Minderjährigen).
     await this.purgeLocalCache();
     this.status.set('signedOut');
-  }
-
-  private async claim(uid: string, code: string, invite: InviteRecord): Promise<boolean> {
-    try {
-      await this.accessApi.claimInvite(uid, code, invite);
-      return true;
-    } catch (first) {
-      if (!errorCode(first).includes('permission-denied')) {
-        console.error(first);
-        this.error.set(`Zugang konnte nicht angelegt werden. ${authErrorMessage(errorCode(first))}`);
-        return false;
-      }
-    }
-    // Direkt nach der Anmeldung kommt es manchmal kurz zu permission-denied, weil der frische
-    // Token noch nicht überall angekommen ist – ein zweiter Versuch behebt das meist von selbst.
-    await new Promise((resolve) => setTimeout(resolve, this.retryDelayMs));
-    try {
-      await this.accessApi.claimInvite(uid, code, invite);
-      return true;
-    } catch (second) {
-      console.error(second);
-      this.error.set(`Zugang konnte nicht angelegt werden. ${authErrorMessage(errorCode(second))}`);
-      return false;
-    }
   }
 
   /** Bricht eine angefangene Code-Anmeldung ab, ohne den Anmeldezustand zu verändern. */
@@ -242,11 +220,11 @@ export class AuthService {
     this.registering = false;
   }
 
-  /** Nach dem Einlösen des Codes: Zugang neu prüfen und direkt das neue Team öffnen. */
-  async completeRegistration(user: FirebaseUser, teamId: string): Promise<void> {
+  /** Nach dem Einlösen des Codes: Zugang neu prüfen und direkt das neue Team öffnen (Admincode, SCRUM-289: kein Team). */
+  async completeRegistration(user: FirebaseUser, teamId: string | null): Promise<void> {
     this.registering = false;
-    rememberTeam(teamId);
-    this.team.select(teamId);
+    if (teamId) rememberTeam(teamId);
+    if (teamId) this.team.select(teamId);
     // Neue Prüfung erzwingen (gleiche Identität wie bisher, aber jetzt mit Team).
     this.identityUid = null;
     await this.verify(user);
@@ -262,6 +240,9 @@ export class AuthService {
     this.applyMember(user, member, this.epoch);
     return true;
   }
+
+  /** Angemeldetes Konto, auch bei offener Teamauswahl (SCRUM-290). */
+  get signedInUser(): FirebaseUser | null { return { ready: this.currentUser, chooseTeam: this.pendingUser }[this.status() as 'ready' | 'chooseTeam'] ?? null; }
 
   /** Konto des geöffneten Teams (nur im Zustand „ready“) – für den Teamwechsel, siehe TeamSwitch. */
   get user(): FirebaseUser | null {
@@ -340,6 +321,11 @@ export class AuthService {
       }
       const member = chosen ? (teams.get(chosen) ?? null) : null;
       if (chosen) this.team.select(chosen);
+      // SCRUM-289: Vereinsadmin ohne eigenes Team – angemeldet bleiben, nur die Vereinsübersicht (keine Rolle, kein Team).
+      if (!member && teams.size === 0 && !user.isAnonymous && (await this.teamAccess.isClubAdmin(user.uid))) {
+        if (epoch === this.epoch) this.enterClubAdmin(user);
+        return;
+      }
       if (!member) {
         // Anonyme Konten ohne Mitgliedschaft sind übrig gebliebene Code-Versuche: still beenden.
         if (!user.isAnonymous) {
@@ -361,6 +347,15 @@ export class AuthService {
       this.error.set(`Zugang konnte nicht geprüft werden. ${authErrorMessage(errorCode(error))}`);
       this.markStatus('signedOut');
     }
+  }
+
+  private enterClubAdmin(user: FirebaseUser): void {
+    this.reset();
+    this.currentUser = user;
+    this.session.uid.set(user.uid);
+    this.session.email.set(user.email);
+    this.error.set('');
+    this.markStatus('clubAdmin');
   }
 
   private fail(message: string): void {

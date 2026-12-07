@@ -4,11 +4,12 @@ import { type StaffErrors, validateStaffDraft } from '../access/access';
  * Registrierung nur mit Einladung (SCRUM-181). Ein Code `clubInvites/{code}` legt fest, was beim Einlösen entsteht:
  * - `club`: ein neuer Verein (der neue Trainer wird Vereinsadmin) samt erstem Team – Code vom PO per Skript;
  * - `team`: ein neues Team in einem bestehenden Verein (kein Adminrecht) – Code vom Vereinsadmin;
- * - `trainer` (SCRUM-183): weiterer Trainer in einem BESTEHENDEN Team des Vereins – Code vom Vereinsadmin.
+ * - `trainer` (SCRUM-183): weiterer Trainer in einem BESTEHENDEN Team des Vereins – Code vom Vereinsadmin;
+ * - `admin` (SCRUM-289): weiterer Vereinsadmin, ohne Team (teamId leer) – Code vom Vereinsadmin.
  * Vereins- und Team-ID stehen schon im Code. Alles entsteht in einem einzigen Schreibvorgang, der den Code löscht
  * (firestore.rules prüft genau diese Form; Regeltests: tests/rules/registration.test.mjs).
  */
-export type ClubInviteKind = 'club' | 'team' | 'trainer';
+export type ClubInviteKind = 'club' | 'team' | 'trainer' | 'admin';
 
 export interface ClubInvite {
   readonly code: string;
@@ -163,6 +164,15 @@ export function registrationWrites(input: {
 }): RegistrationWrite[] {
   const { uid, email, invite, draft } = input;
   const writes: RegistrationWrite[] = [{ kind: 'delete', path: ['clubInvites', invite.code] }];
+  if (invite.kind === 'admin') {
+    // SCRUM-289: nur der eigene Admin-Eintrag im bestehenden Verein (mit Code und E-Mail zur Anzeige) – kein Team.
+    writes.push({
+      kind: 'set',
+      path: ['clubs', invite.clubId, 'admins', uid],
+      data: { uid, role: 'admin', createdAt: SERVER_TIME, inviteCode: invite.code, email: email.toLowerCase() },
+    });
+    return writes;
+  }
   if (invite.kind === 'trainer') {
     // SCRUM-183: Das Team gibt es schon – nur der eigene Trainer-Zugang entsteht (mit dem verbrauchten Code).
     writes.push({

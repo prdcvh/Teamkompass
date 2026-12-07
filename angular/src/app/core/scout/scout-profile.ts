@@ -7,7 +7,8 @@
  * verbergen – Scouts lesen diese Dokumente deshalb gar nicht.
  *
  * Inhalt: Name, Nummer, Positionen, Geburtsdatum und je Termin Datum/Art/Titel (Spiel: Gegner, Ergebnis, Spieldauer),
- * die Anwesenheit ohne Grund („Teilweise“ zählt als anwesend), die vier Teilnoten, Minuten, Tore und Vorlagen.
+ * die Anwesenheit ohne Grund („Teilweise“ zählt als anwesend), die vier Teilnoten, Minuten, Tore und Vorlagen. Eine
+ * historische Gesamtnote ohne Einzelkriterien (SCRUM-259) steht nur dann, getrennt, in `legacyGrade`.
  * Keine Rückmeldungen, Notizen, Status, Abwesenheiten, Messwerte oder Förderpläne. Spieler mit widerrufener
  * Einwilligung (SCRUM-51) erscheinen nicht. Gleiches Format wie `buildScoutProfiles` in Alt-App app.js.
  */
@@ -36,6 +37,8 @@ export interface ScoutEntry {
   readonly technique?: number | null;
   readonly tactics?: number | null;
   readonly comprehension?: number | null;
+  /** Historische Gesamtnote ohne Einzelkriterien (SCRUM-259); nur vorhanden, wenn es eine gibt. */
+  readonly legacyGrade?: number;
   readonly minutes?: number | null;
   readonly goals?: number | null;
   readonly assists?: number | null;
@@ -84,8 +87,9 @@ export function scoutEntryFor(event: TeamEvent, rating: Rating | null | undefine
     goals: finiteOrNull(rating.goals),
     assists: finiteOrNull(rating.assists),
   };
-  if (attendance === 'open' && Object.values(values).every((value) => value === null)) return null;
-  return { ...base, ...values };
+  const legacy = rating.legacyGrade !== undefined ? { legacyGrade: rating.legacyGrade } : {};
+  if (attendance === 'open' && rating.legacyGrade === undefined && Object.values(values).every((value) => value === null)) return null;
+  return { ...base, ...values, ...legacy };
 }
 
 /** Soll-Stand der Scout-Sicht: playerId → Dokument. */
@@ -170,6 +174,7 @@ export function scoutViewFromDocs(docs: readonly RawDoc[]): ScoutView {
         technique: entry['technique'],
         tactics: entry['tactics'],
         comprehension: entry['comprehension'],
+        grade: entry['legacyGrade'],
         minutes: entry['minutes'],
         goals: entry['goals'],
         assists: entry['assists'],

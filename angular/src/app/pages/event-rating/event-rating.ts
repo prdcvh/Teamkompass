@@ -20,6 +20,7 @@ import {
   GRADE_FIELDS,
   type GradeField,
   GRADE_LABELS,
+  LEGACY_GRADE_HINT,
   MAX_GOALS_OR_ASSISTS,
   MAX_NOTE_LENGTH,
   RATING_VIEWS,
@@ -27,6 +28,7 @@ import {
   type RatingView,
   attendanceTone,
   calculatedGrade,
+  isLegacyGrade,
   matchesView,
   progress,
   ratingScaleOf,
@@ -58,7 +60,7 @@ const GRADE_HEADERS: Readonly<Record<GradeField, string>> = {
 
 /**
  * Event bewerten (Figma: Bewertungsmatrix Desktop, Stepper Handy): je Spieler Anwesenheit, vier Teilnoten
- * (daraus die Gesamtnote), bei Spielen Minuten/Tore/Vorlagen, sichtbares Feedback und interne Notiz.
+ * (daraus die Gesamtnote), bei Spielen Minuten/Tore/Vorlagen, bei Trainings die tatsächlichen Minuten (SCRUM-271), sichtbares Feedback und interne Notiz.
  * Darüber die Eventdetails; deren Stift (nur Trainer) öffnet das Event-Formular inkl. „Event löschen“ (SCRUM-285).
  */
 @Component({
@@ -96,6 +98,9 @@ export class EventRating implements OnInit {
   protected readonly views = RATING_VIEWS;
   protected readonly gradeHeaders = GRADE_HEADERS;
   protected readonly limits = { note: MAX_NOTE_LENGTH, goals: MAX_GOALS_OR_ASSISTS };
+  /** Hinweis zu den Trainingsminuten (SCRUM-271): leer lassen = die Belastung wird geschätzt. */
+  protected readonly trainingMinutesHint =
+    'Tatsächlich trainierte Minuten. Leer = ganze Einheit, bei „Teilweise“ 60 % davon – die Belastung gilt dann als geschätzt.';
 
   private readonly eventId = toSignal(this.route.paramMap.pipe(map((params) => params.get('id') ?? '')), { initialValue: '' });
   protected readonly view = signal<RatingView>('all');
@@ -188,6 +193,11 @@ export class EventRating implements OnInit {
     return { label: `Abgesagt${by}${reason ? `: ${reason}` : ''}`, tone: 'red' };
   }
 
+  /** Gesamtnote aus Altdaten ohne Einzelkriterien (SCRUM-259): Hinweis statt vier erfundener Teilnoten. */
+  protected legacyHint(player: Player): string {
+    return isLegacyGrade(this.ratings.ratingFor(player.id)) ? LEGACY_GRADE_HINT : '';
+  }
+
   protected total(player: Player): string {
     const rating = this.ratings.ratingFor(player.id);
     return scoreLabel(calculatedGrade(rating), ratingScaleOf(rating, this.scale()));
@@ -216,6 +226,17 @@ export class EventRating implements OnInit {
 
   protected set(player: Player, field: RatingField, value: string): void {
     this.ratings.setField(player.id, field, value);
+  }
+
+  /**
+   * Minuten eintragen (SCRUM-271). Ein ungültiger Wert (größer als die Dauer, negativ) wird nicht gespeichert; das Feld
+   * zeigt danach wieder den gespeicherten Wert, damit nichts angezeigt wird, was nicht zählt.
+   */
+  protected setMinutes(player: Player, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.ratings.setField(player.id, 'minutes', input.value);
+    const stored = this.ratings.ratingFor(player.id).minutes;
+    input.value = stored === null ? '' : String(stored);
   }
 
   /** Punkte im Feld: leer bei 0, damit das Feld nicht mit Nullen gefüllt wirkt. */

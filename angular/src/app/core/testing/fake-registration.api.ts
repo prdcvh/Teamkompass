@@ -53,6 +53,10 @@ export class FakeRegistrationApi implements Pick<RegistrationApi, keyof Registra
     if (deleted) this.invites.delete(deleted.path[1]);
   }
 
+  async readMyAdminClubIds(): Promise<string[]> {
+    return this.adminClubs.map((club) => club.clubId);
+  }
+
   async readMyAdminClubs(): Promise<AdminClubInfo[]> {
     return this.adminClubs.map((club) => ({ ...club }));
   }

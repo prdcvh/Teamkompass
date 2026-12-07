@@ -13,6 +13,7 @@ import {
   requiresDocumentedConsent,
 } from '../../core/player/consent';
 import { type Player, draftFromPlayer } from '../../core/player/player';
+import { SelfReportsService } from '../../core/self-report/self-reports.service';
 import { SquadService } from '../../core/player/squad.service';
 import { AbsencesService } from '../../core/records/absences.service';
 import { hasMaturityData } from '../../core/records/maturity';
@@ -26,9 +27,10 @@ import { CurrentTeam } from '../../core/team/current-team.service';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { Dialog } from '../../ui/dialog/dialog';
+import { ComplaintConsent } from './complaint-consent';
 import { HealthReasonsTask } from './health-reasons-task';
 
-type Pending = 'grant' | 'status' | 'absences' | 'measurements' | 'maturity' | 'growthReviews';
+type Pending = 'grant' | 'status' | 'absences' | 'measurements' | 'maturity' | 'growthReviews' | 'wellness';
 
 /**
  * Einwilligung im Spielerprofil (nur Trainer, SCRUM-245): Stand der Einwilligung mit Datum und wer sie eingetragen hat,
@@ -37,7 +39,7 @@ type Pending = 'grant' | 'status' | 'absences' | 'measurements' | 'maturity' | '
  */
 @Component({
   selector: 'tk-consent-panel',
-  imports: [Button, Card, Dialog, HealthReasonsTask],
+  imports: [Button, Card, ComplaintConsent, Dialog, HealthReasonsTask],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <tk-card>
@@ -56,7 +58,7 @@ type Pending = 'grant' | 'status' | 'absences' | 'measurements' | 'maturity' | '
             @if (!records.ready() || !maturityLoaded() || !reviewsLoaded()) {
               <p class="muted" role="status">Daten werden geladen …</p>
             } @else if (nothingLeft()) {
-              <p class="done">Keine Gesundheitsdaten mehr gespeichert (Status, Abwesenheiten, Messwerte, Angaben für den Reife-Kompass, Prüfungen „Wachstum und Belastung“).</p>
+              <p class="done">Keine Gesundheitsdaten mehr gespeichert (Status, Abwesenheiten, Messwerte, Befinden, Angaben für den Reife-Kompass, Prüfungen „Wachstum und Belastung“).</p>
             } @else {
               <ul>
                 @if (statusStored()) {
@@ -89,7 +91,16 @@ type Pending = 'grant' | 'status' | 'absences' | 'measurements' | 'maturity' | '
                     <button tkButton size="sm" type="button" class="danger" (click)="ask('growthReviews')">Alle löschen</button>
                   </li>
                 }
+                @if (wellnessCount() > 0) {
+                  <li data-test="consent-task-wellness">
+                    <span>{{ wellnessCount() }} Befinden-Angabe(n) aus dem Check-in (Müdigkeit, Schlaf, Muskelkater, Stress, Beschwerden)</span>
+                    <button tkButton size="sm" type="button" class="danger" (click)="ask('wellness')">Alle löschen</button>
+                  </li>
+                }
               </ul>
+              @if (selfReports.wellnessFailed()) {
+                <p class="error" role="alert">Das Befinden konnte nicht gelesen werden.</p>
+              }
               @if (reviews.state() === 'error') {
                 <p class="error" role="alert">{{ reviews.error() }}</p>
               }
@@ -113,6 +124,7 @@ type Pending = 'grant' | 'status' | 'absences' | 'measurements' | 'maturity' | '
           <p class="muted">Hinweis: Der Text sollte vom Verein oder dem Datenschutzbeauftragten geprüft werden.</p>
         </details>
         <button tkButton size="sm" type="button" (click)="print()">Einwilligung drucken</button>
+        @if (!revoked()) { <tk-complaint-consent [player]="player()" /> }
       </section>
     </tk-card>
 
@@ -137,6 +149,7 @@ export class ConsentPanel {
   private readonly fieldTests = inject(FieldTestsService);
   protected readonly maturity = inject(MaturityService);
   protected readonly reviews = inject(GrowthReviewsService);
+  protected readonly selfReports = inject(SelfReportsService);
   private readonly team = inject(CurrentTeam);
   private readonly files = inject(FileOutput);
 
@@ -154,6 +167,9 @@ export class ConsentPanel {
   protected readonly maturityStored = computed(() => this.maturityLoaded() && hasMaturityData(this.maturity.inputs()));
   /** Prüfungen „Wachstum und Belastung“ (SCRUM-257) dieses Spielers geladen (oder nicht ladbar)? */
   protected readonly reviewsLoaded = computed(() => this.reviews.playerId() === this.player().id && ['ready', 'error'].includes(this.reviews.state()));
+  /** Befinden (SCRUM-281) dieses Spielers geladen? Nicht lesbar zählt als geladen, dann steht eine Fehlermeldung da. */
+  protected readonly wellnessLoaded = computed(() => this.selfReports.playerId() === this.player().id && (this.selfReports.wellnessReadable() || this.selfReports.wellnessFailed()));
+  protected readonly wellnessCount = computed(() => (this.selfReports.playerId() === this.player().id ? this.selfReports.wellness().size : 0));
   /** Messwerte und Feldtest-Ergebnisse (SCRUM-263) liegen in derselben Sammlung und werden gemeinsam gelöscht. */
   protected readonly measurementCount = computed(() => this.records.measurementList().length + this.records.fieldTests().length);
   protected readonly measurementLabel = computed(() => {
@@ -168,7 +184,9 @@ export class ConsentPanel {
       !this.maturityStored() &&
       this.maturity.state() !== 'error' &&
       this.reviews.reviews().length === 0 &&
-      this.reviews.state() !== 'error',
+      this.reviews.state() !== 'error' &&
+      this.wellnessCount() === 0 &&
+      this.selfReports.wellnessReadable(),
   );
   protected readonly stateLabel = computed(() => {
     const player = this.player();
@@ -207,6 +225,8 @@ export class ConsentPanel {
         return `Alle ${this.measurementLabel()} von ${name} werden gelöscht. Das lässt sich nicht rückgängig machen.`;
       case 'growthReviews':
         return `Alle ${this.reviews.reviews().length} Prüfungen „Wachstum und Belastung“ von ${name} (Datum, Trainer, Maßnahme) werden gelöscht. Die Förderpläne selbst bleiben. Das lässt sich nicht rückgängig machen.`;
+      case 'wellness':
+        return `Alle ${this.wellnessCount()} Befinden-Angaben (Müdigkeit, Schlaf, Muskelkater, Stress, Beschwerden) von ${name} werden gelöscht. Die Anstrengung nach den Terminen bleibt. Das lässt sich nicht rückgängig machen.`;
       case 'maturity':
         return `Die Angaben für den Reife-Kompass von ${name} (Größe der Eltern, Einverständnis der Eltern, Geschlecht für die Formel) werden gelöscht. Ein Reifestand lässt sich danach nicht mehr berechnen. Das lässt sich nicht rückgängig machen.`;
       default:
@@ -265,6 +285,7 @@ export class ConsentPanel {
     }
     if (kind === 'maturity') return this.maturity.remove(player.id);
     if (kind === 'growthReviews') return this.reviews.removeAll();
+    if (kind === 'wellness') return this.selfReports.removeAllWellness();
     for (const measurement of [...this.records.measurementList()]) if (!(await this.measurements.deleteMeasurement(measurement.id, { recalculate: false }))) return false;
     for (const result of [...this.records.fieldTests()]) if (!(await this.fieldTests.deleteResult(result.id))) return false;
     return true;

@@ -70,6 +70,12 @@ entfernen; nichts in fremden Vereinen, Altteams oder Teams ohne Verein. Trainerc
 genau einmal, nur für das eigene Konto, nie durch den Ersteller; niemand macht sich zum Vereinsadmin; die
 Vereinsübersicht schreibt nur der Trainer im festen Format.
 
+`club-admin-invite.test.mjs`: weitere Vereinsadmins (SCRUM-289) – Admincode (`clubInvites` mit `kind: "admin"`, ohne
+Team) legt nur ein Admin für den eigenen Verein an; einlösen nur mit bestätigter (ggf. passender) E-Mail, genau einmal,
+nur im Verein des Codes, nur für das eigene Konto, nur solange der Einladende noch Admin ist; kein Trainer-Zugang dabei.
+Niemand ernennt sich selbst; Admins entfernen andere Admins, nie sich selbst. Ein Admin ohne Team liest nur, was die
+Vereinsübersicht zeigt, keine Gesundheitsdaten und nichts aus fremden Vereinen.
+
 `registration.test.mjs`: Registrierung nur mit Einladung (SCRUM-181) – ein Vereinscode legt in einem Schreibvorgang
 Verein, Vereinsadmin, erstes Team und Trainer-Zugang an und wird dabei verbraucht; zweiter Versuch, abgelaufener Code,
 unbestätigte E-Mail, anonym, abgemeldet, fremde E-Mail bei gebundenem Code, unvollständige/verfälschte Schreibvorgänge

@@ -5,6 +5,7 @@
  * Gespeichert je Spieler und Termin (Dokument-ID = Event-ID):
  * - `teams/{teamId}/players/{playerId}/selfReports/{eventId}`: { playerId, eventId, date, exertion, by, updatedAt }
  * - `teams/{teamId}/players/{playerId}/wellness/{eventId}`: { playerId, eventId, date, fatigue, sleep, soreness, stress, by, updatedAt }
+ *   und – nur mit Zusatz-Einwilligung, freiwillig – `complaint`/`painArea` (Beschwerden, SCRUM-273, complaint.ts)
  * Die Anstrengung ist kein Gesundheitsdatum (PO 02.11.2026), das Befinden schon – darum zwei getrennte Pfade mit
  * eigenen Regeln (firestore.rules).
  *
@@ -15,6 +16,7 @@ import { type TeamEvent, berlinInstant, plannedMinutes } from '../events/event';
 import { addDays } from '../shared/dates';
 import type { EventRating } from '../profile/profile';
 import type { Rating } from '../ratings/rating';
+import { type ComplaintAnswer, complaintFromDoc, docFromComplaint } from './complaint';
 
 export const WELLNESS_FIELDS = ['fatigue', 'sleep', 'soreness', 'stress'] as const;
 export type WellnessField = (typeof WELLNESS_FIELDS)[number];
@@ -58,6 +60,9 @@ export interface WellnessEntry {
   readonly sleep: number | null;
   readonly soreness: number | null;
   readonly stress: number | null;
+  /** Beschwerden (SCRUM-273); null/fehlt = keine Angabe. */
+  readonly complaint?: ComplaintAnswer['complaint'];
+  readonly painArea?: ComplaintAnswer['painArea'];
   readonly updatedAt: Date | null;
 }
 
@@ -84,7 +89,7 @@ export function selfReportFromDoc(id: string, data: Readonly<Record<string, unkn
 
 export function wellnessFromDoc(id: string, data: Readonly<Record<string, unknown>>): WellnessEntry {
   const values = Object.fromEntries(WELLNESS_FIELDS.map((field) => [field, scaleValue(data[field], 1, 7)])) as unknown as WellnessAnswers;
-  return { eventId: id, date: typeof data['date'] === 'string' ? data['date'] : '', ...values, updatedAt: toDate(data['updatedAt']) };
+  return { eventId: id, date: typeof data['date'] === 'string' ? data['date'] : '', ...values, ...complaintFromDoc(data), updatedAt: toDate(data['updatedAt']) };
 }
 
 /** Summe der 4 Befindensfragen (4–28, höher = besser); nur wenn alle 4 beantwortet sind. */
@@ -95,6 +100,11 @@ export function wellnessSum(entry: WellnessAnswers): number | null {
 
 export function hasWellnessAnswer(entry: WellnessAnswers): boolean {
   return WELLNESS_FIELDS.some((field) => entry[field] !== null);
+}
+
+/** Irgendeine Angabe im Befinden: eine der 4 Fragen oder die Beschwerden-Frage (SCRUM-273). */
+export function hasAnyWellnessAnswer(entry: WellnessAnswers & Partial<ComplaintAnswer>): boolean {
+  return hasWellnessAnswer(entry) || (entry.complaint ?? null) !== null;
 }
 
 const tookPart = (rating: Rating | null | undefined) => rating?.attendance === 'present' || rating?.attendance === 'limited';
@@ -158,6 +168,8 @@ export function docFromSelfReport(playerId: string, event: TeamEvent, exertion: 
   return { playerId, eventId: event.id, date: event.date, exertion, by };
 }
 
-export function docFromWellness(playerId: string, event: TeamEvent, answers: WellnessAnswers, by: string): Record<string, unknown> {
-  return { playerId, eventId: event.id, date: event.date, ...answers, by };
+/** Beschwerden nur, wenn beantwortet (ohne Zusatz-Einwilligung übergibt die Anzeige keine). */
+export function docFromWellness(playerId: string, event: TeamEvent, answers: WellnessAnswers & Partial<ComplaintAnswer>, by: string): Record<string, unknown> {
+  const { fatigue, sleep, soreness, stress } = answers;
+  return { playerId, eventId: event.id, date: event.date, fatigue, sleep, soreness, stress, ...docFromComplaint({ complaint: answers.complaint ?? null, painArea: answers.painArea ?? null }), by };
 }

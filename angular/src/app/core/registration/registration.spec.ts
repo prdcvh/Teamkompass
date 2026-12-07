@@ -90,6 +90,13 @@ describe('Registrierung (reine Logik)', () => {
     expect(writes[1].data).toEqual({ role: 'trainer', email: 'a@b.de', uid: 'u1', createdAt: SERVER_TIME, claimedInviteCode: 'ABCDEFGHJKLMNPQR' });
   });
 
+  it('Admincode (SCRUM-289): nur Code löschen und eigener Admin-Eintrag im bestehenden Verein – kein Team, kein Trainer-Zugang', () => {
+    const writes = registrationWrites({ uid: 'u1', email: 'Jugend@B.de', invite: { ...clubInvite, kind: 'admin', clubId: 'fc-x', teamId: '' }, draft: { clubName: 'x', ageGroup: 'U9', teamName: 'x' } });
+    expect(writes.map((write) => write.path.join('/'))).toEqual(['clubInvites/ABCDEFGHJKLMNPQR', 'clubs/fc-x/admins/u1']);
+    expect(writes[0].kind).toBe('delete');
+    expect(writes[1].data).toEqual({ uid: 'u1', role: 'admin', createdAt: SERVER_TIME, inviteCode: 'ABCDEFGHJKLMNPQR', email: 'jugend@b.de' });
+  });
+
   it('baut den Registrierungslink', () => {
     expect(registrationLink('https://teamkompass-u14.web.app', 'ABCDEFGHJKLMNPQR')).toBe('https://teamkompass-u14.web.app/registrieren?code=ABCDEFGHJKLMNPQR');
   });
