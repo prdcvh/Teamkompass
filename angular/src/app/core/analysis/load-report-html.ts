@@ -68,11 +68,8 @@ export function loadReportHtml(report: LoadReport, logoUrl = ''): string {
   const e = escapeHtml;
   const a = report.assessment;
   // Ohne Gründe: bei „Noch nicht beurteilbar“ die fehlenden Angaben, sonst „kein Warnhinweis“ – nie eine Entwarnung (SCRUM-269).
-  const reasons = a.reasons.length
-    ? a.reasons.map((reason) => `<li>${e(reason)}</li>`).join('')
-    : a.status === 'insufficient'
-      ? a.coverage.issues.map((issue) => `<li>${e(issue.text)}</li>`).join('')
-      : `<li>${e(a.reason)}</li>`;
+  const missing = a.status === 'insufficient' ? a.coverage.issues.map((issue) => `<li>${e(issue.text)}</li>`).join('') : '';
+  const reasons = a.reasons.length ? a.reasons.map((reason) => `<li>${e(reason)}</li>`).join('') : missing ? '' : `<li>${e(a.reason)}</li>`;
   const coverageGaps = !a.coverage.sufficient && a.status !== 'insufficient' ? ` – lückenhaft: ${e(a.coverage.issueText)}` : '';
   const rows = report.rows
     .map(
@@ -139,8 +136,8 @@ export function loadReportHtml(report: LoadReport, logoUrl = ''): string {
   <div class="card"><span>Müdigkeit / Fitness</span><strong>${a.fatigue} / ${a.fitness}</strong><small>Abklingende Mittel über 7 bzw. 28 Tage (pro Woche), Form ${a.form > 0 ? '+' : ''}${a.form}</small></div>
   <div class="card"><span>Im Zeitraum</span><strong>${report.totals.sessions} Einheiten</strong><small>${report.totals.minutes} Minuten${report.totals.estimated ? ` (bei ${report.totals.estimated} ${report.totals.estimated === 1 ? 'Einheit' : 'Einheiten'} geschätzt)` : ''} · Belastung ${report.totals.load}${report.totals.missed ? ` · ${report.totals.missed}× gefehlt` : ''}</small></div>
 </section>
-<h3>${!a.reasons.length && a.status === 'insufficient' ? 'Was für eine Einschätzung fehlt' : 'Gründe für die Stufe'}</h3>
-<ul>${reasons}</ul>
+${missing ? `<h3>Was für eine Einschätzung fehlt</h3>\n<ul>${missing}</ul>` : ''}
+${reasons ? `<h3>Gründe${missing ? ' und Hinweise' : ' für die Stufe'}</h3>\n<ul>${reasons}</ul>` : ''}
 <p><strong>Nächster Schritt:</strong> ${e(a.action)}</p>
 <p class="muted">Datengrundlage: ${e(a.coverage.summary)}${coverageGaps}</p>
 <p class="muted">${e(LOAD_STATUS_DISCLAIMER)} Die Stufe zeigt, ob die Belastung deutlich über dem Gewohnten liegt und ob weitere Hinweise vorliegen.</p>

@@ -112,6 +112,8 @@ export class TeamAnalysis implements OnInit {
   );
   /** Spieler ohne genügend Angaben: keine Entwarnung, sondern „Angaben ergänzen“. */
   protected readonly loadUnknown = computed(() => this.loadAll().filter((entry) => entry.risk.status === 'insufficient').map((entry) => entry.player.name));
+  /** Spieler mit genügend Angaben oder einem Hinweis. */
+  protected readonly loadAssessed = computed(() => this.loadAll().length - this.loadUnknown().length);
 
   /** Teamziel „Check-ins im Monat“ (SCRUM-194): nur die Summe der Mannschaft, nie nach Spielern. */
   protected readonly teamSettings = inject(TeamSettingsService);

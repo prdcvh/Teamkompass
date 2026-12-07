@@ -64,10 +64,11 @@
             @if (r.flaggedMeasurementDates.length) {
               <strong class="risk-check" data-test="risk-measurement-check">Einordnung unsicher – Messung prüfen</strong>
             }
+            @if (r.status === 'insufficient') {
+              <small class="risk-reasons" data-test="risk-missing"><b>Es fehlt:</b> {{ r.coverage.issueText }}</small>
+            }
             @if (r.reasons.length) {
               <small class="risk-reasons"><b>Gründe:</b> {{ r.reason }}</small>
-            } @else if (r.status === 'insufficient') {
-              <small class="risk-reasons"><b>Es fehlt:</b> {{ r.reason }}</small>
             }
             <p class="risk-action" data-test="risk-action"><b>Nächster Schritt:</b> {{ r.action }}</p>
             <div class="risk-compare">

@@ -112,7 +112,11 @@
                   </p>
                 } @empty {
                   <p class="insight-empty">
-                    {{ loadUnknown().length ? 'Bei den beurteilbaren Spielern kein Warnhinweis' : 'Kein Warnhinweis in den erfassten Daten' }} (keine Garantie; gemeldete Beschwerden stehen unter „Automatische Hinweise“).
+                    @if (loadUnknown().length && !loadAssessed()) {
+                      Für keinen Spieler genug Angaben (gemeldete Beschwerden stehen unter „Automatische Hinweise“).
+                    } @else {
+                      {{ loadUnknown().length ? 'Bei den beurteilbaren Spielern kein Warnhinweis' : 'Kein Warnhinweis in den erfassten Daten' }} (keine Garantie; gemeldete Beschwerden stehen unter „Automatische Hinweise“).
+                    }
                   </p>
                 }
                 @if (loadUnknown().length; as count) {

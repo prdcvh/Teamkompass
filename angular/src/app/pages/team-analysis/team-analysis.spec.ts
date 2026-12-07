@@ -148,7 +148,8 @@ describe('TeamAnalysis (Teamanalyse)', () => {
     expect(unknown?.textContent).toContain('Angaben ergänzen');
     expect(unknown?.textContent).toContain('Ali Adler');
     expect(box?.textContent).not.toContain('Weiter wie geplant');
-    expect(box?.textContent?.replace(/\s+/g, ' ')).toContain('Bei den beurteilbaren Spielern kein Warnhinweis');
+    expect(box?.textContent?.replace(/\s+/g, ' ')).toContain('Für keinen Spieler genug Angaben');
+    expect(box?.textContent).not.toContain('kein Warnhinweis');
   });
 
   it('zeigt am Handy eine Spalte', async () => {
