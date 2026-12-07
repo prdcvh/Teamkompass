@@ -37,6 +37,7 @@
       @if (rows().length === 0) {
         <p class="sr-hint">Noch keine Angaben.</p>
       } @else {
+        <p class="sr-hint" data-test="exertion-anchors">Anstrengung 0–10: {{ anchors }}@if (compare()) { · Trainer = geplante Anstrengung, Spieler = eigene Angabe nach dem Termin}</p>
         <ul class="sr-list">
           @for (row of shown(); track row.event.id) {
             <li>
@@ -49,7 +50,7 @@
               </div>
               <dl class="sr-values">
                 @if (compare()) {
-                  <div><dt>Trainer</dt><dd>{{ row.trainer }}</dd></div>
+                  <div><dt>Trainer</dt><dd [attr.title]="exertionLabel(row.trainer)">{{ row.trainer }}</dd></div>
                 }
                 <div [class.sr-diff]="compare() && row.player !== null && (row.player - row.trainer >= 2 || row.trainer - row.player >= 2)">
                   <dt>{{ compare() ? 'Spieler' : 'Anstrengung' }}</dt>

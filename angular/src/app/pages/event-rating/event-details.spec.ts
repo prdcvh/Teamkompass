@@ -68,7 +68,7 @@ describe('Bewertungsseite: Eventdetails und Bearbeiten über den Stift (SCRUM-28
     expect(content).toContain('Training Montag');
     expect(content).toContain('Kunstrasen');
     expect(content).toContain('05.10.2026');
-    expect(content).toContain('Anstrengung5 · schwer'); // alte Intensität 2 → Anstrengung 5 (SCRUM-137)
+    expect(content).toContain('Anstrengung (geplant, Trainerteam)5 · mäßig bis anstrengend'); // alte Intensität 2 → Anstrengung 5 (SCRUM-137)
     for (const missing of ['Gegner', 'Startzeit', '–']) expect(content).not.toContain(missing);
     const notes = section.querySelector<HTMLElement>('.notes')!;
     expect(notes.textContent).toBe('Erste Zeile\n<b>zweite</b> Zeile');

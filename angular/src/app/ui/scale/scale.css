@@ -1,0 +1,157 @@
+/* Antippbare Skala (SCRUM-270): Anstrengung 0–10 bzw. Befinden 1–7, ein Tipp je Antwort. */
+:host {
+  display: block;
+  min-width: 0;
+  container: scale / inline-size;
+}
+.scale {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.scale-label {
+  color: var(--tk-ink);
+  font-size: var(--tk-text-md);
+  font-weight: 600;
+}
+.scale-hint,
+.scale-current,
+.scale-legend {
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+}
+.scale-options {
+  display: grid;
+  grid-template-columns: repeat(11, minmax(0, 1fr));
+  gap: 3px;
+}
+:host([data-kind='wellness']) .scale-options {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.scale-option,
+.scale-none {
+  position: relative;
+  display: grid;
+  min-width: 0;
+}
+/* Das echte Radio liegt unsichtbar über dem Kästchen: Tipp, Klick, Tastatur und Screenreader treffen dasselbe Element. */
+.scale-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.scale-box {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 2px;
+  min-height: var(--tk-touch, 44px);
+  padding: 4px 2px;
+  border: 1px solid var(--tk-line);
+  border-top: 4px solid var(--scale-tone, var(--tk-line));
+  border-radius: var(--tk-radius-sm);
+  background: var(--tk-surface);
+  color: var(--tk-ink);
+  font-size: var(--tk-text-md);
+  line-height: 1.15;
+  text-align: center;
+  pointer-events: none;
+}
+.scale-option.anchor .scale-box strong {
+  font-weight: 800;
+}
+.scale-option:not(.anchor) .scale-box strong {
+  font-weight: 500;
+}
+.scale-option[data-tone='green'] {
+  --scale-tone: var(--tk-green);
+}
+.scale-option[data-tone='amber'] {
+  --scale-tone: var(--tk-amber);
+}
+.scale-option[data-tone='red'] {
+  --scale-tone: var(--tk-red);
+}
+.scale-option[data-tone='neutral'] {
+  --scale-tone: var(--tk-muted);
+}
+.scale-input:hover + .scale-box {
+  background: var(--tk-surface-2);
+}
+.scale-input:checked + .scale-box {
+  border-color: var(--tk-ink);
+  border-top-color: var(--scale-tone, var(--tk-ink));
+  background: var(--tk-ink);
+  color: var(--tk-surface);
+}
+.scale-input:focus-visible + .scale-box {
+  outline: 2px solid var(--tk-red);
+  outline-offset: 2px;
+}
+/* Worte in den Kästchen nur, wenn genug Platz ist; sonst steht die Legende darunter. */
+.scale-word {
+  display: none;
+  font-size: var(--tk-text-xs);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.scale-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px var(--tk-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.scale-legend strong,
+.scale-current strong {
+  color: var(--tk-ink);
+}
+.scale-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tk-space-2);
+}
+/* „keine Angabe“ gewählt: nur leicht hervorgehoben – Überspringen ist erlaubt und soll nicht wie eine Antwort aussehen. */
+.scale-none .scale-input:checked + .scale-box {
+  border-color: var(--tk-muted);
+  background: var(--tk-soft-neutral);
+  color: var(--tk-ink);
+}
+.scale-none .scale-box {
+  min-height: 36px;
+  padding: 4px 12px;
+  border-top-width: 1px;
+  border-radius: var(--tk-radius-pill);
+  font-size: var(--tk-text-sm);
+}
+@container scale (min-width: 640px) {
+  :host([data-kind='exertion']) .scale-word {
+    display: block;
+  }
+  :host([data-kind='exertion']) .scale-legend {
+    display: none;
+  }
+  :host([data-kind='exertion']) .scale-box {
+    min-height: 56px;
+  }
+}
+/* Sehr schmal: zwei Reihen, damit jedes Kästchen gut zu treffen bleibt. */
+@container scale (max-width: 279px) {
+  .scale-options {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+@media (forced-colors: active) {
+  .scale-input:checked + .scale-box {
+    border: 3px solid Highlight;
+  }
+}

@@ -167,4 +167,20 @@ describe('EventDialog: Ortssuche (SCRUM-97) und Standardort Königstein (SCRUM-1
     // Screenreader lesen den Hinweis zusammen mit dem Feld vor.
     expect(notes.getAttribute('aria-describedby')?.split(' ')).toContain('notes-hint');
   });
+
+  it('Anstrengung (SCRUM-270): antippbare Skala 0–10 als geplanter Trainerwert, gespeichert wird die Zahl samt alter Intensität', async () => {
+    const fixture = await render();
+    const radios = [...el(fixture).querySelectorAll<HTMLInputElement>('input[type="radio"][name="exertion"]')];
+    expect(radios.map((radio) => radio.value)).toEqual(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10']);
+    // Neuer Termin: Standard 5 ist vorausgewählt.
+    expect(radios.filter((radio) => radio.checked).map((radio) => radio.value)).toEqual(['5']);
+    expect(text(q(fixture, 'tk-scale .scale-label'))).toBe('Geplante Anstrengung (Wert des Trainerteams, 0–10)');
+    expect(text(q(fixture, 'tk-scale .scale-hint'))).toContain('Spieler können nach dem Termin ihre eigene Anstrengung angeben');
+    radios[8].click();
+    await flush(fixture);
+    expect(text(q(fixture, 'tk-scale .scale-current'))).toBe('Gewählt: 8 · sehr anstrengend – sehr fordernd, Reden fällt schwer');
+    type(q<HTMLInputElement>(fixture, 'input[name="title"]')!, 'Hartes Training');
+    submit(fixture);
+    await vi.waitFor(() => expect(savedEvent('Hartes Training')).toMatchObject({ exertion: 8, intensity: 3 }));
+  });
 });

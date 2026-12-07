@@ -17,6 +17,10 @@ form {
   gap: var(--tk-space-3);
 }
 
+.full {
+  grid-column: 1 / -1;
+}
+
 .place {
   display: grid;
   gap: var(--tk-space-2);
