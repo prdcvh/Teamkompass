@@ -204,3 +204,29 @@ test("Widerruf im selben Schreibvorgang: Groessen duerfen nicht mitgeschrieben w
   batch.set(doc(db, path(OWN, "p1")), valid("p1", { motherHeight: 165 }));
   await assertFails(batch.commit());
 });
+
+test("Sicherung einspielen (SCRUM-416 + SCRUM-280): Widerruf nur in der Datenbank – die Schreibliste der App geht durch", async () => {
+  // p2 ist in der Datenbank widerrufen, die Datei sagt "dokumentiert" und enthaelt Groessen der Eltern. Die App
+  // (keepRevokedConsent) schreibt den Spieler ohne Einwilligungsfelder (Zusammenfuehren) und die Reife-Angaben ohne
+  // Groessen der Eltern; Haekchen und bestehender Nachweis bleiben.
+  const db = as("coach");
+  const batch = writeBatch(db);
+  batch.set(doc(db, `teams/${OWN}/players/p2`), { name: "p2 neu", number: 2 }, { merge: true });
+  batch.set(doc(db, path(OWN, "p2")), valid("p2", { sex: "f", motherHeight: null, fatherHeight: null }));
+  await assertSucceeds(batch.commit());
+  const player = (await getDoc(doc(db, `teams/${OWN}/players/p2`))).data();
+  if (player?.consentStatus !== "revoked") throw new Error("Widerruf darf durch das Einspielen nicht verschwinden");
+
+  // Ohne den Schutz (Groessen aus der Datei) lehnen die Regeln den ganzen Schreibvorgang ab.
+  const unsafe = writeBatch(db);
+  unsafe.set(doc(db, `teams/${OWN}/players/p2`), { name: "p2 neu", number: 2 }, { merge: true });
+  unsafe.set(doc(db, path(OWN, "p2")), valid("p2", { motherHeight: 170, motherHeightSource: "measured" }));
+  await assertFails(unsafe.commit());
+
+  // Fremder Verein: Reife-Angaben eines widerrufenen Spielers lassen die Regeln gar nicht zu - die App laesst sie weg,
+  // der Spieler selbst (ohne Einwilligungs- und Gesundheitsfelder) geht durch.
+  const foreign = writeBatch(db);
+  foreign.set(doc(db, `teams/${FOREIGN}/players/p2`), { name: "p2 neu", number: 2 }, { merge: true });
+  await assertSucceeds(foreign.commit());
+  await assertFails(setDoc(doc(db, path(FOREIGN, "p2")), valid("p2", { motherHeight: null, fatherHeight: null })));
+});

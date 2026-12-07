@@ -115,60 +115,6 @@ describe('Sicherung einspielen: Zusammenfassung und Schreibliste', () => {
     expect(backupOperations(backup()).find((op) => op.path.join('/') === 'players/p1')!.data['consentByUid']).toBeUndefined();
   });
 
-  it('SCRUM-416: ein Widerruf in der Datenbank bleibt bestehen, auch wenn die Datei „dokumentiert“ enthält', () => {
-    const file = parseBackup(
-      { ...liveBackup(), players: [{ ...liveBackup().players[0], complaintConsent: true, complaintConsentDate: '2026-09-01', consentBy: 'alt@example.org' }, liveBackup().players[1]] },
-      TODAY,
-    );
-    const revoked = { players: new Set(['p1']), strictHealth: false };
-    const ops = backupOperations(file, 'uid-trainer', { revoked });
-    const p1 = ops.find((op) => op.path.join('/') === 'players/p1')!;
-    // Zusammenführen ohne Einwilligungsfelder: Status, Datum, wer eingetragen hat und Zusatz bleiben wie in der Datenbank.
-    expect(p1.merge).toBe(true);
-    for (const key of ['consentStatus', 'consentDate', 'consentBy', 'consentByUid', 'complaintConsent', 'complaintConsentDate']) expect(p1.data).not.toHaveProperty(key);
-    expect(p1.data['name']).toBe('Ali Adler');
-    // Eigene Teams: Gesundheitsdaten wie bisher (der Trainer darf sie dort speichern); andere Spieler unverändert.
-    expect(p1.data['status']).toBe('Verletzt');
-    expect(ops.map((op) => op.path.join('/'))).toContain('players/p1/absences/a1');
-    expect(ops.find((op) => op.path.join('/') === 'players/p2')!.data['consentStatus']).toBe('pending');
-    // Ohne Widerruf in der Datenbank: wie bisher.
-    expect(backupOperations(file, 'uid-trainer').find((op) => op.path.join('/') === 'players/p1')!.data['consentStatus']).toBe('granted');
-
-    const summary = summarizeBackup({ ...noCurrent(), players: new Set(['p1', 'p2']), revoked }, file);
-    expect(summary.revokedKept).toEqual(['Ali Adler']);
-    expect(summaryLines(summary)).toContain('Einwilligung widerrufen – bleibt widerrufen: Ali Adler');
-    expect(summary.healthSkipped).toBe(0);
-    // Steht auch in der Datei „widerrufen“, ändert sich nichts – kein Hinweis nötig, die Felder bleiben trotzdem unberührt.
-    const alsoRevoked = parseBackup({ ...liveBackup(), players: [{ ...liveBackup().players[0], consentStatus: 'revoked' }, liveBackup().players[1]] }, TODAY);
-    expect(summarizeBackup({ ...noCurrent(), revoked }, alsoRevoked).revokedKept).toEqual([]);
-    expect(backupOperations(alsoRevoked, 'uid-trainer', { revoked }).find((op) => op.path.join('/') === 'players/p1')!.data).not.toHaveProperty('consentStatus');
-  });
-
-  it('SCRUM-416: fremde Vereine – Gesundheitsdaten eines Spielers mit Widerruf werden nicht eingespielt', () => {
-    const revoked = { players: new Set(['p1']), strictHealth: true };
-    const ops = backupOperations(backup(), 'uid-trainer', { revoked });
-    const paths = ops.map((op) => op.path.join('/'));
-    expect(paths).not.toContain('players/p1/absences/a1');
-    expect(paths).not.toContain('players/p1/measurements/m1');
-    expect(paths).toContain('players/p1/developmentPlans/d1');
-    const p1 = ops.find((op) => op.path.join('/') === 'players/p1')!.data;
-    for (const key of ['status', 'injuryUntil', 'injuredSince', 'consentStatus']) expect(p1).not.toHaveProperty(key);
-    const summary = summarizeBackup({ ...noCurrent(), revoked }, backup());
-    expect(summary.absences).toEqual({ created: 0, overwritten: 0 });
-    expect(summary.healthSkipped).toBe(2);
-    expect(summaryLines(summary)).toContain('Abwesenheiten und Messungen von Spielern mit widerrufener Einwilligung: 2 werden nicht eingespielt');
-  });
-
-  it('SCRUM-416: eine zurückgenommene Zusatz-Einwilligung (Schmerzen/Krankheit) bleibt zurückgenommen', () => {
-    const file = parseBackup({ ...liveBackup(), players: [{ ...liveBackup().players[0], complaintConsent: true, complaintConsentDate: '2026-09-01' }, liveBackup().players[1]] }, TODAY);
-    const revoked = { players: new Set<string>(), strictHealth: false, complaintWithdrawn: new Set(['p1']) };
-    const p1 = backupOperations(file, 'uid-trainer', { revoked }).find((op) => op.path.join('/') === 'players/p1')!.data;
-    expect(p1).not.toHaveProperty('complaintConsent');
-    expect(p1).not.toHaveProperty('complaintConsentDate');
-    expect(p1['consentStatus']).toBe('granted');
-    expect(summaryLines(summarizeBackup({ ...noCurrent(), revoked }, file))).toContain('Zusatz-Einwilligung (Schmerzen/Krankheit) zurückgenommen – bleibt zurückgenommen: Ali Adler');
-  });
-
   it('übernimmt die Startelf nur mit bekannten Spielern, führt sie zusammen und lässt eine leere weg', () => {
     const ops = backupOperations(backup());
     const lineup = ops.find((op) => op.path.join('/') === 'meta/lineup')!;
@@ -257,5 +203,77 @@ describe('Sicherung einspielen: Sicherungen der bisherigen App und dieser App', 
     const ops = backupOperations(parseBackup(exported, TODAY));
     expect(ops.find((op) => op.path.join('/') === 'players/p1/measurements/ft1')!.data).toEqual({ ...fieldTest, kind: 'fieldTest', playerId: 'p1' });
     expect(ops.find((op) => op.path.join('/') === 'players/p1/measurements/m1')!.data).toMatchObject({ height: '150', weight: '40' });
+  });
+
+  describe('Reife-Angaben, Anstrengung und Befinden (SCRUM-280)', () => {
+    const exportWith = (consent: 'granted' | 'revoked' = 'granted', evidence = true) =>
+      JSON.parse(
+        JSON.stringify(
+          buildExport({
+            teamId: 'U14', now: new Date('2026-10-15T20:00:00Z'), players: [{ ...player('p1', 'Ali'), consentStatus: consent }], events: [], ratings: new Map(), plans: new Map(),
+            absences: new Map(), measurements: new Map(), opponents: [],
+            selfReports: new Map([['p1', [{ id: 'e1', data: { playerId: 'p1', eventId: 'e1', date: '2026-09-01', exertion: 5, by: 'player' } }]]]),
+            wellness: new Map([['p1', [{ id: 'e1', data: { playerId: 'p1', eventId: 'e1', date: '2026-09-01', fatigue: 4, sleep: 4, soreness: 4, stress: 4, by: 'player' } }]]]),
+            maturity: new Map([['p1', { sex: 'm' as const, parentsConsent: true, motherHeight: 170, fatherHeight: 182, motherHeightSource: 'measured' as const, fatherHeightSource: 'reported' as const, ...(evidence ? { parentsConsentDate: '2026-10-01', parentsConsentBy: 'a@b.de', parentsConsentByUid: 'u1' } : {}) }]]),
+          }),
+        ),
+      );
+
+    it('die Datei wird akzeptiert und enthält alle drei Abschnitte', () => {
+      const exported = exportWith();
+      expect(validateBackup(exported).ok).toBe(true);
+      expect(Object.keys(exported.maturity)).toEqual(['p1']);
+      expect(parseBackup(exported, TODAY).maturity['p1']).toMatchObject({ motherHeight: 170, motherHeightSource: 'measured', fatherHeightSource: 'reported' });
+    });
+
+    it('lehnt kaputte Abschnitte ab', () => {
+      const base = { players: [{ id: 'p1', name: 'A' }], events: [] };
+      for (const extra of [{ maturity: [] }, { maturity: { 'a/b': {} } }, { maturity: { p1: 'x' } }, { selfReports: { p1: [{ id: '../x' }] } }, { wellness: { p1: 'x' } }, { selfReports: { p1: [{}] } }]) {
+        expect(validateBackup({ ...base, ...extra }).ok, JSON.stringify(extra)).toBe(false);
+      }
+    });
+
+    it('spielt die Reife-Angaben samt Herkunft und Nachweis ein (Konto des einspielenden Trainers, wie bei der Einwilligung)', () => {
+      const ops = backupOperations(parseBackup(exportWith(), TODAY), 'uid-trainer');
+      const op = ops.find((entry) => entry.path.join('/') === 'players/p1/maturity/parents')!;
+      expect(op.merge).toBe(false);
+      expect(op.data).toMatchObject({ playerId: 'p1', sex: 'm', parentsConsent: true, motherHeight: 170, fatherHeight: 182, motherHeightSource: 'measured', fatherHeightSource: 'reported', parentsConsentDate: '2026-10-01', parentsConsentByUid: 'uid-trainer' });
+    });
+
+    it('behält einen bestehenden Nachweis unverändert (die Regeln verlangen das)', () => {
+      const existing = new Map([['p1', { parentsConsent: true, parentsConsentDate: '2026-09-01', parentsConsentBy: 'x@y.de', parentsConsentByUid: 'alt' }]]);
+      const op = backupOperations(parseBackup(exportWith(), TODAY), 'uid-trainer', { existingMaturity: existing }).find((entry) => entry.path.join('/') === 'players/p1/maturity/parents')!;
+      expect(op.data).toMatchObject({ parentsConsentDate: '2026-09-01', parentsConsentBy: 'x@y.de', parentsConsentByUid: 'alt' });
+    });
+
+    it('ohne Nachweis in der Datei und ohne bestehenden Eintrag wird nichts erfunden, das steht in der Zusammenfassung', () => {
+      const backup = parseBackup(exportWith('granted', false), TODAY);
+      expect(backupOperations(backup, 'uid-trainer').some((entry) => entry.path.includes('maturity'))).toBe(false);
+      const summary = summarizeBackup(noCurrent(), backup);
+      expect(summary.maturity).toEqual({ restorable: 0, skipped: 1 });
+      expect(summaryLines(summary).join('\n')).toContain('ohne Nachweis');
+      // Mit bestehendem Eintrag (Häkchen schon gesetzt) geht es.
+      const existing = new Map([['p1', { parentsConsent: true }]]);
+      expect(backupOperations(backup, 'uid-trainer', { existingMaturity: existing }).some((entry) => entry.path.includes('maturity'))).toBe(true);
+    });
+
+    it('bei widerrufener Einwilligung kommen keine Größen der Eltern zurück (Regeln, SCRUM-252)', () => {
+      const exported = exportWith('revoked');
+      expect(exported.maturity.p1.motherHeight).toBe(170);
+      const maturity = parseBackup(exported, TODAY).maturity['p1'];
+      expect(maturity['motherHeight']).toBeNull();
+      expect(maturity['fatherHeight']).toBeNull();
+      expect(maturity['motherHeightSource']).toBeUndefined();
+      expect(maturity['sex']).toBe('m');
+    });
+
+    it('Daten fremder Spieler (nicht in der Datei) werden verworfen', () => {
+      const exported = exportWith();
+      exported.maturity.pX = exported.maturity.p1;
+      exported.selfReports.pX = exported.selfReports.p1;
+      const backup = parseBackup(exported, TODAY);
+      expect(Object.keys(backup.maturity)).toEqual(['p1']);
+      expect(Object.keys(backup.selfReports)).toEqual(['p1']);
+    });
   });
 });

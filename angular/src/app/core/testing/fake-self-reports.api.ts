@@ -56,6 +56,14 @@ export class FakeSelfReportsApi implements Pick<SelfReportsApi, keyof SelfReport
     return () => set.delete(listener);
   }
 
+  readError: unknown = null;
+
+  async readSelfReports(playerId: string, kind: SelfReportKind): Promise<RawDoc[]> {
+    this.calls.push(`readSelfReports:${playerId}:${kind}`);
+    if (this.readError) throw this.readError;
+    return [...(this.docs.get(`${playerId}/${kind}`) ?? new Map<string, Record<string, unknown>>())].map(([id, data]) => ({ id, data }));
+  }
+
   async saveSelfReport(playerId: string, kind: SelfReportKind, eventId: string, data: Readonly<Record<string, unknown>>): Promise<void> {
     this.calls.push(`saveSelfReport:${playerId}:${kind}:${eventId}`);
     if (this.saveError) throw this.saveError;

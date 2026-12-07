@@ -1,17 +1,21 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { CurrentTeam } from '../../core/team/current-team.service';
-import { type Backup, MAX_BACKUP_BYTES, type CurrentIds, type RevokedConsent, backupOperations, overwriteCount, parseBackup, summarizeBackup, summaryLines, validateBackup } from '../../core/export/backup-import';
+import { type Backup, MAX_BACKUP_BYTES, type CurrentIds, backupOperations, overwriteCount, parseBackup, summarizeBackup, summaryLines, validateBackup } from '../../core/export/backup-import';
 import { EventsService } from '../../core/events/events.service';
 import { buildExport, exportFileName, revokedPlayers } from '../../core/export/export';
 import { PlayerViewMode } from '../../core/ratings/player-view-mode';
 import { BackupApi } from '../../core/firebase/backup.api';
 import { FileOutput } from '../../core/export/file-output';
+import { MaturityApi } from '../../core/firebase/maturity.api';
+import { SelfReportsApi } from '../../core/firebase/self-reports.api';
+import { type MaturityInputs, maturityInputsFromDoc } from '../../core/records/maturity';
 import { PlayerRecordsApi } from '../../core/firebase/player-records.api';
 import { PlayersApi } from '../../core/firebase/players.api';
-import { requiresDocumentedConsent } from '../../core/player/consent';
+import { readRevokedConsent } from '../../core/export/revoked-consent';
 import { OpponentsService } from '../../core/opponents/opponents.service';
 import { todayIso } from '../../core/shared/dates';
 import { type Player, consentRevokedMessage } from '../../core/player/player';
+import { readReportState } from '../../core/export/report-restore';
 import { RatingScaleService } from '../../core/ratings/rating-scale.service';
 import { PROFILE_REPORT_CSS, profileReportHtml } from '../../core/profile/profile-report';
 import { type Absence, absenceFromDoc } from '../../core/records/absence';
@@ -55,6 +59,8 @@ export class Export implements OnInit, OnDestroy {
   private readonly opponents = inject(OpponentsService);
   private readonly playerRecordsApi = inject(PlayerRecordsApi);
   private readonly playersApi = inject(PlayersApi);
+  private readonly selfReportsApi = inject(SelfReportsApi);
+  private readonly maturityApi = inject(MaturityApi);
   private readonly files = inject(FileOutput);
   private readonly backupApi = inject(BackupApi);
   private readonly playerView = inject(PlayerViewMode);
@@ -150,6 +156,8 @@ export class Export implements OnInit, OnDestroy {
     const history = await this.readHistory(players);
     // Mit Rückmeldungstexten: bei eingerichteten Zusammenfassungen einmalig vom Server gelesen (SCRUM-201).
     const ratings = await this.team.fullRatings();
+    // Angaben nach dem Termin und Reife-Angaben (SCRUM-280): als Trainer lesbar; schlägt das Lesen fehl, bricht der Export ab.
+    const reports = await this.readReports(players);
     const now = new Date();
     const data = buildExport({
       teamId: this.current.id(),
@@ -162,10 +170,31 @@ export class Export implements OnInit, OnDestroy {
       measurements: new Map(players.map((player) => [player.id, history.get(player.id)!.measurements])),
       fieldTests: new Map(players.map((player) => [player.id, history.get(player.id)!.fieldTests])),
       opponents: this.opponents.opponents(),
+      ...reports,
     });
     this.files.saveText(exportFileName(now), JSON.stringify(data, null, 2));
     this.workspace.record('Teamdaten als JSON exportiert');
     this.done.set('Die Sicherung wurde heruntergeladen.');
+  }
+
+  /** Anstrengung, Befinden und Reife-Angaben je Spieler, einmalig beim Export gelesen (SCRUM-280). */
+  private async readReports(players: readonly Player[]) {
+    const rows = await Promise.all(
+      players.map(async (player) => {
+        const [selfReports, wellness, maturity] = await Promise.all([
+          this.selfReportsApi.readSelfReports(player.id, 'selfReports'),
+          this.selfReportsApi.readSelfReports(player.id, 'wellness'),
+          this.maturityApi.readMaturity(player.id),
+        ]);
+        return { id: player.id, selfReports, wellness, maturity: maturity ? maturityInputsFromDoc(maturity) : null };
+      }),
+    );
+    const maturity = new Map<string, MaturityInputs>(rows.flatMap((row) => (row.maturity ? [[row.id, row.maturity] as const] : [])));
+    return {
+      selfReports: new Map(rows.map((row) => [row.id, row.selfReports] as const)),
+      wellness: new Map(rows.map((row) => [row.id, row.wellness] as const)),
+      maturity,
+    };
   }
 
   /**
@@ -257,6 +286,7 @@ export class Export implements OnInit, OnDestroy {
         }),
       ),
     );
+    const revoked = await readRevokedConsent(this.playersApi, this.current.id());
     return {
       players: ids(entries.map((entry) => entry.player)),
       events: ids(this.team.events()),
@@ -264,18 +294,16 @@ export class Export implements OnInit, OnDestroy {
       developmentPlans: plans,
       absences: new Map(entries.map((entry) => [entry.player.id, ids(history.get(entry.player.id)!.absences)])),
       measurements: new Map(entries.map((entry) => [entry.player.id, ids([...history.get(entry.player.id)!.measurements, ...history.get(entry.player.id)!.fieldTests])])),
-      revoked: await this.revokedConsent(),
+      revoked,
+      maturity: await this.existingMaturity(Object.keys(backup.maturity)),
+      // Anstrengung/Befinden, die es schon gibt (SCRUM-280); Widerrufe aus derselben frischen Lesung (SCRUM-416).
+      reports: await readReportState(this.selfReportsApi, backup, revoked.players),
     };
   }
 
-  /** Widerrufene Einwilligungen, frisch aus der Datenbank gelesen: sie bleiben beim Einspielen widerrufen (SCRUM-416). */
-  private async revokedConsent(): Promise<RevokedConsent> {
-    const docs = await this.playersApi.readPlayers();
-    return {
-      players: new Set(docs.filter((entry) => entry.data['consentStatus'] === 'revoked').map((entry) => entry.id)),
-      strictHealth: requiresDocumentedConsent(this.current.id()),
-      complaintWithdrawn: new Set(docs.filter((entry) => entry.data['complaintConsent'] === false).map((entry) => entry.id)),
-    };
+  /** Bestehende Reife-Angaben der Spieler, für die die Datei welche enthält (Nachweis des Einverständnisses bleibt erhalten). */
+  private async existingMaturity(playerIds: readonly string[]): Promise<Map<string, Readonly<Record<string, unknown>> | null>> {
+    return new Map(await Promise.all(playerIds.map(async (playerId) => [playerId, await this.maturityApi.readMaturity(playerId)] as const)));
   }
 
   protected cancelImport(): void {
@@ -290,9 +318,14 @@ export class Export implements OnInit, OnDestroy {
     this.importError.set('');
     this.importDone.set('');
     try {
-      // Unmittelbar vor dem Schreiben neu gelesen: ein inzwischen eingetragener Widerruf gilt sofort (SCRUM-416).
-      const revoked = await this.revokedConsent();
-      await this.backupApi.writeAll(backupOperations(pending.backup, this.session.uid(), { playerCopies: await this.playerView.writesCopies(), revoked }));
+      // Unmittelbar vor dem Schreiben neu gelesen: ein inzwischen eingetragener Widerruf gilt sofort (SCRUM-416),
+      // inzwischen eingetragene Angaben zu Anstrengung/Befinden bleiben (SCRUM-280).
+      const revoked = await readRevokedConsent(this.playersApi, this.current.id());
+      const existingMaturity = await this.existingMaturity(Object.keys(pending.backup.maturity));
+      const reports = await readReportState(this.selfReportsApi, pending.backup, revoked.players);
+      await this.backupApi.writeAll(
+        backupOperations(pending.backup, this.session.uid(), { playerCopies: await this.playerView.writesCopies(), revoked, existingMaturity, reports }),
+      );
       // Die Sicherung schreibt Bewertungen direkt: eingerichtete Zusammenfassungen danach neu berechnen (SCRUM-201).
       const statsOk = this.stats.state() !== 'on' || (await this.stats.rebuild())?.differences.length === 0;
       this.workspace.record(`Sicherung eingespielt (${pending.fileName})`);

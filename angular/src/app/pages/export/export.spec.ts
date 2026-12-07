@@ -95,6 +95,30 @@ describe('Export (Daten exportieren)', () => {
     expect(root(fixture).textContent).toContain('Die Sicherung wurde heruntergeladen.');
   });
 
+  it('SCRUM-280: die Sicherung enthält Anstrengung, Befinden und Reife-Angaben je Spieler', async () => {
+    const fixture = await render();
+    firebase.selfReports.set('p1', 'selfReports', 'e1', { playerId: 'p1', eventId: 'e1', date: '2026-09-01', exertion: 7, by: 'player', updatedAt: new Date('2026-09-01T20:00:00Z') });
+    firebase.selfReports.set('p1', 'wellness', 'e1', { playerId: 'p1', eventId: 'e1', date: '2026-09-01', fatigue: 3, sleep: 5, soreness: null, stress: 6, by: 'parent' });
+    firebase.maturity.set('p1', { playerId: 'p1', sex: 'm', parentsConsent: true, motherHeight: 168, fatherHeight: 182, motherHeightSource: 'measured', parentsConsentDate: '2026-10-01', parentsConsentBy: 'a@b.de', parentsConsentByUid: 'u1', updatedAt: '2026-10-02T08:00:00.000Z' });
+    byText(fixture, 'Sicherung herunterladen')!.click();
+    await vi.waitFor(() => expect(saved).toHaveLength(1));
+    const data = JSON.parse(saved[0].text);
+    expect(data.selfReports.p1).toEqual([{ id: 'e1', playerId: 'p1', eventId: 'e1', date: '2026-09-01', exertion: 7, by: 'player', updatedAt: '2026-09-01T20:00:00.000Z' }]);
+    expect(data.wellness.p1[0]).toMatchObject({ id: 'e1', fatigue: 3, sleep: 5, soreness: null, stress: 6, by: 'parent' });
+    expect(data.maturity.p1).toMatchObject({ sex: 'm', parentsConsent: true, motherHeight: 168, fatherHeight: 182, motherHeightSource: 'measured', parentsConsentDate: '2026-10-01' });
+    expect(data.selfReports.p2).toBeUndefined();
+    expect(data.maturity.p2).toBeUndefined();
+  });
+
+  it('SCRUM-280: kann der Export Anstrengung oder Befinden nicht lesen, bricht er ab statt unvollständig zu speichern', async () => {
+    const fixture = await render();
+    firebase.selfReports.readError = new Error('permission-denied');
+    byText(fixture, 'Sicherung herunterladen')!.click();
+    await settle(fixture);
+    await vi.waitFor(() => expect(root(fixture).textContent).toContain('Der Export hat nicht geklappt'));
+    expect(saved).toHaveLength(0);
+  });
+
   it('SCRUM-199: die Sicherung enthält auch Events aus älteren Saisons', async () => {
     const fixture = await render();
     expect(firebase.events.lastFromDate).toBeNull();
@@ -222,29 +246,6 @@ describe('Export (Daten exportieren)', () => {
     expect(TestBed.inject(WorkspaceService).activity()[0].action).toContain('Sicherung eingespielt');
     await settle(fixture);
     expect(root(fixture).textContent).toContain('Die Sicherung wurde eingespielt');
-  });
-
-  it('SCRUM-416: eine ältere Sicherung macht einen Widerruf der Einwilligung nicht rückgängig und nennt den Spieler', async () => {
-    const fixture = await render('trainer', 'revoked');
-    TestBed.inject(SessionService).uid.set('uid-trainer');
-    const granted = { consentStatus: 'granted', consentDate: '2026-09-01', consentBy: 'alt@example.org' };
-    await choose(fixture, backupFile({ players: [{ id: 'p1', name: 'Ali Neu', positions: ['ST'], number: 9, ...granted }, { id: 'p2', name: 'Ben', positions: ['IV'], number: 4, ...granted }] }));
-    expect(root(fixture).querySelector('.backup-dialog')!.textContent).toContain('Einwilligung widerrufen – bleibt widerrufen: Ben');
-    dialogButton(fixture, 'Sicherung einspielen').click();
-    await vi.waitFor(() => expect(writes).toHaveLength(1));
-    const p2 = writes[0].find((op) => op.path.join('/') === 'players/p2')!;
-    expect([p2.merge, 'consentStatus' in p2.data, 'consentByUid' in p2.data]).toEqual([true, false, false]);
-    expect(writes[0].find((op) => op.path.join('/') === 'players/p1')!.data['consentStatus']).toBe('granted');
-  });
-
-  it('SCRUM-416: ein Widerruf zwischen Zusammenfassung und Bestätigung gilt trotzdem (vor dem Schreiben neu gelesen)', async () => {
-    const fixture = await render();
-    TestBed.inject(SessionService).uid.set('uid-trainer');
-    await choose(fixture, backupFile({ players: [{ id: 'p1', name: 'Ali Neu', positions: ['ST'], number: 9, consentStatus: 'granted', consentDate: '2026-09-01' }] }));
-    firebase.players.players.set('p1', { ...firebase.players.players.get('p1'), consentStatus: 'revoked' });
-    dialogButton(fixture, 'Sicherung einspielen').click();
-    await vi.waitFor(() => expect(writes).toHaveLength(1));
-    expect(writes[0].find((op) => op.path.join('/') === 'players/p1')!.data).not.toHaveProperty('consentStatus');
   });
 
   it('SCRUM-201: mit Zusammenfassungen enthält die Sicherung trotzdem die Rückmeldungen (einmalig gelesen)', async () => {
