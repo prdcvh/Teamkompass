@@ -111,6 +111,7 @@ export function profileReportHtml(input: ProfileReportInput): string {
   <h2>Belastung</h2>
   <p><strong>${escapeHtml(risk.level)}</strong> – ${escapeHtml(risk.meaning)}</p>
   ${risk.status === 'insufficient' ? `<p>Es fehlt: ${escapeHtml(risk.coverage.issueText)}</p>` : ''}
+  ${risk.trigger ? `<p>Ausgelöst durch: ${escapeHtml(risk.trigger.text)}</p>` : ''}
   ${risk.reasons.length || risk.status !== 'insufficient' ? `<p>Gründe: ${escapeHtml(risk.reason)}</p>` : ''}
   <p><strong>Nächster Schritt:</strong> ${escapeHtml(risk.action)}</p>
   <p class="muted">Datengrundlage: ${escapeHtml(risk.coverage.summary)}${!risk.coverage.sufficient && risk.status !== 'insufficient' ? ` – lückenhaft: ${escapeHtml(risk.coverage.issueText)}` : ''}</p>

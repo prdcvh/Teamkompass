@@ -142,7 +142,11 @@ describe('team (Dashboard-Auswertungen)', () => {
       const fit = player('b');
       // 92 Tage Abstand (Mindestabstand 90, SCRUM-305): 4 cm → 1,3 cm/Monat
       const growth = [{ id: 'm1', date: '2026-07-01', height: 150, weight: 40 }, { id: 'm2', date: '2026-10-01', height: 154, weight: 41 }];
-      const figures = dashboardFigures([data(injured, []), data(fit, []), { ...data(growing, []), measurements: growth }], [], TODAY, NOW);
+      // SCRUM-272: Wachstum allein ist nur „Genauer hinschauen“; zusammen mit der Rückkehr nach Verletzung „Belastung überprüfen“.
+      const back: Absence = { id: 'i', kind: 'injury', label: 'Verletzung', detail: '', from: '2026-09-20', to: '2026-10-05' };
+      const alone = dashboardFigures([{ ...data(growing, []), measurements: growth }], [], TODAY, NOW);
+      expect(alone.highLoad).toBe(0);
+      const figures = dashboardFigures([data(injured, []), data(fit, []), { ...data(growing, [], [back]), measurements: growth }], [], TODAY, NOW);
       expect(figures.highLoad).toBe(1);
       // Ohne Termine sind „injured“ und „fit“ nicht beurteilbar – eigene Zahl, nie als unauffällig gezählt.
       expect(figures.loadUnknown).toBe(2);

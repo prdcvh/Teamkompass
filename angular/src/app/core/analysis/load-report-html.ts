@@ -138,9 +138,12 @@ export function loadReportHtml(report: LoadReport, logoUrl = ''): string {
   <div class="card"><span>Im Zeitraum</span><strong>${report.totals.sessions} Einheiten</strong><small>${report.totals.minutes} Minuten${report.totals.estimated ? ` (bei ${report.totals.estimated} ${report.totals.estimated === 1 ? 'Einheit' : 'Einheiten'} geschätzt)` : ''} · Belastung ${report.totals.load}${report.totals.missed ? ` · ${report.totals.missed}× gefehlt` : ''}</small></div>
 </section>
 ${missing ? `<h3>Was für eine Einschätzung fehlt</h3>\n<ul>${missing}</ul>` : ''}
+${a.trigger ? `<p><strong>Ausgelöst durch:</strong> ${e(a.trigger.text)}</p>` : ''}
 ${reasons ? `<h3>Gründe${missing ? ' und Hinweise' : ' für die Stufe'}</h3>\n<ul>${reasons}</ul>` : ''}
 <p><strong>Nächster Schritt:</strong> ${e(a.action)}</p>
 <p class="muted">Datengrundlage: ${e(a.coverage.summary)}${coverageGaps}</p>
+${a.dataNotes.length ? `<p class="muted">Nicht beurteilbar: ${a.dataNotes.map(e).join(' · ')}</p>` : ''}
+<p class="muted">Regelwerk Version ${e(a.rulesVersion)}.</p>
 <p class="muted">${e(LOAD_STATUS_DISCLAIMER)} Die Stufe zeigt, ob die Belastung deutlich über dem Gewohnten liegt und ob weitere Hinweise vorliegen.</p>
 ${report.includeHealth ? '' : '<p class="muted">Ohne Verletzungs- und Befindensdaten erstellt: Stufe ohne Verletzungen und Abwesenheiten gerechnet, Verfügbarkeit nicht angegeben.</p>'}
 <h2>Wochenverlauf</h2>

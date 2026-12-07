@@ -11,7 +11,8 @@
  * Auswertung ({@link complaintSignal}): Die jüngste Antwort der letzten {@link COMPLAINT_CURRENT_DAYS} Tage zählt.
  * - Schmerzen oder Krankheit → eigener, vorrangiger Prüfhinweis „Spieler persönlich prüfen – bei Bedarf medizinisch
  *   abklären“. Er steht NEBEN der Belastungsampel und dem Verfügbarkeitsstatus, wird von niedriger Last nie
- *   überstimmt und ändert beides nicht automatisch: kein automatisches „fit“, keine Diagnose, keine Sperre.
+ *   überstimmt und ändert beides nicht automatisch: kein automatisches „fit“, keine Diagnose, keine Sperre. Schmerzen
+ *   zählen für die Belastungsstufe nur zusammen mit einem anderen Hinweis (Regelwerk 2.0, SCRUM-272, risk.ts).
  * - Keine Antwort → „keine Angabe“, nie „schmerzfrei“.
  * Normaler Muskelkater bleibt die eigene Befindensfrage (Hooper, SCRUM-138) und löst diesen Hinweis nicht aus.
  */
