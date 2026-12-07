@@ -134,8 +134,21 @@ describe('TeamAnalysis (Teamanalyse)', () => {
     expect(text(fixture)).toContain('Noch keine Bewertungen.');
     expect(text(fixture)).toContain('Noch keine Spieler im Kader.');
     expect(text(fixture)).toContain('keine auffälligen Lücken');
-    expect(text(fixture)).toContain('Keine Auffälligkeiten in der Belastung');
+    expect(text(fixture)).toContain('Kein Warnhinweis in den erfassten Daten (keine Garantie');
+    expect(root(fixture).querySelector('[data-test="load-unknown"]')).toBeNull();
     expect(root(fixture).querySelectorAll('.insight-empty')).toHaveLength(2);
+  });
+
+  it('Belastung: Spieler ohne aktuelle Angaben stehen als „Noch nicht beurteilbar“ da, nicht als Entwarnung (SCRUM-269)', async () => {
+    const fixture = await render();
+    await ready(fixture);
+    const box = root(fixture).querySelector('[data-insight="belastung"]');
+    const unknown = box?.querySelector('[data-test="load-unknown"]');
+    expect(unknown?.textContent?.replace(/\s+/g, ' ')).toContain('Noch nicht beurteilbar: 2 Spieler');
+    expect(unknown?.textContent).toContain('Angaben ergänzen');
+    expect(unknown?.textContent).toContain('Ali Adler');
+    expect(box?.textContent).not.toContain('Weiter wie geplant');
+    expect(box?.textContent?.replace(/\s+/g, ' ')).toContain('Bei den beurteilbaren Spielern kein Warnhinweis');
   });
 
   it('zeigt am Handy eine Spalte', async () => {

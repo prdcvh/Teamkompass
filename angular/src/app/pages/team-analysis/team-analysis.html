@@ -107,13 +107,19 @@
                 @for (entry of loadWatch(); track entry.player.id) {
                   <p class="insight-row">
                     <span class="insight-name">{{ entry.player.name }}</span>
-                    <span class="level-badge">{{ entry.risk.level }}</span>
-                    @if (entry.risk.reason) {
-                      <small class="insight-reason">{{ entry.risk.reason }}</small>
-                    }
+                    <span class="level-badge" [attr.data-status]="entry.risk.status">{{ entry.risk.level }}</span>
+                    <small class="insight-reason">{{ entry.risk.reason }} – {{ entry.risk.action }}</small>
                   </p>
                 } @empty {
-                  <p class="insight-empty">Keine Auffälligkeiten in der Belastung (gemeldete Beschwerden stehen unter „Automatische Hinweise“).</p>
+                  <p class="insight-empty">
+                    {{ loadUnknown().length ? 'Bei den beurteilbaren Spielern kein Warnhinweis' : 'Kein Warnhinweis in den erfassten Daten' }} (keine Garantie; gemeldete Beschwerden stehen unter „Automatische Hinweise“).
+                  </p>
+                }
+                @if (loadUnknown().length; as count) {
+                  <p class="insight-unknown" data-test="load-unknown">
+                    <strong>Noch nicht beurteilbar: {{ count }} Spieler</strong>
+                    <small>Angaben ergänzen (Anwesenheit eintragen): {{ loadUnknown().join(', ') }}</small>
+                  </p>
                 }
               </article>
               <article class="insight s2" data-insight="spielauswertung">

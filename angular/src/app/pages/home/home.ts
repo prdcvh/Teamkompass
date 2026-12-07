@@ -123,7 +123,8 @@ export class Home implements OnInit {
       { label: 'Teamnote', value: this.gradeText(figures.teamGrade) },
       { label: 'Bilanz (S-U-N)', value: `${record.wins}-${record.draws}-${record.losses}` },
       { label: 'Tore', value: `${record.goalsFor}:${record.goalsAgainst}` },
-      { label: 'Belastung hoch', value: String(figures.highLoad) },
+      { label: 'Belastung überprüfen', value: String(figures.highLoad) },
+      { label: 'Belastung: Daten fehlen', value: String(figures.loadUnknown) },
     ];
   });
 

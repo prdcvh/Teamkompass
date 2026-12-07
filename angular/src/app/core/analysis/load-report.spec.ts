@@ -86,8 +86,16 @@ describe('buildLoadReport', () => {
     const report = build();
     expect(report.rows).toEqual([]);
     expect(report.weeks.every((week) => week.load === 0)).toBe(true);
-    expect(report.assessment.level).toBe('Unauffällig');
+    // SCRUM-269: ohne Angaben keine Entwarnung, sondern „Noch nicht beurteilbar“ mit „Angaben ergänzen“.
+    expect(report.assessment.level).toBe('Noch nicht beurteilbar');
+    expect(report.assessment.status).toBe('insufficient');
     const html = loadReportHtml(report);
+    expect(html).toContain('Was für eine Einschätzung fehlt');
+    expect(html).toContain('Nächster Schritt:</strong> Angaben ergänzen');
+    expect(html).toContain('Datengrundlage: 0 Termine erfasst');
+    expect(html).toContain('keine Verletzungswahrscheinlichkeit und keine Einsatzfreigabe');
+    expect(html).not.toContain('Weiter wie geplant');
+    expect(html).not.toContain('Keine auffälligen');
     expect(html).toContain('Keine Termine im Zeitraum.');
     expect(html).toContain('Keine Belastung im Zeitraum eingetragen.');
     expect(html).not.toMatch(/undefined|NaN/);

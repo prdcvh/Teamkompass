@@ -115,7 +115,7 @@ export interface LoadReport {
   readonly created: string;
   readonly createdBy: string;
   readonly includeHealth: boolean;
-  readonly assessment: Pick<InjuryRisk, 'level' | 'tier' | 'action' | 'reasons'> & {
+  readonly assessment: Pick<InjuryRisk, 'level' | 'status' | 'meaning' | 'action' | 'reasons' | 'reason' | 'coverage'> & {
     readonly load: number;
     readonly baseline: number;
     readonly fatigue: number;
@@ -288,9 +288,12 @@ export function buildLoadReport(input: LoadReportInput): LoadReport {
     includeHealth,
     assessment: {
       level: risk.level,
-      tier: risk.tier,
+      status: risk.status,
+      meaning: risk.meaning,
       action: risk.action,
       reasons: risk.reasons,
+      reason: risk.reason,
+      coverage: risk.coverage,
       load: Math.round(risk.load),
       baseline: Math.round(risk.baseline),
       fatigue: risk.fatigue,

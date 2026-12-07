@@ -54,6 +54,11 @@ describe('UI-Basiskomponenten', () => {
     expect(toneForStatus('Beobachten')).toBe('blue');
     expect(toneForStatus('Nicht einsetzen')).toBe('red');
     expect(toneForStatus('irgendwas')).toBe('neutral');
+    // Belastungsstufen (SCRUM-269): „Noch nicht beurteilbar“ nie grün.
+    expect(toneForStatus('Weiter wie geplant')).toBe('green');
+    expect(toneForStatus('Genauer hinschauen')).toBe('blue');
+    expect(toneForStatus('Belastung überprüfen')).toBe('amber');
+    expect(toneForStatus('Noch nicht beurteilbar')).toBe('neutral');
   });
 });
 

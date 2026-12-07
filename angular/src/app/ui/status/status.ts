@@ -5,6 +5,11 @@ import type { Tone } from '../chip/chip';
 const STATUS_TONES: Readonly<Record<string, Tone>> = {
   Fit: 'green',
   Unauffällig: 'green',
+  // Belastungsstufen (SCRUM-269); „Noch nicht beurteilbar“ bewusst neutral, nie grün.
+  'Weiter wie geplant': 'green',
+  'Genauer hinschauen': 'blue',
+  'Belastung überprüfen': 'amber',
+  'Noch nicht beurteilbar': 'neutral',
   Angeschlagen: 'amber',
   'Belastung anpassen': 'amber',
   Beobachten: 'blue',
