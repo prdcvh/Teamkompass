@@ -8,11 +8,12 @@ import { TEAM_HOME_LOCATION } from '../../core/team-settings/team-settings';
 import { TeamSettingsService } from '../../core/team-settings/team-settings.service';
 import { Button } from '../../ui/button/button';
 import { Dialog } from '../../ui/dialog/dialog';
+import { Scale } from '../../ui/scale/scale';
 
 /** Trainingsserie anlegen/ändern. Der Ort ist mit dem Standardort des Teams vorbelegt; die Ortssuche läuft nur auf Klick. */
 @Component({
   selector: 'tk-series-dialog',
-  imports: [Dialog, Button],
+  imports: [Dialog, Button, Scale],
   templateUrl: './series-dialog.html',
   styleUrl: './series-dialog.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

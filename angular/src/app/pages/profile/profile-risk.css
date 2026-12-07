@@ -25,12 +25,28 @@
   border-radius: var(--tk-radius-pill);
 }
 
-.risk[data-tier='beobachten'] .risk-level {
+.risk[data-status='watch'] .risk-level {
   color: var(--tk-blue, #2563eb);
+  background: transparent;
+  border: 1px solid currentColor;
 }
 
-.risk[data-tier='anpassen'] .risk-level {
+.risk[data-status='review'] .risk-level {
   color: var(--tk-amber);
+  background: transparent;
+  border: 2px solid currentColor;
+}
+
+/* „Noch nicht beurteilbar“ (SCRUM-269): eigener Datenstatus, keine Stufe – neutral und gestrichelt, nie grün. */
+.risk[data-status='insufficient'] .risk-level {
+  color: var(--tk-muted);
+  background: transparent;
+  border: 1px dashed currentColor;
+}
+
+.risk-action {
+  margin: 0;
+  font-size: var(--tk-text-sm);
 }
 
 .risk-check {

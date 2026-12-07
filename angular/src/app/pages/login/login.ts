@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, inject, signal } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, ElementRef, inject, Injector, signal } from '@angular/core';
 import { Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -34,6 +34,7 @@ export class Login {
   private readonly router = inject(Router);
   private readonly session = inject(SessionService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
   protected readonly tab = signal<Tab>('email');
   protected readonly showPassword = signal(false);
@@ -50,6 +51,8 @@ export class Login {
   protected newPassword = '';
   protected newRepeat = '';
   protected readonly accountErrors = signal<StaffErrors>({});
+  /** Fehlender Einladungscode (SCRUM-414): Hinweis direkt am Feld statt unter dem Formular. */
+  protected readonly codeError = signal('');
   protected readonly minPassword = MIN_PASSWORD_LENGTH;
   protected readonly club = environment.clubName;
   protected readonly team = environment.teamLabel;
@@ -79,6 +82,8 @@ export class Login {
 
   protected select(tab: Tab): void {
     this.tab.set(tab);
+    // „Anzeigen“ gilt nur für das gerade offene Formular (SCRUM-415): jeder Wechsel startet mit verdeckten Feldern.
+    this.showPassword.set(false);
     this.auth.error.set('');
     this.resetting.set(false);
   }
@@ -88,10 +93,17 @@ export class Login {
     this.resetMessage.set('');
     this.resetFailed.set(false);
     this.resetting.set(true);
+    this.focusAfterRender('#reset-heading');
   }
 
   protected closeReset(): void {
     this.resetting.set(false);
+    this.focusAfterRender('#reset-open');
+  }
+
+  /** SCRUM-412: Beim Wechsel zwischen Anmeldung und Passwort-Hilfe verschwindet das fokussierte Element; der Fokus wandert sonst auf das Dokument. */
+  private focusAfterRender(selector: string): void {
+    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus(), { injector: this.injector });
   }
 
   protected async submitReset(): Promise<void> {
@@ -124,9 +136,13 @@ export class Login {
   protected async submitCode(): Promise<void> {
     if (this.auth.busy()) return;
     if (!this.code.trim()) {
-      this.auth.error.set('Bitte den Einladungscode eingeben.');
+      this.auth.error.set('');
+      this.codeError.set('Bitte den Einladungscode eingeben.');
+      // Nach dem Rendern ins Feld springen: Fokus scrollt es mobil in den sichtbaren Bereich, Screenreader lesen den Hinweis.
+      afterNextRender(() => this.host.nativeElement.querySelector<HTMLInputElement>('input[name="code"]')?.focus(), { injector: this.injector });
       return;
     }
+    this.codeError.set('');
     // Eingaben prüfen, bevor der Code angefasst wird: ein Code ist nur einmal gültig.
     const errors = validateStaffDraft({ email: this.newEmail, password: this.newPassword, repeat: this.newRepeat });
     this.accountErrors.set(errors);

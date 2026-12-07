@@ -50,6 +50,18 @@ describe('profileReportHtml', () => {
     expect(report).toContain('<span>Teilnahmen</span><strong>1</strong>');
   });
 
+  it('Belastung im Bericht: Datenstatus, nächster Schritt und Datengrundlage, keine Prozentzahl (SCRUM-269)', () => {
+    // Nur ein erfasster Termin, kein Vergleich: „Noch nicht beurteilbar“ statt Entwarnung.
+    const load = html.slice(html.indexOf('<h2>Belastung</h2>'), html.indexOf('</section>', html.indexOf('<h2>Belastung</h2>')));
+    expect(load).toContain('<strong>Noch nicht beurteilbar</strong>');
+    expect(load).toContain('Es fehlt: Zu wenig Vergleich');
+    expect(load).toContain('<strong>Nächster Schritt:</strong> Angaben ergänzen');
+    expect(load).toContain('Datengrundlage: 1 Termin erfasst');
+    expect(load).toContain('keine Verletzungswahrscheinlichkeit und keine Einsatzfreigabe');
+    expect(load).not.toContain('Weiter wie geplant');
+    expect(load).not.toContain('%');
+  });
+
   it('enthält keine Inline-Styles; die Gestaltung kommt getrennt per CSSOM (SCRUM-119/121)', () => {
     expect(html).not.toMatch(/<style|style=/i);
     expect(PROFILE_REPORT_CSS).toContain('body {');

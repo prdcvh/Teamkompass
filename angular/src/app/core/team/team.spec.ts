@@ -136,7 +136,7 @@ describe('team (Dashboard-Auswertungen)', () => {
       expect(dashboardFigures([data(player('a'), [])], [], TODAY, NOW).teamGrade).toBeNull();
     });
 
-    it('Belastung hoch zählt nur die Stufe „Anpassen“, nicht die Verfügbarkeit (SCRUM-137)', () => {
+    it('Belastung überprüfen zählt nur diese Stufe, nicht die Verfügbarkeit (SCRUM-137, SCRUM-269)', () => {
       const injured = player('a', { status: 'Verletzt', injuryUntil: '2026-10-20' }); // Verletzt ist Verfügbarkeit, keine Belastungsstufe
       const growing = player('c');
       const fit = player('b');
@@ -144,6 +144,20 @@ describe('team (Dashboard-Auswertungen)', () => {
       const growth = [{ id: 'm1', date: '2026-07-01', height: 150, weight: 40 }, { id: 'm2', date: '2026-10-01', height: 154, weight: 41 }];
       const figures = dashboardFigures([data(injured, []), data(fit, []), { ...data(growing, []), measurements: growth }], [], TODAY, NOW);
       expect(figures.highLoad).toBe(1);
+      // Ohne Termine sind „injured“ und „fit“ nicht beurteilbar – eigene Zahl, nie als unauffällig gezählt.
+      expect(figures.loadUnknown).toBe(2);
+    });
+
+    it('Belastung: Daten fehlen zählt nur Spieler ohne genügend Angaben und ohne Hinweis (SCRUM-269)', () => {
+      const withData = player('a');
+      const without = player('b');
+      // Je ein erfasster Termin in jeder der letzten 4 Wochen: genug Angaben, kein Hinweis → „Weiter wie geplant“.
+      const items = ['2026-10-09', '2026-10-02', '2026-09-25', '2026-09-18'].map((date) => ({
+        event: event(date, date),
+        rating: rated(2),
+      }));
+      const figures = dashboardFigures([data(withData, items), data(without, [])], [], TODAY, NOW);
+      expect(figures).toMatchObject({ highLoad: 0, loadUnknown: 1 });
     });
   });
 

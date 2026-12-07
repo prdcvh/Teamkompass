@@ -11,7 +11,7 @@ import { type RatingScale, scoreWithWord } from '../ratings/rating-scale';
 import type { Absence } from '../records/absence';
 import { effectiveStatus } from '../records/availability';
 import type { Measurement } from '../records/measurement';
-import { injuryRisk } from '../analysis/risk';
+import { LOAD_STATUS_DISCLAIMER, injuryRisk } from '../analysis/risk';
 import { DEVELOPMENT_METHOD } from './development';
 
 /** Ersetzt die fünf HTML-Sonderzeichen, damit Text nie als Markup gelesen wird. */
@@ -109,9 +109,13 @@ export function profileReportHtml(input: ProfileReportInput): string {
 </section>
 <section class="load-box">
   <h2>Belastung</h2>
-  <p><strong>${escapeHtml(risk.level)}</strong> · ${escapeHtml(risk.reason)}</p>
+  <p><strong>${escapeHtml(risk.level)}</strong> – ${escapeHtml(risk.meaning)}</p>
+  ${risk.status === 'insufficient' ? `<p>Es fehlt: ${escapeHtml(risk.coverage.issueText)}</p>` : ''}
+  ${risk.reasons.length || risk.status !== 'insufficient' ? `<p>Gründe: ${escapeHtml(risk.reason)}</p>` : ''}
+  <p><strong>Nächster Schritt:</strong> ${escapeHtml(risk.action)}</p>
+  <p class="muted">Datengrundlage: ${escapeHtml(risk.coverage.summary)}${!risk.coverage.sufficient && risk.status !== 'insufficient' ? ` – lückenhaft: ${escapeHtml(risk.coverage.issueText)}` : ''}</p>
   <table><thead><tr><th>Belastung letzte 7 Tage</th><th>Schnitt der 3 Wochen davor</th><th>Verfügbarkeit</th></tr></thead><tbody><tr><td>${escapeHtml(numberLabel(risk.load))}</td><td>${escapeHtml(numberLabel(risk.baseline))}</td><td>${escapeHtml(risk.availability.label)}${risk.availability.action ? ` – ${escapeHtml(risk.availability.action)}` : ''}</td></tr></tbody></table>
-  <p class="muted">Belastung je Termin = Minuten × Anstrengung (0–10). Müdigkeit ${escapeHtml(numberLabel(risk.fatigue))} · Fitness ${escapeHtml(numberLabel(risk.fitness))} · Form ${escapeHtml(numberLabel(risk.form, { signed: true }))} (abklingende Mittel über 7 bzw. 28 Tage, pro Woche). Die Ampel ist keine Verletzungswahrscheinlichkeit.</p>
+  <p class="muted">Belastung je Termin = Minuten × Anstrengung (0–10). Müdigkeit ${escapeHtml(numberLabel(risk.fatigue))} · Fitness ${escapeHtml(numberLabel(risk.fitness))} · Form ${escapeHtml(numberLabel(risk.form, { signed: true }))} (abklingende Mittel über 7 bzw. 28 Tage, pro Woche). ${escapeHtml(LOAD_STATUS_DISCLAIMER)}</p>
 </section>
 <section class="section-grid">
   <div>

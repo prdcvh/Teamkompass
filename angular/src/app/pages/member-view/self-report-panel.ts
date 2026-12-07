@@ -9,6 +9,7 @@ import { RecordsStateService } from '../../core/records/records-state.service';
 import {
   SELF_REPORT_NOTICE,
   WELLNESS_FIELDS,
+  WELLNESS_DIRECTION,
   WELLNESS_NOTICE,
   WELLNESS_QUESTIONS,
   type WellnessAnswers,
@@ -31,15 +32,16 @@ import {
 import { addDays } from '../../core/shared/dates';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
+import { Scale } from '../../ui/scale/scale';
 
 /**
- * „Wie anstrengend war das heute?“ für Spieler und Eltern (SCRUM-138): je Termin mit Teilnahme ab dessen Ende bis
+ * „Wie anstrengend war die Einheit insgesamt für dich?“ für Spieler und Eltern (SCRUM-138): je Termin mit Teilnahme ab dessen Ende bis
  * zum Ende des Folgetags. Dazu – nur mit dokumentierter Einwilligung – 4 freiwillige Fragen zum Befinden, und die
  * eigene Wochenbelastung (letzte 7 Tage gegen den eigenen Schnitt). Andere Rollen sehen hier nichts.
  */
 @Component({
   selector: 'tk-self-report-panel',
-  imports: [Button, Card],
+  imports: [Button, Card, Scale],
   templateUrl: './self-report-panel.html',
   styleUrl: './self-report.css',
   // Die Karten sollen wie die übrigen Karten der Seite im Abstand der Seite stehen (sonst kleben sie aneinander).
@@ -74,10 +76,23 @@ export class SelfReportPanel {
   protected readonly open = computed(() => (this.reports.loaded() ? openReportItems(this.profile.items(), this.now()) : []));
   protected readonly exertions = EXERTIONS;
   protected readonly fields = WELLNESS_FIELDS;
+  protected readonly direction = WELLNESS_DIRECTION;
+  /**
+   * Eine Frage in Alltagssprache (SCRUM-270). Gemeint ist die eigene Wahrnehmung des Spielers – Eltern geben sie für
+   * ihr Kind ein; die geplante Anstrengung des Trainerteams ist ein eigener Wert.
+   */
+  protected readonly question = computed(() =>
+    this.parent() ? `Wie anstrengend war die Einheit insgesamt für ${this.player().name}?` : 'Wie anstrengend war die Einheit insgesamt für dich?',
+  );
+  protected readonly exertionHeading = computed(() =>
+    this.parent() ? `Anstrengung von ${this.player().name} (Spielerwert, 0–10)` : 'Deine Anstrengung (Spielerwert, 0–10)',
+  );
   protected readonly questions = WELLNESS_QUESTIONS;
   protected readonly options = wellnessOptions;
   /** Gerade gespeicherte Termine (für „Gespeichert“). */
   protected readonly saved = signal<ReadonlySet<string>>(new Set());
+  /** Termine, bei denen ohne gewählte Anstrengung auf „Speichern“ getippt wurde (Hinweis statt stillem Nichtstun). */
+  protected readonly missing = signal<ReadonlySet<string>>(new Set());
 
   /** Eigene Wochenbelastung (Minuten × Anstrengung), gleiche Rechnung wie die Ampel des Trainers. */
   protected readonly week = computed(() => {
@@ -97,6 +112,12 @@ export class SelfReportPanel {
 
   protected detail(event: TeamEvent): string {
     return [formatDate(event.date) + (event.startTime ? `, ${event.startTime} Uhr` : ''), event.type].join(' · ');
+  }
+
+  /** Bezug auf die tatsächlich absolvierte Einheit und den Zeitpunkt der Angabe (SCRUM-270). */
+  protected exertionHint(event: TeamEvent): string {
+    const whom = this.parent() ? 'so, wie sie sich für dein Kind angefühlt hat' : 'so, wie sie sich für dich angefühlt hat';
+    return `Gemeint ist nur diese Einheit vom ${formatDate(event.date)}, wie sie tatsächlich gelaufen ist – ${whom}, nicht der ganze Tag und nicht der Plan. Am besten bald nach dem Ende angeben.`;
   }
 
   /** „offen bis Mittwoch, 04.11.“ (Ende des Folgetags). */
@@ -130,10 +151,18 @@ export class SelfReportPanel {
     domEvent.preventDefault();
     const form = domEvent.target as HTMLFormElement;
     const read = (name: string) => {
-      const value = (form.elements.namedItem(name) as HTMLSelectElement | null)?.value ?? '';
+      // Radio-Gruppe der Skala (RadioNodeList) bzw. Auswahlfeld: `value` ist der gewählte Wert, leer = keine Angabe.
+      const value = (form.elements.namedItem(name) as RadioNodeList | HTMLSelectElement | null)?.value ?? '';
       return value === '' ? null : Number(value);
     };
     const exertion = read('exertion');
+    // Ohne Anstrengung wird nichts gespeichert (keine Pflicht – die Frage bleibt einfach offen), aber mit Hinweis.
+    this.missing.update((set) => {
+      const next = new Set(set);
+      if (exertion === null) next.add(event.id);
+      else next.delete(event.id);
+      return next;
+    });
     if (exertion === null) return;
     const answers = this.showWellness() ? (Object.fromEntries(WELLNESS_FIELDS.map((field) => [field, read(field)])) as unknown as WellnessAnswers) : null;
     const text = (name: string) => (form.elements.namedItem(name) as HTMLSelectElement | null)?.value ?? '';
