@@ -1,7 +1,6 @@
 import { SERVER_TIME } from '../ratings/player-view';
 import { type CurrentIds, backupOperations, parseBackup, summarizeBackup, summaryLines } from './backup-import';
 import { type ReportState, readReportState } from './report-restore';
-import type { Player } from '../player/player';
 
 const TODAY = '2026-10-15';
 const noCurrent = (): CurrentIds => ({
@@ -118,7 +117,7 @@ describe('Anstrengung und Befinden zurückspielen (SCRUM-280, PO-Freigabe 07.12.
     expect(reportOps(withReports(), state(), null)).toEqual([]);
   });
 
-  it('liest bestehende Angaben nur für Spieler mit Angaben in der Datei und nennt Widerrufe im Kader', async () => {
+  it('liest bestehende Angaben nur für Spieler mit Angaben in der Datei und übernimmt die frisch gelesenen Widerrufe', async () => {
     const calls: string[] = [];
     const api = {
       readSelfReports: async (playerId: string, kind: 'selfReports' | 'wellness') => {
@@ -126,8 +125,7 @@ describe('Anstrengung und Befinden zurückspielen (SCRUM-280, PO-Freigabe 07.12.
         return kind === 'selfReports' ? [{ id: 'e1', data: {} }] : [];
       },
     };
-    const players = [{ id: 'p1', consentStatus: 'granted' }, { id: 'p3', consentStatus: 'revoked' }] as unknown as Player[];
-    const result = await readReportState(api, parseBackup(withReports({ wellness: {} }), TODAY), players);
+    const result = await readReportState(api, parseBackup(withReports({ wellness: {} }), TODAY), new Set(['p3']));
     expect(calls.sort()).toEqual(['p1/selfReports', 'p2/selfReports']);
     expect([...result.selfReports.get('p1')!]).toEqual(['e1']);
     expect([...result.revoked]).toEqual(['p3']);

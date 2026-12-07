@@ -3,7 +3,6 @@
  * spiegeln die Regeln (firestore.rules, restoredReportOk), damit kein Schreibvorgang abgelehnt wird.
  */
 import type { SelfReportsApi } from '../firebase/self-reports.api';
-import { type Player, isConsentRevoked } from '../player/player';
 import { complaintFromDoc, docFromComplaint } from '../self-report/complaint';
 import { WELLNESS_FIELDS } from '../self-report/self-report';
 import type { Backup } from './backup-import';
@@ -119,9 +118,10 @@ export function planReports(backup: Backup, current: ReportState | undefined, no
 
 /**
  * Was zu Anstrengung und Befinden schon in der Datenbank liegt: gelesen für die Spieler, zu denen die Datei solche
- * Angaben enthält; dazu die Spieler mit widerrufener Einwilligung (aktueller Kader).
+ * Angaben enthält; dazu die Spieler mit widerrufener Einwilligung, wie sie unmittelbar davor aus der Datenbank gelesen
+ * wurden (SCRUM-416: dieselbe Lesung, nach der auch die Einwilligungsfelder und Reife-Angaben geschützt werden).
  */
-export async function readReportState(api: Pick<SelfReportsApi, 'readSelfReports'>, backup: Backup, players: readonly Player[]): Promise<ReportState> {
+export async function readReportState(api: Pick<SelfReportsApi, 'readSelfReports'>, backup: Backup, revoked: ReadonlySet<string>): Promise<ReportState> {
   const playerIds = [...new Set([...Object.keys(backup.selfReports), ...Object.keys(backup.wellness)])];
   const rows = await Promise.all(
     playerIds.map(async (playerId) => {
@@ -135,6 +135,6 @@ export async function readReportState(api: Pick<SelfReportsApi, 'readSelfReports
   return {
     selfReports: new Map(rows.map((row) => [row.playerId, row.selfReports] as const)),
     wellness: new Map(rows.map((row) => [row.playerId, row.wellness] as const)),
-    revoked: new Set(players.filter((player) => isConsentRevoked(player)).map((player) => player.id)),
+    revoked,
   };
 }

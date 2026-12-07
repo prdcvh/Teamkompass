@@ -17,6 +17,7 @@ import { docFromMaturityInputs, hasMaturityData, maturityInputsFromDoc } from '.
 import { docFromPlan, planFromDoc } from '../records/plan';
 import { isConsentRevoked } from '../player/player';
 import { REPORT_GROUPS, type ReportState, planReports } from './report-restore';
+import { type RevokedConsent, type RevokedSummary, keepRevokedConsent, revokedLines, summarizeRevoked } from './revoked-consent';
 
 type Doc = Record<string, unknown>;
 
@@ -171,6 +172,8 @@ export interface CurrentIds {
   readonly developmentPlans: ReadonlyMap<string, ReadonlySet<string>>;
   readonly absences: ReadonlyMap<string, ReadonlySet<string>>;
   readonly measurements: ReadonlyMap<string, ReadonlySet<string>>;
+  /** Widerrufene Einwilligungen in der Datenbank (SCRUM-416); fehlt = keine. */
+  readonly revoked?: RevokedConsent;
   /** Bestehende Reife-Angaben je Spieler (Rohdokument), um den Nachweis des Einverständnisses zu erhalten (SCRUM-280). */
   readonly maturity?: ReadonlyMap<string, Doc | null>;
   /** Anstrengung und Befinden in der Datenbank (SCRUM-280); fehlt = nichts vorhanden, keine Einwilligung widerrufen. */
@@ -195,6 +198,8 @@ export interface BackupSummary {
   /** Anstrengung und Befinden (SCRUM-280): neu angelegt bzw. aus welchem Grund nicht eingespielt. */
   readonly reports: { readonly selfReports: number; readonly wellness: number; readonly kept: number; readonly withoutConsent: number; readonly unmatched: number };
   readonly lineup: boolean;
+  /** Was wegen widerrufener Einwilligung in der Datenbank anders eingespielt wird (SCRUM-416). */
+  readonly revoked: RevokedSummary;
 }
 
 function split(existing: ReadonlySet<string>, ids: readonly string[]): Split {
@@ -214,7 +219,8 @@ function splitGroups(existing: ReadonlyMap<string, ReadonlySet<string>>, groups:
 }
 
 /** Zählt für die Bestätigung, was die Sicherung neu anlegt und was sie überschreibt. */
-export function summarizeBackup(current: CurrentIds, backup: Backup): BackupSummary {
+export function summarizeBackup(current: CurrentIds, file: Backup): BackupSummary {
+  const backup = keepRevokedConsent(file, current.revoked);
   return {
     players: split(current.players, backup.players.map((player) => String(player['id']))),
     events: split(current.events, backup.events.map((event) => event.id)),
@@ -229,6 +235,7 @@ export function summarizeBackup(current: CurrentIds, backup: Backup): BackupSumm
     },
     reports: (({ selfReports, wellness, ...rest }) => ({ selfReports: selfReports.length, wellness: wellness.length, ...rest }))(planReports(backup, current.reports)),
     lineup: backup.lineup !== null,
+    revoked: summarizeRevoked(current.revoked, file, backup, (id) => canRestoreMaturity(backup.maturity[id], current.maturity?.get(id) ?? null)),
   };
 }
 
@@ -269,6 +276,7 @@ export function summaryLines(summary: BackupSummary): string[] {
       : '',
     summary.reports.unmatched ? `Anstrengung/Befinden: ${summary.reports.unmatched} Angaben passen nicht zu einem Termin mit Teilnahme und werden nicht eingespielt` : '',
     summary.lineup ? 'Startelf: wird aus der Sicherung übernommen' : '',
+    ...revokedLines(summary.revoked),
   ].filter(Boolean);
 }
 
@@ -280,12 +288,16 @@ export interface BackupOperation {
   readonly alone?: boolean;
 }
 
-/** Schreibliste: dieselben Dokumente und Felder wie die einzelnen Speichern-Funktionen der App (Pfade unterhalb von `teams/{teamId}`). */
+/**
+ * Schreibliste: dieselben Dokumente und Felder wie die einzelnen Speichern-Funktionen der App (Pfade unterhalb von
+ * `teams/{teamId}`). `revoked`: unmittelbar vor dem Schreiben gelesene Widerrufe – sie bleiben bestehen (SCRUM-416).
+ */
 export function backupOperations(
-  backup: Backup,
+  file: Backup,
   uid: string | null = null,
-  options: { playerCopies?: boolean; existingMaturity?: ReadonlyMap<string, Doc | null>; reports?: ReportState; now?: Date } = {},
+  options: { playerCopies?: boolean; revoked?: RevokedConsent; existingMaturity?: ReadonlyMap<string, Doc | null>; reports?: ReportState; now?: Date } = {},
 ): BackupOperation[] {
+  const backup = keepRevokedConsent(file, options.revoked);
   const copies = options.playerCopies ?? true;
   const ops: BackupOperation[] = [];
   for (const player of backup.players) {

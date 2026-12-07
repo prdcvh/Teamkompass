@@ -53,6 +53,14 @@ export class FakePlayersApi implements Pick<PlayersApi, keyof PlayersApi> {
     this.playersErrorListener?.(error);
   }
 
+  readPlayersError: unknown = null;
+
+  async readPlayers(): Promise<RawDoc[]> {
+    this.calls.push('readPlayers');
+    if (this.readPlayersError) throw this.readPlayersError;
+    return [...this.players].map(([id, data]) => ({ id, data: { ...data } }));
+  }
+
   async savePlayer(id: string, data: Readonly<Record<string, unknown>>): Promise<void> {
     this.calls.push(`savePlayer:${id}`);
     if (this.savePlayerError) throw this.savePlayerError;

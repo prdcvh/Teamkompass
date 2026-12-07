@@ -41,6 +41,7 @@ const ALLOWED = {
   "core/records/bio-banding.ts":"Vorschlag, rechnet ueber maturityInputsForCalculation",
   "core/records/bio-banding.service.ts": "nur Trainer/Medizin, ohne widerrufene Spieler",
   "core/export/backup-import.ts": "Sicherung einspielen (SCRUM-280, PO 04.11.2026): Reife-Angaben zurueckschreiben, nur Trainer, Widerruf ohne Groessen",
+  "core/export/revoked-consent.ts": "Sicherung einspielen (SCRUM-416): Widerruf in der Datenbank – Reife-Angaben ohne Groessen der Eltern, fremde Vereine gar nicht",
   "core/export/export.ts": "Datensicherung (SCRUM-280, PO 04.11.2026): Reife-Angaben je Spieler, Export nur fuer Trainer",
   "pages/export/export.ts": "liest die Reife-Angaben fuer Sicherung und Einspielen (nur Trainer)",
   "pages/event-rating/event-details.ts": "Bio-Banding bei Trainings, nur Trainer/Medizin",
