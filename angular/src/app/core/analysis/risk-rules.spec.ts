@@ -92,7 +92,8 @@ describe('Warnlogik 2.0 (SCRUM-272)', () => {
       const items = [...used(), ...highWeek()];
       const spike = loadSpike(items, TODAY);
       // Nach der bisherigen Regel (1.x) wäre das eine Belastungsspitze gewesen:
-      expect(spike.ratio).toBeGreaterThanOrEqual(1.5);
+      expect(spike.ratio).toBeGreaterThanOrEqual(1.5); // alt: „Genauer hinschauen“ (Spitze unter 2-fach)
+      expect(spike.ratio).toBeLessThan(2);
       expect(spike.weeksWithLoad).toBe(4);
       expect(spike.acute).toBeGreaterThanOrEqual(spike.usual * 1.15);
       // Jetzt: im persönlich gewohnten Bereich (schon mindestens zweimal 2160 in den 12 Wochen davor).

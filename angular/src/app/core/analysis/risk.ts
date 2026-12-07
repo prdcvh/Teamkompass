@@ -48,11 +48,9 @@ import { type EventRating } from '../profile/profile';
 import { type Absence, activeAbsenceOn, isInjuryAbsence } from '../records/absence';
 import { type Measurement } from '../records/measurement';
 import { FRESH_DAYS, MAX_HINT_INTERVAL_DAYS, analyzeGrowth, flaggedDatesAffectingRate, growthHintLevel, perMonth } from '../records/growth-velocity';
-import { decimalAge } from '../records/maturity';
-import { complaintSignal, complaintSignalText } from '../self-report/complaint';
-import { type WellnessEntry, hasWellnessAnswer } from '../self-report/self-report';
-import { WELLNESS_CURRENT_DAYS, WELLNESS_MIN_ANSWERS, wellnessStatus } from '../self-report/self-report-hints';
-import { addDays, formatDate } from '../shared/dates';
+import { type WellnessEntry } from '../self-report/self-report';
+import { formatDate } from '../shared/dates';
+import { ageContext, ageInYears, growthDataNote, recoverySignals } from './load-context';
 import { type Rating, roundGrade } from '../ratings/rating';
 import { type LoadCurvePoint, loadCurve, workloadRatio } from './load-curve';
 import { hardSessionsReason, recentHardSessionPairs } from './hard-sessions';
@@ -215,8 +213,7 @@ export const SPIKE_MIN_WEEK_INCREASE = 1.15;
  */
 export const HABITUAL_WEEKS = 12;
 export const HABITUAL_MIN_TIMES = 2;
-/** Erholung: jüngstes Befinden so viele Punkte (Summe 4–28) unter dem eigenen Normalwert (wie die Wenn-dann-Regel). */
-export const RECOVERY_DROP = 3;
+export { RECOVERY_DROP, ageContext } from './load-context';
 /** Text des Hinweises „zwei sehr harte Einheiten“; die Wenn-dann-Regel „Wachstum und Belastung“ (SCRUM-257) erkennt ihn daran. */
 export { HARD_SESSIONS_CALENDAR_REASON, HARD_SESSIONS_REASON } from './hard-sessions';
 
@@ -368,34 +365,9 @@ export function injuryRisk(
   if (hardReason) hints.push({ key: 'hard-sessions', label: hardReason, role: 'hint', basis: 'Termine der letzten 7 Tage mit Anstrengung ab 7' });
 
   // Erholung und Schmerzen (SCRUM-272): nur mit Befinden, und nur zusammen mit einem anderen Hinweis (Rolle `combo`).
-  const dataNotes: string[] = [];
-  if (wellness === null) {
-    dataNotes.push('Befinden und Beschwerden sind hier nicht einbezogen (nicht freigegeben oder in dieser Ansicht nicht geladen)');
-  } else {
-    const entries = wellness.filter((entry) => entry.date <= todayStr);
-    const status = wellnessStatus(entries, todayStr);
-    if (status.current !== null && status.baseline !== null && status.current <= status.baseline - RECOVERY_DROP) {
-      hints.push({
-        key: 'recovery',
-        label: `Schlechte Erholung (Befinden ${status.current} statt üblich ${label(status.baseline)} von 28)`,
-        role: 'combo',
-        basis: `Eigener Normalwert aus ${status.answers} Antworten der 4 Wochen davor; zählt nur zusammen mit einem anderen Hinweis`,
-      });
-    }
-    const complaint = complaintSignal(entries, todayStr);
-    if (complaint.state === 'reported' && complaint.complaint === 'pain') {
-      hints.push({
-        key: 'pain',
-        label: complaintSignalText(complaint),
-        role: 'combo',
-        basis: 'Check-in der letzten 7 Tage; zählt nur zusammen mit einem anderen Hinweis (eigener Prüfhinweis „Beschwerden gemeldet“)',
-      });
-    }
-    const last = entries.filter(hasWellnessAnswer).map((entry) => entry.date).sort().at(-1);
-    if (!last || last < addDays(todayStr, -27)) dataNotes.push('Befinden: keine Angaben in den letzten 4 Wochen – Erholung nicht beurteilbar');
-    else if (last < addDays(todayStr, -(WELLNESS_CURRENT_DAYS - 1))) dataNotes.push(`Befinden veraltet: letzte Angabe am ${formatDate(last)} – Erholung nicht beurteilbar`);
-    else if (status.baseline === null) dataNotes.push(`Befinden: noch kein eigener Normalwert (${status.answers} von ${WELLNESS_MIN_ANSWERS} Antworten der 4 Wochen davor)`);
-  }
+  const recovery = recoverySignals(wellness, todayStr);
+  hints.push(...recovery.signals);
+  const dataNotes = [...recovery.notes];
 
   // Wachstumsschub (SCRUM-305, Methodenversion 1.0 §6): jüngste gültige Größenmessung höchstens 90 Tage alt, verglichen mit
   // der jüngsten älteren Messung mit 90 bis 365 Tagen Abstand – dieselbe Regel wie Profil und Belastungsbericht. Messungen
@@ -415,7 +387,7 @@ export function injuryRisk(
   // aber die Ampel sagt, wenn eine markierte, nicht bestätigte Messung den Wachstumshinweis verändern würde.
   const flaggedMeasurementDates = flaggedDatesAffectingRate(measurements, todayStr);
   if (flaggedMeasurementDates.length) info('measurement-check', measurementCheckText(flaggedMeasurementDates));
-  const age = decimalAge(player.birthdate, todayStr);
+  const age = ageInYears(player.birthdate, todayStr);
   const growthNote = growth ? null : growthDataNote(measurements, todayStr, age);
   if (growthNote) dataNotes.push(growthNote);
 
@@ -489,35 +461,4 @@ export const MEASUREMENT_CHECK_LABEL = 'Einordnung unsicher – Messung prüfen'
 export function measurementCheckText(dates: readonly string[]): string {
   const days = dates.map(formatDate).join(' und ');
   return `${MEASUREMENT_CHECK_LABEL} (${dates.length === 1 ? 'Messung' : 'Messungen'} vom ${days} zur Prüfung markiert)`;
-}
-
-/** Bis zu diesem Alter (Jahre) ist eine fehlende Größenmessung eine Datenlücke (Wachstumsphase, SCRUM-272). */
-export const GROWTH_RELEVANT_UNTIL_AGE = 17;
-
-/**
- * Datenlücke beim Wachstum (SCRUM-272): keine, veraltete oder nur eine Größenmessung. Ohne Messung nur bis
- * {@link GROWTH_RELEVANT_UNTIL_AGE} Jahre (oder bei unbekanntem Alter) genannt; danach ist sie kein Mangel.
- */
-function growthDataNote(measurements: readonly Measurement[], today: string, age: number | null): string | null {
-  const analysis = analyzeGrowth(measurements.filter((item) => item.date <= today), today);
-  if (analysis.stage === 'none') return age === null || age < GROWTH_RELEVANT_UNTIL_AGE ? 'Wachstum nicht beurteilbar: keine Größenmessung' : null;
-  if (analysis.currentRate !== null || !analysis.noHintReason) return null;
-  return `Wachstum nicht beurteilbar: ${analysis.noHintReason}`;
-}
-
-/**
- * Einordnung nach Alter (SCRUM-272) – nur Erklärung, keine Alters- oder Geschlechtsgrenzwerte und kein Einfluss auf die
- * Stufe. 12–16 Jahre (etwa U13–U16): Wachstum und lokale Beschwerden; 17–21 Jahre (etwa U17–U21): zusätzlich
- * Mehrfachbelastung und Übergang in den Seniorenbereich.
- */
-export function ageContext(age: number | null): string | null {
-  if (age === null) return null;
-  const years = Math.floor(age);
-  if (years >= 12 && years <= 16) {
-    return `${years} Jahre (etwa U13–U16): Wachstumsschübe und lokale Beschwerden (z. B. Knie, Ferse, Rücken) besonders im Blick behalten.`;
-  }
-  if (years >= 17 && years <= 21) {
-    return `${years} Jahre (etwa U17–U21): auch Mehrfachbelastung (z. B. zweites Team, Schule oder Ausbildung) und den Übergang in den Seniorenbereich beachten.`;
-  }
-  return null;
 }

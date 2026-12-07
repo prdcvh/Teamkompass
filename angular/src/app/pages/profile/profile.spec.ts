@@ -55,6 +55,12 @@ describe('Profile (Spielerprofil)', () => {
     expect(text(q(fixture, '.risk'))).toContain('keine Verletzungswahrscheinlichkeit und keine Einsatzfreigabe');
   });
 
+  it('Belastung nennt Regelwerk-Version und Datenlücken bei Befinden und Messwerten (SCRUM-272)', async () => {
+    const fixture = await render();
+    expect(text(q(fixture, '.risk'))).toContain('Regelwerk Version 2.0');
+    expect(text(q(fixture, '[data-test="risk-data-notes"]'))).toMatch(/^Nicht beurteilbar: .*Befinden/);
+  });
+
   it('zeigt Statistik-Karten mit den berechneten Werten', async () => {
     const fixture = await render();
     const cards = Object.fromEntries(qa(fixture, '.stat').map((card) => [text(card.querySelector('span')), text(card.querySelector('strong'))]));

@@ -1,7 +1,8 @@
 /**
- * Hinweise aus den Angaben der Spieler (SCRUM-138, SCRUM-177). Sie fließen NICHT in die Stufe der Belastungsampel ein
- * (die Ampel rechnet weiter Minuten × Anstrengung, nur eben mit dem Spielerwert), sondern stehen als eigener Hinweis
- * daneben.
+ * Hinweise aus den Angaben der Spieler (SCRUM-138, SCRUM-177). Dieser Risikowert fließt NICHT in die Stufe der
+ * Belastungsampel ein (die Ampel rechnet weiter Minuten × Anstrengung, nur eben mit dem Spielerwert), sondern steht als
+ * eigener Hinweis daneben. Seit Regelwerk 2.0 (SCRUM-272) zählt dort nur „Befinden deutlich unter dem eigenen
+ * Normalwert“ ({@link wellnessStatus}) als Erholungssignal, und zwar nur zusammen mit einem anderen Hinweis.
  *
  * Risikowert mit Abklingzeit (SCRUM-177) statt Ja/Nein:
  *

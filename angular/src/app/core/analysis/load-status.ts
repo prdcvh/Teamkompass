@@ -9,8 +9,8 @@
  * - „Noch nicht beurteilbar“ (`insufficient`): keine, zu wenige oder veraltete Angaben und kein Hinweis. Das ist KEINE
  *   niedrigste Belastungsstufe und nie eine Entwarnung; die nächste Handlung heißt dann „Angaben ergänzen“.
  * Die Labels sind Hinweise zur Trainingssteuerung, keine Verletzungswahrscheinlichkeit und keine Einsatzfreigabe. Die
- * Verfügbarkeit (Fit / Angeschlagen / Verletzt), gemeldete Beschwerden und eine ärztliche Freigabe stehen getrennt daneben
- * und verändern die Stufe nicht; es gibt keine automatische Einsatzsperre.
+ * Verfügbarkeit (Fit / Angeschlagen / Verletzt) und eine ärztliche Freigabe stehen getrennt daneben und verändern die Stufe
+ * nicht; gemeldete Beschwerden zählen nur in Kombination (Regelwerk 2.0). Es gibt keine automatische Einsatzsperre.
  *
  * Datendeckung ({@link loadCoverage}) – gerechnet über die letzten 4 Wochen (heute und 27 Tage davor, nur vergangene
  * Termine), dieselben Wochen wie die Spitzenrechnung (risk.ts):
