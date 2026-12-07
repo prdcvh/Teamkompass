@@ -3,6 +3,7 @@ import { EXERTION_ANCHOR_TEXT } from '../events/exertion';
 import { escapeHtml } from '../profile/profile-report';
 import { addDays, formatDate } from '../shared/dates';
 import { type LoadReport, type LoadReportWeek, NO_MINUTES_NOTE, comma } from './load-report';
+import { LOAD_STATUS_DISCLAIMER } from './load-status';
 
 function chartSvg(weeks: readonly LoadReportWeek[]): string {
   const width = 720;
@@ -67,7 +68,10 @@ export const LOAD_REPORT_CSS = `
 export function loadReportHtml(report: LoadReport, logoUrl = ''): string {
   const e = escapeHtml;
   const a = report.assessment;
-  const reasons = a.reasons.length ? a.reasons.map((reason) => `<li>${e(reason)}</li>`).join('') : '<li>Keine auffälligen Belastungsfaktoren</li>';
+  // Ohne Gründe: bei „Noch nicht beurteilbar“ die fehlenden Angaben, sonst „kein Warnhinweis“ – nie eine Entwarnung (SCRUM-269).
+  const missing = a.status === 'insufficient' ? a.coverage.issues.map((issue) => `<li>${e(issue.text)}</li>`).join('') : '';
+  const reasons = a.reasons.length ? a.reasons.map((reason) => `<li>${e(reason)}</li>`).join('') : missing ? '' : `<li>${e(a.reason)}</li>`;
+  const coverageGaps = !a.coverage.sufficient && a.status !== 'insufficient' ? ` – lückenhaft: ${e(a.coverage.issueText)}` : '';
   const rows = report.rows
     .map(
       (row) =>
@@ -127,15 +131,17 @@ export function loadReportHtml(report: LoadReport, logoUrl = ''): string {
 </header>
 <h2>Zusammenfassung (Stand ${formatDate(report.to)})</h2>
 <section class="cards">
-  <div class="card"><span>Stufe</span><strong>${e(a.level)}</strong><small>${e(a.action)}</small></div>
+  <div class="card" data-status="${a.status}"><span>Stufe</span><strong>${e(a.level)}</strong><small>${e(a.meaning)}</small></div>
   ${availability}
   <div class="card"><span>Belastung letzte 7 Tage</span><strong>${a.load}</strong><small>Schnitt der 3 Wochen davor: ${a.baseline}</small></div>
   <div class="card"><span>Müdigkeit / Fitness</span><strong>${a.fatigue} / ${a.fitness}</strong><small>Abklingende Mittel über 7 bzw. 28 Tage (pro Woche), Form ${a.form > 0 ? '+' : ''}${a.form}</small></div>
   <div class="card"><span>Im Zeitraum</span><strong>${report.totals.sessions} Einheiten</strong><small>${report.totals.minutes} Minuten${report.totals.estimated ? ` (bei ${report.totals.estimated} ${report.totals.estimated === 1 ? 'Einheit' : 'Einheiten'} geschätzt)` : ''} · Belastung ${report.totals.load}${report.totals.missed ? ` · ${report.totals.missed}× gefehlt` : ''}</small></div>
 </section>
-<h3>Gründe für die Stufe</h3>
-<ul>${reasons}</ul>
-<p class="muted">Die Stufe ist keine Verletzungswahrscheinlichkeit. Sie zeigt nur, ob die Belastung deutlich über dem Gewohnten liegt.</p>
+${missing ? `<h3>Was für eine Einschätzung fehlt</h3>\n<ul>${missing}</ul>` : ''}
+${reasons ? `<h3>Gründe${missing ? ' und Hinweise' : ' für die Stufe'}</h3>\n<ul>${reasons}</ul>` : ''}
+<p><strong>Nächster Schritt:</strong> ${e(a.action)}</p>
+<p class="muted">Datengrundlage: ${e(a.coverage.summary)}${coverageGaps}</p>
+<p class="muted">${e(LOAD_STATUS_DISCLAIMER)} Die Stufe zeigt, ob die Belastung deutlich über dem Gewohnten liegt und ob weitere Hinweise vorliegen.</p>
 ${report.includeHealth ? '' : '<p class="muted">Ohne Verletzungs- und Befindensdaten erstellt: Stufe ohne Verletzungen und Abwesenheiten gerechnet, Verfügbarkeit nicht angegeben.</p>'}
 <h2>Wochenverlauf</h2>
 <div class="chart">${report.weeks.some((week) => week.load > 0) ? chartSvg(report.weeks) : '<p class="muted">Keine Belastung im Zeitraum eingetragen.</p>'}</div>

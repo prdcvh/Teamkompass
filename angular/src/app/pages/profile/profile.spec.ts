@@ -52,7 +52,7 @@ describe('Profile (Spielerprofil)', () => {
     expect(text(card?.querySelector('.legend') ?? null)).toMatch(/Müdigkeit \(7 Tage\) \d+\s*Fitness \(28 Tage\) \d+\s*Form [+-]?\d+/);
     expect(card?.querySelectorAll('path.curve')).toHaveLength(3);
     expect(card?.querySelector('svg')?.getAttribute('aria-label')).toContain('Heute: Müdigkeit');
-    expect(text(q(fixture, '.risk'))).toContain('Die Ampel ist keine Verletzungswahrscheinlichkeit');
+    expect(text(q(fixture, '.risk'))).toContain('keine Verletzungswahrscheinlichkeit und keine Einsatzfreigabe');
   });
 
   it('zeigt Statistik-Karten mit den berechneten Werten', async () => {
