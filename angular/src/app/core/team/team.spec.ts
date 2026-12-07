@@ -2,6 +2,7 @@ import { type TeamEvent } from '../events/event';
 import type { Player } from '../player/player';
 import { type EventRating } from '../profile/profile';
 import { BLANK_RATING, type Rating } from '../ratings/rating';
+import { teamStats } from '../analysis/analysis';
 import type { Absence } from '../records/absence';
 import { type PlayerData, countdownLabel, dashboardFigures, formTrend, itemsFor, leaders, matchResult, nextUpcomingEvent, teamRecord, upcomingEvents } from './team';
 
@@ -30,9 +31,11 @@ describe('team (Dashboard-Auswertungen)', () => {
         game('g6', '2026-12-01', 0, 0), // Zukunft: kein Unentschieden
         event('t1', '2026-10-06', { goalsFor: 5, goalsAgainst: 0 }), // Training mit Ergebnisfeldern zählt nicht
         game('g7', TODAY, 1, 0), // heute zählt
+        game('g8', '', 3, 0), // ohne Datum: zählt nicht (SCRUM-247)
       ];
       expect(teamRecord(events, TODAY)).toEqual({ wins: 2, draws: 1, losses: 1, goalsFor: 6, goalsAgainst: 4 });
       expect(matchResult(game('x', '2026-12-01', 1, 0), TODAY)).toBeNull();
+      expect(matchResult(game('x', '', 1, 0), TODAY)).toBeNull(); // ohne Datum zählt nicht (SCRUM-247)
       expect(matchResult(game('x', '2026-10-01', 0, 0), TODAY)?.outcome).toBe('Unentschieden');
     });
 
@@ -124,6 +127,13 @@ describe('team (Dashboard-Auswertungen)', () => {
       void vacation;
       expect(figures).toMatchObject({ squad: 3, fit: 2, events: 3, teamGrade: 2, record: { wins: 1, draws: 0, losses: 0, goalsFor: 2, goalsAgainst: 0 } });
       expect(figures.next?.id).toBe('f1');
+    });
+
+    it('Bilanz: undatiertes Spiel mit Ergebnis zählt auf dem Dashboard nicht, wie in der Teamanalyse (SCRUM-247)', () => {
+      const events = [game('g1', '2026-10-05', 2, 0), game('ohne', '', 4, 1)];
+      const figures = dashboardFigures([data(player('a'), [])], events, TODAY, NOW);
+      expect(figures.record).toEqual({ wins: 1, draws: 0, losses: 0, goalsFor: 2, goalsAgainst: 0 });
+      expect(figures.record).toEqual(teamStats(events, new Map(), TODAY).record);
     });
 
     it('Fit zählt eine laufende Abwesenheit nicht mit', () => {

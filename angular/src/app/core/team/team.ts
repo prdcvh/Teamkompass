@@ -22,15 +22,24 @@ export function itemsFor(playerId: string, events: readonly TeamEvent[], ratings
     .map((event) => ({ event, rating: ratings.get(event.id)?.get(playerId) ?? null }));
 }
 
+/**
+ * Event hat schon stattgefunden (Datum heute oder früher; `today` als JJJJ-MM-TT, lokaler Kalendertag).
+ * Einheitliche Grenze „bis heute“ der ganzen Teamanalyse (wie im Spielerprofil): Events ohne Datum zählen nicht.
+ */
+export function isPastOrToday(event: TeamEvent, today: string): boolean {
+  return !!event.date && event.date <= today;
+}
+
 export type Outcome = 'Sieg' | 'Unentschieden' | 'Niederlage';
 
 /**
  * Ein Ergebnis zählt nur, wenn beide Werte eingetragen sind und das Spiel nicht in der Zukunft liegt
- * (ein vorab angelegtes Spiel mit 0:0 ist kein Unentschieden).
+ * (ein vorab angelegtes Spiel mit 0:0 ist kein Unentschieden) und ein Datum hat (SCRUM-247: gleiche Grenze wie die
+ * Teamanalyse, Dashboard und Teamanalyse zeigen dieselbe Bilanz).
  */
 export function matchResult(event: TeamEvent, today: string): { goalsFor: number; goalsAgainst: number; outcome: Outcome } | null {
   if (event.type !== 'Spiel' || event.goalsFor === null || event.goalsAgainst === null) return null;
-  if (event.date && event.date > today) return null;
+  if (!isPastOrToday(event, today)) return null;
   const { goalsFor, goalsAgainst } = event;
   return { goalsFor, goalsAgainst, outcome: goalsFor > goalsAgainst ? 'Sieg' : goalsFor < goalsAgainst ? 'Niederlage' : 'Unentschieden' };
 }
