@@ -23,6 +23,7 @@ import { TEAM_HOME_LOCATION } from '../../core/team-settings/team-settings';
 import { todayIso } from '../../core/shared/dates';
 import { Button } from '../../ui/button/button';
 import { Dialog } from '../../ui/dialog/dialog';
+import { Scale } from '../../ui/scale/scale';
 
 /**
  * Event anlegen/bearbeiten. Die Leseansicht („Anschauen“, SCRUM-144) steht seit SCRUM-285 als Eventdetails oben auf
@@ -30,7 +31,7 @@ import { Dialog } from '../../ui/dialog/dialog';
  * Spielfelder (Gegner, Dauer, Ergebnis) erscheinen nur bei Spielen, Trainingsfokus nur bei Trainings. */
 @Component({
   selector: 'tk-event-dialog',
-  imports: [Dialog, Button],
+  imports: [Dialog, Button, Scale],
   templateUrl: './event-dialog.html',
   styleUrl: './event-dialog.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { EventsService } from '../../core/events/events.service';
-import { type TeamEvent, exertionLabel, formatDate } from '../../core/events/event';
+import { EXERTION_ANCHOR_TEXT, type TeamEvent, exertionLabel, formatDate } from '../../core/events/event';
 import { WELLNESS_FIELDS, WELLNESS_QUESTIONS, type WellnessEntry, wellnessSum, wellnessWord } from '../../core/self-report/self-report';
 import { COMPLAINT_ACTION, complaintLabel, complaintSignal, complaintSignalText } from '../../core/self-report/complaint';
 import { exertionPairs, lighterHint, wellnessRisk, wellnessStatus } from '../../core/self-report/self-report-hints';
@@ -90,6 +90,8 @@ export class SelfReportHistory implements OnInit {
 
   protected formatDate = formatDate;
   protected exertionLabel = exertionLabel;
+  /** Dieselben Wortanker wie bei der Eingabe (SCRUM-270). */
+  protected readonly anchors = EXERTION_ANCHOR_TEXT;
   protected wellnessWord = wellnessWord;
 
   protected wellnessText(entry: WellnessEntry): string {

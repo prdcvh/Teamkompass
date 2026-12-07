@@ -70,7 +70,7 @@
           <span class="error" id="err-title" role="alert">{{ errors().title }}</span>
         }
       </div>
-      <label class="tk-label">
+      <label class="tk-label full">
         Schwerpunkt
         <select class="tk-input" name="trainingFocus" (change)="patch({ trainingFocus: value($event) })">
           @for (focus of focuses; track focus) {
@@ -78,15 +78,17 @@
           }
         </select>
       </label>
-      <label class="tk-label">
-        Anstrengung
-        <select class="tk-input" name="exertion" (change)="patch({ exertion: +value($event) })">
-          @for (entry of exertions; track entry.value) {
-            <option [value]="entry.value" [selected]="draft().exertion === entry.value">{{ entry.label }}</option>
-          }
-        </select>
-      </label>
     </div>
+
+    <tk-scale
+      name="exertion"
+      kind="exertion"
+      label="Geplante Anstrengung (Wert des Trainerteams, 0–10)"
+      hint="Wie anstrengend sollen diese Trainings für die Spieler sein? Spieler können nach jedem Termin ihre eigene Anstrengung angeben; die zählt dann für sie."
+      [options]="exertions"
+      [value]="draft().exertion"
+      (valueChange)="patch({ exertion: $event ?? draft().exertion })"
+    />
 
     <div class="field">
       <label class="tk-label">
