@@ -52,7 +52,7 @@ h2 {
   padding: var(--tk-space-3);
   border: 1px solid var(--tk-line);
   border-radius: var(--tk-radius-md);
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: var(--tk-space-3);
 }
 .sr-wellness legend {
   padding: 0 4px;

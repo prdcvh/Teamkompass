@@ -40,7 +40,9 @@ describe('SelfReportPanel: Beschwerden-Frage', () => {
     });
     const select = (name: string, value: string) => (root.querySelector<HTMLSelectElement>(`select[name="${name}"]`)!.value = value);
     const submit = () => root.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
-    return { root, firebase, select, submit };
+    // Anstrengung über die antippbare Skala (SCRUM-270).
+    const exertion = (value: string) => root.querySelector<HTMLInputElement>(`input[type="radio"][name="exertion"][value="${value}"]`)!.click();
+    return { root, firebase, select, submit, exertion };
   }
 
   it('ohne Zusatz-Einwilligung keine Frage', async () => {
@@ -53,7 +55,7 @@ describe('SelfReportPanel: Beschwerden-Frage', () => {
   });
 
   it('mit Zusatz: Frage mit „keine Angabe“ vorausgewählt; Schmerzen mit Stelle werden gespeichert', async () => {
-    const { root, firebase, select, submit } = await render({ complaintConsent: true });
+    const { root, firebase, select, submit, exertion } = await render({ complaintConsent: true });
     const complaint = root.querySelector<HTMLSelectElement>('select[name="complaint"]')!;
     expect(complaint.value).toBe('');
     expect([...complaint.options].map((option) => option.text)).toEqual([
@@ -63,7 +65,7 @@ describe('SelfReportPanel: Beschwerden-Frage', () => {
       'Ja, ich fühle mich krank',
     ]);
     expect(text(root.querySelector('[data-test="complaint-note"]'))).toContain('Die App stellt keine Diagnose.');
-    select('exertion', '3');
+    exertion('3');
     select('complaint', 'pain');
     select('painArea', 'knee');
     submit();
@@ -71,8 +73,8 @@ describe('SelfReportPanel: Beschwerden-Frage', () => {
   });
 
   it('Stelle ohne Schmerzen wird nicht gespeichert; nur Beschwerden beantwortet reicht für einen Eintrag', async () => {
-    const { firebase, select, submit } = await render({ complaintConsent: true });
-    select('exertion', '3');
+    const { firebase, select, submit, exertion } = await render({ complaintConsent: true });
+    exertion('3');
     select('complaint', 'ill');
     select('painArea', 'back');
     submit();
@@ -83,8 +85,8 @@ describe('SelfReportPanel: Beschwerden-Frage', () => {
   });
 
   it('nichts angegeben: kein Befinden-Eintrag (keine Angabe ist nicht „schmerzfrei“)', async () => {
-    const { firebase, select, submit } = await render({ complaintConsent: true });
-    select('exertion', '3');
+    const { firebase, submit, exertion } = await render({ complaintConsent: true });
+    exertion('3');
     submit();
     await vi.waitFor(() => expect(firebase.selfReports.docs.get('p1/selfReports')?.get('e1')).toBeDefined());
     expect(firebase.selfReports.docs.get('p1/wellness')).toBeUndefined();

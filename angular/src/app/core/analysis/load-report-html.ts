@@ -1,4 +1,5 @@
 /** Druckbarer Bericht zum Belastungsprotokoll (SCRUM-139). Jeder Nutzertext wird maskiert (SCRUM-13). */
+import { EXERTION_ANCHOR_TEXT } from '../events/exertion';
 import { escapeHtml } from '../profile/profile-report';
 import { addDays, formatDate } from '../shared/dates';
 import { type LoadReport, type LoadReportWeek, NO_MINUTES_NOTE, comma } from './load-report';
@@ -152,7 +153,7 @@ ${returns}
 <h3>Erholungs-Hinweise</h3>
 <ul>${recovery}</ul>
 <footer>
-  <p>Belastung je Termin = Minuten × Anstrengung (0–10, angelehnt an die Borg-CR10-Skala). Die Werte beruhen auf Einschätzungen des Trainers und sind keine medizinische Diagnose.</p>
+  <p>Belastung je Termin = Minuten × Anstrengung (0–10, angelehnt an die Borg-CR10-Skala: ${EXERTION_ANCHOR_TEXT}). Die Werte beruhen auf Einschätzungen des Trainers und sind keine medizinische Diagnose.</p>
   <p>Minuten „geschätzt“: Für den Spieler wurden keine (oder keine plausiblen) Minuten eingetragen. Angenommen wird die geplante Dauer, bei eingeschränkter Teilnahme 60 % davon; fehlt die Dauer des Termins, 90 Minuten.</p>
   ${
     report.includeHealth
