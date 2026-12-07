@@ -72,4 +72,31 @@ describe('Export: Anstrengung und Befinden einspielen (SCRUM-280)', () => {
     expect(reports.map((op) => op.path.join('/')).sort()).toEqual(['players/p1/wellness/e1', 'players/p2/selfReports/e1']);
     expect(reports.every((op) => op.data['restoredBy'] === 'uid-trainer')).toBe(true);
   });
+  it('SCRUM-411: Wachstums-Prüfungen und Beobachtungen – fehlende kommen zurück, bestehende bleiben, Widerruf gilt', async () => {
+    const fixture = await render();
+    TestBed.inject(SessionService).uid.set('uid-trainer');
+    firebase.records.playerRecords.set('p1/developmentPlans', new Map([['d1', { focus: 'Kopfball' }]]));
+    firebase.records.playerRecords.set('p1/behaviorObservations', new Map([['b1', { playerId: 'p1' }]]));
+    const review = (playerId: string, id: string) => ({ id, playerId, planId: 'd1', hintKey: 'k', date: '2026-09-02', by: 'Tom', byUid: 'alt', action: 'Pause', createdAt: '2026-09-02T10:00:00Z' });
+    const behavior = { id: 'b1', playerId: 'p1', framework: 'anker-1', criterionId: 'communication', value: 3, date: '2026-09-02', periodFrom: '2026-08-01', periodTo: '2026-09-01', opportunities: 6, eventId: null, evidence: '', source: 'trainer', by: 'Tom', byUid: 'alt', createdAt: '2026-09-02T10:00:00Z' };
+    await choose(
+      fixture,
+      JSON.stringify({
+        players: [{ id: 'p1', name: 'Ali', consentStatus: 'granted' }, { id: 'p2', name: 'Ben', consentStatus: 'granted' }],
+        events: [],
+        developmentPlans: { p1: [{ id: 'd1', focus: 'Kopfball' }], p2: [{ id: 'd1', focus: 'x' }] },
+        growthReviews: { p1: [review('p1', 'g1')], p2: [review('p2', 'g2')] },
+        behaviorObservations: { p1: [behavior] },
+      }),
+    );
+    const dialog = root(fixture).querySelector('.backup-dialog')!;
+    expect(dialog.textContent).toContain('Wachstums-Prüfungen: 1 fehlende werden wiederhergestellt');
+    expect(dialog.textContent).toContain('1 gibt es schon');
+    expect(dialog.textContent).toContain('1 werden nicht eingespielt, weil die Einwilligung widerrufen ist');
+    dialogButton(fixture, 'Sicherung einspielen').click();
+    await vi.waitFor(() => expect(writes).toHaveLength(1));
+    const alone = writes[0].filter((op) => op.alone);
+    expect(alone.map((op) => op.path.join('/'))).toEqual(['players/p1/growthReviews/g1']);
+    expect(alone[0].data['byUid']).toBe('uid-trainer');
+  });
 });

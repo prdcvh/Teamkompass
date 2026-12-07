@@ -5,7 +5,7 @@ import type { RawDoc, SnapshotMeta } from './types';
 
 /** Unterkollektionen eines Spielers, die das Profil verwaltet. */
 /** `behaviorObservations`: Trainerbeobachtungen mit Verhaltensankern (SCRUM-268), nur Trainer. */
-export type PlayerRecordKind = 'developmentPlans' | 'absences' | 'measurements' | 'growthReviews' | 'behaviorObservations';
+export type PlayerRecordKind = 'developmentPlans' | 'absences' | 'measurements' | 'growthReviews' | 'behaviorObservations' | 'competenceObservations';
 
 /** Neue Markierung einer Messung nach einer Neuberechnung (SCRUM-306). */
 export interface MeasurementFlagUpdate {
