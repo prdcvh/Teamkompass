@@ -230,6 +230,25 @@ describe('Login', () => {
       expect(root(fixture).querySelector('h3')?.textContent).toBe('Mit E-Mail anmelden');
     });
 
+    it('setzt den Fokus beim Öffnen auf die Überschrift und beim Zurückkehren auf „Passwort vergessen?“ (SCRUM-412)', async () => {
+      const fixture = await render();
+      document.body.appendChild(root(fixture));
+      try {
+        await openReset(fixture);
+        const heading = root(fixture).querySelector('h3') as HTMLElement;
+        expect(heading.textContent).toBe('Passwort zurücksetzen');
+        expect(document.activeElement).toBe(heading);
+        (root(fixture).querySelector('.linklike') as HTMLButtonElement).click();
+        await fixture.whenStable();
+        fixture.detectChanges();
+        const open = root(fixture).querySelector('#reset-open');
+        expect(open?.textContent).toContain('Passwort vergessen?');
+        expect(document.activeElement).toBe(open);
+      } finally {
+        root(fixture).remove();
+      }
+    });
+
     it('schickt die Mail und bestätigt neutral', async () => {
       const fixture = await render();
       await openReset(fixture);

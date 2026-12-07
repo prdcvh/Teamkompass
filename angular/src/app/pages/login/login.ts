@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, inject, signal } from '@angular/core';
 import { Location } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -34,6 +34,7 @@ export class Login {
   private readonly router = inject(Router);
   private readonly session = inject(SessionService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
 
   protected readonly tab = signal<Tab>('email');
   protected readonly showPassword = signal(false);
@@ -88,10 +89,17 @@ export class Login {
     this.resetMessage.set('');
     this.resetFailed.set(false);
     this.resetting.set(true);
+    this.focusAfterRender('#reset-heading');
   }
 
   protected closeReset(): void {
     this.resetting.set(false);
+    this.focusAfterRender('#reset-open');
+  }
+
+  /** SCRUM-412: Beim Wechsel zwischen Anmeldung und Passwort-Hilfe verschwindet das fokussierte Element; der Fokus wandert sonst auf das Dokument. */
+  private focusAfterRender(selector: string): void {
+    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus(), { injector: this.injector });
   }
 
   protected async submitReset(): Promise<void> {

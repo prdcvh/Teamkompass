@@ -47,7 +47,7 @@
       <div class="card" role="tabpanel" [attr.aria-labelledby]="tab() === 'email' ? 'tab-email' : 'tab-code'">
         @if (tab() === 'email' && resetting()) {
           <form (ngSubmit)="submitReset()" #resetForm="ngForm">
-            <h3>Passwort zurücksetzen</h3>
+            <h3 id="reset-heading" tabindex="-1">Passwort zurücksetzen</h3>
             <p class="hint">Gib die E-Mail-Adresse deines Kontos ein. Du bekommst einen Link, über den du selbst ein neues Passwort festlegst.</p>
             <label class="tk-label">
               E-Mail
@@ -83,7 +83,7 @@
                 Anmelden
               }
             </button>
-            <button type="button" class="linklike" (click)="openReset()">Passwort vergessen?</button>
+            <button type="button" class="linklike" id="reset-open" (click)="openReset()">Passwort vergessen?</button>
             <p class="register">Neu als Trainer? <a routerLink="/registrieren">Mit Einladungscode registrieren</a></p>
           </form>
         } @else {
