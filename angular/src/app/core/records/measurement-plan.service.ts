@@ -145,7 +145,7 @@ export class MeasurementPlanService {
       () => this.sync.clearError(),
       (error) => {
         console.error(error);
-        this.sync.fail(`Der Messplan konnte nicht gespeichert werden. ${authErrorMessage(errorCode(error))}`);
+        this.sync.fail(`Der Messplan konnte nicht gespeichert werden. ${authErrorMessage(errorCode(error), this.session.role())}`);
       },
     );
     return '';
