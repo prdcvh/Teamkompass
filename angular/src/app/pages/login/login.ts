@@ -79,6 +79,8 @@ export class Login {
 
   protected select(tab: Tab): void {
     this.tab.set(tab);
+    // „Anzeigen“ gilt nur für das gerade offene Formular (SCRUM-415): jeder Wechsel startet mit verdeckten Feldern.
+    this.showPassword.set(false);
     this.auth.error.set('');
     this.resetting.set(false);
   }

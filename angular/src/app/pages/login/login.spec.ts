@@ -51,6 +51,42 @@ describe('Login', () => {
     expect(tabs[1].getAttribute('aria-selected')).toBe('true');
   });
 
+  it('übernimmt „Anzeigen“ nicht in das andere Formular, in beide Richtungen (SCRUM-415)', async () => {
+    const fixture = await render();
+    const reveal = () => root(fixture).querySelector<HTMLButtonElement>('button.reveal')!;
+    const types = () => Array.from(root(fixture).querySelectorAll<HTMLInputElement>('input[name$="assword"], input[name="newRepeat"]')).map((i) => i.type);
+    const click = async (el: HTMLElement) => {
+      el.click();
+      fixture.detectChanges();
+      await fixture.whenStable();
+    };
+    const expectHidden = () => {
+      expect(types().length).toBeGreaterThan(0);
+      expect(types().every((t) => t === 'password')).toBe(true);
+      expect(reveal().getAttribute('aria-pressed')).toBe('false');
+      expect(reveal().textContent?.trim()).toBe('Anzeigen');
+      expect(reveal().getAttribute('aria-label')).toBe('Passwort anzeigen');
+    };
+    // Anmelden -> Einladungscode
+    await click(reveal());
+    expect(types()).toEqual(['text']);
+    expect(reveal().getAttribute('aria-pressed')).toBe('true');
+    expect(reveal().textContent?.trim()).toBe('Verbergen');
+    await click(root(fixture).querySelector<HTMLElement>('#tab-code')!);
+    expect(types()).toHaveLength(2);
+    expectHidden();
+    // Einladungscode -> Anmelden
+    await click(reveal());
+    expect(types()).toEqual(['text', 'text']);
+    await click(root(fixture).querySelector<HTMLElement>('#tab-email')!);
+    expectHidden();
+    // Anzeigen/Verbergen funktioniert weiter im aktiven Formular
+    await click(reveal());
+    expect(types()).toEqual(['text']);
+    await click(reveal());
+    expectHidden();
+  });
+
   it('füllt den Code aus einem Einladungslink der bisherigen App vor und entfernt ihn aus der Adresszeile (SCRUM-169)', async () => {
     const code = 'cd'.repeat(24);
     firebase = new FakeFirebase();
