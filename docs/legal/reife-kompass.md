@@ -47,9 +47,12 @@ Vereinsadmin, Trainer anderer Teams, fremde Vereine, Widerruf) und `tests/rules/
 
 - **Suche:** Die globale Suche (Strg/⌘ + K) durchsucht nur Namen von Spielern, Terminen und Gegnern – keine Reifedaten.
   Eine Abfrage über alle Teams (collectionGroup `maturity`) lehnen die Regeln für jeden ab.
-- **Exporte:** Weder die Datensicherung (JSON) noch das Profil-PDF noch die Spielerkarte enthalten die Größe der Eltern,
-  das Geschlecht oder den Reifestand (bewusst, Datensparsamkeit). Folge: Nach dem Einspielen einer Sicherung fehlen
-  diese Angaben und müssen neu erfasst werden. Messwerte sind wie bisher in der Sicherung.
+- **Exporte:** Das Profil-PDF und die Spielerkarte enthalten die Größe der Eltern, das Geschlecht und den Reifestand
+  nicht. Die Datensicherung (JSON, nur Trainer; SCRUM-280, PO-Entscheidung 04.11.2026) enthält die gespeicherten Angaben
+  je Spieler (`maturity`: Geschlecht, Häkchen der Eltern mit Nachweis, Größe von Mutter und Vater mit Herkunft
+  gemessen/angegeben), aber nie einen berechneten Reifestand. Einspielen: Die Angaben werden wie im Profil geschrieben;
+  bei widerrufener Einwilligung ohne Größen der Eltern, ohne Nachweis des Einverständnisses nur, wenn der Eintrag schon
+  besteht. Messwerte sind wie bisher in der Sicherung.
 - **Zwischenspeicher:** Die Angaben liegen wie alle Teamdaten im Offline-Speicher des Geräts (IndexedDB) und werden
   beim Abmelden gelöscht. Der Reifestand und der Bio-Banding-Vorschlag liegen nur im Arbeitsspeicher.
 - **Fremde Vereine:** Speichern nur mit dokumentierter Einwilligung des Spielers (wie alle Gesundheitsdaten, SCRUM-245).
@@ -122,8 +125,7 @@ Die folgenden Punkte sind **Umsetzungsvoraussetzung**, nicht erledigt:
    > die Angaben auf Wunsch.
 
 4. **Speicherdauer festlegen** (Frist für Gesundheitsdaten in Datenschutzerklärung und Einwilligung).
-5. **Datensicherung:** bestätigen, dass die Angaben bewusst nicht in der Sicherung sind (oder ein Ticket für die
-   Aufnahme anlegen).
+5. **Datensicherung:** erledigt mit SCRUM-280 (PO 04.11.2026): Die Angaben sind in der Sicherung enthalten.
 
 ## 8. Neue Felder einhängen (z. B. SCRUM-253 Sitzhöhe, Messqualität)
 

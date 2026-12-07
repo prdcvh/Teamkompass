@@ -8,7 +8,8 @@ export type SelfReportKind = 'selfReports' | 'wellness';
 
 /**
  * Lesen und Schreiben der Spielerangaben unter `teams/{teamId}/players/{playerId}/{selfReports|wellness}`.
- * Schreiben dürfen nur der Spieler selbst und seine Eltern (Regeln); lesen Trainer, Medizin und der eigene Spieler.
+ * Schreiben dürfen der Spieler selbst und seine Eltern (Regeln); der Trainer legt nur beim Einspielen einer Sicherung
+ * fehlende Angaben an (SCRUM-280, backup-import.ts). Lesen: Trainer, Medizin und der eigene Spieler.
  */
 @Injectable({ providedIn: 'root' })
 export class SelfReportsApi {
@@ -36,6 +37,14 @@ export class SelfReportsApi {
         ),
       onError,
     );
+  }
+
+  /** Einmaliges Lesen aller Angaben eines Spielers (Datenexport, SCRUM-280); nur Trainer dürfen alle lesen. */
+  async readSelfReports(playerId: string, kind: SelfReportKind): Promise<RawDoc[]> {
+    const { db } = await this.connection.get();
+    const { collection, getDocs } = await import('firebase/firestore');
+    const snapshot = await getDocs(collection(db, 'teams', this.team.id(), 'players', playerId, kind));
+    return snapshot.docs.map((entry) => ({ id: entry.id, data: entry.data() }));
   }
 
   /** Schreibt die Angabe vollständig, mit Server-Zeitpunkt (die Regeln prüfen Frist und Teilnahme). */

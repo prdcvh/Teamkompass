@@ -900,6 +900,12 @@ service cloud.firestore {
         // Die Frist prueft der Server grob in UTC (Termintag 00:00 Berliner Zeit bis Ende des Folgetags, bis zu einer
         // Stunde Spielraum durch die Sommerzeit); genau (ab Ende des Termins) prueft es die App.
         // Loeschen: nur der Trainer (Spieler loeschen, Daten pruefen und loeschen). Scouts haben keinen Zugriff.
+        // Wiederherstellen aus einer Sicherung (SCRUM-280, PO-Freigabe 07.12.2026): der Trainer darf eine fehlende Angabe
+        // neu ANLEGEN (nie eine bestehende ueberschreiben), und nur so, wie sie der Spieler damals gespeichert hat
+        // (restoredReportOk unten). Befinden zusaetzlich nur bei dokumentierter, nicht widerrufener Einwilligung.
+        // Was die Regel NICHT kann: pruefen, dass die Werte wirklich aus einer Sicherung stammen. Ein Trainer koennte
+        // eine fehlende Angabe mit erfundenen Werten anlegen; jede so angelegte Angabe traegt aber dauerhaft sein Konto
+        // (restoredBy) und den Zeitpunkt (restoredAt), und ein Spieler kann sie in der Frist wie bisher ueberschreiben.
         // -----------------------------------------------------------------------------------------
         match /selfReports/{eventId} {
           // SCRUM-183: Anstrengung ist kein Gesundheitsdatum (siehe oben) - der Vereinsadmin liest sie wie ein Trainer.
@@ -907,6 +913,13 @@ service cloud.firestore {
           allow create, update: if isPlayerFor(playerId)
             && selfReportAllowed(playerId, eventId)
             && request.resource.data.keys().hasOnly(['playerId', 'eventId', 'date', 'exertion', 'by', 'updatedAt'])
+            && request.resource.data.exertion is int
+            && request.resource.data.exertion >= 0
+            && request.resource.data.exertion <= 10;
+          // SCRUM-280: Wiederherstellen aus einer Sicherung (siehe oben) - nur anlegen, nur der Trainer.
+          allow create: if isTrainer()
+            && restoredReportOk(playerId, eventId)
+            && request.resource.data.keys().hasOnly(['playerId', 'eventId', 'date', 'exertion', 'by', 'updatedAt', 'restoredBy', 'restoredAt'])
             && request.resource.data.exertion is int
             && request.resource.data.exertion >= 0
             && request.resource.data.exertion <= 10;
@@ -926,8 +939,58 @@ service cloud.firestore {
             && wellnessValue(request.resource.data.get('soreness', null))
             && wellnessValue(request.resource.data.get('stress', null))
             && complaintAllowed(playerId, request.resource.data);
+          // SCRUM-280: Wiederherstellen aus einer Sicherung (siehe oben) - nur anlegen, nur der Trainer, nur wenn die
+          // Einwilligung vorher nicht widerrufen und danach dokumentiert ist; Beschwerden nur mit Zusatz-Einwilligung.
+          allow create: if isTrainer()
+            && !consentRevoked(playerId)
+            && getAfter(playerPath(playerId)).data.get('consentStatus', 'pending') == 'granted'
+            && restoredReportOk(playerId, eventId)
+            && request.resource.data.keys().hasOnly(['playerId', 'eventId', 'date', 'fatigue', 'sleep', 'soreness', 'stress', 'complaint', 'painArea', 'by', 'updatedAt', 'restoredBy', 'restoredAt'])
+            && wellnessValue(request.resource.data.get('fatigue', null))
+            && wellnessValue(request.resource.data.get('sleep', null))
+            && wellnessValue(request.resource.data.get('soreness', null))
+            && wellnessValue(request.resource.data.get('stress', null))
+            && restoredComplaintAllowed(playerId, request.resource.data);
           allow delete: if isTrainer();
         }
+      }
+
+      // Wiederhergestellte Angabe (SCRUM-280): so, wie sie der Spieler bzw. die Eltern in der Frist gespeichert haben -
+      // Event und Teilnahme ("anwesend"/"eingeschraenkt") gibt es nach dem Schreiben, Datum = Datum des Events, Rolle =
+      // Spieler oder Eltern, der urspruengliche Zeitpunkt liegt in der Vergangenheit und in der Frist des Termintags.
+      // Dazu der Vermerk, wer wann wiederhergestellt hat (Konto des Schreibenden, Zeitpunkt vom Server).
+      // getAfter, weil Event, Bewertung und Spieler in derselben Sicherung (also vorher) eingespielt werden.
+      function restoredReportOk(playerId, eventId) {
+        return existsAfter(/databases/$(database)/documents/teams/$(teamId)/events/$(eventId))
+          && existsAfter(/databases/$(database)/documents/teams/$(teamId)/events/$(eventId)/ratings/$(playerId))
+          && getAfter(/databases/$(database)/documents/teams/$(teamId)/events/$(eventId)/ratings/$(playerId)).data.get('attendance', '') in ['present', 'limited']
+          && request.resource.data.playerId == playerId
+          && request.resource.data.eventId == eventId
+          && request.resource.data.by in ['player', 'parent']
+          && request.resource.data.date == getAfter(/databases/$(database)/documents/teams/$(teamId)/events/$(eventId)).data.get('date', null)
+          && request.resource.data.updatedAt is timestamp
+          && request.resource.data.updatedAt <= request.time
+          && inReportWindow(request.resource.data.date, request.resource.data.updatedAt)
+          && request.resource.data.restoredBy == request.auth.uid
+          && request.resource.data.restoredAt == request.time;
+      }
+
+      // Lag der Zeitpunkt in der Frist des Termintags? Gleiche grobe UTC-Grenzen wie reportWindowOpen.
+      function inReportWindow(date, time) {
+        return date is string
+          && date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && time >= timestamp.date(int(date.split('-')[0]), int(date.split('-')[1]), int(date.split('-')[2])) - duration.value(2, 'h')
+          && time < timestamp.date(int(date.split('-')[0]), int(date.split('-')[1]), int(date.split('-')[2])) + duration.value(47, 'h');
+      }
+
+      // Wie complaintAllowed, aber mit der Zusatz-Einwilligung NACH dem Schreiben (der Spieler kommt in derselben Sicherung).
+      function restoredComplaintAllowed(playerId, data) {
+        return (data.get('complaint', null) == null && data.get('painArea', null) == null)
+          || (getAfter(playerPath(playerId)).data.get('complaintConsent', false) == true
+            && data.get('complaint', null) in ['none', 'pain', 'ill']
+            && (data.get('painArea', null) == null
+              || (data.get('complaint', null) == 'pain'
+                && data.get('painArea', null) in ['knee', 'heelFoot', 'ankle', 'shinCalf', 'thigh', 'hipGroin', 'back', 'other'])));
       }
 
       // Gemeinsame Pruefungen fuer selfReports und wellness (SCRUM-138, siehe oben).
