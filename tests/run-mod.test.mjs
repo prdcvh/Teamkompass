@@ -64,3 +64,12 @@ test("SCRUM-240: Run-Status-Panel liegt im Mod, der Skill beschreibt den Plan-We
   const claude = await readFile(new URL("../CLAUDE.md", import.meta.url), "utf8");
   assert.match(claude, /mcp__jira-run-mod__run_plan/);
 });
+
+// PO, 2026-11-30: pro Ticket ein eigener Branch und genau ein PR.
+test("Regel: ein Branch und ein PR pro Ticket steht in CLAUDE.md und im Run-Skill", async () => {
+  const claude = await readFile(new URL("../CLAUDE.md", import.meta.url), "utf8");
+  assert.match(claude, /One branch and one PR per ticket/);
+  assert.match(claude, /claude\/scrum-<nr>-<kurzname>/);
+  const skill = await readFile(new URL("../.claude/skills/jira-run/SKILL.md", import.meta.url), "utf8");
+  assert.match(skill, /claude\/scrum-<nr>-<kurzname>/);
+});

@@ -195,6 +195,12 @@ keeps the board current, reports at sprint end).
   run mod (`run_check`, see `.claude/skills/jira-run/SKILL.md`). Only after that check passes is the PR ready; it is merged and
   the ticket set to `Erledigt` once the PO has set the ticket to `Genehmigt`. Every ticket gets a fresh
   sub-agent; one is never reused for a second ticket.
+- **One branch and one PR per ticket (PO, 2026-11-30).** Each sub-agent
+  works on its own branch `claude/scrum-<nr>-<kurzname>` (e.g.
+  `claude/scrum-306-markierte-messungen`), created from the latest `main`,
+  and opens exactly one PR for that ticket. No ticket's changes go into
+  another ticket's branch or PR. After the merge the branch is done: rework
+  on a merged ticket gets a new branch and a new PR.
 - **Parallel tickets (PO, 2026-10-15).** At most 3 sub-agents at once, each
   in its own worktree (`isolation: "worktree"`), and only for tickets that
   clearly don't touch the same code area (e.g. an Angular ticket next to a

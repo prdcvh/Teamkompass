@@ -119,7 +119,10 @@ flüchtig und wird nicht anderswo gespeichert. Du nutzt es so:
    Danach sofort loslegen, der PO bestätigt den Plan nicht.
 4. **Arbeiten.** Sub-Agenten (Agent-Tool, `isolation: "worktree"`,
    `run_in_background: true`) wie im Regelwerk. Diese Sitzung steuert und
-   kontrolliert nur.
+   kontrolliert nur. Pro Ticket ein eigener Branch
+   `claude/scrum-<nr>-<kurzname>` vom aktuellen `main` und genau ein PR
+   (siehe `CLAUDE.md`, „One branch and one PR per ticket“); nach dem Merge
+   wird der Branch nicht weiterbenutzt.
 5. **Updates hier im Fenster.** Bei jeder Ticket-Verschiebung in Jira eine
    kurze Zeile hier, z. B. „SCRUM-171 → In Überprüfung (PR #236)“. Kein
    `send_message`, keine Push-Nachricht.
