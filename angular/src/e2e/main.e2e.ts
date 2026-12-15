@@ -208,6 +208,8 @@ fake.teams.memberships.set('e2e-multi', [
   { teamId: 'Team0000000000000002', role: 'parent', playerId: 'p1', expiresAt: null },
 ]);
 fake.teams.metas.set('U14', { name: 'Test-Team U14 (Angular)', label: 'U14 Test', clubId: 'test-verein', clubName: 'Test-Verein (Angular-Test)', logoUrl: null });
+// ?plan=free: U14 im Gratis-Plan (SCRUM-431) – Premium-Funktionen ausgeblendet, mit Hinweis.
+if (new URLSearchParams(location.search).get('plan') === 'free') fake.teams.metas.set('U14', { ...fake.teams.metas.get('U14')!, plan: { id: 'free', until: null } });
 // Vereinsvergleich (SCRUM-197): eingeschaltet, zwei weitere Teams des Test-Vereins mit Spielern des Jahrgangs 2012.
 fake.comparison.enabled.add('test-verein');
 const comparisonTeam = (teamName: string, prefix: string, averages: readonly (number | null)[], extra: Record<string, unknown>) => ({

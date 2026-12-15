@@ -49,9 +49,9 @@ interface Draft {
   styleUrls: ['./profile-extras.css', './maturity-card.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (service.visible() && player() && !plan.allows('maturity')) {
+    @if (service.visible() && player() && !plan.allows('maturityCompass')) {
       <!-- Gratis-Plan (SCRUM-431): Reife-Kompass ausgeblendet, Angaben bleiben gespeichert. -->
-      <tk-premium-hint class="premium-block" feature="maturity" />
+      <tk-premium-hint class="premium-block" feature="maturityCompass" />
     } @else if (service.visible() && player(); as p) {
       <section class="block" aria-labelledby="maturity-title">
         <div class="block-head">

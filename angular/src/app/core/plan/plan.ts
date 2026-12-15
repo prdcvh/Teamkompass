@@ -32,7 +32,7 @@ export interface TeamPlan {
 export const DEFAULT_PLAN: TeamPlan = { id: 'premium', until: null };
 
 /** Bereiche, die je nach Plan gesperrt sein können. */
-export type PlanFeature = 'squad' | 'events' | 'rsvp' | 'load' | 'teamAnalysis' | 'opponentAnalysis' | 'reports' | 'maturity';
+export type PlanFeature = 'squad' | 'events' | 'rsvp' | 'load' | 'teamAnalysis' | 'opponentAnalysis' | 'reports' | 'maturityCompass';
 
 /**
  * Aufteilung Gratis/Premium – Platzhalter nach dem Vorschlag aus SCRUM-185, bis der PO entscheidet:
@@ -47,7 +47,7 @@ export const FEATURE_TIERS: Readonly<Record<PlanFeature, PlanTier>> = {
   teamAnalysis: 'premium',
   opponentAnalysis: 'premium',
   reports: 'premium',
-  maturity: 'premium',
+  maturityCompass: 'premium',
 };
 
 /** Anzeigenamen für den Hinweis „… gehört zu Premium“. */
@@ -59,7 +59,7 @@ export const FEATURE_LABELS: Readonly<Record<PlanFeature, string>> = {
   teamAnalysis: 'Teamanalyse',
   opponentAnalysis: 'Gegneranalyse',
   reports: 'Berichte',
-  maturity: 'Reife-Kompass',
+  maturityCompass: 'Reife-Kompass',
 };
 
 export const PLAN_LABELS: Readonly<Record<PlanId, string>> = { free: 'Gratis', premium: 'Premium', trial: 'Testphase' };

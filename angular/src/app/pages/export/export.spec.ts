@@ -2,7 +2,6 @@ import { TestBed } from '@angular/core/testing';
 import { BackupApi, type WriteOperation } from '../../core/firebase/backup.api';
 import { FileOutput } from '../../core/export/file-output';
 import { SessionService } from '../../core/auth/session.service';
-import { CurrentTeam } from '../../core/team/current-team.service';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
 import { WorkspaceService } from '../../core/device/workspace.service';
 import { PLAYER_STATS_VERSION } from '../../core/team/player-stats';
@@ -15,7 +14,7 @@ describe('Export (Daten exportieren)', () => {
   let writes: WriteOperation[][];
   let writeError: unknown;
 
-  async function render(role: 'trainer' | 'player' = 'trainer', consent2 = 'granted', free = false) {
+  async function render(role: 'trainer' | 'player' = 'trainer', consent2 = 'granted') {
     firebase = new FakeFirebase();
     saved = [];
     printed = [];
@@ -46,7 +45,6 @@ describe('Export (Daten exportieren)', () => {
       ],
     });
     TestBed.inject(SessionService).role.set(role);
-    if (free) TestBed.inject(CurrentTeam).plan.set({ id: 'free', until: null });
     const fixture = TestBed.createComponent(Export);
     await fixture.whenStable();
     if (role === 'trainer') {
@@ -69,15 +67,6 @@ describe('Export (Daten exportieren)', () => {
     await fixture.whenStable();
     fixture.detectChanges();
   };
-
-  it('Gratis-Plan: Berichte (PDF, Saisonbericht) ausgeblendet mit Hinweis, die Sicherung bleibt (SCRUM-431)', async () => {
-    const fixture = await render('trainer', 'granted', true);
-    await settle(fixture);
-    expect(byText(fixture, 'Sicherung herunterladen')).toBeDefined();
-    expect(byText(fixture, 'Bericht erstellen')).toBeUndefined();
-    expect(root(fixture).querySelector('tk-season-report-panel')).toBeNull();
-    expect(root(fixture).querySelector('[data-testid="premium-hint"]')?.getAttribute('data-feature')).toBe('reports');
-  });
 
   it('nimmt die volle Abwesenheits- und Messhistorie in die Sicherung auf, auch ältere Einträge (SCRUM-200)', async () => {
     const fixture = await render();

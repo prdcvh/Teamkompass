@@ -7,6 +7,7 @@ import { OpponentsService } from '../../core/opponents/opponents.service';
 import { MATURITY_BAND_NOTE } from '../../core/records/maturity-note';
 import { BIO_BANDING_HINT } from '../../core/records/bio-banding';
 import { BioBandingService } from '../../core/records/bio-banding.service';
+import { PlanService } from '../../core/plan/plan.service';
 import { percentText } from '../../core/records/maturity';
 import { Button } from '../../ui/button/button';
 import { Icon } from '../../ui/icon/icon';
@@ -27,6 +28,7 @@ export class EventDetails {
   private readonly events = inject(EventsService);
   private readonly opponents = inject(OpponentsService);
   private readonly bioBanding = inject(BioBandingService);
+  private readonly teamPlan = inject(PlanService);
 
   readonly event = input.required<TeamEvent>();
   /** Nur Trainer sehen den Stift, das Aufwärmprogramm, Punkte und das Gegnerprofil. */
@@ -88,7 +90,8 @@ export class EventDetails {
    * Medizin. Er liest je Spieler Reife-Kompass und Messwerte – deshalb erst auf Knopfdruck, nicht bei jedem Öffnen der
    * Bewertungsseite (vorher: beim Öffnen von „Anschauen“). Es wird nichts gespeichert.
    */
-  protected readonly bioAvailable = computed(() => this.event().type === 'Training' && this.bioBanding.visible());
+  // Bio-Banding nutzt den Reife-Kompass und gehört damit zu Premium (SCRUM-431, Zuordnung in core/plan/plan.ts).
+  protected readonly bioAvailable = computed(() => this.event().type === 'Training' && this.bioBanding.visible() && this.teamPlan.allows('maturityCompass'));
   protected readonly bioOpen = signal(false);
   private readonly bioWanted = computed(() => this.bioOpen() && this.bioAvailable());
   protected readonly bio = computed(() => (this.bioWanted() ? { state: this.bioBanding.state(), suggestion: this.bioBanding.suggestion() } : null));

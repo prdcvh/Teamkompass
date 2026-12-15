@@ -35,6 +35,8 @@ export const ROUTES = [
   '/registrieren?as=none&code=ABCDEFGHJKLMNPQR', '/team-waehlen?as=multi', '/willkommen?as=fresh',
   // Feldtests (SCRUM-263).
   '/feldtests',
+  // Gratis-Plan (SCRUM-431): Hinweis statt Premium-Funktionen.
+  '/teamanalyse?plan=free', '/profile/p1?plan=free',
 ];
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };

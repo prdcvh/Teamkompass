@@ -8,7 +8,7 @@ describe('Plan Gratis/Premium (SCRUM-431)', () => {
   const past = new Date('2026-12-01T00:00:00Z');
   const future = new Date('2027-01-15T00:00:00Z');
   const ALL = Object.keys(FEATURE_TIERS) as PlanFeature[];
-  const PREMIUM: PlanFeature[] = ['load', 'teamAnalysis', 'opponentAnalysis', 'reports', 'maturity'];
+  const PREMIUM: PlanFeature[] = ['load', 'teamAnalysis', 'opponentAnalysis', 'reports', 'maturityCompass'];
 
   it('ohne gespeicherten Plan gilt Premium (bestehende Teams laufen unverändert weiter)', () => {
     expect(planFromDoc(null)).toEqual(DEFAULT_PLAN);
@@ -66,7 +66,7 @@ describe('Plan Gratis/Premium (SCRUM-431)', () => {
     team.select('Team0000000000000002');
     expect(plan.plan()).toEqual(DEFAULT_PLAN);
     team.applyMeta({ name: 'Altteam', label: '', clubId: null, clubName: '', logoUrl: null });
-    expect(plan.allows('maturity')).toBe(true);
+    expect(plan.allows('maturityCompass')).toBe(true);
     team.reset();
   });
 });

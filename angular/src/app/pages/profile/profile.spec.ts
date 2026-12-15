@@ -69,7 +69,7 @@ describe('Profile (Spielerprofil)', () => {
     const fixture = await render({ plan: { id: 'free', until: null } });
     await vi.waitFor(() => {
       fixture.detectChanges();
-      expect(q(fixture, '[data-testid="premium-hint"][data-feature="maturity"]')).not.toBeNull();
+      expect(q(fixture, '[data-testid="premium-hint"][data-feature="maturityCompass"]')).not.toBeNull();
     });
     expect(q(fixture, '.risk')).toBeNull();
     expect(q(fixture, 'tk-load-curve-card')).toBeNull();
