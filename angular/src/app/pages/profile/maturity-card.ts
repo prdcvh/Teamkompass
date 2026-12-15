@@ -22,8 +22,8 @@ import { MeasurementsService } from '../../core/records/measurements.service';
 import { RecordsStateService } from '../../core/records/records-state.service';
 import { todayIso } from '../../core/shared/dates';
 import { Button } from '../../ui/button/button';
-import { Card } from '../../ui/card/card';
 import { InfoButton } from '../../ui/info-button/info-button';
+import { Card } from '../../ui/card/card';
 import { MATURITY_HELP_LINES, MaturityExplanation } from './maturity-explanation';
 
 interface Draft {
