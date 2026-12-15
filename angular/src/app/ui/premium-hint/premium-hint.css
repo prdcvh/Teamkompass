@@ -1,0 +1,30 @@
+:host {
+  display: block;
+}
+
+.premium-hint {
+  display: flex;
+  gap: var(--tk-space-3);
+  align-items: flex-start;
+  padding: var(--tk-space-3) var(--tk-space-4);
+  border: 1px dashed var(--tk-line);
+  border-radius: var(--tk-radius-lg);
+  background: var(--tk-surface);
+  color: var(--tk-ink);
+}
+
+.premium-hint p {
+  margin: 0;
+  font-size: var(--tk-text-sm);
+  line-height: 1.45;
+}
+
+.badge {
+  flex: none;
+  padding: 2px 10px;
+  border-radius: var(--tk-radius-pill);
+  background: var(--tk-soft-blue);
+  color: var(--tk-blue);
+  font-size: var(--tk-text-xs);
+  font-weight: 700;
+}

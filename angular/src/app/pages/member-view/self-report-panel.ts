@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import { injuryRisk } from '../../core/analysis/risk';
 import { SessionService } from '../../core/auth/session.service';
+import { PlanService } from '../../core/plan/plan.service';
 import { EXERTIONS, type TeamEvent, formatDate } from '../../core/events/event';
 import type { Player } from '../../core/player/player';
 import { ProfileService } from '../../core/profile/profile.service';
@@ -61,6 +62,8 @@ export class SelfReportPanel {
   /** Uhr der Anzeige; jede Minute neu, damit eine Frage zur richtigen Zeit erscheint bzw. verschwindet. */
   protected readonly now = signal(new Date());
   protected readonly parent = computed(() => this.session.role() === 'parent');
+  /** Belastung gehört zu Premium (SCRUM-431, Zuordnung in core/plan/plan.ts). */
+  protected readonly plan = inject(PlanService);
   /** Befindensfragen nur mit dokumentierter Einwilligung (PO 02.11.2026, SCRUM-173). */
   protected readonly askWellness = computed(() => this.player().consentStatus === 'granted');
   /** Fragen nur zeigen, wenn das Befinden auch gelesen (und damit gespeichert) werden kann. */

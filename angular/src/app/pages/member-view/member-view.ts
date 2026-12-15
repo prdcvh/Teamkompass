@@ -30,6 +30,7 @@ import { RecordsStateService } from '../../core/records/records-state.service';
 import { ScoutViewService } from '../../core/scout/scout-view.service';
 import { SelfReportsService } from '../../core/self-report/self-reports.service';
 import { SessionService } from '../../core/auth/session.service';
+import { PlanService } from '../../core/plan/plan.service';
 import { SquadService } from '../../core/player/squad.service';
 import { SyncService } from '../../core/shell/sync.service';
 import { BreakNotice } from '../../ui/break-notice/break-notice';
@@ -94,6 +95,8 @@ const PAST_PREVIEW = 5;
 export class MemberView implements OnInit {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly session = inject(SessionService);
+  /** Berichte gehören zu Premium (SCRUM-431, Zuordnung in core/plan/plan.ts). */
+  protected readonly plan = inject(PlanService);
   protected readonly squad = inject(SquadService);
   protected readonly profile = inject(ProfileService);
   protected readonly records = inject(RecordsStateService);

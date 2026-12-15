@@ -15,6 +15,8 @@ import { TeamSettingsService } from '../../core/team-settings/team-settings.serv
 import { teamGoalProgress } from '../../core/streaks/streak';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
+import { PlanService } from '../../core/plan/plan.service';
+import { PremiumHint } from '../../ui/premium-hint/premium-hint';
 import { ClubComparisonCard } from './club-comparison-card';
 import { DevelopmentViewCard } from './development-view-card';
 
@@ -43,7 +45,7 @@ export function formatGoals(record: { goalsFor: number; goalsAgainst: number }):
 /** Teamanalyse: Teamform, Kennzahlen, Geburtsquartale, Positionsabdeckung und Trainingsfokus (nur Trainer). */
 @Component({
   selector: 'app-team-analysis',
-  imports: [RouterLink, Button, Card, ClubComparisonCard, DevelopmentViewCard],
+  imports: [RouterLink, Button, Card, ClubComparisonCard, DevelopmentViewCard, PremiumHint],
   templateUrl: './team-analysis.html',
   styleUrls: ['./team-analysis.css', '../../ui/chart/chart.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -54,6 +56,8 @@ export class TeamAnalysis implements OnInit {
   protected readonly mobile = inject(LayoutService).isMobile;
   private readonly session = inject(SessionService);
   protected readonly isTrainer = computed(() => this.session.role() === 'trainer');
+  /** Teamanalyse gehört zu Premium (SCRUM-431, Zuordnung in core/plan/plan.ts). */
+  protected readonly plan = inject(PlanService);
 
   protected readonly stats = computed(() => teamStats(this.team.events(), this.team.ratingsByEvent(), todayIso()));
   private readonly focus = computed(() => trainingFocusCounts(this.team.events(), todayIso()));

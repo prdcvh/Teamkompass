@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import type { TeamMembership, TeamMeta } from '../team/current-team.service';
+import { planFromDoc } from '../plan/plan';
 import { logoFromDoc } from '../registration/club-logo';
 import { FirebaseConnection } from './firebase-connection';
 
@@ -56,6 +57,6 @@ export class TeamsApi {
         logoUrl = logoFromDoc(club.data()['logoUrl']);
       }
     }
-    return { name: text(data['name']), label: text(data['label']), clubId, clubName, logoUrl };
+    return { name: text(data['name']), label: text(data['label']), clubId, clubName, logoUrl, plan: planFromDoc(data) };
   }
 }

@@ -1,5 +1,6 @@
 import { Injectable, computed, signal } from '@angular/core';
 import { environment } from '../../../environments/environment';
+import { DEFAULT_PLAN, type TeamPlan } from '../plan/plan';
 
 /** Vereine, zu denen das mitgelieferte Logo (public/club-logo.png) gehört. */
 const BUILD_LOGO_CLUBS: readonly string[] = ['fc-koenigstein', 'test-verein'];
@@ -19,6 +20,8 @@ export interface TeamMeta {
   readonly clubId: string | null;
   readonly clubName: string;
   readonly logoUrl: string | null;
+  /** Plan aus `teams/{teamId}` (SCRUM-431); fehlt er, gilt Premium (DEFAULT_PLAN). */
+  readonly plan?: TeamPlan;
 }
 
 /** Zuletzt gewähltes Team auf diesem Gerät (nur die ID, keine Teamdaten). */
@@ -39,6 +42,8 @@ export class CurrentTeam {
   readonly clubName = signal<string>(environment.clubName);
   readonly clubId = signal<string | null>(null);
   readonly logoUrl = signal<string | null>(null);
+  /** Plan des Teams (SCRUM-431). Ohne Team-Dokument oder ohne gespeicherten Plan: Premium wie bisher. */
+  readonly plan = signal<TeamPlan>(DEFAULT_PLAN);
   /** Alle (nicht abgelaufenen) Teams des Kontos – mehr als eins → Teamauswahl. */
   readonly choices = signal<readonly TeamChoice[]>([]);
   /** „Verein · Team“ für Kopfzeilen. */
@@ -67,6 +72,7 @@ export class CurrentTeam {
       this.clubName.set(own ? environment.clubName : '');
       this.clubId.set(null);
       this.logoUrl.set(null);
+      this.plan.set(DEFAULT_PLAN);
       return;
     }
     this.name.set(meta.name);
@@ -74,6 +80,7 @@ export class CurrentTeam {
     this.clubName.set(meta.clubName);
     this.clubId.set(meta.clubId);
     this.logoUrl.set(meta.logoUrl);
+    this.plan.set(meta.plan ?? DEFAULT_PLAN);
   }
 
   /**
