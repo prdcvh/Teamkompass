@@ -47,6 +47,8 @@ tk-info p + p {
    schlanke Zeile statt eines eigenen Kastens. */
 .unobserved {
   display: grid;
+  /* Spalte darf schmaler werden als das längste Wort (sonst schiebt „Verantwortungsübernahme“ die Zelle über den Rand). */
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: var(--tk-space-1);
   min-width: 0;
