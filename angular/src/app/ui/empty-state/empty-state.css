@@ -11,7 +11,9 @@
 
 /* Leerer Kreis = „nichts da“; bewusst weder grün noch Häkchen, damit es nicht wie eine Entwarnung aussieht. */
 .marker {
-  flex: none;
+  display: inline-block;
+  margin-right: var(--tk-space-2);
+  vertical-align: 1px;
   width: 8px;
   height: 8px;
   border: 1.5px solid currentColor;
@@ -19,8 +21,9 @@
 }
 
 .text {
+  flex: 1 1 8rem;
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 :host([data-tone='missing']) {
@@ -33,5 +36,5 @@
 }
 
 .action {
-  margin-left: auto;
+  flex: none;
 }

@@ -18,15 +18,20 @@
   line-height: 1.35;
   text-align: start;
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.summary {
+.head {
+  /* Feste Grundbreite: bei großer Schrift rutscht der Zusatz in die nächste Zeile, statt die Beschriftung
+     auf einzelne Buchstaben zusammenzudrücken. */
+  flex: 1 1 10rem;
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .count {
-  flex: none;
+  display: inline-block;
+  margin-left: 2px;
   padding: 1px 8px;
   color: var(--tk-ink);
   background: var(--tk-soft-neutral);
@@ -34,24 +39,26 @@
   font-size: 12px;
 }
 
-.hint {
+.tail {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--tk-space-2);
   margin-left: auto;
+}
+
+.hint {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
   font-weight: 500;
-  white-space: nowrap;
+  text-align: end;
 }
 
 .chevron {
   width: 18px;
   height: 18px;
-  margin-left: auto;
   color: var(--tk-muted);
   transition: transform 0.15s ease;
-}
-
-.hint + .chevron {
-  margin-left: 0;
 }
 
 :host([data-expanded='true']) .chevron {
@@ -59,7 +66,9 @@
 }
 
 .marker {
-  flex: none;
+  display: inline-block;
+  margin-right: var(--tk-space-2);
+  vertical-align: 1px;
   width: 8px;
   height: 8px;
   background: var(--tk-amber);

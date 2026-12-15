@@ -26,18 +26,22 @@ export type DisclosureTone = 'plain' | 'warn';
       [attr.aria-controls]="panelId"
       (click)="expanded.set(!expanded())"
     >
-      @if (tone() === 'warn') {
-        <span class="marker" aria-hidden="true"></span>
-      }
-      <span class="summary">{{ summary() }}</span>
-      <!-- Leerzeichen als Text, damit Screenreader „Alle Einträge 3“ statt „Alle Einträge3“ lesen. -->
-      @if (count() !== undefined) {
-        {{ ' ' }}<span class="count">{{ count() }}</span>
-      }
-      @if (hint(); as text) {
-        {{ ' ' }}<span class="hint">{{ text }}</span>
-      }
-      <tk-icon class="chevron" name="chevron-right" />
+      <!-- Beschriftung und Anzahl fließen als Text zusammen; das Leerzeichen sorgt für „Alle Einträge 3“ beim Vorlesen. -->
+      <span class="head"
+        >@if (tone() === 'warn') {
+          <span class="marker" aria-hidden="true"></span>
+        }<span class="summary">{{ summary() }}</span>
+        @if (count() !== undefined) {
+          {{ ' ' }}<span class="count">{{ count() }}</span>
+        }
+      </span>
+      <!-- Zusatz und Pfeil bleiben zusammen, auch wenn sie bei großer Schrift in die nächste Zeile rutschen. -->
+      <span class="tail">
+        @if (hint(); as text) {
+          {{ ' ' }}<span class="hint">{{ text }}</span>
+        }
+        <tk-icon class="chevron" name="chevron-right" />
+      </span>
     </button>
     <div class="panel" [id]="panelId" [hidden]="!expanded()">
       <ng-content />

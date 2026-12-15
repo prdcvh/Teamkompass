@@ -16,8 +16,7 @@ export type EmptyTone = 'neutral' | 'missing';
   selector: 'tk-empty',
   imports: [Button],
   template: `
-    <span class="marker" aria-hidden="true"></span>
-    <span class="text">{{ text() }}</span>
+    <span class="text"><span class="marker" aria-hidden="true"></span>{{ text() }}</span>
     <ng-content />
     @if (allowAction() && actionLabel(); as label) {
       <button tkButton type="button" size="sm" variant="neutral" class="action" (click)="action.emit()">{{ label }}</button>
