@@ -32,7 +32,10 @@ GitHub `create_pull_request` / `update_pull_request` (PR, Draft) und
 - **Plan melden:** Direkt nach dem Plan (Schritt 3) einmal das Werkzeug
   `mcp__jira-run-mod__run_plan` aufrufen (per ToolSearch laden:
   `select:mcp__jira-run-mod__run_plan`) mit `tickets: [{ key, size: "S"|"M"|"L"
-  oder estimateTokens, model, reason? }]`. Das ist die einzige Quelle für
+  oder estimateTokens, model, reason? }]`. Seit 2026-12-15 kommen Modell und
+  Schätzung aus den Story Points des Tickets (Tabelle „Story points pick the
+  model“ in `CLAUDE.md`): `estimateTokens` aus der Tabelle, im `reason` die
+  Punkte und die Stufe (z. B. „3 SP – Sonnet hoch“). Das ist die einzige Quelle für
   Schätzung und geplantes Modell; bei Planänderungen erneut aufrufen.
 - **Grund für PO-Entscheidung:** Ein Draft-PR, der auf den PO wartet, bekommt
   in der PR-Beschreibung eine Zeile `PO-Entscheidung: <Grund>`; das Panel
@@ -98,7 +101,8 @@ flüchtig und wird nicht anderswo gespeichert. Du nutzt es so:
    die geplante Aufgabe `trig_017FTV4k2KaLfoyAMJHQ686S` („TeamKompass
    Nachtschicht“). Ihr Prompt (`derived_state.prompt`) enthält das komplette
    Regelwerk für den Run: Nachtplan, ein neuer Sub-Agent pro Ticket,
-   Modellwahl, höchstens 3 parallel im Worktree, Kontrolle, Kontingent, Merge
+   Modellwahl (seit 2026-12-15 nach Story Points, siehe `CLAUDE.md`; das
+   geht dem Abschnitt „Modellwahl“ im Prompt vor), höchstens 3 parallel im Worktree, Kontrolle, Kontingent, Merge
    nur für Tickets im Status „Genehmigt“. Findet sich die Aufgabe unter der ID nicht, per
    `list_triggers` nach „TeamKompass Nachtschicht“ suchen. Diesen Prompt
    befolgst du, zusammen mit `CLAUDE.md`, mit den Abweichungen unten.
