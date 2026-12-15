@@ -1,14 +1,32 @@
 <section class="block" aria-labelledby="gl-title">
-  <h2 id="gl-title">Wachstum, Belastung und Befinden</h2>
+  <div class="title-row">
+    <h2 id="gl-title">Wachstum, Belastung und Befinden</h2>
+    <!-- Erklärung und Methodik auf Abruf (SCRUM-451); die Kurzfassung „keine Bewertung, keine Sperre“ bleibt sichtbar. -->
+    <tk-info topic="Was zeigt „Wachstum, Belastung und Befinden“?" data-testid="growth-load-info">
+      <p>
+        Drei vorhandene Auswertungen auf derselben Zeitachse, zum gemeinsamen Besprechen. Das ist keine Bewertung: Die App leitet daraus keine
+        Verletzung, Diagnose, Sperre oder Teilnahmeentscheidung ab und ändert nichts an Belastung, Teilnahme oder Verfügbarkeit.
+      </p>
+      <p>Rückblick: {{ days }} Tage. Datenlose Zeiträume bleiben leer; „keine Angaben“ beim Befinden heißt nicht „unauffällig“.</p>
+      <p>
+        Belastung = Minuten × Anstrengung der besuchten Termine (wie die Belastungskurve). Ein Zeitraum zählt die Tage nach der ersten bis
+        einschließlich der zweiten Messung.
+      </p>
+      @if (reviews.visible()) {
+        <p>
+          Der Hinweis „Wachstum und Belastung gemeinsam ansehen“ entsteht nur, wenn ein aktueller Wachstumshinweis seit der jüngsten Messung auf
+          eine Belastungsspitze oder zwei sehr harte Einheiten innerhalb von 48 Stunden trifft. Er ist nur ein Hinweis zum Besprechen: Die App
+          setzt daraus kein „verletzt“ und keine Sperre und ändert nichts an Belastung, Teilnahme oder Verfügbarkeit.
+        </p>
+      }
+    </tk-info>
+  </div>
   <tk-card>
-    <p class="muted pad">
-      Drei vorhandene Auswertungen auf derselben Zeitachse, zum gemeinsamen Besprechen. Das ist keine Bewertung: Die App leitet daraus keine
-      Verletzung, Diagnose, Sperre oder Teilnahmeentscheidung ab und ändert nichts an Belastung, Teilnahme oder Verfügbarkeit.
-    </p>
+    <p class="muted lead" data-testid="growth-load-disclaimer">Keine Bewertung – nur ein Hinweis zum Besprechen, keine Diagnose und keine Sperre.</p>
 
     @if (reviews.visible()) {
       <section class="review" data-testid="growth-load-review" aria-labelledby="gl-review-title">
-        <h3 id="gl-review-title">Hinweis „Wachstum und Belastung gemeinsam ansehen“</h3>
+        <h3 id="gl-review-title">Wachstum und Belastung gemeinsam ansehen</h3>
         @if (reviews.state() === 'error') {
           <p class="error" role="alert">{{ reviews.error() }}</p>
         } @else if (reviews.state() !== 'ready' || !records.ready()) {
@@ -31,7 +49,7 @@
             }
           }
         } @else {
-          <p class="muted" data-testid="growth-load-none">Gerade kein offener Hinweis. Er entsteht nur, wenn ein aktueller Wachstumshinweis seit der jüngsten Messung auf eine Belastungsspitze oder zwei sehr harte Einheiten innerhalb von 48 Stunden trifft.</p>
+          <tk-empty data-testid="growth-load-none" text="Gerade kein offener Hinweis" />
         }
         @if (reviewList().length > 0) {
           <h4>Dokumentierte Prüfungen</h4>
@@ -45,13 +63,12 @@
             }
           </ul>
         }
-        <p class="muted small">Nur ein Hinweis zum Besprechen: Die App setzt daraus kein „verletzt“ und keine Sperre und ändert nichts an Belastung, Teilnahme oder Verfügbarkeit.</p>
       </section>
     }
 
     @if (hint(); as detail) {
-      <details class="hint">
-        <summary>Wachstumshinweis: Intervall, Messqualität und Aktualität ansehen</summary>
+      <!-- Kennzahl sichtbar, Intervall/Aktualität/Messqualität auf Abruf (SCRUM-451); „Messung prüfen“ bleibt sichtbar. -->
+      <tk-disclosure class="hint" data-testid="growth-hint" [summary]="'Wachstumshinweis: ' + rateText(detail.rate ?? 0) + ' cm/Jahr'" hint="Details" [tone]="detail.qualityChecks.length ? 'warn' : 'plain'">
         <dl class="facts">
           <div>
             <dt>Intervall</dt>
@@ -73,12 +90,12 @@
             </dd>
           </div>
         </dl>
-        @for (check of detail.qualityChecks; track check) {
-          <p class="check" role="status">Messung prüfen: {{ check }}</p>
-        }
-      </details>
+      </tk-disclosure>
+      @for (check of detail.qualityChecks; track check) {
+        <p class="check" role="status">Messung prüfen: {{ check }}</p>
+      }
     } @else if (analysis().noHintReason) {
-      <p class="muted pad" role="status">Kein aktueller Wachstumshinweis: {{ analysis().noHintReason }}</p>
+      <tk-empty class="gap" tone="missing" role="status" data-testid="growth-no-hint" [text]="'Kein aktueller Wachstumshinweis: ' + analysis().noHintReason" />
     }
 
     @if (chart(); as c) {
@@ -116,12 +133,14 @@
         <li data-kind="fatigue"><span class="swatch"></span>Müdigkeit (7 Tage)</li>
         <li data-kind="nodata"><span class="swatch"></span>schattiert: keine Daten</li>
       </ul>
-      <p class="muted pad">Rückblick: {{ days }} Tage. Datenlose Zeiträume bleiben leer; „keine Angaben“ beim Befinden heißt nicht „unauffällig“.</p>
+      <p class="muted" data-testid="growth-load-limits">Rückblick {{ days }} Tage · „keine Angaben“ heißt nicht „unauffällig“.</p>
     } @else {
-      <p class="muted pad">Noch keine Daten aus den letzten {{ days }} Tagen: weder Größenmessung noch Belastung noch Befinden.</p>
+      <tk-empty class="gap" tone="missing" data-testid="growth-load-empty" [text]="'Keine Daten aus den letzten ' + days + ' Tagen (Größe, Belastung, Befinden)'" />
     }
 
     @if (rows().length > 0) {
+      <!-- Werte je Messintervall auf Abruf (SCRUM-451); das Diagramm darüber bleibt die Primäransicht. -->
+      <tk-disclosure class="intervals" summary="Werte je Messintervall" [count]="rows().length" data-testid="growth-load-intervals">
       <div class="table-wrap">
         <table>
           <caption class="sr-only">Wachstum, Belastung und Befinden je Messintervall, jüngstes zuerst</caption>
@@ -161,10 +180,7 @@
           </tbody>
         </table>
       </div>
+      </tk-disclosure>
     }
-    <p class="muted pad">
-      Belastung = Minuten × Anstrengung der besuchten Termine (wie die Belastungskurve). Ein Zeitraum zählt die Tage nach der ersten bis
-      einschließlich der zweiten Messung.
-    </p>
   </tk-card>
 </section>
