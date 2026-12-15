@@ -35,6 +35,9 @@ import { Dialog } from '../dialog/dialog';
   `,
   styleUrl: './info-button.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // Der Dialog liegt im DOM unter dem Knopf: Klicks auf „?“, „Verstanden“ oder × dürfen keine Aktion der
+  // umgebenden Zeile auslösen (z. B. eine klickbare Spielerzeile, die sonst ins Profil springt).
+  host: { '(click)': '$event.stopPropagation()' },
 })
 export class InfoButton {
   /** Thema der Erklärung; Überschrift im Dialog und Teil der zugänglichen Beschriftung des Knopfs. */

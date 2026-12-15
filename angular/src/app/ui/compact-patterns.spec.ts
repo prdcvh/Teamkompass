@@ -74,6 +74,21 @@ describe('Info-Knopf (tk-info)', () => {
     expect((root.querySelector('tk-info .done') as HTMLButtonElement).type).toBe('button');
   });
 
+  it('löst beim Öffnen und Schließen keine Klick-Aktion der umgebenden Zeile aus', async () => {
+    @Component({
+      imports: [InfoButton],
+      template: `<div class="row" (click)="rowClicks = rowClicks + 1"><tk-info topic="Thema">Text</tk-info></div>`,
+    })
+    class RowHost {
+      rowClicks = 0;
+    }
+    const { fixture, root } = await render(RowHost);
+    (root.querySelector('tk-info button.trigger') as HTMLButtonElement).click();
+    await settle(fixture);
+    (root.querySelector('tk-info .done') as HTMLButtonElement).click();
+    expect(fixture.componentInstance.rowClicks).toBe(0);
+  });
+
   it('nimmt eine eigene Beschriftung an', async () => {
     @Component({ imports: [InfoButton], template: `<tk-info topic="Reife" label="Mehr zum Reife-Kompass">x</tk-info>` })
     class LabelHost {}
