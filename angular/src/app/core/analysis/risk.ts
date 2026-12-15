@@ -21,12 +21,22 @@
  *      ganz normalen Wochenrhythmus auf ≈ 1,5) und braucht nach einer Pause mehr als 4 Wochen, bis die Fitness wieder
  *      aufgebaut ist; ohne diese Regel gäbe es dort Hinweise ohne echte Steigerung. 15 %: Gabbett 2016 nennt
  *      Wochensteigerungen ab etwa 15 % als kritisch.
- *   Die Ampel ist keine Verletzungswahrscheinlichkeit (Impellizzeri et al. 2020, Zouhal et al. 2021).
- * - Erholung: zwei Einheiten mit Anstrengung ≥ 7 innerhalb von 48 Stunden.
- * - Wachstumsschub: ab 0,6 cm pro Monat ein Hinweis, ab 1,2 cm pro Monat ein starker Hinweis (Kemper et al. 2015). Die Rate
- *   kommt nur aus Messpaaren mit 90 bis 365 Tagen Abstand (Methodenversion 1.0 §6, SCRUM-305), nie aus Messungen kurz
- *   hintereinander.
+ *   3. Persönliche Baseline (SCRUM-272): Hatte der Spieler in den 12 Wochen davor schon mindestens zweimal eine Woche mit
+ *      mindestens so viel Belastung wie jetzt, ist die Woche hoch, aber gewohnt – kein Lastsprung, nur die Info „gewohnte
+ *      hohe Belastung“. So wird ein lange an hohe Last gewöhnter Spieler nach einer leichteren Phase nicht gewarnt.
+ *   Die Ampel ist keine Verletzungswahrscheinlichkeit (Impellizzeri et al. 2020, Zouhal et al. 2021); ein Lastsprung nach
+ *   einer Pause ist nur die Info „Wiedereinstieg“, keine Prognose.
+ * - Kurzfristige Häufung: zwei Einheiten mit Anstrengung ≥ 7 innerhalb von 48 Stunden.
+ * - Erholung (nur wenn das Befinden mitgegeben wird, SCRUM-138): jüngste vollständige Antwort mindestens 3 Punkte unter dem
+ *   eigenen Normalwert (wie die Regel „Befinden schlechter als üblich“). Schmerzen: Check-in „Schmerzen“ der letzten 7 Tage
+ *   (SCRUM-273). Beide zählen nur in Kombination mit einem anderen Hinweis; allein haben sie eigene Prüfhinweise.
+ * - Wachstumsschub: ab 0,6 cm pro Monat (Kemper et al. 2015), auch ab 1,2 cm pro Monat nur ein Beobachtungshinweis – allein
+ *   nie „Belastung überprüfen“, aber zusammen mit Schmerzen, hoher Last oder Rückkehr nach Verletzung schon (SCRUM-272).
+ *   Die Rate kommt nur aus Messpaaren mit 90 bis 365 Tagen Abstand (Methodenversion 1.0 §6, SCRUM-305).
  * - Rückkehr nach Verletzung/Abwesenheit wie bisher.
+ * - Stufe aus den Signalen: Regelwerk {@link LOAD_RULES_VERSION} in load-status.ts ({@link stageFromSignals}), mit der
+ *   auslösenden Signalkombination (`trigger`). Datenlücken bei Befinden und Messwerten nennt `dataNotes`, das Alter nur
+ *   `ageContext` (Erklärung, keine Grenzwerte).
  * - Keine Prozentzahl: drei Handlungsstufen (Weiter wie geplant / Genauer hinschauen / Belastung überprüfen) plus der
  *   eigenständige Datenstatus „Noch nicht beurteilbar“ (SCRUM-269, Modell und Datendeckung in load-status.ts), jeweils mit
  *   nächster Handlung und den Gründen als Text. Verletzt/Angeschlagen ist die getrennte „Verfügbarkeit“ und fließt nicht in
@@ -38,16 +48,20 @@ import { type EventRating } from '../profile/profile';
 import { type Absence, activeAbsenceOn, isInjuryAbsence } from '../records/absence';
 import { type Measurement } from '../records/measurement';
 import { FRESH_DAYS, MAX_HINT_INTERVAL_DAYS, analyzeGrowth, flaggedDatesAffectingRate, growthHintLevel, perMonth } from '../records/growth-velocity';
+import { type WellnessEntry } from '../self-report/self-report';
 import { formatDate } from '../shared/dates';
+import { ageContext, ageInYears, growthDataNote, recoverySignals } from './load-context';
 import { type Rating, roundGrade } from '../ratings/rating';
 import { type LoadCurvePoint, loadCurve, workloadRatio } from './load-curve';
 import { hardSessionsReason, recentHardSessionPairs } from './hard-sessions';
 import {
+  LOAD_RULES_VERSION,
   LOAD_STATUS,
   type LoadCoverage,
   type LoadSignal,
   type LoadStage,
   type LoadStatusKey,
+  type LoadTrigger,
   insufficientAction,
   loadCoverage,
   loadStatusOf,
@@ -55,7 +69,17 @@ import {
 } from './load-status';
 
 export type AvailabilityKey = 'fit' | 'angeschlagen' | 'verletzt';
-export { LOAD_STATUS, LOAD_STATUS_DISCLAIMER, LOAD_STATUS_RANK, type LoadCoverage, type LoadSignal, type LoadStage, type LoadStatusKey } from './load-status';
+export {
+  LOAD_RULES_VERSION,
+  LOAD_STATUS,
+  LOAD_STATUS_DISCLAIMER,
+  LOAD_STATUS_RANK,
+  type LoadCoverage,
+  type LoadSignal,
+  type LoadStage,
+  type LoadStatusKey,
+  type LoadTrigger,
+} from './load-status';
 
 export interface LoadAvailability {
   readonly key: AvailabilityKey;
@@ -88,8 +112,19 @@ export interface InjuryRisk {
   readonly meaning: string;
   /** Empfohlene nächste Handlung; bei „Noch nicht beurteilbar“ „Angaben ergänzen: …“. */
   readonly action: string;
-  /** Hinweise (Gewicht ≥ 1) und Infos (Gewicht 0) mit festem Schlüssel; Grundlage für die Gründe. */
+  /** Hinweise und Infos mit festem Schlüssel, Rolle und Datengrundlage (SCRUM-272); Grundlage für die Gründe. */
   readonly signals: readonly LoadSignal[];
+  /** Welche Signalkombination die Stufe ausgelöst hat; `null` ohne Hinweis (SCRUM-272). */
+  readonly trigger: LoadTrigger | null;
+  /** Version des Regelwerks, nach dem gerechnet wurde ({@link LOAD_RULES_VERSION}). */
+  readonly rulesVersion: string;
+  /**
+   * Datenlücken außerhalb der Anwesenheit (SCRUM-272): fehlendes, veraltetes oder nicht einbezogenes Befinden, fehlende
+   * oder veraltete Größenmessung. Sie ändern die Stufe nicht, sagen aber, was nicht beurteilt werden konnte.
+   */
+  readonly dataNotes: readonly string[];
+  /** Einordnung nach Alter als Erklärung (keine Grenzwerte, ändert die Stufe nicht); `null` ohne passendes Alter. */
+  readonly ageContext: string | null;
   /** Gründe als Text (Hinweise, dann Infos wie „Wiedereinstieg – langsam steigern“). */
   readonly reasons: readonly string[];
   /** Gründe in einer Zeile; ohne Gründe der passende Satz zum Status (nie „alles unauffällig“ bei fehlenden Daten). */
@@ -110,8 +145,13 @@ export interface InjuryRisk {
   readonly ratio: number | null;
   /** In wie vielen der 4 Wochen Belastung vorhanden war. */
   readonly weeksWithLoad: number;
-  /** Hinweis „Belastungsspitze“ gesetzt (mit beiden Schutzregeln); für die Wenn-dann-Regeln (SCRUM-195). */
+  /** Hinweis „Belastungsspitze“ gesetzt (mit allen Schutzregeln); für die Wenn-dann-Regeln (SCRUM-195). */
   readonly spike: boolean;
+  /**
+   * Gewohnte Spitzenwoche: die zweithöchste Wochenbelastung der 12 Wochen vor den letzten 7 Tagen (persönliche Baseline,
+   * SCRUM-272); `null` mit weniger als zwei belasteten Wochen.
+   */
+  readonly habitualWeek: number | null;
   /** Einsätze der letzten 4 Wochen. */
   readonly recentEvents: number;
   readonly availability: LoadAvailability;
@@ -148,17 +188,17 @@ const label = (value: number) => roundGrade(value).toFixed(1).replace('.', ',');
 /**
  * Wachstumsschub-Hinweis zum Tag `today` (ISO) oder null; Regel siehe {@link analyzeGrowth} (dieselbe Rechnung wie im
  * Reife-Kompass). Der Text nennt die Rate und die beiden Messtage mit Abstand, aus denen sie stammt (SCRUM-260), z. B.
- * „Wachstumsschub (0,8 cm/Monat, Messungen 01.03.2026 bis 01.07.2026, 122 Tage)“. Ein Hinweis für Trainer, keine
- * Verletzungswahrscheinlichkeit.
+ * „Wachstumsschub (0,8 cm/Monat, Messungen 01.03.2026 bis 01.07.2026, 122 Tage)“. Ein Beobachtungshinweis für Trainer,
+ * keine Verletzungswahrscheinlichkeit; auch der starke Schub ist allein nur „Genauer hinschauen“ (SCRUM-272).
  */
-export function growthHint(measurements: readonly Measurement[], today: string): { label: string; weight: number } | null {
+export function growthHint(measurements: readonly Measurement[], today: string): { label: string; strong: boolean } | null {
   const { currentRate: rate, currentInterval: interval } = analyzeGrowth(measurements.filter((item) => item.date <= today), today);
   if (rate === null || interval === null) return null;
   const monthly = perMonth(rate);
   const level = growthHintLevel(monthly);
   if (!level) return null;
   const detail = `${label(monthly)} cm/Monat, Messungen ${formatDate(interval.from.date)} bis ${formatDate(interval.to.date)}, ${interval.days} Tage`;
-  return level === 'strong' ? { label: `Starker Wachstumsschub (${detail})`, weight: 2 } : { label: `Wachstumsschub (${detail})`, weight: 1 };
+  return level === 'strong' ? { label: `Starker Wachstumsschub (${detail})`, strong: true } : { label: `Wachstumsschub (${detail})`, strong: false };
 }
 
 /** Ab diesem Verhältnis Müdigkeit / Fitness ein Hinweis bzw. ein starker Hinweis (siehe Kopfkommentar). */
@@ -166,6 +206,14 @@ export const SPIKE_RATIO = 1.5;
 export const STRONG_SPIKE_RATIO = 2;
 /** So viel mehr als eine übliche Trainingswoche (Tage 8–28) müssen die letzten 7 Tage sein, damit eine Spitze zählt. */
 export const SPIKE_MIN_WEEK_INCREASE = 1.15;
+/**
+ * Persönliche Baseline (SCRUM-272): so viele Wochen vor den letzten 7 Tagen zählen für die gewohnte Spitzenwoche, und so
+ * oft muss der Spieler eine mindestens so hohe Woche schon gehabt haben (zweithöchste Woche: eine einzelne Ausnahmewoche
+ * macht noch keine Gewöhnung).
+ */
+export const HABITUAL_WEEKS = 12;
+export const HABITUAL_MIN_TIMES = 2;
+export { RECOVERY_DROP, ageContext } from './load-context';
 /** Text des Hinweises „zwei sehr harte Einheiten“; die Wenn-dann-Regel „Wachstum und Belastung“ (SCRUM-257) erkennt ihn daran. */
 export { HARD_SESSIONS_CALENDAR_REASON, HARD_SESSIONS_REASON } from './hard-sessions';
 
@@ -240,7 +288,8 @@ const pastLoads = (items: readonly EventRating[], today: Date) =>
 /**
  * Die Spitzenrechnung der Ampel für einen Stichtag (SCRUM-176) – von der Ampel ({@link injuryRisk}) und vom
  * Belastungsprotokoll (SCRUM-249, Wochenmarkierung) gemeinsam genutzt, damit es nur eine Formel gibt: Verhältnis
- * Müdigkeit / Fitness ab {@link SPIKE_RATIO} mit den beiden Schutzregeln (siehe Kopfkommentar). `spikeHint` ist das Ergebnis.
+ * Müdigkeit / Fitness ab {@link SPIKE_RATIO} mit den drei Schutzregeln (siehe Kopfkommentar). `spikeHint` ist das Ergebnis,
+ * `habituated` heißt: Sprung gegenüber den letzten Wochen, aber im persönlich gewohnten Bereich (keine Spitze).
  */
 export function loadSpike(items: readonly EventRating[], todayStr: string) {
   const today = localMidnight(todayStr);
@@ -253,16 +302,28 @@ export function loadSpike(items: readonly EventRating[], todayStr: string) {
   // Übliche Trainingswoche: Schnitt der Wochen 1–3, in denen trainiert wurde (eine Pausenwoche zieht ihn nicht herunter).
   const usedWeeks = weekLoads.slice(1).filter((value) => value > 0);
   const usual = usedWeeks.length ? usedWeeks.reduce((sum, value) => sum + value, 0) / usedWeeks.length : 0;
+  // Persönliche Baseline (SCRUM-272): zweithöchste Woche der 12 Wochen davor (Tage 7–90).
+  const history = Array.from({ length: HABITUAL_WEEKS }, (_, index) => {
+    const week = index + 1;
+    return past.filter((item) => item.ago >= week * 7 && item.ago <= week * 7 + 6).reduce((sum, item) => sum + item.load, 0);
+  })
+    .filter((value) => value > 0)
+    .sort((a, b) => b - a);
+  const habitualWeek = history.length >= HABITUAL_MIN_TIMES ? history[HABITUAL_MIN_TIMES - 1] : null;
   const current = playerLoadCurve(items, todayStr).at(-1);
   const ratio = acute > 0 ? workloadRatio(current) : null;
   const spike = ratio !== null && ratio >= SPIKE_RATIO;
-  const spikeHint = spike && weeksWithLoad >= 3 && acute >= usual * SPIKE_MIN_WEEK_INCREASE;
-  return { acute, baseline, weeksWithLoad, current, ratio, spike, spikeHint };
+  const jump = spike && weeksWithLoad >= 3 && acute >= usual * SPIKE_MIN_WEEK_INCREASE;
+  const habituated = jump && habitualWeek !== null && acute <= habitualWeek;
+  const spikeHint = jump && !habituated;
+  return { acute, baseline, usual, weeksWithLoad, current, ratio, spike, spikeHint, habituated, habitualWeek };
 }
 
 /**
  * @param items alle Events mit der Bewertung dieses Spielers
  * @param now Zeitpunkt der Auswertung (Standard: jetzt); es zählt der Kalendertag
+ * @param wellness Befinden mit Beschwerden (SCRUM-138/273), wo die Ansicht es lesen darf und geladen hat; `null` = nicht
+ *   einbezogen (z. B. Teamübersicht, keine Einwilligung) – dann zählen Erholung und Schmerzen nicht und `dataNotes` sagt es.
  */
 export function injuryRisk(
   player: Player,
@@ -270,6 +331,7 @@ export function injuryRisk(
   absences: readonly Absence[],
   measurements: readonly Measurement[],
   now: Date = new Date(),
+  wellness: readonly WellnessEntry[] | null = null,
 ): InjuryRisk {
   const today = new Date(now);
   today.setHours(0, 0, 0, 0);
@@ -277,32 +339,57 @@ export function injuryRisk(
 
   // Nur vergangene Termine mit Teilnahme; „ago“ = Tage seit dem Termin (0 = heute).
   const past = pastLoads(items, today);
-  const { acute, baseline, weeksWithLoad, current, ratio, spike, spikeHint } = loadSpike(items, todayStr);
+  const { acute, baseline, usual, weeksWithLoad, current, ratio, spike, spikeHint, habituated, habitualWeek } = loadSpike(items, todayStr);
   const hints: LoadSignal[] = [];
   const infos: LoadSignal[] = [];
-  const info = (key: LoadSignal['key'], text: string) => infos.push({ key, label: text, weight: 0 });
+  const info = (key: LoadSignal['key'], text: string, basis = '') => infos.push({ key, label: text, role: 'info', basis });
+  const habitualText = habitualWeek === null ? '' : `, gewohnte Spitzenwoche (12 Wochen davor) ${Math.round(habitualWeek)}`;
+  const loadBasis = `Belastung letzte 7 Tage ${Math.round(acute)}, übliche Woche davor ${Math.round(usual)}${habitualText}`;
 
   if (spikeHint && ratio !== null) {
-    hints.push({ key: 'spike', label: `Belastungsspitze (Müdigkeit ${label(ratio)}-fach der Fitness)`, weight: ratio >= STRONG_SPIKE_RATIO ? 2 : 1 });
+    hints.push({
+      key: 'spike',
+      label: `Belastungsspitze (Müdigkeit ${label(ratio)}-fach der Fitness)`,
+      role: ratio >= STRONG_SPIKE_RATIO ? 'strong' : 'hint',
+      basis: `${loadBasis} – mehr als persönlich gewohnt`,
+    });
+  } else if (habituated) {
+    info('habituated', 'Hohe, aber gewohnte Belastung – kein Lastsprung', `${loadBasis}: so viel schon mindestens ${HABITUAL_MIN_TIMES}-mal in den 12 Wochen davor`);
   } else if (spike && weeksWithLoad < 4) {
-    info('reentry', 'Wiedereinstieg – langsam steigern');
+    info('reentry', 'Wiedereinstieg – langsam steigern', 'Belastungssprung nach einer Pause: erwartbar, keine Verletzungsprognose');
   }
 
   // Zwei sehr harte Einheiten (Anstrengung ≥ 7) innerhalb von 48 Stunden in den letzten 7 Tagen (SCRUM-275: echte Stunden
-  // aus Startzeit und Dauer; ohne Uhrzeit nur „höchstens zwei Kalendertage“, siehe hard-sessions.ts). Operativer Hinweis.
+  // aus Startzeit und Dauer; ohne Uhrzeit nur „höchstens zwei Kalendertage“, siehe hard-sessions.ts). Kurzfristige Häufung.
   const hardReason = hardSessionsReason(recentHardSessionPairs(items.filter(({ rating }) => tookPart(rating)).map(({ event }) => event), todayStr));
-  if (hardReason) hints.push({ key: 'hard-sessions', label: hardReason, weight: 1 });
+  if (hardReason) hints.push({ key: 'hard-sessions', label: hardReason, role: 'hint', basis: 'Termine der letzten 7 Tage mit Anstrengung ab 7' });
+
+  // Erholung und Schmerzen (SCRUM-272): nur mit Befinden, und nur zusammen mit einem anderen Hinweis (Rolle `combo`).
+  const recovery = recoverySignals(wellness, todayStr);
+  hints.push(...recovery.signals);
+  const dataNotes = [...recovery.notes];
 
   // Wachstumsschub (SCRUM-305, Methodenversion 1.0 §6): jüngste gültige Größenmessung höchstens 90 Tage alt, verglichen mit
   // der jüngsten älteren Messung mit 90 bis 365 Tagen Abstand – dieselbe Regel wie Profil und Belastungsbericht. Messungen
   // kurz hintereinander ergeben keine Rate (sonst würde Messrauschen zu „cm/Monat“ hochgerechnet). Eine Messung nur mit
   // Gewicht zählt nicht (SCRUM-302); Messungen nach dem Stichtag und unmögliche Größenwerte zählen nicht (SCRUM-260).
+  // SCRUM-272: auch ein starker Schub ist nur ein Beobachtungshinweis (Rolle `hint`, nie `strong`).
   const growth = growthHint(measurements, todayStr);
-  if (growth) hints.push({ key: 'growth', ...growth });
+  if (growth) {
+    hints.push({
+      key: 'growth',
+      label: growth.label,
+      role: 'hint',
+      basis: 'Beobachtungshinweis – allein keine stärkere Stufe, zusammen mit Schmerzen, hoher Last oder Rückkehr nach Verletzung schon',
+    });
+  }
   // Markierte Messungen (SCRUM-306, PO 28.11.2026 „B“): Die Rechnung bleibt wie oben (markierte zählen für die Rate nicht),
   // aber die Ampel sagt, wenn eine markierte, nicht bestätigte Messung den Wachstumshinweis verändern würde.
   const flaggedMeasurementDates = flaggedDatesAffectingRate(measurements, todayStr);
   if (flaggedMeasurementDates.length) info('measurement-check', measurementCheckText(flaggedMeasurementDates));
+  const age = ageInYears(player.birthdate, todayStr);
+  const growthNote = growth ? null : growthDataNote(measurements, todayStr, age);
+  if (growthNote) dataNotes.push(growthNote);
 
   // Rückkehr nach Verletzung: das Statusfeld („ca. verletzt bis“) und eine eingetragene Verletzung beschreiben oft dieselbe
   // Rückkehr; deshalb zählt nur die jüngste der beiden.
@@ -311,7 +398,9 @@ export function injuryRisk(
   const lastInjuryEnd = endedInjuries.sort().at(-1);
   if (lastInjuryEnd) {
     const daysSinceReturn = daysBetween(localMidnight(lastInjuryEnd), today);
-    if (daysSinceReturn >= 0 && daysSinceReturn <= ABSENCE_LOOKBACK_DAYS) hints.push({ key: 'injury-return', label: 'Rückkehr nach Verletzung', weight: 1 });
+    if (daysSinceReturn >= 0 && daysSinceReturn <= ABSENCE_LOOKBACK_DAYS) {
+      hints.push({ key: 'injury-return', label: 'Rückkehr nach Verletzung', role: 'hint', basis: `Verletzung bis ${formatDate(lastInjuryEnd)}, Rückkehr innerhalb von ${ABSENCE_LOOKBACK_DAYS} Tagen` });
+    }
   }
   // Abwesenheiten ohne Verletzung (Urlaub, Klassenfahrt) wiegen beim Wiedereinstieg leichter: nur ein Hinweistext.
   const lastEndedAbsence = absences
@@ -322,10 +411,11 @@ export function injuryRisk(
     if (daysSinceEnd >= 0 && daysSinceEnd <= 14) info('after-absence', 'Kurz nach Abwesenheit (Wiedereinstieg)');
   }
 
-  // Zwei Gewichtspunkte (oder ein starker Hinweis) ergeben „Belastung überprüfen“, ein Hinweis „Genauer hinschauen“
-  // (unveränderte Schwellen aus SCRUM-137). Ohne Hinweis und ohne genügend Angaben: „Noch nicht beurteilbar“ (SCRUM-269).
+  // Stufe nach Regelwerk 2.0 (SCRUM-272, load-status.ts): starke Spitze oder zwei Hinweise aus verschiedenen Bereichen
+  // ergeben „Belastung überprüfen“, ein Hinweis „Genauer hinschauen“. Ohne Hinweis und ohne genügend Angaben: „Noch nicht
+  // beurteilbar“ (SCRUM-269).
   const signals = [...hints, ...infos];
-  const signalStage = stageFromSignals(signals);
+  const { stage: signalStage, trigger } = stageFromSignals(signals);
   const coverage = loadCoverage(items, todayStr, ({ event, rating }) => !!rating && sessionExposure(event, rating)?.source === 'estimated');
   const status = loadStatusOf(signalStage, coverage);
   const reasons = signals.map((signal) => signal.label);
@@ -342,6 +432,10 @@ export function injuryRisk(
     meaning: LOAD_STATUS[status].meaning,
     action: status === 'insufficient' ? insufficientAction(coverage) : LOAD_STATUS[status].action,
     signals,
+    trigger,
+    rulesVersion: LOAD_RULES_VERSION,
+    dataNotes,
+    ageContext: ageContext(age),
     reasons,
     reason: reasons.join(' · ') || fallbackReason,
     coverage,
@@ -353,6 +447,7 @@ export function injuryRisk(
     ratio: ratio === null ? null : roundGrade(ratio),
     weeksWithLoad,
     spike: spikeHint,
+    habitualWeek: habitualWeek === null ? null : Math.round(habitualWeek),
     recentEvents: past.filter((item) => item.ago <= 27).length,
     availability,
     flaggedMeasurementDates,

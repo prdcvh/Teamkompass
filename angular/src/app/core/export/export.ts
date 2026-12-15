@@ -1,7 +1,7 @@
 /**
  * Datenexport (JSON): Sicherung aller Teamdaten als Datei. Enthält Spieler, Events mit allen Bewertungen, Förderpläne,
  * Abwesenheiten, Messwerte, die Angaben nach dem Termin (Anstrengung `selfReports`, Befinden `wellness`, SCRUM-138),
- * die Angaben für den Reife-Kompass (`maturity`, SCRUM-190) und Gegnerprofile in demselben Aufbau wie die Dokumente in der
+ * die Angaben für den Reife-Kompass (`maturity`, SCRUM-190), Wachstums-Prüfungen sowie Verhaltens- und Kompetenzbeobachtungen (SCRUM-411) und Gegnerprofile in demselben Aufbau wie die Dokumente in der
  * Datenbank. Exportiert werden nur Daten, die der Trainer ohnehin lesen darf (der Export ist nur für Trainer). Interne
  * Trainer-Notizen (privateNotes) gehören bewusst nicht dazu. Spieler mit widerrufener Einwilligung werden vor dem
  * Export benannt (SCRUM-51), damit niemand sie unbemerkt weitergibt.
@@ -16,6 +16,7 @@ import { type FieldTestResult, docFromFieldTest } from '../records/field-test';
 import { type Measurement, docFromMeasurement } from '../records/measurement';
 import { type DevelopmentPlan, docFromPlan } from '../records/plan';
 import { type MaturityInputs, docFromMaturityInputs, hasMaturityData } from '../records/maturity';
+import { OBSERVATION_GROUPS, observationDoc } from './observation-restore';
 import { WELLNESS_FIELDS, selfReportFromDoc } from '../self-report/self-report';
 import { type RatingsByEvent } from '../team/team';
 
@@ -37,6 +38,10 @@ export interface ExportInput {
   readonly wellness?: ReadonlyMap<string, readonly RawDoc[]>;
   /** Angaben für den Reife-Kompass je Spieler (`players/{id}/maturity/parents`); fehlt = nichts erfasst. */
   readonly maturity?: ReadonlyMap<string, MaturityInputs>;
+  /** Rohdokumente `players/{id}/growthReviews|behaviorObservations|competenceObservations` (SCRUM-411); nur Trainer lesen sie. */
+  readonly growthReviews?: ReadonlyMap<string, readonly RawDoc[]>;
+  readonly behaviorObservations?: ReadonlyMap<string, readonly RawDoc[]>;
+  readonly competenceObservations?: ReadonlyMap<string, readonly RawDoc[]>;
 }
 
 type Doc = Record<string, unknown>;
@@ -54,6 +59,9 @@ export interface ExportData {
   readonly selfReports: Record<string, Doc[]>;
   readonly wellness: Record<string, Doc[]>;
   readonly maturity: Record<string, Doc>;
+  readonly growthReviews: Record<string, Doc[]>;
+  readonly behaviorObservations: Record<string, Doc[]>;
+  readonly competenceObservations: Record<string, Doc[]>;
 }
 
 /** Zeitstempel (Firestore-Timestamp, Date oder Text) als ISO-Text; sonst weglassen. */
@@ -90,6 +98,8 @@ export function buildExport(input: ExportInput): ExportData {
     for (const [playerId, rating] of input.ratings.get(eventId) ?? new Map<string, Rating>()) result[playerId] = docFromRating(rating);
     return result;
   };
+  const observations = (group: (typeof OBSERVATION_GROUPS)[number]) =>
+    byPlayer(input[group] ?? new Map<string, readonly RawDoc[]>(), players, (raw) => ({ id: raw.id, ...observationDoc(raw.data, group) }));
   return {
     app: 'TeamKompass',
     teamId: input.teamId,
@@ -110,6 +120,9 @@ export function buildExport(input: ExportInput): ExportData {
     ),
     selfReports: byPlayer(input.selfReports ?? new Map(), players, (raw) => reportDoc(raw, SELF_REPORT_FIELDS), (raw) => selfReportFromDoc(raw.id, raw.data) !== null),
     wellness: byPlayer(input.wellness ?? new Map(), players, (raw) => reportDoc(raw, WELLNESS_DOC_FIELDS)),
+    growthReviews: observations('growthReviews'),
+    behaviorObservations: observations('behaviorObservations'),
+    competenceObservations: observations('competenceObservations'),
     maturity: Object.fromEntries(
       players.flatMap((player) => {
         const inputs = input.maturity?.get(player.id);
