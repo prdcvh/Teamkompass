@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { SessionService } from '../auth/session.service';
 import { SquadService } from '../player/squad.service';
+import { SyncService } from '../shell/sync.service';
 import { FakeFirebase, provideFakeFirebase } from '../testing/fake-firebase';
 import { MeasurementPlanService } from './measurement-plan.service';
 
@@ -115,6 +116,17 @@ describe('MeasurementPlanService (SCRUM-255)', () => {
     firebase.measurementPlan.watchError = null;
     plan.retry();
     await vi.waitFor(() => expect(plan.load()).toBe('ready'));
+  });
+
+  it('zeigt dem Trainer bei fehlendem Zugriff den technischen Hinweis (SCRUM-238)', async () => {
+    const plan = await setup();
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    plan.start();
+    await vi.waitFor(() => expect(plan.load()).toBe('ready'));
+    firebase.measurementPlan.saveError = { code: 'permission-denied' };
+    expect(plan.setPaused('p1', true)).toBe('');
+    await vi.waitFor(() => expect(TestBed.inject(SyncService).state()).toBe('error'));
+    expect(TestBed.inject(SyncService).detail()).toContain('firestore.rules');
   });
 
   it('Abmelden verwirft Daten', async () => {
