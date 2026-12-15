@@ -206,37 +206,60 @@ keeps the board current, reports at sprint end).
   next suitable (non-overlapping) ticket and checks the finished one while
   the new one works. It keeps refilling until the sprint has no `Zu
   erledigen` tickets left or the usage quota is nearly used up.
-- **Model per ticket (PO, 2026-10-16): best quality that still leaves room
-  for many tickets.** The main session picks the model for each sub-agent
-  (Agent tool `model`): **Sonnet** by default (S/M tickets, PR follow-ups);
-  **Opus** for L tickets, critical tickets (priority `High`: data
-  protection, security, data loss, wrong core numbers) and rework after a
-  failed check on a tricky problem. Never Haiku for ticket work. When a
-  ticket is started, the ticket gets a one-line comment naming the model and
-  why (e.g. "Modell: Sonnet 5.5 – kleines Ticket"). If the PO has written a
-  model into the ticket (e.g. "Modell: Opus"), that one is used instead.
-  Model names go into Jira only, never into commits or PRs.
+- **Story points pick the model (PO, 2026-12-15; replaces the S/M/L rule
+  of 2026-10-16).** Every ticket is weighted with a Fibonacci number in
+  Jira's field "Story point estimate" (`customfield_10016`). The number
+  decides the sub-agent's model (Agent tool `model`) and effort (Agent tool
+  `effort`):
+
+  | Points | Model  | Effort | Plan estimate |
+  |--------|--------|--------|---------------|
+  | 1      | Haiku  | –      | ≈ 30k tokens  |
+  | 2      | Sonnet | medium | ≈ 80k         |
+  | 3      | Sonnet | high   | ≈ 150k        |
+  | 5      | Opus   | medium | ≈ 250k        |
+  | 8      | Opus   | high   | ≈ 400k        |
+  | 13     | –      | –      | too big: split |
+
+  - Points set by the PO win. A ticket without points gets them from the
+    main session when it writes the plan: it sets the field and comments one
+    line with the reason (e.g. "3 Story Points – Sonnet hoch: zwei Ansichten,
+    neue Testfälle"); the PO can change them any time.
+  - **13 = too big, not built.** The main session splits it into Jira
+    sub-tasks (type `Subtask` under that ticket), each a self-contained step
+    with its own acceptance criteria and points ≤ 8, and comments the split
+    on the parent. The sub-tasks are then worked like tickets; the parent is
+    done when all of them are. If a sensible split needs a PO decision, the
+    ticket goes to `Frage` instead.
+  - Rework after a failed check runs one step higher (e.g. 3 → Opus medium;
+    8 stays Opus high). PR follow-ups (conflicts, red CI, review comments)
+    use the ticket's own points.
+  - If the PO has written a model into the ticket (e.g. "Modell: Opus"),
+    that one is used instead.
+  - When a ticket is started, it gets a one-line comment naming points,
+    model and effort (e.g. "3 Story Points – Modell: Sonnet 5.5, hoch").
+    Model names go into Jira only, never into commits or PRs.
 - **Quota: use it up, but never stop mid-ticket (PO, 2026-10-15).** The
   exact remaining quota isn't visible, so the main session keeps a running
   tally (estimated vs. actual tokens per ticket) and only starts a ticket it
   expects to finish completely, including the check and any rework. Once the
   system warns that the usage limit is near, no new tickets start; running
   ones are finished and checked, then the final report is written. When the
-  quota is getting low prefer small tickets over starting a large one. As a safety net
+  quota is getting low prefer small tickets (few points) over starting a large one. As a safety net
   against a hard stop anyway, sub-agents push early and open a Draft PR
   after the first meaningful commit (marked ready at the end) and keep the
   Jira status current.
 - **Night plan first (PO, 2026-10-15).** At the start of every night
   session, before any ticket work, the main session writes a plan: per
-  ticket a rough token estimate (S ≈ 50k, M ≈ 150k, L ≈ 400k, incl.
-  sub-agent and checking), the order, which tickets run in parallel, and
+  ticket its story points and the matching token estimate from the table
+  above (incl. sub-agent and checking), the order, which tickets run in parallel, and
   which likely won't fit tonight. It sends the plan to the PO (short
   PushNotification + the full plan in the chat) and starts work right away
   — the PO does not confirm it; it is for information only. The final
   report compares the plan with what actually happened.
   Right after writing it, the main session also reports the plan to the
   run-status panel (SCRUM-240) with the tool `mcp__jira-run-mod__run_plan`
-  (ticket, size or token estimate, model); details in
+  (ticket, `estimateTokens` from the points table, model); details in
   `.claude/skills/jira-run/SKILL.md`.
 - **Manual runs (`/jira-run`) run in the PO's own session (PO,
   2026-10-22).** No new session is fired: the session where the PO typed the
