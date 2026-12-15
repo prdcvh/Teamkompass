@@ -154,6 +154,12 @@ h2 {
   grid-template-columns: minmax(0, 1fr);
 }
 
+/* Handy (SCRUM-452): weniger Innenabstand in den verschachtelten Kacheln, damit Kennzahlen früher sichtbar sind. */
+[data-variant='mobile'] .insight,
+[data-variant='mobile'] .stat {
+  padding: var(--tk-space-3);
+}
+
 .insight {
   display: grid;
   align-content: start;
@@ -203,8 +209,7 @@ h2 {
 }
 
 .value-badge small,
-.insight-reason,
-.insight-note span {
+.insight-reason {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
   font-weight: 400;
@@ -229,25 +234,23 @@ h2 {
   flex-basis: 100%;
 }
 
-/* „Noch nicht beurteilbar“ (SCRUM-269): eigener Datenstatus, keine Stufe – gestrichelt statt farbig. */
-.insight-unknown {
-  display: grid;
-  gap: 2px;
-  margin: var(--tk-space-2) 0 0;
-  padding: var(--tk-space-2) var(--tk-space-3);
-  border: 1px dashed var(--tk-line);
-  border-radius: var(--tk-radius-md);
+/* Absätze im Info-Fenster voneinander absetzen (die Seite setzt Absatzränder sonst auf 0). */
+.insight tk-info p + p {
+  margin-top: var(--tk-space-2);
+}
+
+p.insight-empty {
+  color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-.insight-unknown small {
-  color: var(--tk-muted);
-  overflow-wrap: anywhere;
-}
-
-.insight-empty {
-  color: var(--tk-muted);
-  font-size: var(--tk-text-sm);
+/* Überschrift mit Info-Knopf (SCRUM-452): Erklärung auf Abruf direkt an der Kachel. */
+.insight-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tk-space-2);
+  min-width: 0;
 }
 
 .figures {
@@ -257,6 +260,41 @@ h2 {
 
 .figures.small {
   grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+}
+
+/* Zwei Kennzahlen nebeneinander statt untereinander (SCRUM-452). */
+.figures.pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Geburtsquartale Q1–Q4 in einer Zeile (SCRUM-452). */
+.figures.quarters {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+/* Trainingssteuerung als Zeilen „Schwerpunkt … Zahl“ (SCRUM-452): eine Zeile je Schwerpunkt statt mehrzeiliger Kacheln. */
+.figure-rows {
+  display: grid;
+  gap: var(--tk-space-1);
+}
+
+.figure-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--tk-space-3);
+  min-width: 0;
+}
+
+.figure-row span {
+  min-width: 0;
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+  overflow-wrap: anywhere;
+}
+
+.figure-row strong {
+  font-size: var(--tk-text-lg);
 }
 
 .figure {
@@ -270,12 +308,6 @@ h2 {
 
 .figure span {
   color: var(--tk-muted);
-  font-size: var(--tk-text-sm);
-}
-
-.insight-note {
-  display: grid;
-  gap: 2px;
   font-size: var(--tk-text-sm);
 }
 
