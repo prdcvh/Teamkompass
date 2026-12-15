@@ -43,7 +43,7 @@
  *   die Stufe ein.
  */
 import { DEFAULT_TRAINING_DURATION, type TeamEvent, minutesCap, plannedMinutes, recordedDuration } from '../events/event';
-import type { Player } from '../player/player';
+import { type Player, isConsentRevoked } from '../player/player';
 import { type EventRating } from '../profile/profile';
 import { type Absence, activeAbsenceOn, isInjuryAbsence } from '../records/absence';
 import { type Measurement } from '../records/measurement';
@@ -52,7 +52,15 @@ import { type WellnessEntry } from '../self-report/self-report';
 import { formatDate } from '../shared/dates';
 import { ageContext, ageInYears, growthDataNote, recoverySignals } from './load-context';
 import { type Rating, roundGrade } from '../ratings/rating';
-import { type LoadCurvePoint, loadCurve, workloadRatio } from './load-curve';
+import { type DatedLoad, type LoadCurvePoint, loadCurve, workloadRatio } from './load-curve';
+import {
+  EXTRA_SESSIONS_INCOMPLETE_TEXT,
+  EXTRA_SESSIONS_NOT_INCLUDED_TEXT,
+  EXTRA_SESSIONS_REVOKED_TEXT,
+  type ExtraSession,
+  countedExtraSessions,
+  extraSessionLoad,
+} from './extra-sessions';
 import { hardSessionsReason, recentHardSessionPairs } from './hard-sessions';
 import {
   LOAD_RULES_VERSION,
@@ -131,8 +139,23 @@ export interface InjuryRisk {
   readonly reason: string;
   /** Datengrundlage (erfasste Termine, Vergleichswochen, Lücken). */
   readonly coverage: LoadCoverage;
-  /** Belastung der letzten 7 Tage (Minuten × Anstrengung). */
+  /**
+   * Belastung der letzten 7 Tage (Minuten × Anstrengung). Mit einbezogenen Einheiten außerhalb des Teams (SCRUM-274) die
+   * bekannte Gesamtbelastung, sonst nur die Termine dieses Teams – {@link loadScope} sagt, was gilt.
+   */
   readonly load: number;
+  /** Davon nur Termine dieses Teams (letzte 7 Tage), SCRUM-274. */
+  readonly teamLoad: number;
+  /** Davon eingetragene Einheiten außerhalb des Teams (letzte 7 Tage, ohne Doppelerfassungen), SCRUM-274. */
+  readonly extraLoad: number;
+  /**
+   * Was in der Belastung steckt (SCRUM-274): `team` nur Termine dieses Teams (Einheiten außerhalb nicht geladen oder
+   * nicht lesbar), `revoked` nur Team, weil die Einwilligung widerrufen ist, `known-total` Team plus eingetragene Einheiten
+   * außerhalb – nie „vollständig“, nur „bekannt“.
+   */
+  readonly loadScope: 'team' | 'revoked' | 'known-total';
+  /** Satz zu {@link loadScope} für die Anzeige (behauptet keine Vollständigkeit). */
+  readonly loadScopeText: string;
   /** Schnitt der 3 Wochen davor (Tage 8–28). */
   readonly baseline: number;
   /** Müdigkeit (abklingendes Mittel über 7 Tage), pro Woche (SCRUM-176). */
@@ -219,12 +242,41 @@ export { HARD_SESSIONS_CALENDAR_REASON, HARD_SESSIONS_REASON } from './hard-sess
 
 const tookPart = (rating: Rating | null | undefined) => rating?.attendance === 'present' || rating?.attendance === 'limited';
 
-/** Müdigkeit, Fitness und Form eines Spielers für jeden Tag bis `today` (nur vergangene Termine mit Teilnahme). */
-export function playerLoadCurve(items: readonly EventRating[], today: string): LoadCurvePoint[] {
-  return loadCurve(
-    items.filter(({ rating }) => tookPart(rating)).map(({ event, rating }) => ({ date: event.date, load: sessionLoad(event, rating!) })),
-    today,
-  );
+/**
+ * Müdigkeit, Fitness und Form eines Spielers für jeden Tag bis `today` (nur vergangene Termine mit Teilnahme). `extra`:
+ * zusätzliche Einheiten außerhalb des Teams (SCRUM-274, {@link extraLoads}); ohne sie nur Termine dieses Teams.
+ */
+export function playerLoadCurve(items: readonly EventRating[], today: string, extra: readonly DatedLoad[] = []): LoadCurvePoint[] {
+  return loadCurve([...teamLoads(items), ...extra], today);
+}
+
+/** Belastung je Termin dieses Teams (nur mit Teilnahme). */
+function teamLoads(items: readonly EventRating[]): DatedLoad[] {
+  return items.filter(({ rating }) => tookPart(rating)).map(({ event, rating }) => ({ date: event.date, load: sessionLoad(event, rating!) }));
+}
+
+/** Eine Einheit außerhalb des Teams als Belastung (mit Anstrengung, für „zwei sehr harte Einheiten“). */
+export interface ExtraLoad extends DatedLoad {
+  readonly id: string;
+  readonly kind: ExtraSession['kind'];
+  readonly exertion: number;
+  readonly minutes: number;
+}
+
+/**
+ * Zusätzliche Einheiten, die in die Belastung eingehen (SCRUM-274): ohne Doppelerfassungen; bei widerrufener
+ * Einwilligung keine (PO-Antwort 4: nicht anzeigen, nicht mitrechnen).
+ */
+export function extraLoads(player: Pick<Player, 'consentStatus'>, sessions: readonly ExtraSession[] | null): ExtraLoad[] {
+  if (!sessions || isConsentRevoked(player)) return [];
+  return countedExtraSessions(sessions).map((session) => ({
+    id: session.id,
+    date: session.date,
+    load: extraSessionLoad(session),
+    kind: session.kind,
+    exertion: session.exertion,
+    minutes: session.minutes,
+  }));
 }
 
 /** Woher die Minuten eines Termins stammen: eingetragen (Messwert) oder geschätzt (SCRUM-271). */
@@ -278,12 +330,18 @@ export function sessionLoad(event: TeamEvent, rating: Rating): number {
   return sessionMinutes(event, rating) * event.exertion;
 }
 
-const pastLoads = (items: readonly EventRating[], today: Date) =>
-  items
-    .filter(({ rating }) => tookPart(rating))
-    .map(({ event, rating }) => ({ ago: Math.round(daysBetween(localMidnight(event.date), today)), load: sessionLoad(event, rating!), exertion: event.exertion }))
+const pastLoads = (items: readonly EventRating[], today: Date, extra: readonly DatedLoad[] = []) =>
+  [...teamLoads(items), ...extra]
+    .map(({ date, load }) => ({ ago: Math.round(daysBetween(localMidnight(date), today)), load }))
     .filter((item) => item.ago >= 0)
     .sort((a, b) => a.ago - b.ago);
+
+/** Summe der letzten 7 Tage (heute und 6 Tage davor). */
+const weekSum = (loads: readonly DatedLoad[], today: Date) =>
+  loads
+    .map(({ date, load }) => ({ ago: Math.round(daysBetween(localMidnight(date), today)), load }))
+    .filter((item) => item.ago >= 0 && item.ago <= 6)
+    .reduce((sum, item) => sum + item.load, 0);
 
 /**
  * Die Spitzenrechnung der Ampel für einen Stichtag (SCRUM-176) – von der Ampel ({@link injuryRisk}) und vom
@@ -291,9 +349,9 @@ const pastLoads = (items: readonly EventRating[], today: Date) =>
  * Müdigkeit / Fitness ab {@link SPIKE_RATIO} mit den drei Schutzregeln (siehe Kopfkommentar). `spikeHint` ist das Ergebnis,
  * `habituated` heißt: Sprung gegenüber den letzten Wochen, aber im persönlich gewohnten Bereich (keine Spitze).
  */
-export function loadSpike(items: readonly EventRating[], todayStr: string) {
+export function loadSpike(items: readonly EventRating[], todayStr: string, extra: readonly DatedLoad[] = []) {
   const today = localMidnight(todayStr);
-  const past = pastLoads(items, today);
+  const past = pastLoads(items, today, extra);
   // Woche 0 = letzte 7 Tage (heute und 6 Tage davor), Woche 1–3 = die 3 Wochen davor.
   const weekLoads = [0, 1, 2, 3].map((week) => past.filter((item) => item.ago >= week * 7 && item.ago <= week * 7 + 6).reduce((sum, item) => sum + item.load, 0));
   const acute = weekLoads[0];
@@ -310,7 +368,7 @@ export function loadSpike(items: readonly EventRating[], todayStr: string) {
     .filter((value) => value > 0)
     .sort((a, b) => b - a);
   const habitualWeek = history.length >= HABITUAL_MIN_TIMES ? history[HABITUAL_MIN_TIMES - 1] : null;
-  const current = playerLoadCurve(items, todayStr).at(-1);
+  const current = playerLoadCurve(items, todayStr, extra).at(-1);
   const ratio = acute > 0 ? workloadRatio(current) : null;
   const spike = ratio !== null && ratio >= SPIKE_RATIO;
   const jump = spike && weeksWithLoad >= 3 && acute >= usual * SPIKE_MIN_WEEK_INCREASE;
@@ -324,6 +382,10 @@ export function loadSpike(items: readonly EventRating[], todayStr: string) {
  * @param now Zeitpunkt der Auswertung (Standard: jetzt); es zählt der Kalendertag
  * @param wellness Befinden mit Beschwerden (SCRUM-138/273), wo die Ansicht es lesen darf und geladen hat; `null` = nicht
  *   einbezogen (z. B. Teamübersicht, keine Einwilligung) – dann zählen Erholung und Schmerzen nicht und `dataNotes` sagt es.
+ * @param extraSessions zusätzliche Einheiten außerhalb des Teams (SCRUM-274), wo die Ansicht sie geladen hat; `null` = nicht
+ *   einbezogen (`loadScope` „team“). Sie gehen wie Termine in Wochenlast, Spitze und „zwei sehr harte Einheiten“ ein,
+ *   nicht in die Datendeckung (die beschreibt die Termine dieses Teams). Doppelerfassungen zählen einmal; bei widerrufener
+ *   Einwilligung zählen sie gar nicht.
  */
 export function injuryRisk(
   player: Player,
@@ -332,14 +394,18 @@ export function injuryRisk(
   measurements: readonly Measurement[],
   now: Date = new Date(),
   wellness: readonly WellnessEntry[] | null = null,
+  extraSessions: readonly ExtraSession[] | null = null,
 ): InjuryRisk {
   const today = new Date(now);
   today.setHours(0, 0, 0, 0);
   const todayStr = isoOf(today);
 
-  // Nur vergangene Termine mit Teilnahme; „ago“ = Tage seit dem Termin (0 = heute).
+  // Zusätzliche Einheiten außerhalb des Teams (SCRUM-274): nur vergangene, ohne Doppelerfassungen, nicht bei Widerruf.
+  const extra = extraLoads(player, extraSessions).filter((item) => item.date <= todayStr);
+  const loadScope: InjuryRisk['loadScope'] = extraSessions === null ? 'team' : isConsentRevoked(player) ? 'revoked' : 'known-total';
+  // Nur vergangene Termine dieses Teams mit Teilnahme; „ago“ = Tage seit dem Termin (0 = heute). Für „Einsätze“.
   const past = pastLoads(items, today);
-  const { acute, baseline, usual, weeksWithLoad, current, ratio, spike, spikeHint, habituated, habitualWeek } = loadSpike(items, todayStr);
+  const { acute, baseline, usual, weeksWithLoad, current, ratio, spike, spikeHint, habituated, habitualWeek } = loadSpike(items, todayStr, extra);
   const hints: LoadSignal[] = [];
   const infos: LoadSignal[] = [];
   const info = (key: LoadSignal['key'], text: string, basis = '') => infos.push({ key, label: text, role: 'info', basis });
@@ -361,7 +427,8 @@ export function injuryRisk(
 
   // Zwei sehr harte Einheiten (Anstrengung ≥ 7) innerhalb von 48 Stunden in den letzten 7 Tagen (SCRUM-275: echte Stunden
   // aus Startzeit und Dauer; ohne Uhrzeit nur „höchstens zwei Kalendertage“, siehe hard-sessions.ts). Kurzfristige Häufung.
-  const hardReason = hardSessionsReason(recentHardSessionPairs(items.filter(({ rating }) => tookPart(rating)).map(({ event }) => event), todayStr));
+  const extraHard = extra.map((item) => ({ id: `extra:${item.id}`, type: item.kind === 'match' ? ('Spiel' as const) : ('Training' as const), date: item.date, exertion: item.exertion }));
+  const hardReason = hardSessionsReason(recentHardSessionPairs([...items.filter(({ rating }) => tookPart(rating)).map(({ event }) => event), ...extraHard], todayStr));
   if (hardReason) hints.push({ key: 'hard-sessions', label: hardReason, role: 'hint', basis: 'Termine der letzten 7 Tage mit Anstrengung ab 7' });
 
   // Erholung und Schmerzen (SCRUM-272): nur mit Befinden, und nur zusammen mit einem anderen Hinweis (Rolle `combo`).
@@ -440,6 +507,10 @@ export function injuryRisk(
     reason: reasons.join(' · ') || fallbackReason,
     coverage,
     load: roundGrade(acute),
+    teamLoad: roundGrade(weekSum(teamLoads(items), today)),
+    extraLoad: roundGrade(weekSum(extra, today)),
+    loadScope,
+    loadScopeText: loadScope === 'known-total' ? EXTRA_SESSIONS_INCOMPLETE_TEXT : loadScope === 'revoked' ? EXTRA_SESSIONS_REVOKED_TEXT : EXTRA_SESSIONS_NOT_INCLUDED_TEXT,
     baseline: roundGrade(baseline),
     fatigue: Math.round(current?.fatigue ?? 0),
     fitness: Math.round(current?.fitness ?? 0),
