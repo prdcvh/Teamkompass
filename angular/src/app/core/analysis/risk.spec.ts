@@ -110,7 +110,7 @@ describe('risk (Belastungsampel)', () => {
     expect(result.baseline).toBe((450 + 300) / 3);
   });
 
-  it('Wachstum von 0,7 cm pro Monat ergibt einen Hinweis, ab 1,2 einen starken, 0,5 keinen', () => {
+  it('Wachstum von 0,7 cm pro Monat ergibt einen Hinweis, ab 1,2 einen starken, 0,5 keinen – allein nie „überprüfen“ (SCRUM-272)', () => {
     // 92 Tage Abstand (Mindestabstand 90 Tage, SCRUM-305); cm/Monat = cm / Tage × 365,25 / 12.
     const growth = (height: number) => risk([], player(), [], [measurement('m1', '2026-07-01', 150), measurement('m2', '2026-10-01', height)]);
     expect(growth(151.5).signalStage).toBe('continue');
@@ -118,7 +118,7 @@ describe('risk (Belastungsampel)', () => {
     expect(hint.signalStage).toBe('watch');
     expect(hint.reasons).toEqual(['Wachstumsschub (0,7 cm/Monat, Messungen 01.07.2026 bis 01.10.2026, 92 Tage)']);
     const strong = growth(154);
-    expect(strong.signalStage).toBe('review');
+    expect(strong.signalStage).toBe('watch');
     expect(strong.reasons[0]).toBe('Starker Wachstumsschub (1,3 cm/Monat, Messungen 01.07.2026 bis 01.10.2026, 92 Tage)');
   });
 
@@ -127,7 +127,7 @@ describe('risk (Belastungsampel)', () => {
     expect(run('2025-06-01', '2025-09-01').signalStage).toBe('continue'); // jüngste Messung über ein Jahr alt
     expect(run('2026-04-01', '2026-07-15').signalStage).toBe('continue'); // jüngste Messung 93 Tage alt
     expect(run('2025-07-01', '2026-10-01').signalStage).toBe('continue'); // 457 Tage Abstand: zu lang für einen Hinweis
-    expect(run('2026-06-01', '2026-09-01').signalStage).toBe('review'); // 92 Tage Abstand, 45 Tage alt
+    expect(run('2026-06-01', '2026-09-01').signalStage).toBe('watch'); // 92 Tage Abstand, 45 Tage alt (Wachstum allein: SCRUM-272)
   });
 
   it('zwei Messungen kurz hintereinander lösen keinen Wachstumshinweis aus (SCRUM-305)', () => {
@@ -175,7 +175,7 @@ describe('risk (Belastungsampel)', () => {
       const valid = [measurement('m1', '2026-07-01', 150), measurement('m2', '2026-10-01', 154)];
       // Jüngere markierte Messung: würde sie zählen, wäre sie die jüngste Messung (dann Ausreißer, kein Hinweis).
       const marked = risk([], player(), [], [...valid, flaggedAt('2026-10-10', 160)]);
-      expect(marked.signalStage).toBe('review');
+      expect(marked.signalStage).toBe('watch');
       expect(marked.reasons[0]).toBe('Starker Wachstumsschub (1,3 cm/Monat, Messungen 01.07.2026 bis 01.10.2026, 92 Tage)');
       expect(marked.reasons).toContain('Einordnung unsicher – Messung prüfen (Messung vom 10.10.2026 zur Prüfung markiert)');
     });

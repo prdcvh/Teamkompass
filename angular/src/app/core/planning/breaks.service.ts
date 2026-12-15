@@ -1,5 +1,6 @@
 import { Injectable, effect, inject, signal } from '@angular/core';
 import { authErrorMessage, errorCode } from '../auth/auth-errors';
+import { SessionService } from '../auth/session.service';
 import { docFromEvent } from '../events/event';
 import { EventsService } from '../events/events.service';
 import { EventsApi } from '../firebase/events.api';
@@ -26,6 +27,7 @@ export interface BreakProtection {
 @Injectable({ providedIn: 'root' })
 export class BreaksService {
   private readonly planning = inject(PlanningService);
+  private readonly session = inject(SessionService);
   private readonly api = inject(PlanningApi);
   private readonly events = inject(EventsService);
   private readonly eventsApi = inject(EventsApi);
@@ -187,7 +189,7 @@ export class BreaksService {
       rated = await this.eventsApi.findEventsWithRecords(breakCandidates(this.planning.series(), todayIso(), events, scope));
     } catch (error) {
       console.error(error);
-      this.run.set({ state: 'error', text: `${prefix}es konnte nicht geprüft werden, welche Termine schon bewertet sind. Deshalb wurde nichts geändert. ${authErrorMessage(errorCode(error))} ${suffix}` });
+      this.run.set({ state: 'error', text: `${prefix}es konnte nicht geprüft werden, welche Termine schon bewertet sind. Deshalb wurde nichts geändert. ${authErrorMessage(errorCode(error), this.session.role())} ${suffix}` });
       return null;
     }
     return planBreakChange(this.planning.series(), todayIso(), events, rated, skippedFromPlanningDoc(this.planning.stored()), this.breaksAfter(before, after), scope);
