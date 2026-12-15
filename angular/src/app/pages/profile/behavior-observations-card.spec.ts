@@ -62,7 +62,7 @@ describe('Profil: Beobachtungen mit Verhaltensankern', () => {
     const { fixture } = await renderProfile({ setup: seed({ alt: { criterionId: 'learning', value: 2, date: '2025-04-01', by: 'Früherer Trainer' } }) });
     await card(fixture);
     const legacy = q(fixture, '[data-testid="behavior-legacy"]')!;
-    expect(text(legacy)).toContain('Historisch / unkalibriert · 1');
+    expect(text(legacy.querySelector('button.toggle'))).toBe('Historisch / unkalibriert 1');
     expect(text(legacy)).toContain('Lernverhalten · Wert 2 · Früherer Trainer · 01.04.2025');
     expect(text(legacy)).toContain('ohne Ankerversion');
     expect(q(fixture, '[data-testid="criterion-learning"]')!.getAttribute('data-quality')).toBe('none');
@@ -107,7 +107,7 @@ describe('Profil: Beobachtungen mit Verhaltensankern', () => {
   it('Einträge lassen sich nach Rückfrage löschen', async () => {
     const { fixture, firebase } = await renderProfile({ setup: seed({ a: doc() }) });
     await card(fixture);
-    const fold = q(fixture, '[data-testid="behavior-observations"] details.fold')!;
+    const fold = q(fixture, '[data-testid="behavior-history"]')!;
     const ask = [...fold.querySelectorAll<HTMLButtonElement>('button')].find((button) => text(button) === 'Löschen')!;
     ask.click();
     await settle(fixture);

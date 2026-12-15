@@ -57,7 +57,17 @@
         @if (risk(); as r) {
           <div class="risk" [attr.data-status]="r.status">
             <div class="risk-head">
-              <span>Belastung</span>
+              <span class="risk-title"
+                >Belastung
+                <!-- Erklärung auf Abruf (SCRUM-450); die Kurzfassung „keine Verletzungswahrscheinlichkeit …“ bleibt unten sichtbar. -->
+                <tk-info topic="Wie ist die Belastungsstufe zu lesen?" data-test="risk-info">
+                  <p class="risk-disclaimer-full">Hinweis zur Trainingssteuerung – keine Verletzungswahrscheinlichkeit und keine Einsatzfreigabe. Die Stufe zeigt, ob die Belastung gerade deutlich über dem Gewohnten liegt (Müdigkeit im Verhältnis zur Fitness, siehe Belastungskurve) und ob weitere Hinweise vorliegen.</p>
+                  <p>Belastung je Termin = Minuten × Anstrengung (0–10). Regelwerk Version {{ r.rulesVersion }}.</p>
+                  @if (r.ageContext) {
+                    <p data-test="risk-age-context"><b>Einordnung nach Alter (nur Erklärung):</b> {{ r.ageContext }}</p>
+                  }
+                </tk-info></span
+              >
               <strong class="risk-level">{{ r.level }}</strong>
             </div>
             <small class="risk-meaning">{{ r.meaning }}</small>
@@ -91,11 +101,7 @@
             @if (r.dataNotes.length) {
               <small class="risk-notes" data-test="risk-data-notes"><b>Nicht beurteilbar:</b> {{ r.dataNotes.join(' · ') }}</small>
             }
-            @if (r.ageContext) {
-              <small data-test="risk-age-context"><b>Einordnung nach Alter (nur Erklärung):</b> {{ r.ageContext }}</small>
-            }
-            <small>Belastung je Termin = Minuten × Anstrengung (0–10). Regelwerk Version {{ r.rulesVersion }}.</small>
-            <small class="risk-disclaimer">Hinweis zur Trainingssteuerung – keine Verletzungswahrscheinlichkeit und keine Einsatzfreigabe. Die Stufe zeigt, ob die Belastung gerade deutlich über dem Gewohnten liegt (Müdigkeit im Verhältnis zur Fitness, siehe Belastungskurve) und ob weitere Hinweise vorliegen.</small>
+            <small class="risk-disclaimer" data-test="risk-disclaimer">Hinweis zur Trainingssteuerung – keine Verletzungswahrscheinlichkeit und keine Einsatzfreigabe.</small>
             <small class="risk-availability" [attr.data-availability]="r.availability.key">Verfügbarkeit (getrennt von der Belastung): <b>{{ r.availability.label }}</b>@if (r.availability.action) { – {{ r.availability.action }}}</small>
           </div>
         }

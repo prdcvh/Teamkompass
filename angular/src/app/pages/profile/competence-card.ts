@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { COMPETENCE_DOMAINS, COMPETENCE_FRAMEWORK_VERSION, DOMAIN_HINTS, DOMAIN_LABELS, OBSERVATION_MAX, OCCASION_LABELS, criterionById, stepLabel, weightProfileById } from '../../core/competence/competence-catalog';
-import { type CompetenceObservation, type DomainProfile } from '../../core/competence/competence';
+import { type CompetenceObservation, type CriterionProfile, type DomainProfile } from '../../core/competence/competence';
 import { CompetenceService } from '../../core/competence/competence.service';
 import type { TeamEvent } from '../../core/events/event';
 import { type Player, isConsentRevoked } from '../../core/player/player';
@@ -8,6 +8,9 @@ import { formatDate } from '../../core/shared/dates';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { Dialog } from '../../ui/dialog/dialog';
+import { Disclosure } from '../../ui/disclosure/disclosure';
+import { EmptyState } from '../../ui/empty-state/empty-state';
+import { InfoButton } from '../../ui/info-button/info-button';
 import { CompetenceObservationDialog } from './competence-observation-dialog';
 
 /**
@@ -18,7 +21,7 @@ import { CompetenceObservationDialog } from './competence-observation-dialog';
  */
 @Component({
   selector: 'tk-competence-card',
-  imports: [Button, Card, Dialog, CompetenceObservationDialog],
+  imports: [Button, Card, Dialog, Disclosure, EmptyState, InfoButton, CompetenceObservationDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./profile-stats.css'],
   styles: `
@@ -35,13 +38,26 @@ import { CompetenceObservationDialog } from './competence-observation-dialog';
     .head h2 {
       margin: 0;
     }
+    .title-row {
+      display: flex;
+      align-items: center;
+      gap: var(--tk-space-2);
+    }
+    tk-info p {
+      margin: 0;
+      color: var(--tk-ink);
+      font-size: var(--tk-text-md);
+    }
+    tk-info p + p {
+      margin-top: var(--tk-space-2);
+    }
     .muted {
       margin: 0;
       color: var(--tk-muted);
       font-size: var(--tk-text-sm);
     }
     .basis {
-      margin: var(--tk-space-3) 0;
+      margin: var(--tk-space-2) 0 var(--tk-space-3);
     }
     .snapshot {
       margin: var(--tk-space-3) 0;
@@ -76,11 +92,28 @@ import { CompetenceObservationDialog } from './competence-observation-dialog';
       color: var(--tk-muted);
       font-style: italic;
     }
-    details summary {
-      cursor: pointer;
-      min-height: 32px;
+    .criteria-fold,
+    .list {
+      margin-top: var(--tk-space-2);
+    }
+    .criteria-domain {
+      display: grid;
+      gap: 2px;
+      padding: var(--tk-space-1) 0;
+    }
+    .criteria-domain + .criteria-domain {
+      border-top: 1px solid var(--tk-line);
+    }
+    .criteria .missing {
       color: var(--tk-muted);
-      font-size: var(--tk-text-sm);
+      font-style: italic;
+    }
+    .index.insufficient {
+      padding-block: 0;
+    }
+    .index.insufficient ul {
+      margin: 0;
+      padding-left: var(--tk-space-4);
     }
     .criteria {
       display: grid;
@@ -91,7 +124,7 @@ import { CompetenceObservationDialog } from './competence-observation-dialog';
       font-size: var(--tk-text-sm);
     }
     .index {
-      margin-top: var(--tk-space-4);
+      margin-top: var(--tk-space-3);
       padding: var(--tk-space-3);
       background: var(--tk-surface-2);
       border-radius: var(--tk-radius-md);
@@ -136,9 +169,17 @@ import { CompetenceObservationDialog } from './competence-observation-dialog';
       <tk-card>
         <section class="competence" aria-labelledby="competence-title" data-testid="competence-card">
           <div class="head">
-            <div>
-              <h2 id="competence-title">Entwicklungsraster</h2>
-              <p class="muted">Profil aus Beobachtungen über die Zeit ({{ framework }}) – getrennt von den Eventnoten. Nur für Trainer sichtbar.</p>
+            <div class="title">
+              <div class="title-row">
+                <h2 id="competence-title">Entwicklungsraster</h2>
+                <!-- Einleitung auf Abruf (SCRUM-450); Sichtbarkeit, Einwilligung und Datengrundlage bleiben sichtbar. -->
+                <tk-info topic="Was zeigt das Entwicklungsraster?" data-testid="competence-intro">
+                  <p>Profil aus Beobachtungen über die Zeit ({{ framework }}) – getrennt von den Eventnoten (Momentaufnahmen je Termin).</p>
+                  <p>Je Kriterium zählen die letzten drei Beobachtungen. Bereiche ohne Beobachtung heißen „nicht erhoben“: kein Wert, keine 0.</p>
+                  <p>Alle Beobachtungen an einem einzigen Tag ergeben nur eine Momentaufnahme, noch kein Profil.</p>
+                </tk-info>
+              </div>
+              <p class="muted">Nur für Trainer sichtbar</p>
             </div>
             @if (!revoked()) {
               <button tkButton size="sm" type="button" data-testid="competence-add" [disabled]="service.state() !== 'ready'" (click)="dialogOpen.set(true)">+ Beobachtung</button>
@@ -154,10 +195,10 @@ import { CompetenceObservationDialog } from './competence-observation-dialog';
             <p class="muted" role="status">Beobachtungen werden geladen …</p>
           } @else {
             @if (profile().observations === 0) {
-              <p class="muted basis" data-testid="competence-basis">Noch keine Beobachtung im letzten Jahr. Jeder Bereich ist „nicht erhoben“.</p>
+              <tk-empty class="basis" data-testid="competence-basis" text="Noch keine Beobachtung im letzten Jahr – jeder Bereich „nicht erhoben“" />
             } @else {
               <p class="muted basis" data-testid="competence-basis">
-                Aus {{ profile().observations }} Beobachtung(en) an {{ profile().days }} Tag(en), {{ formatDate(profile().from) }} – {{ formatDate(profile().to) }}. Je Kriterium zählen die letzten drei.
+                Aus {{ profile().observations }} Beobachtung(en) an {{ profile().days }} Tag(en), {{ formatDate(profile().from) }} – {{ formatDate(profile().to) }}.
               </p>
             }
             @if (profile().snapshotOnly) {
@@ -174,28 +215,40 @@ import { CompetenceObservationDialog } from './competence-observation-dialog';
                     <div class="bar" role="img" [attr.aria-label]="labels[domain.domain] + ': ' + valueText(domain)"><span [style.width.%]="percent(domain.value)"></span></div>
                     <small class="muted">{{ domain.observedCriteria }} von {{ domain.totalCriteria }} Kriterien · {{ domain.observations }} Beobachtung(en) · zuletzt {{ formatDate(domain.lastDate ?? '') }}</small>
                   }
-                  @if (domain.state !== 'off') {
-                    <details>
-                      <summary>Kriterien</summary>
-                      @if (hints[domain.domain]; as hint) { <p class="muted">{{ hint }}</p> }
-                      <ul class="criteria">
-                        @for (entry of domain.criteria; track entry.criterion.id) {
-                          <li><span>{{ entry.criterion.label }}:</span> {{ entry.value === null ? 'nicht erhoben' : stepLabel(entry.value) + ' (' + entry.count + '×)' }}</li>
-                        }
-                      </ul>
-                    </details>
-                  }
                 </li>
               }
             </ul>
 
+            <!-- Kriterien aller Bereiche in einer Aufklappzeile statt einer je Bereich (SCRUM-450); „nicht erhoben“ als eine Zeile je Bereich. -->
+            @if (criteriaDomains().length > 0) {
+              <tk-disclosure class="criteria-fold" summary="Kriterien je Bereich" data-testid="competence-criteria">
+                @for (domain of criteriaDomains(); track domain.domain) {
+                  <div class="criteria-domain" [attr.data-criteria-domain]="domain.domain">
+                    <strong>{{ labels[domain.domain] }}</strong>
+                    @if (hints[domain.domain]; as hint) { <p class="muted">{{ hint }}</p> }
+                    <ul class="criteria">
+                      @for (entry of observedCriteria(domain); track entry.criterion.id) {
+                        <li><span>{{ entry.criterion.label }}:</span> {{ stepLabel(entry.value ?? 0) + ' (' + entry.count + '×)' }}</li>
+                      }
+                      @let missing = missingCriteria(domain);
+                      @if (missing.length > 0) {
+                        <li class="missing" data-testid="criteria-missing"><span>Nicht erhoben:</span> {{ missing.join(', ') }}</li>
+                      }
+                    </ul>
+                  </div>
+                }
+              </tk-disclosure>
+            }
+
             @switch (index().kind) {
               @case ('insufficient') {
-                <div class="index" data-testid="competence-index">
-                  <strong>Kein Gesamtindex</strong> – die Datengrundlage reicht noch nicht:
-                  <ul>
-                    @for (reason of reasons(); track reason) { <li>{{ reason }}</li> }
-                  </ul>
+                <!-- Fehlende Datengrundlage bleibt sichtbar (bernsteinfarben, keine Entwarnung); die Gründe klappen auf. -->
+                <div class="index insufficient" data-testid="competence-index">
+                  <tk-disclosure summary="Kein Gesamtindex – die Datengrundlage reicht noch nicht" tone="warn" [count]="reasons().length">
+                    <ul>
+                      @for (reason of reasons(); track reason) { <li>{{ reason }}</li> }
+                    </ul>
+                  </tk-disclosure>
                 </div>
               }
               @case ('index') {
@@ -212,8 +265,7 @@ import { CompetenceObservationDialog } from './competence-observation-dialog';
             }
 
             @if (service.recent().length > 0) {
-              <details class="list">
-                <summary>Beobachtungen · {{ service.recent().length }}</summary>
+              <tk-disclosure class="list" summary="Beobachtungen" [count]="service.recent().length" data-testid="competence-observations">
                 <ul class="observations">
                   @for (entry of service.recent(); track entry.id) {
                     <li>
@@ -222,7 +274,7 @@ import { CompetenceObservationDialog } from './competence-observation-dialog';
                     </li>
                   }
                 </ul>
-              </details>
+              </tk-disclosure>
             }
           }
         </section>
@@ -272,6 +324,18 @@ export class CompetenceCard {
       const id = this.player().id;
       untracked(() => this.service.start(id));
     });
+  }
+
+  /** Bereiche mit Kriterienliste (nicht die, die das Team ausgeschaltet hat). */
+  protected readonly criteriaDomains = computed(() => this.profile().domains.filter((domain) => domain.state !== 'off'));
+
+  protected observedCriteria(domain: DomainProfile): readonly CriterionProfile[] {
+    return domain.criteria.filter((entry) => entry.value !== null);
+  }
+
+  /** Nicht erhobene Kriterien eines Bereichs als eine Zeile statt „nicht erhoben“ je Kriterium (SCRUM-450). */
+  protected missingCriteria(domain: DomainProfile): readonly string[] {
+    return domain.criteria.filter((entry) => entry.value === null).map((entry) => entry.criterion.label);
   }
 
   protected valueText(domain: DomainProfile): string {
