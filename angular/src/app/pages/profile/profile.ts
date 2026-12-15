@@ -121,11 +121,15 @@ export class Profile implements OnInit {
     const player = this.player();
     return player ? effectiveStatus(player, this.records.absences(), this.today) : 'Fit';
   });
-  /** Belastungsindikator; erst sinnvoll, wenn Bewertungen und Zusatzdaten geladen sind. */
+  /**
+   * Belastungsindikator; erst sinnvoll, wenn Bewertungen und Zusatzdaten geladen sind. Das Befinden (Erholung, Schmerzen;
+   * SCRUM-272) fließt nur ein, wenn es für diesen Spieler lesbar und geladen ist – sonst nennt die Anzeige die Lücke.
+   */
   protected readonly risk = computed(() => {
     const player = this.player();
     if (!player || !this.records.ready() || this.profile.loading()) return null;
-    return injuryRisk(player, this.profile.items(), this.records.absences(), this.measurements.measurements());
+    const wellness = this.selfReports.playerId() === player.id && this.selfReports.wellnessReadable() ? [...this.selfReports.wellness().values()] : null;
+    return injuryRisk(player, this.profile.items(), this.records.absences(), this.measurements.measurements(), new Date(), wellness);
   });
 
   /** Belastungskurve (SCRUM-176): Müdigkeit, Fitness und Form bis heute. */

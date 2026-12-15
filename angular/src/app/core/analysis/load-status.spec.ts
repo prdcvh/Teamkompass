@@ -117,23 +117,26 @@ describe('Handlungsstufen und Datenstatus (SCRUM-269)', () => {
     expect(back).toMatchObject({ status: 'watch', level: 'Genauer hinschauen', reasons: ['Rückkehr nach Verletzung'] });
     expect(back.action).toBe('Mit dem Spieler sprechen und die nächsten Einheiten bewusst beobachten.');
     expect(back.coverage.sufficient).toBe(false);
-    expect(back.signals).toEqual([{ key: 'injury-return', label: 'Rückkehr nach Verletzung', weight: 1 }]);
+    expect(back.signals).toEqual([{ key: 'injury-return', label: 'Rückkehr nach Verletzung', role: 'hint', basis: `Verletzung bis ${dayAgo(5).split('-').reverse().join('.')}, Rückkehr innerhalb von 21 Tagen` }]);
+    expect(back.trigger).toEqual({ rule: 'single', keys: ['injury-return'], text: 'Rückkehr nach Verletzung (ein Hinweis allein)' });
   });
 
   it('nur Infos (z. B. Wiedereinstieg) bei fehlender Vergleichshistorie: nicht beurteilbar, Info bleibt als Grund sichtbar', () => {
     const week1 = risk([entry(2), entry(0)]);
     expect(week1.status).toBe('insufficient');
     expect(week1.reasons).toEqual(['Wiedereinstieg – langsam steigern']);
-    expect(week1.signals[0]).toMatchObject({ key: 'reentry', weight: 0 });
+    expect(week1.signals[0]).toMatchObject({ key: 'reentry', role: 'info' });
+    expect(week1.trigger).toBeNull();
     expect(week1.action).toContain('Angaben ergänzen');
   });
 
-  it('zwei Gewichtspunkte: „Belastung überprüfen“ mit nächster Handlung und Gründen', () => {
+  it('zwei Hinweise aus verschiedenen Bereichen: „Belastung überprüfen“ mit nächster Handlung, Gründen und Auslöser', () => {
     const result = risk([...normalWeeks, entry(3, 7, 60), entry(1, 7, 60)], player(), [absence({ kind: 'injury', label: 'Verletzung', from: '2026-09-20', to: dayAgo(5) })]);
     expect(result).toMatchObject({ status: 'review', level: 'Belastung überprüfen' });
     expect(result.action).toContain('überprüfen');
     expect(result.reasons).toContain('Rückkehr nach Verletzung');
     expect(result.signals.map((signal) => signal.key)).toEqual(['hard-sessions', 'injury-return']);
+    expect(result.trigger?.text).toBe('Zwei harte Einheiten kurz hintereinander + Rückkehr nach Verletzung (Hinweise aus verschiedenen Bereichen treffen zusammen)');
   });
 
   it('Verfügbarkeit bleibt getrennt: Verletzt ändert die Stufe nicht und sperrt nicht automatisch', () => {
