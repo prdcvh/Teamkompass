@@ -1,0 +1,28 @@
+:host {
+  display: block;
+}
+
+.names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.names li {
+  padding: 3px 10px;
+  color: var(--tk-ink);
+  background: var(--tk-surface-2);
+  border: 1px solid var(--tk-line);
+  border-radius: var(--tk-radius-pill);
+  font-size: var(--tk-text-sm);
+  overflow-wrap: anywhere;
+}
+
+.empty {
+  margin: 0;
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+}

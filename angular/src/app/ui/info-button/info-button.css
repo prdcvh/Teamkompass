@@ -1,0 +1,66 @@
+:host {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+/* Trefferfläche größer als der sichtbare Punkt; negative Ränder halten die Zeilenhöhe der Umgebung klein. */
+.trigger {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: -6px;
+  padding: 0;
+  color: var(--tk-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.dot {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.trigger:hover,
+.trigger[aria-expanded='true'] {
+  color: var(--tk-ink);
+}
+
+/* Touch: mindestens 44 px Trefferfläche (WCAG 2.5.5), sichtbar bleibt der kleine Punkt. */
+@media (pointer: coarse) {
+  .trigger {
+    width: var(--tk-touch);
+    height: var(--tk-touch);
+    min-height: var(--tk-touch);
+    margin: -12px;
+  }
+}
+
+/* Der Knopf steht oft neben Überschriften oder Eyebrows: der Dialog übernimmt deren Schrift nicht. */
+tk-dialog {
+  font-size: var(--tk-text-md);
+  font-weight: 400;
+  font-style: normal;
+  line-height: 1.5;
+  letter-spacing: normal;
+  text-align: start;
+  text-transform: none;
+  white-space: normal;
+}
+
+.body {
+  overflow-wrap: anywhere;
+}
+
+.done {
+  justify-self: end;
+}
