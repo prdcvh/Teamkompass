@@ -77,16 +77,16 @@ describe('Info-Knopf (tk-info)', () => {
   it('löst beim Öffnen und Schließen keine Klick-Aktion der umgebenden Zeile aus', async () => {
     @Component({
       imports: [InfoButton],
-      template: `<div class="row" (click)="rowClicks = rowClicks + 1"><tk-info topic="Thema">Text</tk-info></div>`,
+      template: `<div class="row"><tk-info topic="Thema">Text</tk-info></div>`,
     })
-    class RowHost {
-      rowClicks = 0;
-    }
+    class RowHost {}
     const { fixture, root } = await render(RowHost);
+    let rowClicks = 0;
+    root.querySelector('.row')?.addEventListener('click', () => rowClicks++);
     (root.querySelector('tk-info button.trigger') as HTMLButtonElement).click();
     await settle(fixture);
     (root.querySelector('tk-info .done') as HTMLButtonElement).click();
-    expect(fixture.componentInstance.rowClicks).toBe(0);
+    expect(rowClicks).toBe(0);
   });
 
   it('nimmt eine eigene Beschriftung an', async () => {
