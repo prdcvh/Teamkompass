@@ -12,14 +12,10 @@ import { LOAD_RULES_VERSION, type LoadStage, type LoadStatusKey, loadStatusOf } 
 import { type InjuryRisk, STRONG_SPIKE_RATIO, injuryRisk, loadSpike } from './risk';
 
 /**
- * Szenario-Matrix der Belastungsregeln (SCRUM-277). Reproduzierbare, erfundene Verläufe (keine echten Spielerdaten) für
- * die Altersklassen U13–U21, je Szenario mit erwarteter Stufe nach dem aktuellen Regelwerk und nach dem früheren
- * Regelwerk 1.x (Punktwert, bis SCRUM-269). Die Tabelle steht gleichlautend in docs/belastungsstufen.md
- * („Szenario-Matrix“) – wer hier etwas ändert, ändert dort mit.
- *
- * Versionierung: {@link MATRIX_VERSION} steigt, wenn Szenarien dazukommen oder sich ändern; {@link LOAD_RULES_VERSION}
- * nennt das Regelwerk, gegen das die Matrix geprüft ist. Ändert sich eine Regel, schlägt hier mindestens ein Szenario fehl
- * – die neue Erwartung wird dann bewusst (mit PO-Freigabe) eingetragen und die Änderungshistorie in der Doku ergänzt.
+ * Szenario-Matrix der Belastungsregeln (SCRUM-277): erfundene, reproduzierbare Verläufe für U13–U21 mit erwarteter Stufe
+ * nach aktuellem Regelwerk und nach Regelwerk 1.x. Gleiche Tabelle in docs/belastungsstufen.md („Szenario-Matrix“).
+ * {@link MATRIX_VERSION} steigt mit neuen/geänderten Szenarien; ändert sich eine Regel, schlägt hier ein Szenario fehl –
+ * die neue Erwartung wird dann bewusst (mit PO-Freigabe) eingetragen und die Änderungshistorie in der Doku ergänzt.
  */
 const MATRIX_VERSION = '1';
 
@@ -119,8 +115,7 @@ const SCENARIOS: readonly Scenario[] = [
     profile: 'insufficient', team: 'insufficient', legacy: 'insufficient', signals: ['reentry'],
   },
   {
-    id: 'S02b',
-    name: 'Unvollständige Wochen: letzter erfasster Termin vor 18 Tagen',
+    id: 'S02b', name: 'Unvollständige Wochen: letzter erfasster Termin vor 18 Tagen',
     build: () => ({ items: weeks(2, 18) }),
     profile: 'insufficient', team: 'insufficient', legacy: 'insufficient', signals: [],
   },
@@ -158,8 +153,7 @@ const SCENARIOS: readonly Scenario[] = [
     profile: 'continue', team: 'continue', legacy: 'watch', signals: ['habituated'],
   },
   {
-    id: 'S07',
-    name: 'Plötzlicher Lastsprung ohne solche Vorgeschichte',
+    id: 'S07', name: 'Plötzlicher Lastsprung ohne solche Vorgeschichte',
     build: () => ({ items: [...weeks(12, 7), ...highWeek()] }),
     profile: 'watch', team: 'watch', legacy: 'watch', signals: ['spike'],
   },
@@ -176,8 +170,7 @@ const SCENARIOS: readonly Scenario[] = [
     profile: 'review', team: 'watch', legacy: 'watch', signals: ['spike', 'recovery'],
   },
   {
-    id: 'S09a',
-    name: 'Wachstum ohne Beschwerden (0,8 cm/Monat)',
+    id: 'S09a', name: 'Wachstum ohne Beschwerden (0,8 cm/Monat)',
     build: () => ({ items: calm(), measurements: moderateGrowth }),
     profile: 'watch', team: 'watch', legacy: 'watch', signals: ['growth'],
   },
@@ -200,8 +193,7 @@ const SCENARIOS: readonly Scenario[] = [
     profile: 'review', team: 'watch', legacy: 'review', signals: ['pain', 'growth'],
   },
   {
-    id: 'S11a',
-    name: 'Rückkehr nach Verletzung (vor 5 Tagen)',
+    id: 'S11a', name: 'Rückkehr nach Verletzung (vor 5 Tagen)',
     build: () => ({ items: calm(), absences: [injuryBack()] }),
     profile: 'watch', team: 'watch', legacy: 'watch', signals: ['injury-return'],
   },
@@ -218,16 +210,14 @@ const SCENARIOS: readonly Scenario[] = [
     profile: 'insufficient', team: 'insufficient', legacy: 'insufficient', signals: ['reentry'],
   },
   {
-    id: 'S13',
-    name: 'Starkes Wachstum, aber keine Anwesenheit erfasst',
+    id: 'S13', name: 'Starkes Wachstum, aber keine Anwesenheit erfasst',
     build: () => ({ items: [], measurements: strongGrowth }),
     profile: 'watch', team: 'watch', legacy: 'review', signals: ['growth'],
   },
 ];
 
-const PROFILE_WELLNESS = () => wellness(5);
 const run = (input: ScenarioInput, p: Player, wellnessOverride?: WellnessEntry[] | null, now = NOW): InjuryRisk =>
-  injuryRisk(p, input.items, input.absences ?? [], input.measurements ?? [], now, wellnessOverride === undefined ? (input.wellness === undefined ? PROFILE_WELLNESS() : input.wellness) : wellnessOverride);
+  injuryRisk(p, input.items, input.absences ?? [], input.measurements ?? [], now, wellnessOverride === undefined ? (input.wellness === undefined ? wellness(5) : input.wellness) : wellnessOverride);
 
 /**
  * Was Regelwerk 1.x (bis SCRUM-269, Commit 306fb2fa) für dieselben Daten angezeigt hätte – nachgebaut aus den Signalen
