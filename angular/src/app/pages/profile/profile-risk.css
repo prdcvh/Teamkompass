@@ -44,6 +44,17 @@
   border: 1px dashed currentColor;
 }
 
+.risk-signals ul {
+  margin: 2px 0 0;
+  padding-left: var(--tk-space-4);
+  font-size: var(--tk-text-sm);
+  overflow-wrap: anywhere;
+}
+
+.risk-signals li[data-role='info'] {
+  color: var(--tk-muted);
+}
+
 .risk-action {
   margin: 0;
   font-size: var(--tk-text-sm);
