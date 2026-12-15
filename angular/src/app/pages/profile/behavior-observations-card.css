@@ -67,7 +67,8 @@ tk-info p + p {
 .unobserved-list li > span {
   flex: 1 1 auto;
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  hyphens: auto;
 }
 
 .unobserved-list .add {

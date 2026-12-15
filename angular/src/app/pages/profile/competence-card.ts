@@ -244,7 +244,7 @@ import { CompetenceObservationDialog } from './competence-observation-dialog';
               @case ('insufficient') {
                 <!-- Fehlende Datengrundlage bleibt sichtbar (bernsteinfarben, keine Entwarnung); die Gründe klappen auf. -->
                 <div class="index insufficient" data-testid="competence-index">
-                  <tk-disclosure summary="Kein Gesamtindex – die Datengrundlage reicht noch nicht" tone="warn" [count]="reasons().length">
+                  <tk-disclosure summary="Kein Gesamtindex – die Datengrundlage reicht noch nicht" tone="warn" hint="Gründe">
                     <ul>
                       @for (reason of reasons(); track reason) { <li>{{ reason }}</li> }
                     </ul>
