@@ -121,3 +121,11 @@ neuen Größen der Eltern, auch nicht im selben Schreibvorgang; leeren und lösc
 Teams, abgelaufene Zugänge, auch nicht per Abfrage mit `playerId`-Filter oder collectionGroup); anlegen nur Trainer mit
 eigenem Konto, nur die vorgesehenen Felder (Stufe 1–5, Zeitraum, 1–50 Gelegenheiten, Termin-Beleg nur bestehender
 Termin, Quelle nur `trainer`), nicht bei widerrufener Einwilligung; ändern nie, löschen Trainer.
+
+`extra-sessions.test.mjs`: Einheiten außerhalb des Teams (SCRUM-274) unter `players/{p}/extraSessions/{id}` – eintragen,
+korrigieren und löschen Trainer (jeden Eintrag) sowie Spieler/Eltern für den eigenen Spieler (nur Einträge von
+Spieler/Eltern); lesen alle Trainer des Teams und der eigene Spieler bzw. die Eltern, nie Medizin, Scouts, Vereinsadmin
+oder andere Teams. Nur Datum, Art, Minuten 1–300, Anstrengung 0–10, Rahmen aus fester Liste; nicht in der Zukunft;
+nicht bei widerrufener Einwilligung, in fremden Vereinen nur mit dokumentierter Einwilligung. Übernahme aus dem zweiten
+Team nur durch den Spieler bzw. die Eltern selbst mit eigenem gültigem Zugang dort, gleichem Geburtsdatum des Spielers
+und dort nicht widerrufener Einwilligung; Dokument-ID `{team}__{termin}` (einmal je Einheit), Datum/Art/Rahmen bleiben.
