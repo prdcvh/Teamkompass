@@ -16,9 +16,10 @@ describe('LoadExplanationCard', () => {
       ageContext: null,
     }) as unknown as InjuryRisk;
 
-  function render(value: InjuryRisk) {
+  function render(value: InjuryRisk, trainer?: boolean) {
     const fixture = TestBed.createComponent(LoadExplanationCard);
     fixture.componentRef.setInput('risk', value);
+    if (trainer !== undefined) fixture.componentRef.setInput('trainer', trainer);
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   }
@@ -41,5 +42,13 @@ describe('LoadExplanationCard', () => {
     expect(element.querySelectorAll('[data-test="lx-checks"] li').length).toBe(2);
     expect(element.querySelector('[data-test="lx-checks"] li b')?.textContent).toBe('Zuerst: ');
     expect(element.querySelector('[data-test="lx-comparison"]')?.getAttribute('data-key')).toBe('higher');
+  });
+
+  it('Spieler/Eltern: dieselben Prüfschritte, Überschrift spricht nicht den Leser als Trainer an', () => {
+    const trainerView = render(risk(['spike']));
+    expect(trainerView.querySelector('[data-test="lx-checks-heading"]')?.textContent).toBe('Was kann ich als Trainer prüfen?');
+    const own = render(risk(['spike']), false);
+    expect(own.querySelector('[data-test="lx-checks-heading"]')?.textContent).toBe('Was der Trainer prüfen kann');
+    expect(own.querySelector('[data-test="lx-checks"]')?.textContent).toBe(trainerView.querySelector('[data-test="lx-checks"]')?.textContent);
   });
 });

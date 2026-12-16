@@ -65,7 +65,7 @@
               <strong class="risk-check" data-test="risk-measurement-check">Einordnung unsicher – Messung prüfen</strong>
             }
             <!-- Kurzfassung in Alltagssprache (SCRUM-276): Gründe, empfohlene Prüfung, eigener Vergleich, Alter nur als Kontext. -->
-            <tk-load-explanation [risk]="r" />
+            <tk-load-explanation [risk]="r" [trainer]="trainer()" />
             <!-- Technische Werte auf Abruf (SCRUM-276), mit Quelle je Grund. -->
             <details class="risk-details" data-test="risk-details">
             <summary>Technische Details (Werte, Datengrundlage, Regelwerk)</summary>

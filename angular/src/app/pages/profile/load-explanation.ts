@@ -4,6 +4,7 @@ import {
   AGE_CONTEXT_NOTE,
   AGE_HEADING,
   CHECKS_HEADING,
+  CHECKS_HEADING_OTHERS,
   COMPARISON_HEADING,
   NOTICED_HEADING,
   loadExplanation,
@@ -31,7 +32,7 @@ import type { InjuryRisk } from '../../core/analysis/risk';
         @if (x.moreReasons) {
           <small class="lx-more">{{ x.moreReasons === 1 ? 'Ein weiterer Grund steht' : x.moreReasons + ' weitere Gründe stehen' }} in den technischen Details.</small>
         }
-        <h3>{{ checksHeading }}</h3>
+        <h3 data-test="lx-checks-heading">{{ checksHeading() }}</h3>
         <ol data-test="lx-checks">
           @for (text of x.checks; track text; let first = $first) {
             <li>@if (first && x.checks.length > 1) {<b>Zuerst: </b>}{{ text }}</li>
@@ -95,11 +96,13 @@ import type { InjuryRisk } from '../../core/analysis/risk';
 })
 export class LoadExplanationCard {
   readonly risk = input.required<InjuryRisk>();
+  /** Trainer sieht „Was kann ich als Trainer prüfen?“; Spieler und Eltern dieselben Schritte als „Was der Trainer prüfen kann“. */
+  readonly trainer = input(true);
   private readonly document = inject(DOCUMENT);
 
   protected readonly view = computed(() => loadExplanation(this.risk()));
   protected readonly noticedHeading = NOTICED_HEADING;
-  protected readonly checksHeading = CHECKS_HEADING;
+  protected readonly checksHeading = computed(() => (this.trainer() ? CHECKS_HEADING : CHECKS_HEADING_OTHERS));
   protected readonly comparisonHeading = COMPARISON_HEADING;
   protected readonly ageHeading = AGE_HEADING;
   protected readonly ageNote = AGE_CONTEXT_NOTE;

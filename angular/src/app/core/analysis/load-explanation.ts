@@ -54,6 +54,8 @@ export interface LoadExplanation {
 /** Überschriften – gleich in Profil, Bericht und Protokoll. */
 export const NOTICED_HEADING = 'Was ist aufgefallen?';
 export const CHECKS_HEADING = 'Was kann ich als Trainer prüfen?';
+/** Dieselbe Überschrift für Spieler und Eltern, die ihr eigenes Profil ansehen (gleiche Prüfschritte, andere Ansprache). */
+export const CHECKS_HEADING_OTHERS = 'Was der Trainer prüfen kann';
 export const COMPARISON_HEADING = 'Letzte 7 Tage im Vergleich zu den eigenen Wochen davor';
 export const AGE_HEADING = 'Alter als Kontext';
 
