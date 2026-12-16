@@ -67,7 +67,7 @@ app-planning .list:not(:where(tk-school-holidays-hint *)) {
   list-style: none;
 }
 
-app-planning .list li + li {
+app-planning .list li + li:not(:where(tk-school-holidays-hint *)) {
   border-top: 1px solid var(--tk-line);
 }
 
