@@ -230,6 +230,15 @@ test("Ursprung: Einwilligung im anderen Team widerrufen oder Geburtsdatum fehlt 
   await assertFails(setDoc(session("pl1", `${OTHER}__evB`), fromOther("player", "pl1")));
 });
 
+test("Datensicherung einspielen (Trainer): übernommene Einheit ohne Ursprung unter {team}--{termin}; mit \"__\" oder Ursprung abgelehnt", async () => {
+  // So schreibt backupOperations eine wiederhergestellte Einheit (extra-session-restore.ts).
+  await assertSucceeds(setDoc(session("coach", `${OTHER}--evB`), entry("trainer", "coach", { setting: "second-team" })));
+  await assertFails(setDoc(session("coach", `${OTHER}__evB`), entry("trainer", "coach", { setting: "second-team" })));
+  await assertFails(setDoc(session("coach", `${OTHER}__evB`), fromOther("trainer", "coach")));
+  // Autor bleibt beim Einspielen das Trainerteam; als „player“ einzutragen ist dem Trainer nicht erlaubt.
+  await assertFails(setDoc(session("coach", "wieder"), entry("player", "coach")));
+});
+
 test("Das andere Team liest nichts: Trainer dort sehen die Einträge dieses Teams nicht", async () => {
   await env.withSecurityRulesDisabled(async (ctx) => {
     await setDoc(doc(ctx.firestore(), t(`players/p1/extraSessions/${OTHER}__evB`)), stored("player", "pl1", { originTeamId: OTHER, originEventId: "evB", setting: "second-team" }));

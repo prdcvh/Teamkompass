@@ -16,8 +16,10 @@ import { docFromMeasurement, measurementFromDoc } from '../records/measurement';
 import { docFromMaturityInputs, hasMaturityData, maturityInputsFromDoc } from '../records/maturity';
 import { docFromPlan, planFromDoc } from '../records/plan';
 import { isConsentRevoked } from '../player/player';
+import { todayIso } from '../shared/dates';
 import { type ObservationState, type ObservationSummary, observationLines, observationOperations, observationSummary, parseObservations, validObservations } from './observation-restore';
 import { REPORT_GROUPS, type ReportState, planReports } from './report-restore';
+import { type ExtraSessionState, extraSessionLines, extraSessionOperations, parseExtraSessions, validExtraSessions } from './extra-session-restore';
 import { type RevokedConsent, type RevokedSummary, keepRevokedConsent, revokedLines, summarizeRevoked } from './revoked-consent';
 
 type Doc = Record<string, unknown>;
@@ -73,6 +75,7 @@ export function validateBackup(raw: unknown): BackupCheck {
     if (!valid) return fail('Die Datei enthält ungültige Angaben zu Anstrengung oder Befinden.');
   }
   if (!validObservations(raw, (id) => isBackupId(id))) return fail('Die Datei enthält ungültige Wachstums-Prüfungen, Verhaltens- oder Kompetenzbeobachtungen.');
+  if (!validExtraSessions(raw, (id) => isBackupId(id))) return fail('Die Datei enthält ungültige Einheiten außerhalb des Teams.');
   const maturity = raw['maturity'];
   if (maturity !== undefined && !(isObject(maturity) && Object.entries(maturity).every(([playerId, doc]) => isBackupId(playerId) && isObject(doc)))) {
     return fail('Die Datei enthält ungültige Angaben für den Reife-Kompass.');
@@ -111,6 +114,8 @@ export interface Backup {
   readonly growthReviews: Readonly<Record<string, readonly Doc[]>>;
   readonly behaviorObservations: Readonly<Record<string, readonly Doc[]>>;
   readonly competenceObservations: Readonly<Record<string, readonly Doc[]>>;
+  /** Einheiten außerhalb des Teams (SCRUM-274), nur mit bekannten Feldern; Einspielen: planExtraSessions. */
+  readonly extraSessions: Readonly<Record<string, readonly Doc[]>>;
   /** Nur gesetzt, wenn die Datei eine nicht leere Startelf enthält (wie Live-App: sonst bleibt die bestehende). */
   readonly lineup: Doc | null;
 }
@@ -169,6 +174,7 @@ export function parseBackup(raw: Record<string, unknown>, today: string, newId: 
     growthReviews: parseObservations(raw, 'growthReviews', playerIds),
     behaviorObservations: parseObservations(raw, 'behaviorObservations', playerIds),
     competenceObservations: parseObservations(raw, 'competenceObservations', playerIds),
+    extraSessions: parseExtraSessions(raw, playerIds),
     lineup: lineupIsEmpty(lineup) ? null : docFromLineup(lineup),
   };
 }
@@ -189,6 +195,8 @@ export interface CurrentIds {
   readonly reports?: ReportState;
   /** Wachstums-Prüfungen und Beobachtungen in der Datenbank (SCRUM-411); fehlt = nichts vorhanden. */
   readonly observations?: ObservationState;
+  /** Einheiten außerhalb des Teams in der Datenbank (SCRUM-274); fehlt = nichts vorhanden. */
+  readonly extraSessions?: ExtraSessionState;
 }
 
 export interface Split {
@@ -210,6 +218,8 @@ export interface BackupSummary {
   readonly reports: { readonly selfReports: number; readonly wellness: number; readonly kept: number; readonly withoutConsent: number; readonly unmatched: number };
   /** Wachstums-Prüfungen, Verhaltens- und Kompetenzbeobachtungen (SCRUM-411): neu angelegt bzw. aus welchem Grund nicht. */
   readonly observations: ObservationSummary;
+  /** Einheiten außerhalb des Teams (SCRUM-274): fertige Zeilen für die Zusammenfassung. */
+  readonly extraSessions: readonly string[];
   readonly lineup: boolean;
   /** Was wegen widerrufener Einwilligung in der Datenbank anders eingespielt wird (SCRUM-416). */
   readonly revoked: RevokedSummary;
@@ -232,7 +242,7 @@ function splitGroups(existing: ReadonlyMap<string, ReadonlySet<string>>, groups:
 }
 
 /** Zählt für die Bestätigung, was die Sicherung neu anlegt und was sie überschreibt. */
-export function summarizeBackup(current: CurrentIds, file: Backup): BackupSummary {
+export function summarizeBackup(current: CurrentIds, file: Backup, today: string = todayIso()): BackupSummary {
   const backup = keepRevokedConsent(file, current.revoked);
   return {
     players: split(current.players, backup.players.map((player) => String(player['id']))),
@@ -248,6 +258,7 @@ export function summarizeBackup(current: CurrentIds, file: Backup): BackupSummar
     },
     reports: (({ selfReports, wellness, ...rest }) => ({ selfReports: selfReports.length, wellness: wellness.length, ...rest }))(planReports(backup, current.reports)),
     observations: observationSummary(backup, current.observations, current.revoked),
+    extraSessions: extraSessionLines(backup, current.extraSessions, current.revoked, today),
     lineup: backup.lineup !== null,
     revoked: summarizeRevoked(current.revoked, file, backup, (id) => canRestoreMaturity(backup.maturity[id], current.maturity?.get(id) ?? null)),
   };
@@ -290,6 +301,7 @@ export function summaryLines(summary: BackupSummary): string[] {
       : '',
     summary.reports.unmatched ? `Anstrengung/Befinden: ${summary.reports.unmatched} Angaben passen nicht zu einem Termin mit Teilnahme und werden nicht eingespielt` : '',
     ...observationLines(summary.observations),
+    ...summary.extraSessions,
     summary.lineup ? 'Startelf: wird aus der Sicherung übernommen' : '',
     ...revokedLines(summary.revoked),
   ].filter(Boolean);
@@ -310,7 +322,15 @@ export interface BackupOperation {
 export function backupOperations(
   file: Backup,
   uid: string | null = null,
-  options: { playerCopies?: boolean; revoked?: RevokedConsent; existingMaturity?: ReadonlyMap<string, Doc | null>; reports?: ReportState; observations?: ObservationState; now?: Date } = {},
+  options: {
+    playerCopies?: boolean;
+    revoked?: RevokedConsent;
+    existingMaturity?: ReadonlyMap<string, Doc | null>;
+    reports?: ReportState;
+    observations?: ObservationState;
+    extraSessions?: ExtraSessionState;
+    now?: Date;
+  } = {},
 ): BackupOperation[] {
   const backup = keepRevokedConsent(file, options.revoked);
   const copies = options.playerCopies ?? true;
@@ -369,6 +389,8 @@ export function backupOperations(
   // Wachstums-Prüfungen und Beobachtungen (SCRUM-411): nur fehlende anlegen, mit dem Konto des Schreibenden (Regeln). Einzeln
   // und zuletzt (alone): die Regeln prüfen Spieler, Förderplan und Termin, die dann schon in der Datenbank stehen.
   if (uid) ops.push(...observationOperations(backup, options.observations, options.revoked, uid));
+  // Einheiten außerhalb des Teams (SCRUM-274): nur fehlende, als Einträge des Trainerteams, übernommene ohne Ursprung.
+  if (uid) ops.push(...extraSessionOperations(backup, options.extraSessions, options.revoked, uid, todayIso(options.now)));
   for (const opponent of backup.opponents) ops.push({ path: ['opponents', String(opponent['id'])], data: opponent, merge: false });
   // Zusammenführen (merge): die je Spiel gespeicherten Aufstellungen im selben Dokument dürfen nicht verloren gehen.
   if (backup.lineup) ops.push({ path: ['meta', 'lineup'], data: backup.lineup, merge: true });

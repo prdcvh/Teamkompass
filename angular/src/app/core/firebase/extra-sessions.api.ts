@@ -60,6 +60,14 @@ export class ExtraSessionsApi {
     return ref.id;
   }
 
+  /** Einmaliges Lesen aller Einheiten eines Spielers (Datensicherung; nur Trainer dürfen alle lesen). */
+  async readExtraSessions(playerId: string): Promise<RawDoc[]> {
+    const { db } = await this.connection.get();
+    const { collection, getDocs } = await import('firebase/firestore');
+    const snapshot = await getDocs(collection(db, 'teams', this.team.id(), 'players', playerId, 'extraSessions'));
+    return snapshot.docs.map((entry) => ({ id: entry.id, data: entry.data() }));
+  }
+
   /** Korrigiert eine Einheit (nur die erlaubten Felder, mit Server-Zeitpunkt). */
   async updateExtraSession(playerId: string, id: string, changes: ExtraSessionChanges): Promise<void> {
     const { db } = await this.connection.get();

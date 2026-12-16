@@ -65,6 +65,11 @@ export class FakeExtraSessionsApi implements Pick<ExtraSessionsApi, keyof ExtraS
     return docId;
   }
 
+  async readExtraSessions(playerId: string): Promise<RawDoc[]> {
+    this.calls.push(`read:${playerId}`);
+    return [...(this.docs.get(playerId) ?? new Map<string, Record<string, unknown>>())].map(([id, data]) => ({ id, data }));
+  }
+
   async updateExtraSession(playerId: string, id: string, changes: ExtraSessionChanges): Promise<void> {
     this.calls.push(`update:${playerId}:${id}`);
     if (this.saveError) throw this.saveError;
