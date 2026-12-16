@@ -53,9 +53,9 @@ beforeEach(async () => {
       };
       for (const [uid, data] of Object.entries(members)) await setDoc(doc(db, t(`members/${uid}`, team)), data);
       // Einwilligung: p1 dokumentiert, p2 offen, p3 widerrufen.
-      await setDoc(doc(db, t("players/p1", team)), { name: "Eins", consentStatus: "granted" });
-      await setDoc(doc(db, t("players/p2", team)), { name: "Zwei", consentStatus: "pending" });
-      await setDoc(doc(db, t("players/p3", team)), { name: "Drei", consentStatus: "revoked" });
+      await setDoc(doc(db, t("players/p1", team)), { name: "Eins", consentStatus: "granted", birthdate: "2010-04-01" });
+      await setDoc(doc(db, t("players/p2", team)), { name: "Zwei", consentStatus: "pending", birthdate: "2010-05-02" });
+      await setDoc(doc(db, t("players/p3", team)), { name: "Drei", consentStatus: "revoked", birthdate: "2010-06-03" });
       for (const p of ["p1", "p3"]) {
         await setDoc(doc(db, t(`players/${p}/extraSessions/vomTrainer`, team)), { ...stored("trainer", "coach"), playerId: p });
         await setDoc(doc(db, t(`players/${p}/extraSessions/vomSpieler`, team)), { ...stored("player", p === "p1" ? "pl1" : "pl3"), playerId: p, kind: "training" });
@@ -67,6 +67,11 @@ beforeEach(async () => {
     await setDoc(doc(db, t("members/coach", OTHER)), { role: "trainer" });
     await setDoc(doc(db, t("members/othercoach", OTHER)), { role: "trainer" });
     await setDoc(doc(db, t("events/evB", OTHER)), { title: "Spiel", type: "Spiel", date: YESTERDAY, exertion: 7 });
+    // Im anderen Team ist q1 derselbe Mensch wie p1 (gleiches Geburtsdatum); q9 ist ein Geschwisterkind.
+    await setDoc(doc(db, t("players/q1", OTHER)), { name: "Eins", consentStatus: "pending", birthdate: "2010-04-01" });
+    await setDoc(doc(db, t("players/q9", OTHER)), { name: "Neun", consentStatus: "granted", birthdate: "2013-09-09" });
+    await setDoc(doc(db, t("members/sibparent", OTHER)), { role: "parent", playerId: "q9", expiresAt: null });
+    await setDoc(doc(db, t("members/sibparent", TEAM)), { role: "parent", playerId: "p1", expiresAt: null });
   });
 });
 
@@ -203,8 +208,22 @@ test("Ursprung nur mit verlässlicher Verknüpfung: eigenes Konto im anderen Tea
   await assertFails(setDoc(session("pl1", `${OTHER}__evB`), fromOther("player", "pl1", { date: iso(-2) })));
   await assertFails(setDoc(session("pl1", `${TEAM}__vomTrainer`), fromOther("player", "pl1", { originTeamId: TEAM, originEventId: "vomTrainer" })));
   await assertFails(setDoc(session("pl1", "falscheId"), fromOther("player", "pl1")));
+  // Eltern mit zwei Kindern: das Geschwisterkind im anderen Team ist nicht derselbe Spieler (anderes Geburtsdatum).
+  await assertFails(setDoc(session("sibparent", `${OTHER}__evB`), fromOther("parent", "sibparent")));
   // Ein Eintrag ohne Ursprung darf keine Ursprungs-ID belegen.
   await assertFails(setDoc(session("pl1", `${OTHER}__evB`), entry("player", "pl1")));
+});
+
+test("Ursprung: Einwilligung im anderen Team widerrufen oder Geburtsdatum fehlt dort – nicht übernehmen", async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await updateDoc(doc(ctx.firestore(), t("players/q1", OTHER)), { consentStatus: "revoked" });
+  });
+  await assertFails(setDoc(session("pl1", `${OTHER}__evB`), fromOther("player", "pl1")));
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await updateDoc(doc(ctx.firestore(), t("players/q1", OTHER)), { consentStatus: "granted", birthdate: "" });
+    await updateDoc(doc(ctx.firestore(), t("players/p1")), { birthdate: "" });
+  });
+  await assertFails(setDoc(session("pl1", `${OTHER}__evB`), fromOther("player", "pl1")));
 });
 
 test("Das andere Team liest nichts: Trainer dort sehen die Einträge dieses Teams nicht", async () => {

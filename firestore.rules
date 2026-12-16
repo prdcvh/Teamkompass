@@ -970,7 +970,8 @@ service cloud.firestore {
         //   (auch nach einem Widerruf).
         // - Ursprung (PO-Antwort 3, Abgleich ueber Teams): originTeamId/originEventId nur, wenn der Schreibende selbst
         //   Spieler bzw. Eltern im anderen Team ist (dasselbe Konto = derselbe Spieler, Zugang nicht abgelaufen), der Termin
-        //   dort existiert und dasselbe Datum hat. Dokument-ID = {originTeamId}__{originEventId}: eine Einheit des anderen
+        //   dort existiert und dasselbe Datum hat; der verknuepfte Spieler dort hat dasselbe Geburtsdatum und keine
+        //   widerrufene Einwilligung. Dokument-ID = {originTeamId}__{originEventId}: eine Einheit des anderen
         //   Teams kann je Spieler nur einmal gespeichert sein. Kein Trainerteam liest dabei Daten des anderen Teams - der
         //   Spieler uebernimmt seine eigenen Angaben. Eintraege ohne Ursprung haben nie "__" in der ID.
         // -----------------------------------------------------------------------------------------
@@ -1007,7 +1008,13 @@ service cloud.firestore {
           function originEventPath() {
             return /databases/$(database)/documents/teams/$(request.resource.data.originTeamId)/events/$(request.resource.data.originEventId);
           }
-          // Neuer Eintrag mit Ursprung: nur der Spieler bzw. die Eltern selbst, die auch im anderen Team Spieler bzw. Eltern sind.
+          // Spielerdokument des verknuepften Spielers im anderen Team (playerId aus dem eigenen Zugang dort).
+          function originPlayerPath() {
+            return /databases/$(database)/documents/teams/$(request.resource.data.originTeamId)/players/$(get(originMemberPath()).data.get('playerId', '-'));
+          }
+          // Neuer Eintrag mit Ursprung: nur der Spieler bzw. die Eltern selbst, die auch im anderen Team Spieler bzw. Eltern
+          // sind. Dort muss es derselbe Mensch sein (gleiches Geburtsdatum - schuetzt z. B. vor dem Geschwisterkind bei
+          // Eltern mit zwei Kindern) und die Einwilligung darf auch dort nicht widerrufen sein.
           function originAllowed() {
             return request.resource.data.originTeamId == null
               || (isPlayerFor(playerId)
@@ -1015,6 +1022,11 @@ service cloud.firestore {
                 && exists(originMemberPath())
                 && get(originMemberPath()).data.get('role', '') in ['player', 'parent']
                 && (get(originMemberPath()).data.get('expiresAt', null) == null || get(originMemberPath()).data.get('expiresAt', null) > request.time)
+                && exists(originPlayerPath())
+                && get(originPlayerPath()).data.get('consentStatus', 'pending') != 'revoked'
+                && get(originPlayerPath()).data.get('birthdate', '') is string
+                && get(originPlayerPath()).data.get('birthdate', '').size() == 10
+                && get(originPlayerPath()).data.get('birthdate', '') == get(playerPath(playerId)).data.get('birthdate', '')
                 && exists(originEventPath())
                 && get(originEventPath()).data.get('date', null) == request.resource.data.date);
           }
