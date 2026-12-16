@@ -88,7 +88,7 @@ const PAST_PREVIEW = 5;
   imports: [RouterLink, Button, Card, InstallHint, Status, ProfileExtras, BreakNotice, LoadReportAction, HomeRanking, ConnectEmail, RsvpPanel, SelfReportPanel, SelfReportHistory, LearningPanel, LearningSummary, AlertsPanel, StreakPanel, PuzzlePanel, GradeTrendCard],
   templateUrl: './member-view.html',
   // SCRUM-403: profile-stats.css fehlte – Kennzahlen, Balken und Terminliste waren in der Spieleransicht ungestaltet.
-  styleUrls: ['../profile/profile.css', '../profile/profile-stats.css', './member-view.css', '../../ui/chart/chart.css'],
+  styleUrls: ['./member-view-profile.css', './member-view-profile-stats.css', './member-view.css', '../../ui/chart/chart.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MemberView implements OnInit {

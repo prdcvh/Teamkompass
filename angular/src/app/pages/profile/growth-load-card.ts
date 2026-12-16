@@ -37,7 +37,6 @@ import { GrowthReviewDialog } from './growth-review-dialog';
   selector: 'tk-growth-load-card',
   imports: [Card, Button, GrowthReviewDialog],
   templateUrl: './growth-load-card.html',
-  styleUrls: ['./growth-load-card.css', '../../ui/chart/chart.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GrowthLoadCard {

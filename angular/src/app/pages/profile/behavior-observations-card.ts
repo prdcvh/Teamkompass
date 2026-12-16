@@ -31,7 +31,6 @@ const QUALITY_TONES: Readonly<Record<Quality, Tone>> = { none: 'neutral', limite
 @Component({
   selector: 'tk-behavior-observations-card',
   imports: [Card, Button, Chip, BehaviorObservationDialog],
-  styleUrl: './behavior-observations-card.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (service.visible()) {

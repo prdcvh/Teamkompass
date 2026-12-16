@@ -40,7 +40,6 @@ import { Card } from '../../ui/card/card';
       </section>
     </tk-card>
   `,
-  styleUrls: ['../../ui/chart/chart.css', './load-curve-card.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LoadCurveCard {

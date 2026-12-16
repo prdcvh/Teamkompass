@@ -81,7 +81,6 @@ import { Card } from '../../ui/card/card';
       </section>
     </tk-card>
   `,
-  styleUrls: ['../../ui/chart/chart.css', './grade-trend-card.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GradeTrendCard {

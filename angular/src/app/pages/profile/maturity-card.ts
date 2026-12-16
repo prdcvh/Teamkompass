@@ -44,7 +44,6 @@ interface Draft {
 @Component({
   selector: 'tk-maturity-card',
   imports: [Button, Card, MaturityExplanation],
-  styleUrls: ['./profile-extras.css', './maturity-card.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (service.visible() && player(); as p) {

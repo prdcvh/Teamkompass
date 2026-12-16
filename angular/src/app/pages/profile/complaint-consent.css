@@ -1,0 +1,11 @@
+/* Globale Styles von <tk-complaint-consent> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-complaint-consent { display: block; }
+tk-complaint-consent .addon { display: grid; gap: var(--tk-space-2, 8px); padding-top: var(--tk-space-3, 12px); border-top: 1px solid var(--tk-line); }
+tk-complaint-consent h3 { margin: 0; font-size: var(--tk-text-md); }
+tk-complaint-consent p { margin: 0; }
+tk-complaint-consent .muted { color: var(--tk-muted); font-size: var(--tk-text-sm); }
+tk-complaint-consent .actions { display: flex; flex-wrap: wrap; gap: var(--tk-space-2, 8px); }
+/* .tk-button davor: gewinnt wie bisher gegen die Knopf-Variante (Style-Reihenfolge, SCRUM-458). */
+tk-complaint-consent .tk-button.danger { color: var(--tk-red); }
+tk-complaint-consent .error { color: var(--tk-red); }
+tk-complaint-consent .confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--tk-space-2, 8px); }

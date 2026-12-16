@@ -1,40 +1,42 @@
+/* Globale Styles von <tk-grade-release-panel> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
 /* Bewertung veröffentlichen im Spielerprofil (SCRUM-115). */
-:host {
+tk-grade-release-panel {
   display: block;
 }
-.release {
+tk-grade-release-panel .release {
   display: grid;
   gap: var(--tk-space-3);
   justify-items: start;
   min-width: 0;
 }
-.release > * {
+tk-grade-release-panel .release > * {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-/* Lange Beschriftungen umbrechen statt über den Rand zu ragen (Handy, 360 px). */
-.release button {
+/* Lange Beschriftungen umbrechen statt über den Rand zu ragen (Handy, 360 px). .tk-button: gewinnt wie bisher gegen
+   die Knopf-Größe (SCRUM-459). */
+tk-grade-release-panel .release button.tk-button {
   max-width: 100%;
   white-space: normal;
   line-height: 1.25;
   text-align: left;
   padding-block: 8px;
 }
-.head,
-.actions {
+tk-grade-release-panel .head,
+tk-grade-release-panel .actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--tk-space-2);
 }
-h2,
-p {
+tk-grade-release-panel h2:not(:where(tk-dialog > dialog > .panel > header) *),
+tk-grade-release-panel p {
   margin: 0;
 }
-h2 {
+tk-grade-release-panel h2:not(:where(tk-dialog > dialog > .panel > header) *) {
   font-size: var(--tk-text-lg, 18px);
 }
-.pill {
+tk-grade-release-panel .pill {
   padding: 2px 10px;
   border-radius: 999px;
   font-size: var(--tk-text-sm);
@@ -42,21 +44,21 @@ h2 {
   background: var(--tk-soft-amber, #fff4d6);
   color: var(--tk-ink, inherit);
 }
-.pill[data-state='on'] {
+tk-grade-release-panel .pill[data-state='on'] {
   background: var(--tk-soft-green, #e3f5e8);
 }
-.muted {
+tk-grade-release-panel .muted {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
-.error {
+tk-grade-release-panel .error {
   color: var(--tk-red-dark);
 }
-form {
+tk-grade-release-panel form {
   display: grid;
   gap: var(--tk-space-2);
 }
-.confirm-actions {
+tk-grade-release-panel .confirm-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;

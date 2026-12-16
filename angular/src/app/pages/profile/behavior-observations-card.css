@@ -1,24 +1,25 @@
+/* Globale Styles von <tk-behavior-observations-card> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
 /* Trainerbeobachtungen mit Verhaltensankern (SCRUM-268). */
-:host {
+tk-behavior-observations-card {
   display: block;
 }
 
-.panel {
+tk-behavior-observations-card .panel:not(:where(tk-behavior-observation-dialog) *) {
   display: grid;
   gap: var(--tk-space-3);
   min-width: 0;
 }
 
-h2,
-p {
+tk-behavior-observations-card h2:not(:where(tk-behavior-observation-dialog) *),
+tk-behavior-observations-card p:not(:where(tk-behavior-observation-dialog) *) {
   margin: 0;
 }
 
-h2 {
+tk-behavior-observations-card h2:not(:where(tk-behavior-observation-dialog) *) {
   font-size: var(--tk-text-lg);
 }
 
-.head {
+tk-behavior-observations-card .head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -26,36 +27,36 @@ h2 {
   gap: var(--tk-space-2);
 }
 
-.muted,
-small {
+tk-behavior-observations-card .muted,
+tk-behavior-observations-card small:not(:where(tk-behavior-observation-dialog) *) {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-.notice {
+tk-behavior-observations-card .notice {
   padding: var(--tk-space-2) var(--tk-space-3);
   border-radius: var(--tk-radius-md);
   background: var(--tk-soft-amber);
 }
 
-.error {
+tk-behavior-observations-card .error {
   color: var(--tk-red);
 }
 
-ul {
+tk-behavior-observations-card ul {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.criteria {
+tk-behavior-observations-card .criteria {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   min-width: 0;
   gap: var(--tk-space-3);
 }
 
-.criterion {
+tk-behavior-observations-card .criterion {
   display: grid;
   align-content: start;
   gap: var(--tk-space-2);
@@ -66,7 +67,7 @@ ul {
   overflow-wrap: anywhere;
 }
 
-.criterion-head {
+tk-behavior-observations-card .criterion-head {
   display: flex;
   min-width: 0;
   flex-wrap: wrap;
@@ -75,47 +76,47 @@ ul {
   gap: var(--tk-space-2);
 }
 
-.message {
+tk-behavior-observations-card .message {
   font-size: var(--tk-text-sm);
 }
 
-.message.uncertain {
+tk-behavior-observations-card .message.uncertain {
   font-weight: 600;
 }
 
-.assessors {
+tk-behavior-observations-card .assessors {
   display: grid;
   gap: var(--tk-space-2);
 }
 
-.assessors li,
-.history li > div {
+tk-behavior-observations-card .assessors li,
+tk-behavior-observations-card .history li > div {
   display: grid;
   gap: 2px;
   min-width: 0;
 }
 
-.add {
+tk-behavior-observations-card .add {
   justify-self: start;
   max-width: 100%;
   white-space: normal;
 }
 
-.fold summary {
+tk-behavior-observations-card .fold summary {
   cursor: pointer;
   font-weight: 600;
 }
 
-.fold[open] summary {
+tk-behavior-observations-card .fold[open] summary {
   margin-bottom: var(--tk-space-2);
 }
 
-.history {
+tk-behavior-observations-card .history {
   display: grid;
   gap: var(--tk-space-2);
 }
 
-.history li {
+tk-behavior-observations-card .history li {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -126,7 +127,7 @@ ul {
   overflow-wrap: anywhere;
 }
 
-.confirm {
+tk-behavior-observations-card .confirm {
   display: flex;
   flex-wrap: wrap;
   gap: var(--tk-space-2);

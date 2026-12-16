@@ -1,11 +1,12 @@
+/* Globale Styles von <tk-competence-card>, <app-profile> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
 /* ---------- Auswertung: Diagramme, Kennzahlen, Verlauf ---------- */
-.columns {
+:is(tk-competence-card, app-profile) .columns {
   display: grid;
   grid-template-columns: 3fr 2fr;
   gap: var(--tk-space-4);
 }
 
-.bars {
+:is(tk-competence-card, app-profile) .bars {
   display: grid;
   gap: var(--tk-space-3);
   margin: 0 0 var(--tk-space-4);
@@ -13,41 +14,41 @@
   list-style: none;
 }
 
-.bars li {
+:is(tk-competence-card, app-profile) .bars li {
   display: grid;
   gap: 4px;
 }
 
-.bars li > div:first-child {
+:is(tk-competence-card, app-profile) .bars li > div:first-child {
   display: flex;
   justify-content: space-between;
   font-size: var(--tk-text-sm);
 }
 
-.bar {
+:is(tk-competence-card, app-profile) .bar:not(:where(tk-dialog > dialog > .panel > header, tk-competence-observation-dialog, tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras) *) {
   height: 8px;
   overflow: hidden;
   background: var(--tk-field);
   border-radius: var(--tk-radius-pill);
 }
 
-.bar span {
+:is(tk-competence-card, app-profile) .bar span {
   display: block;
   height: 100%;
   background: var(--tk-red);
 }
 
-.bar.muted-bar span {
+:is(tk-competence-card, app-profile) .bar.muted-bar span {
   background: var(--tk-muted);
 }
 
-.cards {
+:is(tk-competence-card, app-profile) .cards {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: var(--tk-space-3);
 }
 
-.stat {
+:is(tk-competence-card, app-profile) .stat {
   display: grid;
   gap: 4px;
   padding: var(--tk-space-4);
@@ -56,48 +57,48 @@
   border-radius: var(--tk-radius-lg);
 }
 
-.stat span {
+:is(tk-competence-card, app-profile) .stat span {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-.stat strong {
+:is(tk-competence-card, app-profile) .stat strong {
   font-size: var(--tk-text-lg);
 }
 
-.history,
-.points-history {
+:is(tk-competence-card, app-profile) .history:not(:where(tk-dialog > dialog > .panel > header, tk-competence-observation-dialog, tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras) *),
+:is(tk-competence-card, app-profile) .points-history {
   display: grid;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.history li,
-.points-history li {
+:is(tk-competence-card, app-profile) .history li:not(:where(tk-dialog > dialog > .panel > header, tk-competence-observation-dialog, tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras) *),
+:is(tk-competence-card, app-profile) .points-history li {
   display: flex;
   justify-content: space-between;
   gap: var(--tk-space-3);
   padding: var(--tk-space-3) 0;
 }
 
-.history li + li,
-.points-history li + li {
+:is(tk-competence-card, app-profile) .history li + li:not(:where(tk-dialog > dialog > .panel > header, tk-competence-observation-dialog, tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras) *),
+:is(tk-competence-card, app-profile) .points-history li + li {
   border-top: 1px solid var(--tk-line);
 }
 
-.history small,
-.points-history small {
+:is(tk-competence-card, app-profile) .history small:not(:where(tk-dialog > dialog > .panel > header, tk-competence-observation-dialog, tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras) *),
+:is(tk-competence-card, app-profile) .points-history small {
   display: block;
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-.history p {
+:is(tk-competence-card, app-profile) .history p {
   margin: 4px 0 0;
 }
 
-.badge {
+:is(tk-competence-card, app-profile) .badge {
   align-self: start;
   display: grid;
   place-items: center;
@@ -109,10 +110,10 @@
   font-weight: 700;
 }
 
-.points-total {
+:is(tk-competence-card, app-profile) .points-total {
   margin: 0 0 var(--tk-space-2);
 }
 
-.points-total strong {
+:is(tk-competence-card, app-profile) .points-total strong {
   font-size: 1.5rem;
 }

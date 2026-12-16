@@ -22,7 +22,6 @@ function nowTime(now = new Date()): string {
 @Component({
   selector: 'tk-measurement-dialog',
   imports: [Dialog, Button],
-  styleUrls: ['./record-dialogs.css', './measurement-dialog.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <tk-dialog [open]="open()" [title]="title()" (closed)="closed.emit()">

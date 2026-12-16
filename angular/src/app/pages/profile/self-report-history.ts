@@ -26,8 +26,6 @@ const SHOWN = 8;
   selector: 'tk-self-report-history',
   imports: [Card],
   templateUrl: './self-report-history.html',
-  styleUrl: '../member-view/self-report.css',
-  styles: ':host { display: block; }',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SelfReportHistory implements OnInit {

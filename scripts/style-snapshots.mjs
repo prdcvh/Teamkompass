@@ -53,6 +53,16 @@ const SHOTS = [
     { name: 'dialog-lernpfad-bearbeiten', path: '/wissen', click: { role: 'button', name: 'Lernpfad bearbeiten:' } },
     { name: 'dialog-raetsel-bearbeiten', path: '/wissen', click: { role: 'button', name: 'Rätsel bearbeiten:' } },
     { name: 'mehr-blatt', path: '/start', only: 'mobile', click: { role: 'button', name: 'Mehr', exact: true } },
+    // SCRUM-459: Dialoge und Rückfragen im Spielerprofil.
+    { name: 'profil-foerderplan', path: '/profile/p1', click: { role: 'button', name: '+ Förderplan' } },
+    { name: 'profil-foerderplan-loeschen', path: '/profile/p1', click: { role: 'button', name: 'Förderplan löschen:' } },
+    { name: 'profil-abwesenheit', path: '/profile/p1', click: { role: 'button', name: '+ Eintrag' } },
+    { name: 'profil-messung', path: '/profile/p1', click: { role: 'button', name: '+ Messung' } },
+    { name: 'profil-kompetenz', path: '/profile/p1', click: { role: 'button', name: '+ Beobachtung' } },
+    { name: 'profil-verhalten', path: '/profile/p1', click: { role: 'button', name: 'Einschätzung zu Kommunikation eintragen' } },
+    { name: 'profil-feldtest-loeschen', path: '/profile/p1', click: { role: 'button', name: 'Feldtest löschen:' } },
+    { name: 'profil-beschwerden-zusatz', path: '/profile/p1', click: { role: 'button', name: 'Zusatz liegt vor' } },
+    { name: 'profil-noten-freigabe', path: '/profile/p1', click: { role: 'button', name: 'Bewertung veröffentlichen' } },
   ]);
 
 const VIEWPORTS = {

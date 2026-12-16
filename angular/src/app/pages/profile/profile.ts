@@ -58,8 +58,6 @@ import { healthLockedMessage, mayStoreHealth } from '../../core/player/consent';
   selector: 'app-profile',
   imports: [Button, Card, Status, ProfileExtras, LoadReportAction, LoadCurveCard, GrowthLoadCard, ConsentPanel, GradeReleasePanel, SelfReportHistory, LearningSummary, CohortCard, GradeTrendCard, CompetenceCard, TacticDiagnosticsCard, BehaviorObservationsCard, ComplaintSignal],
   templateUrl: './profile.html',
-  // Reihenfolge = Kaskade (die Handy-Regeln überschreiben Kopf und Auswertung).
-  styleUrls: ['./profile.css', './profile-stats.css', './profile-mobile.css', './profile-risk.css', '../../ui/chart/chart.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Profile implements OnInit {

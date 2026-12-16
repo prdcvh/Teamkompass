@@ -169,7 +169,12 @@ Seiten; Teil 5 stellt die CSP um. Neue Komponenten bekommen **keine** eigenen St
      einen `<header>` im Dialog-Inhalt. Dort mit Kindkombinator entlang des Templates eingrenzen:
      `tk-dialog > dialog > .panel > header`.
    - **Kind-Komponenten**: `tk-more-sheet a` trifft auch Links *in* Kind-Komponenten. Prüfen,
-     ob die Kinder passende Elemente/Klassen haben; sonst `>` nutzen.
+     ob die Kinder passende Elemente/Klassen haben; sonst `>` nutzen. Wo `>` nicht passt (Seite mit
+     vielen Bausteinen, Regeln wie `h2`, `.muted`, `.head`), das Ziel-Element mit
+     `:not(:where(<Kind-Komponenten der Vorlage>) *)` begrenzen – `:where` hält die Spezifität gleich.
+     Interne Kopfzeile von `tk-dialog` dabei als `tk-dialog > dialog > .panel > header` nennen
+     (der Dialog-Inhalt gehört der Seite). Beispiel Spielerprofil (SCRUM-459):
+     `app-profile .muted:not(:where(tk-status, tk-consent-panel, …) *)`.
 4. **Spezifität**: Angular hing an *jeden* Teil eines Selektors ein Attribut, global kommt das
    Element nur einmal davor. Regeln mit mehreren Teilen verlieren dadurch mehr Gewicht als Regeln
    mit einem; innerhalb einer Datei kann eine andere Regel gewinnen. Beispiel Seitenleiste:
@@ -191,6 +196,15 @@ Seiten; Teil 5 stellt die CSP um. Neue Komponenten bekommen **keine** eigenen St
 7. `styleUrl`/`styleUrls`/`styles` in der Komponente entfernen, die Komponente aus der Liste
    `NOT_YET_MOVED` in `tests/component-styles.test.mjs` streichen; leere CSS-Dateien löschen.
    `anyComponentStyle` (siehe oben) gilt für umgezogene Dateien nicht mehr.
+8. **Geteilte Dateien** (eine CSS-Datei in mehreren `styleUrls`): gehen nur gemeinsam um, das Werkzeug setzt
+   `:is(tk-a, tk-b)` davor. Eine geteilte Datei ohne gleichnamige Komponente gehört den Komponenten ihres
+   Ordners (Wächtertest). Teilt sie sich eine Komponente aus einem *noch nicht* umgezogenen Bereich, bekommt
+   der umziehende Bereich eine eigene Kopie und der andere behält die alte Fassung, bis er umzieht
+   (SCRUM-459: `profile-chart.css` aus `ui/chart/chart.css`, `profile/self-report.css` aus
+   `member-view/self-report.css`; die Spieleransicht nutzt `member-view-profile*.css` statt der Profil-Dateien).
+9. **Reihenfolge im Bereich**: Die `@import`-Reihenfolge in `src/styles/<bereich>.css` ersetzt die Reihenfolge
+   der `styleUrls` (spätere Datei gewinnt bei gleicher Spezifität). Seite zuerst, dann geteilte Dateien in
+   ihrer bisherigen `styleUrls`-Reihenfolge, dann die Bausteine der Seite.
 
 **Werkzeuge (Repo-Root)**
 

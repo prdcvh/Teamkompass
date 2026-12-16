@@ -29,7 +29,6 @@ export const MATURITY_HELP_LINES: readonly string[] = [
  */
 @Component({
   selector: 'tk-maturity-explanation',
-  styleUrls: ['./profile-extras.css', './maturity-card.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (assessment().latest; as last) {

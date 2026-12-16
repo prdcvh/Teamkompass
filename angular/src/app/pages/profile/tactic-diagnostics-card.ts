@@ -27,7 +27,6 @@ import { Card } from '../../ui/card/card';
   selector: 'tk-tactic-diagnostics-card',
   imports: [Button, Card],
   templateUrl: './tactic-diagnostics-card.html',
-  styleUrl: './tactic-diagnostics-card.css',
   providers: [TacticScenesStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

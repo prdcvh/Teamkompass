@@ -1,0 +1,32 @@
+/* Bereich „profile“: globale Komponenten-Styles (SCRUM-236), eingebunden über angular.json → styles.
+   Reihenfolge wie bisher in styleUrls (spätere Datei gewinnt bei gleicher Spezifität): erst die Seite, dann
+   geteilte Dateien, dann die Bausteine des Profils (sie gewinnen so wie früher gegen Seitenregeln). */
+@import '../app/pages/profile/profile.css';
+@import '../app/pages/profile/profile-stats.css';
+@import '../app/pages/profile/profile-mobile.css';
+@import '../app/pages/profile/profile-risk.css';
+@import '../app/pages/profile/profile-extras.css';
+@import '../app/pages/profile/growth-load-card.css';
+@import '../app/pages/profile/growth-velocity-card.css';
+@import '../app/pages/profile/profile-chart.css';
+@import '../app/pages/profile/record-dialogs.css';
+@import '../app/pages/profile/self-report.css';
+@import '../app/pages/profile/behavior-observation-dialog.css';
+@import '../app/pages/profile/behavior-observations-card.css';
+@import '../app/pages/profile/cohort-card.css';
+@import '../app/pages/profile/competence-card.css';
+@import '../app/pages/profile/competence-observation-dialog.css';
+@import '../app/pages/profile/complaint-consent.css';
+@import '../app/pages/profile/complaint-signal.css';
+@import '../app/pages/profile/consent-panel.css';
+@import '../app/pages/profile/field-test-card.css';
+@import '../app/pages/profile/grade-release-panel.css';
+@import '../app/pages/profile/grade-trend-card.css';
+@import '../app/pages/profile/health-reasons-task.css';
+@import '../app/pages/profile/learning-summary.css';
+@import '../app/pages/profile/load-curve-card.css';
+@import '../app/pages/profile/load-report-action.css';
+@import '../app/pages/profile/maturity-card.css';
+@import '../app/pages/profile/measurement-dialog.css';
+@import '../app/pages/profile/self-report-history.css';
+@import '../app/pages/profile/tactic-diagnostics-card.css';
