@@ -1,8 +1,9 @@
-:host {
+/* Globale Styles von <tk-install-hint> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-install-hint {
   display: block;
 }
 
-.hint {
+tk-install-hint .hint {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -17,24 +18,24 @@
   box-shadow: var(--tk-shadow-card);
 }
 
-.text {
+tk-install-hint .text {
   display: grid;
   flex: 1 1 240px;
   gap: 2px;
   font-size: 14px;
 }
 
-.text span {
+tk-install-hint .text span {
   color: var(--tk-muted);
 }
 
-.actions {
+tk-install-hint .actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--tk-space-2);
 }
 
-.steps {
+tk-install-hint .steps {
   display: grid;
   gap: var(--tk-space-3);
   margin: 0;
@@ -42,13 +43,13 @@
   list-style: none;
 }
 
-.steps li {
+tk-install-hint .steps li {
   display: flex;
   align-items: center;
   gap: var(--tk-space-3);
 }
 
-.symbol {
+tk-install-hint .symbol {
   display: grid;
   flex: none;
   place-items: center;
@@ -59,7 +60,7 @@
   border-radius: 50%;
 }
 
-.symbol tk-icon {
+tk-install-hint .symbol tk-icon {
   width: 22px;
   height: 22px;
 }

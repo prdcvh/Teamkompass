@@ -16,7 +16,8 @@
 }
 
 @media (max-width: 720px) {
-  .open {
+  /* `.tk-button` davor: muss gegen Größe/Variante des Knopf-Bausteins gewinnen (bisher Zufall der Style-Reihenfolge, SCRUM-458). */
+  .tk-button.open {
     width: 100%;
     min-height: var(--tk-touch);
   }

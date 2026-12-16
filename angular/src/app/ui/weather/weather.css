@@ -1,4 +1,5 @@
-:host {
+/* Globale Styles von <tk-weather> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-weather {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -7,18 +8,18 @@
   color: var(--tk-ink);
 }
 
-:host([hidden]) {
+tk-weather[hidden] {
   display: none;
 }
 
 /* Fließtext statt Flexbox: bricht in schmalen Spalten nur zwischen den Teilen um, das Symbol bleibt vorne (SCRUM-155). */
-.line {
+tk-weather .line {
   display: inline;
   font-weight: 600;
   line-height: 1.5;
 }
 
-.line tk-icon {
+tk-weather .line tk-icon {
   display: inline-block;
   width: 18px;
   height: 18px;
@@ -27,7 +28,7 @@
   color: var(--tk-blue);
 }
 
-.home {
+tk-weather .home {
   margin-left: 6px;
   color: var(--tk-muted);
   font-weight: 400;
@@ -35,21 +36,21 @@
 }
 
 /* „80 % Regen“ nicht mitten im Wort umbrechen (SCRUM-155). */
-.part {
+tk-weather .part {
   white-space: nowrap;
 }
 
-.line.muted {
+tk-weather .line.muted {
   color: var(--tk-muted);
   font-weight: 400;
 }
 
-.source {
+tk-weather .source {
   color: var(--tk-muted);
   font-size: 11px;
   text-decoration: underline;
 }
 
-tk-clothing {
+tk-weather tk-clothing {
   flex: 1 1 100%;
 }

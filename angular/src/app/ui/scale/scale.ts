@@ -14,7 +14,6 @@ let nextId = 0;
 @Component({
   selector: 'tk-scale',
   templateUrl: './scale.html',
-  styleUrl: './scale.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[attr.data-kind]': 'kind()' },
 })

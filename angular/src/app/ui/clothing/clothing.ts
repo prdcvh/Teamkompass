@@ -47,7 +47,6 @@ import type { WeatherSnapshot } from '../../core/weather/weather';
       </div>
     </div>
   `,
-  styleUrl: './clothing.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Clothing {

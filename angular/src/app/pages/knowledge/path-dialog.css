@@ -39,7 +39,8 @@ legend {
   gap: var(--tk-space-2);
 }
 
-.remove {
+/* `.tk-button` davor: muss gegen Größe/Variante des Knopf-Bausteins gewinnen (bisher Zufall der Style-Reihenfolge, SCRUM-458). */
+.tk-button.remove {
   margin-left: auto;
   color: var(--tk-red);
 }

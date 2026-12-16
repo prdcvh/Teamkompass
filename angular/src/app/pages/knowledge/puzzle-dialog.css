@@ -63,7 +63,8 @@ legend {
   min-width: 0;
 }
 
-.remove {
+/* `.tk-button` davor: muss gegen Größe/Variante des Knopf-Bausteins gewinnen (bisher Zufall der Style-Reihenfolge, SCRUM-458). */
+.tk-button.remove {
   color: var(--tk-red);
 }
 

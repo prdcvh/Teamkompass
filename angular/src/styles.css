@@ -1,3 +1,8 @@
 @import '@fontsource-variable/inter';
-@import './styles/tokens.css';
-@import './styles/base.css';
+/*
+ * Grundstil in der Ebene „base“ (SCRUM-458): Komponenten-Styles (ohne Ebene, z. B. src/styles/ui.css) gewinnen
+ * damit immer gegen den Grundstil – wie bisher, als Angular an jede Komponenten-Regel ein Attribut gehängt hat.
+ * Siehe angular/README.md, „Styles: global statt in der Komponente“.
+ */
+@import './styles/tokens.css' layer(base);
+@import './styles/base.css' layer(base);

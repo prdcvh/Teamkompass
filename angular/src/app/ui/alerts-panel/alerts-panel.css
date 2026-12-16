@@ -1,16 +1,17 @@
+/* Globale Styles von <tk-alerts-panel> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
 /* Ohne Rolle mit Hinweisen darf kein leerer Platz entstehen. */
-:host {
+tk-alerts-panel {
   display: contents;
 }
 
-.panel {
+tk-alerts-panel .panel {
   display: grid;
   gap: var(--tk-space-3);
   padding: var(--tk-space-4);
   min-width: 0;
 }
 
-.panel-head {
+tk-alerts-panel .panel-head {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -18,40 +19,40 @@
   gap: var(--tk-space-2) var(--tk-space-3);
 }
 
-h2 {
+tk-alerts-panel h2 {
   margin: 0;
 }
 
-.more {
+tk-alerts-panel .more {
   color: var(--tk-red);
   font-size: var(--tk-text-sm);
   font-weight: 600;
   text-decoration: none;
 }
 
-.more:hover,
-.subject:hover {
+tk-alerts-panel .more:hover,
+tk-alerts-panel .subject:hover {
   text-decoration: underline;
 }
 
-a:focus-visible,
-summary:focus-visible {
+tk-alerts-panel a:focus-visible,
+tk-alerts-panel summary:focus-visible {
   outline: 2px solid var(--tk-red);
   outline-offset: 2px;
 }
 
-.muted {
+tk-alerts-panel .muted {
   margin: 0;
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-.small {
+tk-alerts-panel .small {
   font-size: var(--tk-text-xs);
 }
 
-.hints,
-.log-list {
+tk-alerts-panel .hints,
+tk-alerts-panel .log-list {
   display: grid;
   gap: var(--tk-space-2);
   margin: 0;
@@ -59,7 +60,7 @@ summary:focus-visible {
   list-style: none;
 }
 
-.hint {
+tk-alerts-panel .hint {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
@@ -71,26 +72,26 @@ summary:focus-visible {
   border-radius: var(--tk-radius-sm);
 }
 
-.hint[data-rule='complaint'],
-.hint[data-rule='pain'],
-.hint[data-rule='loadSpike'] {
+tk-alerts-panel .hint[data-rule='complaint'],
+tk-alerts-panel .hint[data-rule='pain'],
+tk-alerts-panel .hint[data-rule='loadSpike'] {
   background: var(--tk-soft-red);
   border-left-color: var(--tk-red);
 }
 
-.hint[data-rule='openRatings'],
-.hint[data-rule='consentRevoked'] {
+tk-alerts-panel .hint[data-rule='openRatings'],
+tk-alerts-panel .hint[data-rule='consentRevoked'] {
   background: var(--tk-soft-blue);
   border-left-color: var(--tk-blue);
 }
 
-.hint-text {
+tk-alerts-panel .hint-text {
   display: grid;
   gap: 2px;
   min-width: 0;
 }
 
-.rule {
+tk-alerts-panel .rule {
   color: var(--tk-muted);
   font-size: var(--tk-text-xs);
   font-weight: 700;
@@ -98,26 +99,26 @@ summary:focus-visible {
   text-transform: uppercase;
 }
 
-.subject {
+tk-alerts-panel .subject {
   color: var(--tk-ink);
   font-weight: 700;
   text-decoration: none;
   overflow-wrap: anywhere;
 }
 
-.detail {
+tk-alerts-panel .detail {
   font-size: var(--tk-text-sm);
   overflow-wrap: anywhere;
 }
 
-.since,
-.when {
+tk-alerts-panel .since,
+tk-alerts-panel .when {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
   white-space: nowrap;
 }
 
-.log summary {
+tk-alerts-panel .log summary {
   min-height: var(--tk-touch);
   display: flex;
   align-items: center;
@@ -125,11 +126,11 @@ summary:focus-visible {
   font-weight: 600;
 }
 
-.log[open] summary {
+tk-alerts-panel .log[open] summary {
   margin-bottom: var(--tk-space-2);
 }
 
-.log-list li {
+tk-alerts-panel .log-list li {
   display: grid;
   gap: 2px;
   padding-bottom: var(--tk-space-2);
@@ -138,6 +139,6 @@ summary:focus-visible {
   overflow-wrap: anywhere;
 }
 
-.log .muted.small {
+tk-alerts-panel .log .muted.small {
   margin-top: var(--tk-space-2);
 }

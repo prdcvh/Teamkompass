@@ -23,7 +23,6 @@ import { TabBar } from './tab-bar/tab-bar';
   imports: [RouterOutlet, Sidebar, TabBar, MoreSheet],
   host: { '(document:keydown)': 'onKey($event)' },
   templateUrl: './shell.html',
-  styleUrl: './shell.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Shell {

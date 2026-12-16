@@ -99,7 +99,9 @@ h3 {
   gap: var(--tk-space-2);
 }
 
+/* `.tk-button` davor: muss gegen Größe/Variante des Knopf-Bausteins gewinnen (bisher Zufall der Style-Reihenfolge, SCRUM-458). */
 .danger,
+.tk-button.danger,
 .error {
   color: var(--tk-red);
 }

@@ -1,11 +1,12 @@
-:host {
+/* Globale Styles von <tk-icon> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-icon {
   display: inline-block;
   width: 20px;
   height: 20px;
   flex: none;
 }
 
-svg {
+tk-icon svg {
   display: block;
   fill: none;
   stroke: currentColor;
@@ -15,7 +16,7 @@ svg {
 }
 
 /* Die drei Punkte sind nur kurze Striche – dicker zeichnen, damit sie als Punkte lesbar sind. */
-:host([data-icon='more']) svg,
-:host([data-icon='more-vertical']) svg {
+tk-icon[data-icon='more'] svg,
+tk-icon[data-icon='more-vertical'] svg {
   stroke-width: 3.4;
 }
