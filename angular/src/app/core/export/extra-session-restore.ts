@@ -150,6 +150,11 @@ export function extraSessionLines(backup: Backup, state: ExtraSessionState | und
   ].filter(Boolean);
 }
 
+/** Für den Export: alle Einheiten je Spieler (nur Trainer lesen sie). */
+export async function readExtraSessionDocs(api: Pick<ExtraSessionsApi, 'readExtraSessions'>, playerIds: readonly string[]): Promise<Map<string, RawDoc[]>> {
+  return new Map(await Promise.all(playerIds.map(async (playerId) => [playerId, await api.readExtraSessions(playerId)] as const)));
+}
+
 /** Was es schon gibt: gelesen für die Spieler, zu denen die Datei Einheiten enthält (nur Trainer). */
 export async function readExtraSessionState(api: Pick<ExtraSessionsApi, 'readExtraSessions'>, backup: Backup): Promise<ExtraSessionState> {
   const rows = await Promise.all(Object.keys(backup.extraSessions).map(async (playerId) => [playerId, new Set((await api.readExtraSessions(playerId)).map((doc) => doc.id))] as const));
