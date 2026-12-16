@@ -54,10 +54,10 @@
 }
 
 /* Touch-Geräte: auch die kleine Größe (sm) braucht mindestens 44 px (SCRUM-158).
-   Die sm-Regel oben ist spezifischer als :host allein, deshalb eigener Selektor. */
+   Die sm-Regel oben ist spezifischer als .tk-button allein, deshalb derselbe Selektor wie dort. */
 @media (pointer: coarse) {
   .tk-button,
-:is(button, a).tk-button[data-size='sm'] {
+  :is(button, a).tk-button[data-size='sm'] {
     min-height: var(--tk-touch);
   }
 }

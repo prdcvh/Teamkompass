@@ -88,12 +88,38 @@ describe('Button: Touch-Ziele (SCRUM-158)', () => {
   const coarse = css.slice(css.indexOf('@media (pointer: coarse)'));
 
   it('Desktop bleibt kompakt: sm 32 px, md 40 px', () => {
-    expect(css).toMatch(/:host\(\[data-size='sm'\]\)\s*\{\s*min-height: 32px;/);
-    expect(css).toMatch(/:host\s*\{[^}]*min-height: 40px;/);
+    // Styles sind global (SCRUM-458): Host-Klasse .tk-button statt :host.
+    expect(css).toMatch(/:is\(button, a\)\.tk-button\[data-size='sm'\]\s*\{\s*min-height: 32px;/);
+    expect(css).toMatch(/(^|\n)\.tk-button\s*\{[^}]*min-height: 40px;/);
+  });
+
+  it('Desktop: der gerenderte Knopf hat mit den globalen Styles 32 px (sm) bzw. 40 px (md)', async () => {
+    @Component({
+      imports: [Button],
+      template: `<button tkButton size="sm">Klein</button><button tkButton>Normal</button><a tkButton size="sm" href="/x">Link</a>`,
+    })
+    class Sizes {}
+    // Im Unit-Test lädt angular.json → styles nicht; die globale Datei deshalb selbst einhängen.
+    const style = document.createElement('style');
+    style.textContent = css;
+    document.head.append(style);
+    try {
+      await TestBed.configureTestingModule({ imports: [Sizes] }).compileComponents();
+      const fixture = TestBed.createComponent(Sizes);
+      await fixture.whenStable();
+      const [sm, md, link] = [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('.tk-button')];
+      expect(getComputedStyle(sm).minHeight).toBe('32px');
+      expect(getComputedStyle(md).minHeight).toBe('40px');
+      expect(getComputedStyle(link).minHeight).toBe('32px');
+    } finally {
+      style.remove();
+    }
   });
 
   it('bei Touch-Zeigern haben md und sm mindestens die Touch-Höhe (44 px)', () => {
     expect(coarse).toContain("data-size='sm'");
+    // Gleicher Selektor wie die sm-Regel oben (gleiche Spezifität, steht später) – sonst bliebe sm bei 32 px.
+    expect(coarse).toMatch(/\.tk-button,\s*:is\(button, a\)\.tk-button\[data-size='sm'\]\s*\{\s*min-height: var\(--tk-touch\);/);
     expect(coarse).toMatch(/min-height: var\(--tk-touch\);/);
     expect(readFileSync(resolve(process.cwd(), 'src/styles/tokens.css'), 'utf8')).toMatch(/--tk-touch:\s*44px/);
   });

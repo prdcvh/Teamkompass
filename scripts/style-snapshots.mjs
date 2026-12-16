@@ -43,6 +43,15 @@ const SHOTS = [
   .concat([
     { name: 'dialog-spieler', path: '/kader', click: { role: 'button', name: 'Spieler anlegen' } },
     { name: 'dialog-event', path: '/events', click: { role: 'button', name: 'Event anlegen' } },
+    // Bearbeiten-Dialoge: Erst hier gibt es „Löschen“-Knöpfe, deren Farbe Seitenregeln gegen den Knopf-Baustein setzen.
+    { name: 'dialog-spieler-bearbeiten', path: '/kader', click: { role: 'button', name: 'Bearbeiten:' } },
+    { name: 'dialog-gegner-bearbeiten', path: '/gegneranalyse', click: { role: 'button', name: 'Bearbeiten:' } },
+    { name: 'dialog-event-bearbeiten', path: '/events/e1', click: { role: 'button', name: 'Bearbeiten' } },
+    { name: 'dialog-serie-bearbeiten', path: '/planung', click: { role: 'button', name: 'Serie bearbeiten:' } },
+    { name: 'dialog-pause-bearbeiten', path: '/planung', click: { role: 'button', name: 'Pause bearbeiten:' } },
+    { name: 'dialog-eintrag', path: '/wissen', click: { role: 'button', name: 'Eintrag anlegen' } },
+    { name: 'dialog-lernpfad-bearbeiten', path: '/wissen', click: { role: 'button', name: 'Lernpfad bearbeiten:' } },
+    { name: 'dialog-raetsel-bearbeiten', path: '/wissen', click: { role: 'button', name: 'Rätsel bearbeiten:' } },
     { name: 'mehr-blatt', path: '/start', only: 'mobile', click: { role: 'button', name: 'Mehr', exact: true } },
   ]);
 

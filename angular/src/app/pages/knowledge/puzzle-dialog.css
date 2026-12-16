@@ -81,3 +81,9 @@ legend {
     flex-basis: calc(100% - 7rem);
   }
 }
+
+/* Löschen-Knopf rot (Regel `.delete` aus entry-dialog.css): `.tk-button` davor, damit die Farbe wie bisher gegen die
+   Variante des Knopf-Bausteins gewinnt (bisher Zufall der Style-Reihenfolge, SCRUM-458). */
+.tk-button.delete {
+  color: var(--tk-red);
+}
