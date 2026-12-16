@@ -88,8 +88,9 @@ describe('Button: Touch-Ziele (SCRUM-158)', () => {
   const coarse = css.slice(css.indexOf('@media (pointer: coarse)'));
 
   it('Desktop bleibt kompakt: sm 32 px, md 40 px', () => {
-    expect(css).toMatch(/:host\(\[data-size='sm'\]\)\s*\{\s*min-height: 32px;/);
-    expect(css).toMatch(/:host\s*\{[^}]*min-height: 40px;/);
+    // Styles global (SCRUM-458): Host-Klasse .tk-button statt :host.
+    expect(css).toMatch(/\.tk-button\[data-size='sm'\]\s*\{\s*min-height: 32px;/);
+    expect(css).toMatch(/^\.tk-button\s*\{[^}]*min-height: 40px;/m);
   });
 
   it('bei Touch-Zeigern haben md und sm mindestens die Touch-Höhe (44 px)', () => {

@@ -1,3 +1,6 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -11,8 +14,6 @@ import { SessionService } from '../core/auth/session.service';
 import { routes } from '../app.routes';
 import { seasonLabel } from './sidebar/sidebar';
 import { App } from '../app';
-// Styles der Seitenleiste sind global (SCRUM-458) und im Unit-Test nicht automatisch geladen.
-import sidebarCss from './sidebar/sidebar.css' with { loader: 'text' };
 
 describe('Shell (in der App)', () => {
   const isMobile = signal(false);
@@ -69,8 +70,9 @@ describe('Shell (in der App)', () => {
   });
 
   it('lässt die Sidebar bei kleiner Fensterhöhe scrollen', async () => {
+    // Styles der Seitenleiste sind global (SCRUM-458) und im Unit-Test nicht automatisch geladen.
     const style = document.createElement('style');
-    style.textContent = sidebarCss;
+    style.textContent = readFileSync(resolve(process.cwd(), 'src/app/shell/sidebar/sidebar.css'), 'utf8');
     document.head.append(style);
     try {
       const root = el(await render());
