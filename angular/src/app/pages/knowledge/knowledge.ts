@@ -25,7 +25,6 @@ import { Puzzles } from './puzzles';
   selector: 'app-knowledge',
   imports: [Button, Card, Chip, Dialog, Icon, KnowledgeDialog, LearningPaths, Puzzles],
   templateUrl: './knowledge.html',
-  styleUrl: './knowledge.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Knowledge implements OnInit {

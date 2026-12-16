@@ -1,27 +1,28 @@
-form,
-.result {
+/* Globale Styles von <tk-invite-dialog> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-invite-dialog form,
+tk-invite-dialog .result {
   display: grid;
   gap: var(--tk-space-4);
   max-height: 70vh;
   overflow-y: auto;
 }
 
-p {
+tk-invite-dialog p {
   margin: 0;
 }
 
-.field {
+tk-invite-dialog .field {
   display: grid;
   gap: 6px;
   align-content: start;
 }
 
-.muted {
+tk-invite-dialog .muted {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-.code {
+tk-invite-dialog .code {
   padding: var(--tk-space-3);
   background: var(--tk-soft-red);
   border-radius: var(--tk-radius-md);
@@ -31,12 +32,12 @@ p {
   user-select: all;
 }
 
-.error {
+tk-invite-dialog .error {
   color: var(--tk-red);
   font-size: var(--tk-text-sm);
 }
 
-.consent-warning {
+tk-invite-dialog .consent-warning {
   padding: var(--tk-space-2) var(--tk-space-3);
   color: var(--tk-red);
   background: var(--tk-soft-red);
@@ -46,11 +47,11 @@ p {
   font-weight: 600;
 }
 
-[aria-invalid='true'] {
+tk-invite-dialog [aria-invalid='true'] {
   border-color: var(--tk-red);
 }
 
-menu {
+tk-invite-dialog menu {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -59,14 +60,14 @@ menu {
   padding: 0;
 }
 
-button,
-input,
-select {
+tk-invite-dialog button,
+tk-invite-dialog input,
+tk-invite-dialog select {
   touch-action: manipulation;
 }
 
 @media (max-width: 720px) {
-  menu button {
+  tk-invite-dialog menu button {
     min-height: var(--tk-touch);
   }
 }

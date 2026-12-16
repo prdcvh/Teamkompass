@@ -1,43 +1,44 @@
-:host {
+/* Globale Styles von <app-search> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+app-search {
   display: block;
 }
 
-.page {
+app-search .page {
   display: grid;
   gap: var(--tk-space-4);
   max-width: 720px;
   padding: var(--tk-space-5);
 }
 
-h1,
-h2,
-p {
+app-search h1,
+app-search h2,
+app-search p {
   margin: 0;
 }
 
-h1 {
+app-search h1 {
   font-size: var(--tk-text-title);
 }
 
-h2 {
+app-search h2 {
   font-size: var(--tk-text-lg);
 }
 
-.muted {
+app-search .muted {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-.search .tk-input {
+app-search .search .tk-input {
   width: 100%;
 }
 
-.group {
+app-search .group {
   display: grid;
   gap: var(--tk-space-3);
 }
 
-.hits {
+app-search .hits {
   display: grid;
   gap: var(--tk-space-1);
   margin: 0;
@@ -45,7 +46,7 @@ h2 {
   list-style: none;
 }
 
-.hit {
+app-search .hit {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -57,11 +58,11 @@ h2 {
   text-decoration: none;
 }
 
-.hit:hover,
-.hit:focus-visible {
+app-search .hit:hover,
+app-search .hit:focus-visible {
   background: var(--tk-surface-2);
 }
 
-.empty {
+app-search .empty {
   color: var(--tk-muted);
 }

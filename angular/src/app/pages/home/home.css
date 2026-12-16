@@ -1,41 +1,42 @@
-:host {
+/* Globale Styles von <app-home> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+app-home {
   display: block;
 }
 
-.page {
+app-home .page {
   display: grid;
   gap: var(--tk-space-4);
   max-width: 1100px;
   padding: var(--tk-space-5);
 }
 
-h1,
-h2,
-p {
+app-home h1,
+app-home h2,
+app-home p {
   margin: 0;
 }
 
-h1 {
+app-home h1 {
   font-size: var(--tk-text-title);
 }
 
-h2 {
+app-home h2 {
   font-size: var(--tk-text-lg);
 }
 
-.meta,
-.muted,
-.sync {
+app-home .meta,
+app-home .muted,
+app-home .sync {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-.sync[data-state='error'] {
+app-home .sync[data-state='error'] {
   color: var(--tk-red);
   font-weight: 600;
 }
 
-.notice {
+app-home .notice {
   display: grid;
   justify-items: start;
   gap: var(--tk-space-3);
@@ -45,17 +46,17 @@ h2 {
   border-radius: var(--tk-radius-lg);
 }
 
-.stats {
+app-home .stats {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: var(--tk-space-3);
 }
 
-[data-variant='mobile'] .stats {
+app-home [data-variant='mobile'] .stats {
   grid-template-columns: repeat(2, 1fr);
 }
 
-.stat {
+app-home .stat {
   display: grid;
   gap: 4px;
   padding: var(--tk-space-4);
@@ -64,33 +65,33 @@ h2 {
   border-radius: var(--tk-radius-lg);
 }
 
-.stat span {
+app-home .stat span {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-.stat strong {
+app-home .stat strong {
   font-size: var(--tk-text-lg);
 }
 
-.columns {
+app-home .columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--tk-space-4);
 }
 
-[data-variant='mobile'] .columns {
+app-home [data-variant='mobile'] .columns {
   grid-template-columns: minmax(0, 1fr);
 }
 
 /* Mit Seitenmenü reicht die Breite unter 1100 px nicht für zwei Spalten (SCRUM-134). */
 @media (max-width: 1099px) {
-  .columns {
+  app-home .columns {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
-.panel {
+app-home .panel {
   display: grid;
   /* Eine Spalte, die schrumpfen darf – sonst weitet ein langer Termin (z. B. heute) die Kachel über den Rand. */
   grid-template-columns: minmax(0, 1fr);
@@ -98,41 +99,41 @@ h2 {
   padding: var(--tk-space-4);
 }
 
-.panel-head {
+app-home .panel-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--tk-space-3);
 }
 
-.more {
+app-home .more {
   color: var(--tk-red);
   font-size: var(--tk-text-sm);
   font-weight: 600;
   text-decoration: none;
 }
 
-.more:hover {
+app-home .more:hover {
   text-decoration: underline;
 }
 
-.panel > [tkButton] {
+app-home .panel > [tkButton] {
   justify-self: start;
 }
 
-a:focus-visible {
+app-home a:focus-visible {
   outline: 2px solid var(--tk-red);
   outline-offset: 2px;
 }
 
 /* Nächste Events */
-.empty {
+app-home .empty {
   display: grid;
   justify-items: start;
   gap: var(--tk-space-3);
 }
 
-.empty-icon {
+app-home .empty-icon {
   display: grid;
   place-items: center;
   width: 44px;
@@ -142,7 +143,7 @@ a:focus-visible {
   border-radius: var(--tk-radius-md);
 }
 
-.empty-icon svg {
+app-home .empty-icon svg {
   width: 22px;
   height: 22px;
   fill: none;
@@ -151,7 +152,7 @@ a:focus-visible {
   stroke-linecap: round;
 }
 
-.next {
+app-home .next {
   display: grid;
   grid-template-columns: auto 1fr auto;
   gap: var(--tk-space-4);
@@ -164,11 +165,11 @@ a:focus-visible {
   border-radius: var(--tk-radius-lg);
 }
 
-.next:hover {
+app-home .next:hover {
   border-color: var(--tk-red);
 }
 
-.date-tile {
+app-home .date-tile {
   display: grid;
   justify-items: center;
   min-width: 60px;
@@ -179,11 +180,11 @@ a:focus-visible {
   line-height: 1.1;
 }
 
-[data-type='Training'] .date-tile {
+app-home [data-type='Training'] .date-tile {
   background: var(--tk-blue);
 }
 
-.date-tile small {
+app-home .date-tile small {
   font-size: var(--tk-text-xs);
   font-weight: 600;
   text-transform: uppercase;
@@ -191,52 +192,52 @@ a:focus-visible {
   opacity: 0.9;
 }
 
-.date-tile strong {
+app-home .date-tile strong {
   font-size: 26px;
   font-weight: 800;
 }
 
-.next-body {
+app-home .next-body {
   display: grid;
   gap: 6px;
   min-width: 0;
 }
 
-.tags {
+app-home .tags {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
 }
 
-.tag {
+app-home .tag {
   padding: 2px 8px;
   border-radius: var(--tk-radius-pill);
   font-size: var(--tk-text-xs);
   font-weight: 600;
 }
 
-.tag.type {
+app-home .tag.type {
   color: var(--tk-red);
   background: var(--tk-soft-red);
 }
 
-[data-type='Training'] .tag.type {
+app-home [data-type='Training'] .tag.type {
   color: var(--tk-blue);
   background: var(--tk-soft-blue);
 }
 
-.tag.when {
+app-home .tag.when {
   color: var(--tk-ink);
   background: var(--tk-soft-neutral);
 }
 
-.next-title {
+app-home .next-title {
   font-size: var(--tk-text-lg);
   font-weight: 700;
   overflow-wrap: anywhere;
 }
 
-.next-meta {
+app-home .next-meta {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 12px;
@@ -244,19 +245,19 @@ a:focus-visible {
   font-size: var(--tk-text-sm);
 }
 
-.go {
+app-home .go {
   color: var(--tk-muted);
   font-size: 24px;
 }
 
-.later {
+app-home .later {
   display: grid;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.later a {
+app-home .later a {
   display: grid;
   grid-template-columns: 92px 1fr auto;
   gap: var(--tk-space-3);
@@ -268,27 +269,27 @@ a:focus-visible {
   font-size: var(--tk-text-sm);
 }
 
-.later a:hover .later-title {
+app-home .later a:hover .later-title {
   color: var(--tk-red);
 }
 
-.later-date {
+app-home .later-date {
   color: var(--tk-muted);
   font-variant-numeric: tabular-nums;
 }
 
-.later-title {
+app-home .later-title {
   overflow: hidden;
   font-weight: 600;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-[data-variant='mobile'] .later a {
+app-home [data-variant='mobile'] .later a {
   grid-template-columns: 76px 1fr auto;
 }
 
-.live-start {
+app-home .live-start {
   justify-self: stretch;
   min-width: 0;
   /* Langer Termintitel (Live-Modus heute) umbrechen statt über den Rand zu laufen. */
@@ -299,12 +300,12 @@ a:focus-visible {
 }
 
 /* Aufwärmprogramm (SCRUM-178) */
-.warmup-quote {
+app-home .warmup-quote {
   margin: 0;
   font-size: var(--tk-text-lg);
 }
 
-.warmup-hint {
+app-home .warmup-hint {
   margin: 0;
   padding: var(--tk-space-3);
   border-radius: var(--tk-radius-md);

@@ -1,72 +1,73 @@
-:host {
+/* Globale Styles von <app-export> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+app-export {
   display: block;
 }
 
-.page {
+app-export .page {
   display: grid;
   gap: var(--tk-space-4);
   max-width: 720px;
   padding: var(--tk-space-5);
 }
 
-h1,
-h2,
-p {
+app-export h1,
+app-export h2,
+app-export p {
   margin: 0;
 }
 
-h1 {
+app-export h1 {
   font-size: var(--tk-text-title);
 }
 
-h2 {
+app-export h2 {
   font-size: var(--tk-text-lg);
 }
 
-.muted,
-.sync {
+app-export .muted,
+app-export .sync {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-.panel {
+app-export .panel {
   display: grid;
   gap: var(--tk-space-3);
 }
 
-.field {
+app-export .field {
   display: grid;
   gap: var(--tk-space-1);
 }
 
-.notice {
+app-export .notice {
   display: grid;
   gap: var(--tk-space-2);
   justify-items: start;
 }
 
-.error {
+app-export .error {
   color: var(--tk-red-dark);
   font-size: var(--tk-text-sm);
 }
 
-.confirm-actions {
+app-export .confirm-actions {
   display: flex;
   justify-content: flex-end;
   gap: var(--tk-space-2);
   margin-top: var(--tk-space-3);
 }
 
-.file {
+app-export .file {
   display: none;
 }
 
-.summary {
+app-export .summary {
   margin: var(--tk-space-2) 0;
   padding-left: var(--tk-space-5);
 }
 
-.warn {
+app-export .warn {
   color: var(--tk-red-dark);
   font-size: var(--tk-text-sm);
 }

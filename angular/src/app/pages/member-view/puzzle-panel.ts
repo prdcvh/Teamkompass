@@ -18,7 +18,6 @@ import { Chip } from '../../ui/chip/chip';
   selector: 'tk-puzzle-panel',
   imports: [Button, Card, Chip],
   templateUrl: './puzzle-panel.html',
-  styleUrl: './puzzle-panel.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PuzzlePanel {

@@ -1,0 +1,2 @@
+/* Bereich „register“: globale Komponenten-Styles (SCRUM-236), eingebunden über angular.json → styles. */
+@import '../app/pages/register/register.css';

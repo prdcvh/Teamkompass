@@ -1,37 +1,38 @@
-:host {
+/* Globale Styles von <app-access> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+app-access {
   display: block;
 }
 
-.page {
+app-access .page {
   display: grid;
   gap: var(--tk-space-4);
   max-width: 1100px;
   padding: var(--tk-space-5);
 }
 
-.head {
+app-access .head {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--tk-space-4);
 }
 
-h1,
-p {
+app-access h1,
+app-access p {
   margin: 0;
 }
 
-h1 {
+app-access h1 {
   font-size: var(--tk-text-title);
 }
 
-.meta,
-.muted {
+app-access .meta,
+app-access .muted {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-.notice {
+app-access .notice {
   display: grid;
   justify-items: start;
   gap: var(--tk-space-3);
@@ -41,7 +42,7 @@ h1 {
   border-radius: var(--tk-radius-lg);
 }
 
-.empty {
+app-access .empty {
   display: grid;
   justify-items: center;
   gap: var(--tk-space-3);
@@ -49,12 +50,12 @@ h1 {
   color: var(--tk-muted);
 }
 
-.list {
+app-access .list {
   display: grid;
   gap: var(--tk-space-3);
 }
 
-.row {
+app-access .row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -62,33 +63,33 @@ h1 {
   padding: var(--tk-space-4);
 }
 
-.who {
+app-access .who {
   display: grid;
   gap: 2px;
   min-width: 0;
 }
 
-.who strong {
+app-access .who strong {
   font-size: var(--tk-text-lg);
   overflow-wrap: anywhere;
 }
 
-.who small {
+app-access .who small {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-.who small.expired {
+app-access .who small.expired {
   color: var(--tk-red);
   font-weight: 600;
 }
 
-.danger {
+app-access .danger {
   flex: none;
   color: var(--tk-red);
 }
 
-.fab {
+app-access .fab {
   position: fixed;
   right: var(--tk-space-4);
   bottom: calc(76px + env(safe-area-inset-bottom));
@@ -104,42 +105,42 @@ h1 {
   cursor: pointer;
 }
 
-.fab:disabled {
+app-access .fab:disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
 
-.fab tk-icon {
+app-access .fab tk-icon {
   width: 24px;
   height: 24px;
 }
 
-.error {
+app-access .error {
   color: var(--tk-red);
 }
 
-.confirm-actions {
+app-access .confirm-actions {
   display: flex;
   justify-content: flex-end;
   gap: var(--tk-space-2);
 }
 
 @media (max-width: 720px) {
-  .page {
+  app-access .page {
     padding: var(--tk-space-4) var(--tk-space-4) 140px;
   }
 
-  .row {
+  app-access .row {
     flex-direction: column;
     align-items: stretch;
   }
 
-  .danger {
+  app-access .danger {
     min-height: var(--tk-touch);
   }
 }
 
-.tabs {
+app-access .tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--tk-space-1);
@@ -148,7 +149,7 @@ h1 {
   border-radius: var(--tk-radius-lg);
 }
 
-.tabs button {
+app-access .tabs button {
   min-height: var(--tk-touch);
   color: var(--tk-muted);
   background: transparent;
@@ -158,17 +159,17 @@ h1 {
   cursor: pointer;
 }
 
-.tabs button.on {
+app-access .tabs button.on {
   color: var(--tk-ink);
   background: var(--tk-surface);
   box-shadow: var(--tk-shadow-card);
 }
 
-.tabs button:focus-visible {
+app-access .tabs button:focus-visible {
   outline: 2px solid var(--tk-red);
   outline-offset: 2px;
 }
 
-a.fab {
+app-access a.fab {
   text-decoration: none;
 }

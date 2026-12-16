@@ -1,0 +1,42 @@
+/* Globale Styles von <tk-connect-email> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-connect-email {
+      display: block;
+    }
+    tk-connect-email .connect,
+tk-connect-email .connect-form {
+      display: grid;
+      gap: var(--tk-space-3);
+    }
+    tk-connect-email .connect > button {
+      justify-self: start;
+    }
+    tk-connect-email h2,
+tk-connect-email p {
+      margin: 0;
+    }
+    tk-connect-email h2 {
+      font-size: var(--tk-text-lg, 18px);
+    }
+    tk-connect-email .connect-text,
+tk-connect-email .connect-hint,
+tk-connect-email .connect-done {
+      color: var(--tk-muted);
+      font-size: var(--tk-text-sm);
+    }
+    tk-connect-email .connect-hint {
+      margin-top: calc(-1 * var(--tk-space-2));
+    }
+    tk-connect-email .connect-warning,
+tk-connect-email .connect-error {
+      padding: var(--tk-space-3);
+      color: var(--tk-red-dark);
+      background: var(--tk-soft-red);
+      border-radius: var(--tk-radius-md);
+      font-size: var(--tk-text-sm);
+      font-weight: 600;
+    }
+    tk-connect-email .connect-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--tk-space-2);
+    }

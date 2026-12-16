@@ -33,7 +33,6 @@ export function tabOf(entry: AccessEntry): AccessTab {
   selector: 'app-access',
   imports: [RouterLink, Button, Card, Dialog, Icon, InviteDialog],
   templateUrl: './access.html',
-  styleUrl: './access.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Access implements OnInit {

@@ -1,0 +1,2 @@
+/* Bereich „sign-out“: globale Komponenten-Styles (SCRUM-236), eingebunden über angular.json → styles. */
+@import '../app/pages/sign-out/sign-out.css';

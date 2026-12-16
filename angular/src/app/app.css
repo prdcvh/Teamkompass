@@ -1,4 +1,5 @@
-.boot {
+/* Globale Styles von <app-root> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+app-root > .boot {
   display: grid;
   place-items: center;
   min-height: 100vh;
@@ -9,7 +10,7 @@
 }
 
 /* Hinweis auf eine neue App-Version: unten mittig, über der Tab-Leiste. */
-.update {
+app-root > .update {
   position: fixed;
   inset-inline: var(--tk-space-4);
   bottom: calc(80px + env(safe-area-inset-bottom, 0px));

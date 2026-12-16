@@ -1,4 +1,5 @@
-main {
+/* Globale Styles von <app-styleguide> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+app-styleguide main {
   display: grid;
   gap: var(--tk-space-6);
   max-width: 880px;
@@ -6,17 +7,17 @@ main {
   padding: var(--tk-space-6) var(--tk-space-4);
 }
 
-h1 {
+app-styleguide h1 {
   margin: 0;
   font-size: var(--tk-text-title);
 }
 
-h2 {
+app-styleguide h2 {
   margin: 0 0 var(--tk-space-3);
   font-size: var(--tk-text-lg);
 }
 
-.row {
+app-styleguide .row {
   display: flex;
   flex-wrap: wrap;
   gap: var(--tk-space-3);

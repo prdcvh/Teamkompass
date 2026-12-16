@@ -29,7 +29,6 @@ import { Dialog } from '../../ui/dialog/dialog';
   selector: 'tk-path-dialog',
   imports: [Dialog, Button],
   templateUrl: './path-dialog.html',
-  styleUrls: ['./entry-dialog.css', './path-dialog.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PathDialog {

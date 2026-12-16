@@ -1,5 +1,6 @@
+/* Globale Styles von <app-login> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
 /* ---------- Formular ---------- */
-.form-area {
+app-login .form-area {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -7,23 +8,23 @@
   background: var(--tk-bg);
 }
 
-.form-inner {
+app-login .form-inner {
   width: min(100%, 460px);
 }
 
-h2 {
+app-login h2 {
   margin: 0;
   font-size: 28px;
   letter-spacing: -0.01em;
 }
 
-.sub {
+app-login .sub {
   margin: 6px 0 var(--tk-space-5);
   color: var(--tk-muted);
   font-size: var(--tk-text-md);
 }
 
-.tabs {
+app-login .tabs {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--tk-space-1);
@@ -33,7 +34,7 @@ h2 {
   border-radius: var(--tk-radius-lg);
 }
 
-.tabs button {
+app-login .tabs button {
   min-height: var(--tk-touch);
   color: var(--tk-muted);
   background: transparent;
@@ -47,19 +48,19 @@ h2 {
     box-shadow 0.18s;
 }
 
-.tabs button.on {
+app-login .tabs button.on {
   color: var(--tk-ink);
   background: var(--tk-surface);
   box-shadow: var(--tk-shadow-card);
 }
 
-.tabs button:focus-visible,
-.reveal:focus-visible {
+app-login .tabs button:focus-visible,
+app-login .reveal:focus-visible {
   outline: 2px solid var(--tk-red);
   outline-offset: 2px;
 }
 
-.card {
+app-login .card {
   padding: var(--tk-space-5);
   background: var(--tk-surface);
   border: 1px solid var(--tk-line);
@@ -68,32 +69,32 @@ h2 {
   box-shadow: var(--tk-shadow-card);
 }
 
-form {
+app-login form {
   display: grid;
   gap: var(--tk-space-3);
 }
 
-h3 {
+app-login h3 {
   margin: 0;
   font-size: 18px;
 }
 
-.hint {
+app-login .hint {
   margin: 0;
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-.password {
+app-login .password {
   position: relative;
   display: block;
 }
 
-.password .tk-input {
+app-login .password .tk-input {
   padding-right: 96px;
 }
 
-.reveal {
+app-login .reveal {
   position: absolute;
   top: 50%;
   right: var(--tk-space-2);
@@ -109,11 +110,11 @@ h3 {
   transform: translateY(-50%);
 }
 
-.reveal:hover {
+app-login .reveal:hover {
   color: var(--tk-ink);
 }
 
-.spinner {
+app-login .spinner {
   display: inline-block;
   width: 14px;
   height: 14px;
@@ -124,7 +125,7 @@ h3 {
   border-radius: 50%;
 }
 
-.error {
+app-login .error {
   margin: var(--tk-space-3) 0 0;
   padding: var(--tk-space-3);
   color: var(--tk-red);
@@ -134,18 +135,18 @@ h3 {
   font-weight: 600;
 }
 
-.foot {
+app-login .foot {
   margin: var(--tk-space-4) 0 0;
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
   text-align: center;
 }
 
-.card .tk-input {
+app-login .card .tk-input {
   background: var(--tk-bg);
 }
 
-.linklike {
+app-login .linklike {
   justify-self: start;
   padding: var(--tk-space-2) 0;
   border: 0;
@@ -158,19 +159,19 @@ h3 {
   min-height: 44px;
 }
 
-.linklike:focus-visible {
+app-login .linklike:focus-visible {
   outline: 2px solid var(--tk-red-dark);
   outline-offset: 2px;
 }
 
 /* SCRUM-412: Überschrift der Passwort-Hilfe bekommt beim Öffnen programmatisch den Fokus; sichtbar markieren. */
-h3[tabindex='-1']:focus-visible {
+app-login h3[tabindex='-1']:focus-visible {
   outline: 2px solid var(--tk-red-dark);
   outline-offset: 2px;
 }
 
 /* Registrierung mit Einladungscode (SCRUM-181). */
-.register {
+app-login .register {
   margin: 0;
   padding-top: var(--tk-space-3);
   border-top: 1px solid var(--tk-line);
@@ -178,7 +179,7 @@ h3[tabindex='-1']:focus-visible {
   font-size: var(--tk-text-sm);
 }
 
-.register a {
+app-login .register a {
   display: inline-block;
   padding: var(--tk-space-2) 0;
   color: var(--tk-red-dark);
@@ -186,17 +187,17 @@ h3[tabindex='-1']:focus-visible {
 }
 
 /* Konto anlegen mit Einladungscode (SCRUM-114): Hinweis und Fehler direkt unter dem Feld. */
-.field-hint,
-.field-error {
+app-login .field-hint,
+app-login .field-error {
   margin-top: calc(-1 * var(--tk-space-2));
   font-size: var(--tk-text-sm);
 }
 
-.field-hint {
+app-login .field-hint {
   color: var(--tk-muted);
 }
 
-.field-error {
+app-login .field-error {
   color: var(--tk-red-dark);
   font-weight: 600;
 }

@@ -25,7 +25,6 @@ type Tab = 'email' | 'code';
   imports: [FormsModule, RouterLink, Button],
   templateUrl: './login.html',
   // Reihenfolge = Kaskade (mobile/motion überschreiben die Grundregeln).
-  styleUrls: ['./login.css', './login-hero.css', './login-form.css', './login-mobile.css', './login-motion.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Login {

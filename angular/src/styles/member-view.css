@@ -1,0 +1,6 @@
+/* Bereich „member-view“: globale Komponenten-Styles (SCRUM-236), eingebunden über angular.json → styles. */
+@import '../app/pages/member-view/connect-email.css';
+@import '../app/pages/member-view/learning-panel.css';
+@import '../app/pages/member-view/puzzle-panel.css';
+@import '../app/pages/member-view/rsvp-panel.css';
+@import '../app/pages/member-view/streak-panel.css';

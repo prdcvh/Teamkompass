@@ -14,7 +14,6 @@ import { Card } from '../../ui/card/card';
   selector: 'tk-club-admin-card',
   imports: [Button, Card, RouterLink],
   templateUrl: './club-admin-card.html',
-  styleUrl: './settings.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ClubAdminCard implements OnInit {

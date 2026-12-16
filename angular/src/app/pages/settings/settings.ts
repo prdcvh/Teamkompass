@@ -24,7 +24,6 @@ import { CompetenceSettingsCard } from './competence-settings-card';
   selector: 'app-settings',
   imports: [Button, Card, ClubAdminCard, CompetenceSettingsCard, Dialog, FormsModule, RatingScaleCard],
   templateUrl: './settings.html',
-  styleUrl: './settings.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Settings {

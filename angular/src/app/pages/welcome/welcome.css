@@ -1,23 +1,24 @@
-:host {
+/* Globale Styles von <app-welcome> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+app-welcome {
   display: block;
 }
 
-.page {
+app-welcome .page {
   max-width: 720px;
   padding: var(--tk-space-5) var(--tk-space-4);
 }
 
-.head h1 {
+app-welcome .head h1 {
   margin: var(--tk-space-1) 0 var(--tk-space-2);
   font-size: var(--tk-text-title);
 }
 
-.lead {
+app-welcome .lead {
   margin: 0 0 var(--tk-space-5);
   color: var(--tk-muted);
 }
 
-.steps {
+app-welcome .steps {
   display: grid;
   gap: var(--tk-space-3);
   margin: 0;
@@ -25,7 +26,7 @@
   list-style: none;
 }
 
-.steps li {
+app-welcome .steps li {
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
@@ -38,11 +39,11 @@
   box-shadow: var(--tk-shadow-card);
 }
 
-.steps li.done {
+app-welcome .steps li.done {
   border-left-color: var(--tk-green);
 }
 
-.num {
+app-welcome .num {
   display: grid;
   place-items: center;
   width: 36px;
@@ -53,22 +54,22 @@
   font-weight: 700;
 }
 
-.done .num {
+app-welcome .done .num {
   background: var(--tk-green);
 }
 
-.text h2 {
+app-welcome .text h2 {
   margin: 0 0 var(--tk-space-1);
   font-size: var(--tk-text-lg);
 }
 
-.text p {
+app-welcome .text p {
   margin: 0;
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-.action {
+app-welcome .action {
   display: inline-flex;
   align-items: center;
   min-height: var(--tk-touch);
@@ -81,40 +82,40 @@
   white-space: nowrap;
 }
 
-.done .action {
+app-welcome .done .action {
   color: var(--tk-ink);
   background: var(--tk-soft-neutral);
 }
 
-.action:focus-visible,
-.to-start:focus-visible {
+app-welcome .action:focus-visible,
+app-welcome .to-start:focus-visible {
   outline: 2px solid var(--tk-red-dark);
   outline-offset: 2px;
 }
 
-.next {
+app-welcome .next {
   display: grid;
   gap: var(--tk-space-2);
   margin: var(--tk-space-5) 0 0;
   color: var(--tk-muted);
 }
 
-.next a {
+app-welcome .next a {
   color: var(--tk-red-dark);
 }
 
-.to-start {
+app-welcome .to-start {
   justify-self: start;
   padding: var(--tk-space-2) 0;
   font-weight: 600;
 }
 
 @media (max-width: 600px) {
-  .steps li {
+  app-welcome .steps li {
     grid-template-columns: auto 1fr;
   }
 
-  .action {
+  app-welcome .action {
     grid-column: 1 / -1;
     justify-content: center;
   }

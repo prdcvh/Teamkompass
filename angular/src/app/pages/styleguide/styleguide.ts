@@ -10,7 +10,6 @@ import { Status } from '../../ui/status/status';
   selector: 'app-styleguide',
   imports: [Button, Card, Chip, Dialog, Status],
   templateUrl: './styleguide.html',
-  styleUrl: './styleguide.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Styleguide {

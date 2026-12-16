@@ -1,19 +1,20 @@
-:host {
+/* Globale Styles von <app-home-board> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+app-home-board {
   display: block;
 }
 
-.muted {
+app-home-board .muted {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-a:focus-visible {
+app-home-board a:focus-visible {
   outline: 2px solid var(--tk-red);
   outline-offset: 2px;
 }
 
 /* Formkurve */
-.board {
+app-home-board .board {
   display: grid;
   gap: 2px;
   margin: 0;
@@ -21,7 +22,7 @@ a:focus-visible {
   list-style: none;
 }
 
-.board li {
+app-home-board .board li {
   display: grid;
   grid-template-columns: 22px 36px minmax(0, 1fr) 96px 20px 56px;
   gap: var(--tk-space-3);
@@ -30,26 +31,26 @@ a:focus-visible {
   border-radius: var(--tk-radius-md);
 }
 
-.board li:nth-child(odd) {
+app-home-board .board li:nth-child(odd) {
   background: var(--tk-row-alt);
 }
 
-.board li.top {
+app-home-board .board li.top {
   background: var(--tk-soft-red);
 }
 
-.rank {
+app-home-board .rank {
   color: var(--tk-muted);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
 
-.top .rank {
+app-home-board .top .rank {
   color: var(--tk-red);
 }
 
-.avatar {
+app-home-board .avatar {
   display: grid;
   place-items: center;
   width: 36px;
@@ -61,21 +62,21 @@ a:focus-visible {
   font-weight: 700;
 }
 
-.top .avatar {
+app-home-board .top .avatar {
   color: var(--tk-on-red);
   background: var(--tk-red);
 }
 
-.who {
+app-home-board .who {
   display: grid;
   min-width: 0;
 }
 
-.who .muted {
+app-home-board .who .muted {
   font-size: var(--tk-text-xs);
 }
 
-.player-link {
+app-home-board .player-link {
   overflow: hidden;
   color: var(--tk-ink);
   font-weight: 600;
@@ -84,23 +85,23 @@ a:focus-visible {
   white-space: nowrap;
 }
 
-.player-link:hover {
+app-home-board .player-link:hover {
   color: var(--tk-red);
   text-decoration: underline;
 }
 
-.spark {
+app-home-board .spark {
   width: 96px;
   height: 28px;
   overflow: visible;
 }
 
-.spark .base {
+app-home-board .spark .base {
   stroke: var(--tk-line);
   stroke-dasharray: 2 4;
 }
 
-.spark path {
+app-home-board .spark path {
   fill: none;
   stroke: var(--tk-chart-1);
   stroke-width: 2.2;
@@ -108,31 +109,31 @@ a:focus-visible {
   stroke-linejoin: round;
 }
 
-.spark circle {
+app-home-board .spark circle {
   fill: var(--tk-surface);
   stroke: var(--tk-chart-1);
   stroke-width: 2;
 }
 
-.trend {
+app-home-board .trend {
   font-size: var(--tk-text-lg);
   font-weight: 700;
   text-align: center;
 }
 
-.trend[data-trend='besser'] {
+app-home-board .trend[data-trend='besser'] {
   color: var(--tk-green);
 }
 
-.trend[data-trend='schlechter'] {
+app-home-board .trend[data-trend='schlechter'] {
   color: var(--tk-red);
 }
 
-.trend[data-trend='gleich'] {
+app-home-board .trend[data-trend='gleich'] {
   color: var(--tk-muted);
 }
 
-.grade {
+app-home-board .grade {
   padding: 4px 8px;
   border-radius: var(--tk-radius-pill);
   font-size: var(--tk-text-sm);
@@ -141,31 +142,31 @@ a:focus-visible {
   white-space: nowrap;
 }
 
-.grade[data-tone='good'] {
+app-home-board .grade[data-tone='good'] {
   color: var(--tk-green);
   background: var(--tk-soft-green);
 }
 
-.grade[data-tone='ok'] {
+app-home-board .grade[data-tone='ok'] {
   color: var(--tk-blue);
   background: var(--tk-soft-blue);
 }
 
-.grade[data-tone='weak'] {
+app-home-board .grade[data-tone='weak'] {
   color: var(--tk-amber);
   background: var(--tk-soft-amber);
 }
 
-.board[data-variant='mobile'] li {
+app-home-board .board[data-variant='mobile'] li {
   grid-template-columns: 18px minmax(0, 1fr) 56px 52px;
   gap: var(--tk-space-2);
 }
 
-[data-variant='mobile'] .spark {
+app-home-board [data-variant='mobile'] .spark {
   width: 56px;
 }
 
-[data-variant='mobile'] .avatar,
-[data-variant='mobile'] .trend {
+app-home-board [data-variant='mobile'] .avatar,
+app-home-board [data-variant='mobile'] .trend {
   display: none;
 }

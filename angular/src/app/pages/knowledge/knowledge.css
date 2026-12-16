@@ -1,42 +1,43 @@
-:host {
+/* Globale Styles von <app-knowledge> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+app-knowledge {
   display: block;
 }
 
-.page {
+app-knowledge .page {
   display: grid;
   gap: var(--tk-space-4);
   max-width: 900px;
   padding: var(--tk-space-5);
 }
 
-.head {
+app-knowledge .head {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--tk-space-4);
 }
 
-h1,
-p {
+app-knowledge h1,
+app-knowledge p {
   margin: 0;
 }
 
-h1 {
+app-knowledge h1 {
   font-size: var(--tk-text-title);
 }
 
-.muted,
-.sync {
+app-knowledge .muted,
+app-knowledge .sync {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-.sync[data-state='error'] {
+app-knowledge .sync[data-state='error'] {
   color: var(--tk-red);
   font-weight: 600;
 }
 
-.notice {
+app-knowledge .notice {
   display: grid;
   justify-items: start;
   gap: var(--tk-space-3);
@@ -46,7 +47,7 @@ h1 {
   border-radius: var(--tk-radius-lg);
 }
 
-.empty {
+app-knowledge .empty {
   display: grid;
   justify-items: center;
   gap: var(--tk-space-3);
@@ -54,30 +55,30 @@ h1 {
   color: var(--tk-muted);
 }
 
-.filters {
+app-knowledge .filters {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--tk-space-3);
   align-items: end;
 }
 
-.reset {
+app-knowledge .reset {
   grid-column: 1 / -1;
   justify-self: start;
 }
 
-.list {
+app-knowledge .list {
   display: grid;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.list li + li {
+app-knowledge .list li + li {
   border-top: 1px solid var(--tk-line);
 }
 
-.row {
+app-knowledge .row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--tk-space-3);
@@ -85,24 +86,24 @@ h1 {
   padding: var(--tk-space-3) var(--tk-space-1);
 }
 
-.what {
+app-knowledge .what {
   display: grid;
   gap: 4px;
   min-width: 0;
 }
 
-.what strong {
+app-knowledge .what strong {
   font-size: var(--tk-text-lg);
   overflow-wrap: anywhere;
 }
 
-.title-line {
+app-knowledge .title-line {
   display: flex;
   flex-wrap: wrap;
   gap: var(--tk-space-2);
 }
 
-.link {
+app-knowledge .link {
   display: inline-flex;
   align-items: center;
   gap: var(--tk-space-2);
@@ -110,30 +111,30 @@ h1 {
   text-decoration: none;
 }
 
-.link:hover strong {
+app-knowledge .link:hover strong {
   text-decoration: underline;
 }
 
-.link tk-icon {
+app-knowledge .link tk-icon {
   flex: none;
   width: 16px;
   height: 16px;
 }
 
-.host {
+app-knowledge .host {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
   overflow-wrap: anywhere;
 }
 
-.desc {
+app-knowledge .desc {
   color: var(--tk-ink);
   font-size: var(--tk-text-md);
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
 
-.confirm-actions {
+app-knowledge .confirm-actions {
   display: flex;
   justify-content: flex-end;
   gap: var(--tk-space-2);
@@ -141,20 +142,20 @@ h1 {
 }
 
 @media (max-width: 720px) {
-  .page {
+  app-knowledge .page {
     padding: var(--tk-space-4) var(--tk-space-4) 100px;
   }
 
-  .head {
+  app-knowledge .head {
     flex-direction: column;
     align-items: stretch;
   }
 
-  .filters {
+  app-knowledge .filters {
     grid-template-columns: 1fr 1fr;
   }
 
-  .search {
+  app-knowledge .search {
     grid-column: 1 / -1;
   }
 }

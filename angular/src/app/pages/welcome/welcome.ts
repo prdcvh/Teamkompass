@@ -12,7 +12,6 @@ import { CurrentTeam } from '../../core/team/current-team.service';
   selector: 'app-welcome',
   imports: [RouterLink],
   templateUrl: './welcome.html',
-  styleUrl: './welcome.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Welcome implements OnInit {

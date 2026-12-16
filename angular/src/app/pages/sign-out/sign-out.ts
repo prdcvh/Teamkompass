@@ -67,37 +67,6 @@ export function unsentHeadline(changes: UnsentChanges): string {
       <p>Du wirst abgemeldet …</p>
     }
   `,
-  styles: `
-    .page {
-      max-width: 560px;
-      padding: var(--tk-space-5);
-    }
-    .panel {
-      display: grid;
-      gap: var(--tk-space-3);
-    }
-    h1,
-    p {
-      margin: 0;
-    }
-    h1 {
-      font-size: var(--tk-text-title);
-    }
-    .panel > * {
-      min-width: 0;
-    }
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--tk-space-2);
-    }
-    /* Lange Beschriftung („Trotzdem abmelden …“) darf am Handy umbrechen statt die Karte zu sprengen. */
-    .actions button {
-      white-space: normal;
-      text-align: center;
-      max-width: 100%;
-    }
-  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SignOut {

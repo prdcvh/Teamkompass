@@ -18,7 +18,6 @@ import { ClubAdmins } from './club-admins';
   selector: 'tk-club',
   imports: [Button, Card, ClubAdmins, RouterLink],
   templateUrl: './club.html',
-  styleUrl: './club.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Club {

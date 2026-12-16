@@ -1,52 +1,53 @@
-:host {
+/* Globale Styles von <app-staff-account> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+app-staff-account {
   display: block;
 }
 
-.page {
+app-staff-account .page {
   display: grid;
   gap: var(--tk-space-4);
   max-width: 560px;
   padding: var(--tk-space-5);
 }
 
-h1,
-p {
+app-staff-account h1,
+app-staff-account p {
   margin: 0;
 }
 
-h1 {
+app-staff-account h1 {
   font-size: var(--tk-text-title);
 }
 
-.muted {
+app-staff-account .muted {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-.form {
+app-staff-account .form {
   display: grid;
   gap: var(--tk-space-4);
   padding: var(--tk-space-4);
 }
 
-.field {
+app-staff-account .field {
   display: grid;
   gap: 6px;
   align-content: start;
 }
 
-.password {
+app-staff-account .password {
   display: flex;
   gap: var(--tk-space-2);
   align-items: center;
 }
 
-.password .tk-input {
+app-staff-account .password .tk-input {
   flex: 1;
   min-width: 0;
 }
 
-.reveal {
+app-staff-account .reveal {
   flex: none;
   min-height: var(--tk-touch);
   padding: 0 var(--tk-space-3);
@@ -58,32 +59,32 @@ h1 {
   cursor: pointer;
 }
 
-.error {
+app-staff-account .error {
   color: var(--tk-red);
   font-size: var(--tk-text-sm);
 }
 
-.success {
+app-staff-account .success {
   color: var(--tk-green);
   font-size: var(--tk-text-sm);
   font-weight: 600;
 }
 
-[aria-invalid='true'] {
+app-staff-account [aria-invalid='true'] {
   border-color: var(--tk-red);
 }
 
 @media (max-width: 720px) {
-  .page {
+  app-staff-account .page {
     padding: var(--tk-space-4) var(--tk-space-4) 140px;
   }
 
-  .tk-input {
+  app-staff-account .tk-input {
     min-height: var(--tk-touch);
   }
 }
 
-.reveal:focus-visible {
+app-staff-account .reveal:focus-visible {
   outline: 2px solid var(--tk-red);
   outline-offset: 2px;
 }

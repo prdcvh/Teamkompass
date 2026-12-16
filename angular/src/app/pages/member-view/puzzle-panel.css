@@ -1,78 +1,79 @@
-:host {
+/* Globale Styles von <tk-puzzle-panel> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-puzzle-panel {
   display: block;
 }
 
-.puzzles {
+tk-puzzle-panel .puzzles {
   display: grid;
   gap: var(--tk-space-3);
 }
 
-.title {
+tk-puzzle-panel .title {
   margin: 0;
   font-size: var(--tk-text-lg);
 }
 
-.sub {
+tk-puzzle-panel .sub {
   margin: 0;
   font-size: var(--tk-text-md);
 }
 
-p {
+tk-puzzle-panel p {
   margin: 0;
 }
 
-.muted {
+tk-puzzle-panel .muted {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-.eyebrow {
+tk-puzzle-panel .eyebrow {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
   font-weight: 600;
 }
 
-.label {
+tk-puzzle-panel .label {
   font-weight: 600;
 }
 
-.rating {
+tk-puzzle-panel .rating {
   display: flex;
   flex-wrap: wrap;
   gap: var(--tk-space-3);
   align-items: center;
 }
 
-.rating .value {
+tk-puzzle-panel .rating .value {
   font-size: 2rem;
   line-height: 1;
 }
 
-.rating .muted {
+tk-puzzle-panel .rating .muted {
   flex: 1 1 16rem;
 }
 
-.puzzle,
-.result,
-.done,
-.done-detail {
+tk-puzzle-panel .puzzle,
+tk-puzzle-panel .result,
+tk-puzzle-panel .done,
+tk-puzzle-panel .done-detail {
   display: grid;
   gap: var(--tk-space-3);
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.chips {
+tk-puzzle-panel .chips {
   display: flex;
   flex-wrap: wrap;
   gap: var(--tk-space-2);
 }
 
-.puzzle-title {
+tk-puzzle-panel .puzzle-title {
   font-size: var(--tk-text-lg);
 }
 
-.scene-link {
+tk-puzzle-panel .scene-link {
   display: inline-flex;
   align-items: center;
   min-height: var(--tk-touch);
@@ -84,11 +85,11 @@ p {
   text-decoration: none;
 }
 
-.question {
+tk-puzzle-panel .question {
   font-weight: 600;
 }
 
-.answers {
+tk-puzzle-panel .answers {
   display: grid;
   gap: var(--tk-space-2);
   margin: 0;
@@ -96,7 +97,7 @@ p {
   list-style: none;
 }
 
-.answer {
+tk-puzzle-panel .answer {
   display: flex;
   gap: var(--tk-space-3);
   align-items: center;
@@ -113,25 +114,25 @@ p {
   touch-action: manipulation;
 }
 
-.answer:hover:not(:disabled) {
+tk-puzzle-panel .answer:hover:not(:disabled) {
   border-color: var(--tk-blue);
 }
 
-.answer:disabled {
+tk-puzzle-panel .answer:disabled {
   cursor: default;
 }
 
-.answer[data-state='correct'] {
+tk-puzzle-panel .answer[data-state='correct'] {
   border-color: var(--tk-green);
   background: var(--tk-soft-green);
 }
 
-.answer[data-state='wrong'] {
+tk-puzzle-panel .answer[data-state='wrong'] {
   border-color: var(--tk-red);
   background: var(--tk-soft-red);
 }
 
-.letter {
+tk-puzzle-panel .letter {
   display: inline-grid;
   flex: none;
   place-items: center;
@@ -142,37 +143,37 @@ p {
   font-weight: 700;
 }
 
-.verdict {
+tk-puzzle-panel .verdict {
   display: flex;
   flex-wrap: wrap;
   gap: var(--tk-space-2);
   font-weight: 700;
 }
 
-.verdict[data-solved='true'] {
+tk-puzzle-panel .verdict[data-solved='true'] {
   color: var(--tk-green);
 }
 
-.verdict[data-solved='false'] {
+tk-puzzle-panel .verdict[data-solved='false'] {
   color: var(--tk-red);
 }
 
-.delta {
+tk-puzzle-panel .delta {
   color: var(--tk-ink);
   font-weight: 600;
   white-space: nowrap;
 }
 
-.result button {
+tk-puzzle-panel .result button {
   justify-self: start;
 }
 
-.error {
+tk-puzzle-panel .error {
   color: var(--tk-red);
   font-size: var(--tk-text-sm);
 }
 
-.done-list {
+tk-puzzle-panel .done-list {
   display: grid;
   gap: var(--tk-space-1);
   margin: 0;
@@ -180,7 +181,7 @@ p {
   list-style: none;
 }
 
-.done-row {
+tk-puzzle-panel .done-row {
   display: flex;
   gap: var(--tk-space-2);
   align-items: center;
@@ -195,27 +196,27 @@ p {
   cursor: pointer;
 }
 
-.done-title {
+tk-puzzle-panel .done-title {
   flex: 1;
   min-width: 0;
 }
 
-.mark {
+tk-puzzle-panel .mark {
   flex: none;
   width: 1.5rem;
   font-weight: 700;
   text-align: center;
 }
 
-.mark[data-solved='true'] {
+tk-puzzle-panel .mark[data-solved='true'] {
   color: var(--tk-green);
 }
 
-.mark[data-solved='false'] {
+tk-puzzle-panel .mark[data-solved='false'] {
   color: var(--tk-red);
 }
 
-.done-detail {
+tk-puzzle-panel .done-detail {
   gap: var(--tk-space-2);
   padding: 0 0 var(--tk-space-2) 2rem;
 }

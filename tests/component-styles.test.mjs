@@ -17,11 +17,6 @@ const stylesDir = join(angular, 'src', 'styles');
 
 /** Noch nicht umgezogen (Teil 2–4 von SCRUM-236). Nur streichen, nie ergänzen. Pfade relativ zu angular/src/app. */
 const NOT_YET_MOVED = [
-  'app.ts',
-  'pages/access/access.ts',
-  'pages/access/invite-dialog.ts',
-  'pages/club/club-admins.ts',
-  'pages/club/club.ts',
   'pages/event-rating/event-details.ts',
   'pages/event-rating/event-rating.ts',
   'pages/event-rating/match-check.ts',
@@ -30,30 +25,10 @@ const NOT_YET_MOVED = [
   'pages/events/event-dialog.ts',
   'pages/events/events.ts',
   'pages/events/schedule-import-dialog.ts',
-  'pages/export/export.ts',
-  'pages/export/season-report-panel.ts',
-  'pages/field-tests/field-tests.ts',
-  'pages/home/home-board/home-board.ts',
-  'pages/home/home-lineup/home-lineup.ts',
-  'pages/home/home-ranking/home-ranking.ts',
-  'pages/home/home.ts',
-  'pages/knowledge/entry-dialog.ts',
-  'pages/knowledge/knowledge.ts',
-  'pages/knowledge/learning-paths.ts',
-  'pages/knowledge/path-dialog.ts',
-  'pages/knowledge/puzzle-dialog.ts',
-  'pages/knowledge/puzzles.ts',
   'pages/lineup/lineup.ts',
   'pages/live/live.ts',
-  'pages/login/login.ts',
-  'pages/measurement-plan/measurement-plan.ts',
-  'pages/member-view/connect-email.ts',
-  'pages/member-view/learning-panel.ts',
   'pages/member-view/member-view.ts',
-  'pages/member-view/puzzle-panel.ts',
-  'pages/member-view/rsvp-panel.ts',
   'pages/member-view/self-report-panel.ts',
-  'pages/member-view/streak-panel.ts',
   'pages/opponents/opponent-dialog.ts',
   'pages/opponents/opponents.ts',
   'pages/planning/break-dialog.ts',
@@ -87,22 +62,11 @@ const NOT_YET_MOVED = [
   'pages/profile/profile.ts',
   'pages/profile/self-report-history.ts',
   'pages/profile/tactic-diagnostics-card.ts',
-  'pages/register/register.ts',
-  'pages/search/search.ts',
-  'pages/settings/club-admin-card.ts',
-  'pages/settings/competence-settings-card.ts',
-  'pages/settings/rating-scale-card.ts',
-  'pages/settings/settings.ts',
-  'pages/sign-out/sign-out.ts',
   'pages/squad/player-dialog.ts',
   'pages/squad/squad.ts',
-  'pages/staff-account/staff-account.ts',
-  'pages/styleguide/styleguide.ts',
   'pages/team-analysis/club-comparison-card.ts',
   'pages/team-analysis/development-view-card.ts',
   'pages/team-analysis/team-analysis.ts',
-  'pages/team-choice/team-choice.ts',
-  'pages/welcome/welcome.ts',
 ];
 
 /** Grundstil, keine Komponenten-Styles: liegt in angular/src/styles/, aber in keinem Bereich. */
@@ -171,16 +135,23 @@ test('Umgezogene Stylesheets: kein :host/::ng-deep, jede Regel beginnt mit dem E
   for (const css of imported) {
     const text = stripComments(readFileSync(css, 'utf8'));
     assert.doesNotMatch(text, /:host|::ng-deep/, `${rel(css)}: :host/::ng-deep wirken global nicht – siehe Umzugsregel`);
-    // Komponente zur Datei: gleiche Basis im selben Ordner.
+    // Komponente zur Datei: gleiche Basis im selben Ordner. Geteilte Dateien (SCRUM-459, z. B. record-dialogs.css):
+    // keine Komponente gleichen Namens, dann gilt jede Komponente aus demselben Ordner als Besitzer.
     const component = components.find(({ file }) => file === css.replace(/\.css$/, '.ts'));
-    assert.ok(component, `${rel(css)}: keine Komponente gleichen Namens daneben`);
-    const selector = /selector:\s*'([^']+)'/.exec(component.text)[1];
-    const hostClass = /host:\s*\{[^}]*?\bclass:\s*'([^' ]+)/s.exec(component.text)?.[1];
-    const hosts = [selector, hostClass && `.${hostClass}`].filter((h) => h && /^[.a-z][\w-]*$/.test(h));
+    const owners = component ? [component] : components.filter(({ file }) => dirname(file) === dirname(css));
+    assert.ok(owners.length, `${rel(css)}: keine Komponente gleichen Namens bzw. im selben Ordner`);
+    const hosts = owners.flatMap(({ text }) => {
+      const selector = /selector:\s*'([^']+)'/.exec(text)?.[1];
+      const hostClass = /host:\s*\{[^}]*?\bclass:\s*'([^' ]+)/s.exec(text)?.[1];
+      return [selector, hostClass && `.${hostClass}`];
+    }).filter((h) => h && /^[.a-z][\w-]*$/.test(h));
     for (const prelude of rulePreludes(text)) {
       for (const sel of prelude.split(/,(?![^(]*\))/).map((s) => s.trim())) {
         const first = firstCompound(sel);
-        const scoped = hosts.some((h) => new RegExp(`(^|[^\\w-])${h.replace('.', '\\.')}(?![\\w-])`).test(first));
+        const hasHost = (text) => hosts.some((h) => new RegExp(`(^|[^\\w-])${h.replace('.', '\\.')}(?![\\w-])`).test(text));
+        // Geteilte Datei mit :is(tk-a, tk-b) … davor: jede Alternative muss ein Besitzer sein.
+        const alternatives = /^:is\(([^()]*)\)/.exec(first)?.[1].split(',').map((s) => s.trim());
+        const scoped = !component && alternatives ? alternatives.every(hasHost) : hasHost(first);
         assert.ok(scoped, `${rel(css)}: „${sel}“ beginnt nicht mit ${hosts.join(' oder ')} und wirkt dadurch auf die ganze App`);
       }
     }

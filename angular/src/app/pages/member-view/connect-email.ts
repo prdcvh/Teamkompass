@@ -63,49 +63,6 @@ import { Card } from '../../ui/card/card';
       }
     }
   `,
-  styles: `
-    :host {
-      display: block;
-    }
-    .connect,
-    .connect-form {
-      display: grid;
-      gap: var(--tk-space-3);
-    }
-    .connect > button {
-      justify-self: start;
-    }
-    h2,
-    p {
-      margin: 0;
-    }
-    h2 {
-      font-size: var(--tk-text-lg, 18px);
-    }
-    .connect-text,
-    .connect-hint,
-    .connect-done {
-      color: var(--tk-muted);
-      font-size: var(--tk-text-sm);
-    }
-    .connect-hint {
-      margin-top: calc(-1 * var(--tk-space-2));
-    }
-    .connect-warning,
-    .connect-error {
-      padding: var(--tk-space-3);
-      color: var(--tk-red-dark);
-      background: var(--tk-soft-red);
-      border-radius: var(--tk-radius-md);
-      font-size: var(--tk-text-sm);
-      font-weight: 600;
-    }
-    .connect-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--tk-space-2);
-    }
-  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ConnectEmail {

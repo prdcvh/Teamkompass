@@ -53,6 +53,11 @@ const SHOTS = [
     { name: 'dialog-lernpfad-bearbeiten', path: '/wissen', click: { role: 'button', name: 'Lernpfad bearbeiten:' } },
     { name: 'dialog-raetsel-bearbeiten', path: '/wissen', click: { role: 'button', name: 'Rätsel bearbeiten:' } },
     { name: 'mehr-blatt', path: '/start', only: 'mobile', click: { role: 'button', name: 'Mehr', exact: true } },
+    // SCRUM-461: übrige Seiten und Dialoge (Verein, Messplan, Abmelden, Zugang erzeugen).
+    { path: '/verein' },
+    { path: '/messplan' },
+    { path: '/abmelden' },
+    { name: 'dialog-zugang', path: '/zugaenge', click: { role: 'button', name: 'Zugang erzeugen' } },
   ]);
 
 const VIEWPORTS = {
