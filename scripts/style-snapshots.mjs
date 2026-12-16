@@ -58,6 +58,7 @@ const SHOTS = [
     { path: '/messplan' },
     { path: '/abmelden' },
     { name: 'dialog-zugang', path: '/zugaenge', click: { role: 'button', name: 'Zugang erzeugen' } },
+    { name: 'dialog-eintrag-bearbeiten', path: '/wissen', click: { role: 'button', name: 'Eintrag bearbeiten:' } },
   ]);
 
 const VIEWPORTS = {
