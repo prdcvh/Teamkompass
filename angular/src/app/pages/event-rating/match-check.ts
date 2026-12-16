@@ -28,41 +28,6 @@ import type { MatchConsistency } from '../../core/ratings/match-consistency';
       }
     }
   `,
-  styles: `
-    :host {
-      display: block;
-    }
-
-    .box {
-      margin: 0 0 var(--tk-space-3);
-      padding: var(--tk-space-2) var(--tk-space-3);
-      border: 1px solid var(--tk-border, currentColor);
-      border-radius: var(--tk-radius-md);
-      font-size: var(--tk-text-sm, 14px);
-      overflow-wrap: anywhere;
-    }
-
-    .warn {
-      color: var(--tk-amber);
-      background: var(--tk-soft-amber);
-      border-color: var(--tk-amber);
-    }
-
-    .ok {
-      color: var(--tk-green);
-      background: var(--tk-soft-green);
-      border-color: transparent;
-    }
-
-    .head {
-      display: block;
-    }
-
-    ul {
-      margin: var(--tk-space-1) 0 0;
-      padding-left: var(--tk-space-4);
-    }
-  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MatchCheck {

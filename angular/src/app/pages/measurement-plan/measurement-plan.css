@@ -1,36 +1,37 @@
-:host {
+/* Globale Styles von <app-measurement-plan> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+app-measurement-plan {
   display: block;
 }
 
-.page {
+app-measurement-plan .page {
   display: grid;
   gap: var(--tk-space-4);
   max-width: 900px;
   padding: var(--tk-space-5);
 }
 
-h1,
-h2,
-p {
+app-measurement-plan h1,
+app-measurement-plan h2,
+app-measurement-plan p {
   margin: 0;
 }
 
-h1 {
+app-measurement-plan h1 {
   font-size: var(--tk-text-title);
 }
 
-.muted,
-.sync {
+app-measurement-plan .muted,
+app-measurement-plan .sync {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-.sync[data-state='error'] {
+app-measurement-plan .sync[data-state='error'] {
   color: var(--tk-red);
   font-weight: 600;
 }
 
-.notice {
+app-measurement-plan .notice {
   display: grid;
   justify-items: start;
   gap: var(--tk-space-3);
@@ -40,30 +41,30 @@ h1 {
   border-radius: var(--tk-radius-lg);
 }
 
-.empty,
-.round,
-.panel {
+app-measurement-plan .empty,
+app-measurement-plan .round,
+app-measurement-plan .panel {
   display: grid;
   gap: var(--tk-space-3);
   padding: var(--tk-space-4);
 }
 
-.summary,
-.actions,
-.controls,
-.who {
+app-measurement-plan .summary,
+app-measurement-plan .actions,
+app-measurement-plan .controls,
+app-measurement-plan .who {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--tk-space-3);
 }
 
-progress {
+app-measurement-plan progress {
   width: 100%;
 }
 
-.list,
-.plain {
+app-measurement-plan .list,
+app-measurement-plan .plain {
   display: grid;
   gap: var(--tk-space-3);
   margin: 0;
@@ -71,7 +72,7 @@ progress {
   list-style: none;
 }
 
-.row {
+app-measurement-plan .row {
   display: grid;
   gap: var(--tk-space-3);
   padding: var(--tk-space-4);
@@ -80,41 +81,41 @@ progress {
   border-radius: var(--tk-radius-lg);
 }
 
-.row[data-status='overdue'] {
+app-measurement-plan .row[data-status='overdue'] {
   border-color: var(--tk-red);
 }
 
-.who a {
+app-measurement-plan .who a {
   font-weight: 600;
 }
 
-.facts {
+app-measurement-plan .facts {
   display: flex;
   flex-wrap: wrap;
   gap: var(--tk-space-4);
   margin: 0;
 }
 
-.facts dt {
+app-measurement-plan .facts dt {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-.facts dd {
+app-measurement-plan .facts dd {
   margin: 0;
 }
 
-.controls {
+app-measurement-plan .controls {
   align-items: flex-end;
 }
 
 @media (max-width: 640px) {
-  .page {
+  app-measurement-plan .page {
     padding: var(--tk-space-4) 16px;
   }
 
-  .controls > *,
-  .actions > button {
+  app-measurement-plan .controls > *,
+app-measurement-plan .actions > button {
     flex: 1 1 100%;
   }
 }

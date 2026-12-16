@@ -1,37 +1,38 @@
-form {
+/* Globale Styles von <tk-opponent-dialog> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-opponent-dialog form {
   display: grid;
   gap: var(--tk-space-4);
   max-height: 70vh;
   overflow-y: auto;
 }
 
-.field {
+tk-opponent-dialog .field {
   display: grid;
   gap: 6px;
   align-content: start;
 }
 
-.grid {
+tk-opponent-dialog .grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--tk-space-3);
 }
 
-textarea {
+tk-opponent-dialog textarea {
   resize: vertical;
 }
 
-.error {
+tk-opponent-dialog .error {
   color: var(--tk-red);
   font-size: var(--tk-text-sm);
   font-weight: 400;
 }
 
-[aria-invalid='true'] {
+tk-opponent-dialog [aria-invalid='true'] {
   border-color: var(--tk-red);
 }
 
-menu {
+tk-opponent-dialog menu {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -41,33 +42,33 @@ menu {
 }
 
 /* `.tk-button` davor: muss gegen Größe/Variante des Knopf-Bausteins gewinnen (bisher Zufall der Style-Reihenfolge, SCRUM-458). */
-.tk-button.delete {
+tk-opponent-dialog .tk-button.delete {
   margin-right: auto;
   color: var(--tk-red);
 }
 
-button,
-input,
-select,
-textarea {
+tk-opponent-dialog button,
+tk-opponent-dialog input,
+tk-opponent-dialog select,
+tk-opponent-dialog textarea {
   touch-action: manipulation;
 }
 
 @media (max-width: 720px) {
-  .grid {
+  tk-opponent-dialog .grid {
     grid-template-columns: 1fr;
   }
 
-  menu button {
+  tk-opponent-dialog menu button {
     min-height: var(--tk-touch);
   }
 
-  form {
+  tk-opponent-dialog form {
     max-height: 78vh;
   }
 
   /* Schaltflächen bleiben beim Scrollen des langen Formulars sichtbar */
-  menu {
+  tk-opponent-dialog menu {
     position: sticky;
     bottom: 0;
     padding-top: var(--tk-space-2);

@@ -1,47 +1,48 @@
-form {
+/* Globale Styles von <tk-series-dialog> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-series-dialog form {
   display: grid;
   gap: var(--tk-space-4);
   max-height: 70vh;
   overflow-y: auto;
 }
 
-.field {
+tk-series-dialog .field {
   display: grid;
   gap: 6px;
   align-content: start;
 }
 
-.grid {
+tk-series-dialog .grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--tk-space-3);
 }
 
-.full {
+tk-series-dialog .full {
   grid-column: 1 / -1;
 }
 
-.place {
+tk-series-dialog .place {
   display: grid;
   gap: var(--tk-space-2);
 }
 
-p {
+tk-series-dialog p {
   margin: 0;
 }
 
-.hint {
+tk-series-dialog .hint {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-.place-actions {
+tk-series-dialog .place-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--tk-space-2);
 }
 
-.places {
+tk-series-dialog .places {
   display: grid;
   gap: var(--tk-space-2);
   margin: 0;
@@ -49,7 +50,7 @@ p {
   list-style: none;
 }
 
-.place-option {
+tk-series-dialog .place-option {
   display: grid;
   gap: 2px;
   width: 100%;
@@ -64,22 +65,22 @@ p {
   cursor: pointer;
 }
 
-.place-option:focus-visible {
+tk-series-dialog .place-option:focus-visible {
   outline: none;
   box-shadow: var(--tk-focus-ring);
 }
 
-.error {
+tk-series-dialog .error {
   color: var(--tk-red);
   font-size: var(--tk-text-sm);
   font-weight: 400;
 }
 
-[aria-invalid='true'] {
+tk-series-dialog [aria-invalid='true'] {
   border-color: var(--tk-red);
 }
 
-menu {
+tk-series-dialog menu {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -88,31 +89,31 @@ menu {
   padding: 0;
 }
 
-.delete {
+tk-series-dialog .delete {
   margin-right: auto;
   color: var(--tk-red);
 }
 
-button,
-input,
-select {
+tk-series-dialog button,
+tk-series-dialog input,
+tk-series-dialog select {
   touch-action: manipulation;
 }
 
 @media (max-width: 720px) {
-  .grid {
+  tk-series-dialog .grid {
     grid-template-columns: 1fr;
   }
 
-  menu button {
+  tk-series-dialog menu button {
     min-height: var(--tk-touch);
   }
 
-  form {
+  tk-series-dialog form {
     max-height: 78vh;
   }
 
-  menu {
+  tk-series-dialog menu {
     position: sticky;
     bottom: 0;
     padding-top: var(--tk-space-2);
@@ -120,7 +121,7 @@ select {
   }
 }
 
-.preview {
+tk-series-dialog .preview {
   margin: 0;
   padding: var(--tk-space-3);
   color: var(--tk-ink);

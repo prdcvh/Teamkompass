@@ -32,7 +32,6 @@ const METRIC_TONES: Readonly<Record<EffectiveStatus, string>> = {
   selector: 'app-squad',
   imports: [RouterLink, Button, Card, Dialog, Icon, Status, PlayerDialog],
   templateUrl: './squad.html',
-  styleUrl: './squad.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Squad implements OnInit {

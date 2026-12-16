@@ -1,43 +1,44 @@
-:host {
+/* Globale Styles von <app-opponents> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+app-opponents {
   display: block;
 }
 
-.page {
+app-opponents .page {
   display: grid;
   gap: var(--tk-space-4);
   max-width: 1100px;
   padding: var(--tk-space-5);
 }
 
-.head {
+app-opponents .head {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--tk-space-4);
 }
 
-h1,
-p {
+app-opponents h1,
+app-opponents p {
   margin: 0;
 }
 
-h1 {
+app-opponents h1 {
   font-size: var(--tk-text-title);
 }
 
-.meta,
-.muted,
-.sync {
+app-opponents .meta,
+app-opponents .muted,
+app-opponents .sync {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-.sync[data-state='error'] {
+app-opponents .sync[data-state='error'] {
   color: var(--tk-red);
   font-weight: 600;
 }
 
-.notice {
+app-opponents .notice {
   display: grid;
   justify-items: start;
   gap: var(--tk-space-3);
@@ -47,7 +48,7 @@ h1 {
   border-radius: var(--tk-radius-lg);
 }
 
-.empty {
+app-opponents .empty {
   display: grid;
   justify-items: center;
   gap: var(--tk-space-3);
@@ -55,40 +56,40 @@ h1 {
   color: var(--tk-muted);
 }
 
-.list {
+app-opponents .list {
   display: grid;
   gap: var(--tk-space-3);
 }
 
-.opponent {
+app-opponents .opponent {
   display: grid;
   gap: var(--tk-space-3);
   padding: var(--tk-space-4);
 }
 
-.top {
+app-opponents .top {
   display: flex;
   gap: var(--tk-space-3);
   align-items: flex-start;
   justify-content: space-between;
 }
 
-.who {
+app-opponents .who {
   display: grid;
   gap: 2px;
   min-width: 0;
 }
 
-.who strong {
+app-opponents .who strong {
   font-size: var(--tk-text-lg);
 }
 
-.who small {
+app-opponents .who small {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-.badge {
+app-opponents .badge {
   justify-self: start;
   padding: 2px var(--tk-space-3);
   color: var(--tk-red);
@@ -98,30 +99,30 @@ h1 {
   font-weight: 600;
 }
 
-.actions {
+app-opponents .actions {
   display: flex;
   flex: none;
   gap: var(--tk-space-2);
 }
 
-.danger {
+app-opponents .danger {
   color: var(--tk-red);
 }
 
-summary {
+app-opponents summary {
   cursor: pointer;
   font-size: var(--tk-text-sm);
   font-weight: 600;
 }
 
-.detail-grid {
+app-opponents .detail-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: var(--tk-space-3);
   margin-top: var(--tk-space-3);
 }
 
-.detail-grid span {
+app-opponents .detail-grid span {
   color: var(--tk-muted);
   font-size: var(--tk-text-xs);
   font-weight: 600;
@@ -129,12 +130,12 @@ summary {
   text-transform: uppercase;
 }
 
-.detail-grid p {
+app-opponents .detail-grid p {
   font-size: var(--tk-text-sm);
   white-space: pre-wrap;
 }
 
-.fab {
+app-opponents .fab {
   position: fixed;
   right: var(--tk-space-4);
   bottom: calc(76px + env(safe-area-inset-bottom));
@@ -150,32 +151,32 @@ summary {
   cursor: pointer;
 }
 
-.fab tk-icon {
+app-opponents .fab tk-icon {
   width: 24px;
   height: 24px;
 }
 
-.error {
+app-opponents .error {
   color: var(--tk-red);
 }
 
-.confirm-actions {
+app-opponents .confirm-actions {
   display: flex;
   justify-content: flex-end;
   gap: var(--tk-space-2);
 }
 
 @media (max-width: 720px) {
-  .page {
+  app-opponents .page {
     padding: var(--tk-space-4) var(--tk-space-4) 140px;
   }
 
-  .top {
+  app-opponents .top {
     flex-direction: column;
   }
 
-  .tk-input {
+  app-opponents .tk-input {
     min-height: var(--tk-touch);
   }
 }
-.games { margin: 6px 0 0; padding-left: 18px; }
+app-opponents .games { margin: 6px 0 0; padding-left: 18px; }

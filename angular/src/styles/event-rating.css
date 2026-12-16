@@ -1,0 +1,5 @@
+/* Bereich „event-rating“: globale Komponenten-Styles (SCRUM-236), eingebunden über angular.json → styles. */
+@import '../app/pages/event-rating/event-details.css';
+@import '../app/pages/event-rating/event-rating.css';
+@import '../app/pages/event-rating/match-check.css';
+@import '../app/pages/event-rating/tactic-scenes-panel.css';

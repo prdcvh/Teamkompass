@@ -1,11 +1,12 @@
-form {
+/* Globale Styles von <tk-player-dialog> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-player-dialog form {
   display: grid;
   gap: var(--tk-space-4);
   max-height: 70vh;
   overflow-y: auto;
 }
 
-fieldset {
+tk-player-dialog fieldset {
   display: grid;
   gap: var(--tk-space-3);
   min-width: 0;
@@ -14,32 +15,32 @@ fieldset {
   border: 0;
 }
 
-legend {
+tk-player-dialog legend {
   padding: 0;
   margin-bottom: var(--tk-space-2);
   font-size: var(--tk-text-sm);
   font-weight: 600;
 }
 
-.field {
+tk-player-dialog .field {
   display: grid;
   gap: 6px;
   align-content: start;
 }
 
-.grid {
+tk-player-dialog .grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--tk-space-3);
 }
 
-.chips {
+tk-player-dialog .chips {
   display: flex;
   flex-wrap: wrap;
   gap: var(--tk-space-2);
 }
 
-.position {
+tk-player-dialog .position {
   min-width: 52px;
   min-height: 36px;
   padding: 0 var(--tk-space-3);
@@ -51,13 +52,13 @@ legend {
   cursor: pointer;
 }
 
-.position[aria-pressed='true'] {
+tk-player-dialog .position[aria-pressed='true'] {
   color: var(--tk-on-red);
   background: var(--tk-red);
   border-color: var(--tk-red);
 }
 
-.segmented {
+tk-player-dialog .segmented {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 2px;
@@ -66,7 +67,7 @@ legend {
   border-radius: var(--tk-radius-md);
 }
 
-.segmented button {
+tk-player-dialog .segmented button {
   min-height: var(--tk-touch);
   color: var(--tk-muted);
   background: transparent;
@@ -77,23 +78,23 @@ legend {
   cursor: pointer;
 }
 
-.segmented button[aria-checked='true'] {
+tk-player-dialog .segmented button[aria-checked='true'] {
   color: var(--tk-ink);
   background: var(--tk-surface);
   box-shadow: var(--tk-shadow-card);
 }
 
-.error {
+tk-player-dialog .error {
   color: var(--tk-red);
   font-size: var(--tk-text-sm);
   font-weight: 400;
 }
 
-[aria-invalid='true'] {
+tk-player-dialog [aria-invalid='true'] {
   border-color: var(--tk-red);
 }
 
-menu {
+tk-player-dialog menu {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -103,36 +104,36 @@ menu {
 }
 
 /* `.tk-button` davor: muss gegen Größe/Variante des Knopf-Bausteins gewinnen (bisher Zufall der Style-Reihenfolge, SCRUM-458). */
-.tk-button.delete {
+tk-player-dialog .tk-button.delete {
   margin-right: auto;
   color: var(--tk-red);
 }
 
-button,
-input,
-select {
+tk-player-dialog button,
+tk-player-dialog input,
+tk-player-dialog select {
   touch-action: manipulation;
 }
 
 @media (max-width: 720px) {
-  .grid {
+  tk-player-dialog .grid {
     grid-template-columns: 1fr;
   }
 
-  .position {
+  tk-player-dialog .position {
     min-height: var(--tk-touch);
   }
 
-  menu button {
+  tk-player-dialog menu button {
     min-height: var(--tk-touch);
   }
 
-  form {
+  tk-player-dialog form {
     max-height: 78vh;
   }
 
   /* Schaltflächen bleiben beim Scrollen des langen Formulars sichtbar */
-  menu {
+  tk-player-dialog menu {
     position: sticky;
     bottom: 0;
     padding-top: var(--tk-space-2);
