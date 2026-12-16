@@ -966,7 +966,7 @@ service cloud.firestore {
         //   widerrufener Einwilligung, in fremden Vereinen nur mit dokumentierter Einwilligung (wie Gesundheitsdaten,
         //   mayStoreHealth). by = eigene Rolle, byUid = eigenes Konto, Zeitpunkte vom Server.
         // - Korrigieren: Trainer jeden Eintrag, Spieler/Eltern nur Eintraege von Spieler/Eltern; wer eingetragen hat
-        //   (by, byUid), createdAt und der Ursprung bleiben. Loeschen: Trainer jeden, Spieler/Eltern die von Spieler/Eltern
+        //   (by, byUid), createdAt und der Ursprung bleiben (bei uebernommenen Einheiten auch Datum, Art und Rahmen). Loeschen: Trainer jeden, Spieler/Eltern die von Spieler/Eltern
         //   (auch nach einem Widerruf).
         // - Ursprung (PO-Antwort 3, Abgleich ueber Teams): originTeamId/originEventId nur, wenn der Schreibende selbst
         //   Spieler bzw. Eltern im anderen Team ist (dasselbe Konto = derselbe Spieler, Zugang nicht abgelaufen), der Termin
@@ -1043,7 +1043,12 @@ service cloud.firestore {
             && request.resource.data.byUid == resource.data.byUid
             && request.resource.data.createdAt == resource.data.createdAt
             && request.resource.data.originTeamId == resource.data.originTeamId
-            && request.resource.data.originEventId == resource.data.originEventId;
+            && request.resource.data.originEventId == resource.data.originEventId
+            // Eine uebernommene Einheit behaelt Datum, Art und Rahmen ihres Ursprungs.
+            && (resource.data.originTeamId == null
+              || (request.resource.data.date == resource.data.date
+                && request.resource.data.kind == resource.data.kind
+                && request.resource.data.setting == resource.data.setting));
           allow delete: if isTrainer() || (isPlayerFor(playerId) && resource.data.get('by', '') in ['player', 'parent']);
         }
       }

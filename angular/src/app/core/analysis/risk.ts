@@ -53,14 +53,7 @@ import { formatDate } from '../shared/dates';
 import { ageContext, ageInYears, growthDataNote, recoverySignals } from './load-context';
 import { type Rating, roundGrade } from '../ratings/rating';
 import { type DatedLoad, type LoadCurvePoint, loadCurve, workloadRatio } from './load-curve';
-import {
-  EXTRA_SESSIONS_INCOMPLETE_TEXT,
-  EXTRA_SESSIONS_NOT_INCLUDED_TEXT,
-  EXTRA_SESSIONS_REVOKED_TEXT,
-  type ExtraSession,
-  countedExtraSessions,
-  extraSessionLoad,
-} from './extra-sessions';
+import { EXTRA_SESSIONS_INCOMPLETE_TEXT, EXTRA_SESSIONS_NOT_INCLUDED_TEXT, EXTRA_SESSIONS_REVOKED_TEXT, type ExtraSession, extraLoads } from './extra-sessions';
 import { hardSessionsReason, recentHardSessionPairs } from './hard-sessions';
 import {
   LOAD_RULES_VERSION,
@@ -239,6 +232,7 @@ export const HABITUAL_MIN_TIMES = 2;
 export { RECOVERY_DROP, ageContext } from './load-context';
 /** Text des Hinweises „zwei sehr harte Einheiten“; die Wenn-dann-Regel „Wachstum und Belastung“ (SCRUM-257) erkennt ihn daran. */
 export { HARD_SESSIONS_CALENDAR_REASON, HARD_SESSIONS_REASON } from './hard-sessions';
+export { type ExtraLoad, extraLoads } from './extra-sessions';
 
 const tookPart = (rating: Rating | null | undefined) => rating?.attendance === 'present' || rating?.attendance === 'limited';
 
@@ -255,29 +249,6 @@ function teamLoads(items: readonly EventRating[]): DatedLoad[] {
   return items.filter(({ rating }) => tookPart(rating)).map(({ event, rating }) => ({ date: event.date, load: sessionLoad(event, rating!) }));
 }
 
-/** Eine Einheit außerhalb des Teams als Belastung (mit Anstrengung, für „zwei sehr harte Einheiten“). */
-export interface ExtraLoad extends DatedLoad {
-  readonly id: string;
-  readonly kind: ExtraSession['kind'];
-  readonly exertion: number;
-  readonly minutes: number;
-}
-
-/**
- * Zusätzliche Einheiten, die in die Belastung eingehen (SCRUM-274): ohne Doppelerfassungen; bei widerrufener
- * Einwilligung keine (PO-Antwort 4: nicht anzeigen, nicht mitrechnen).
- */
-export function extraLoads(player: Pick<Player, 'consentStatus'>, sessions: readonly ExtraSession[] | null): ExtraLoad[] {
-  if (!sessions || isConsentRevoked(player)) return [];
-  return countedExtraSessions(sessions).map((session) => ({
-    id: session.id,
-    date: session.date,
-    load: extraSessionLoad(session),
-    kind: session.kind,
-    exertion: session.exertion,
-    minutes: session.minutes,
-  }));
-}
 
 /** Woher die Minuten eines Termins stammen: eingetragen (Messwert) oder geschätzt (SCRUM-271). */
 export type MinutesSource = 'recorded' | 'estimated';

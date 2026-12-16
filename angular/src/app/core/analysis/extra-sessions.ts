@@ -18,7 +18,9 @@
  * selben Tag mit gleicher Art und gleichem Rahmen (z. B. Trainer und Spieler tragen dasselbe Stützpunkttraining ein).
  * Reine Funktionen ohne Angular/Firebase; Tests in extra-sessions.spec.ts.
  */
+import { type Player, isConsentRevoked } from '../player/player';
 import { addDays, isIsoDate } from '../shared/dates';
+import type { DatedLoad } from './load-curve';
 
 export const EXTRA_SESSION_KINDS = ['training', 'match'] as const;
 export type ExtraSessionKind = (typeof EXTRA_SESSION_KINDS)[number];
@@ -215,6 +217,30 @@ export function countedExtraSessions(sessions: readonly ExtraSession[]): ExtraSe
   return accountExtraSessions(sessions)
     .filter((entry) => entry.counted)
     .map((entry) => entry.session);
+}
+
+/** Eine Einheit außerhalb des Teams als Belastung (mit Anstrengung, für „zwei sehr harte Einheiten“). */
+export interface ExtraLoad extends DatedLoad {
+  readonly id: string;
+  readonly kind: ExtraSessionKind;
+  readonly exertion: number;
+  readonly minutes: number;
+}
+
+/**
+ * Zusätzliche Einheiten, die in die Belastung eingehen: ohne Doppelerfassungen; bei widerrufener Einwilligung keine
+ * (PO-Antwort 4: nicht anzeigen, nicht mitrechnen). `null` = nicht geladen bzw. nicht lesbar.
+ */
+export function extraLoads(player: Pick<Player, 'consentStatus'>, sessions: readonly ExtraSession[] | null): ExtraLoad[] {
+  if (!sessions || isConsentRevoked(player)) return [];
+  return countedExtraSessions(sessions).map((session) => ({
+    id: session.id,
+    date: session.date,
+    load: extraSessionLoad(session),
+    kind: session.kind,
+    exertion: session.exertion,
+    minutes: session.minutes,
+  }));
 }
 
 /** Text zu einer Doppelerfassung, z. B. für die Liste. */

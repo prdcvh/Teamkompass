@@ -194,6 +194,10 @@ test("Einheit aus dem zweiten Team übernehmen: nur der Spieler selbst, mit Ursp
   await assertFails(setDoc(session("pl1", "nochmal"), fromOther("player", "pl1")));
   await assertSucceeds(updateDoc(session("pl1", `${OTHER}__evB`), { exertion: 6, updatedAt: serverTimestamp() }));
   await assertSucceeds(updateDoc(session("coach", `${OTHER}__evB`), { minutes: 80, updatedAt: serverTimestamp() }));
+  // Datum, Art und Rahmen einer übernommenen Einheit bleiben die des Ursprungs.
+  await assertFails(updateDoc(session("pl1", `${OTHER}__evB`), { date: iso(-2), updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(session("coach", `${OTHER}__evB`), { kind: "training", updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(session("pl1", `${OTHER}__evB`), { setting: "school", updatedAt: serverTimestamp() }));
 });
 
 test("Ursprung nur mit verlässlicher Verknüpfung: eigenes Konto im anderen Team, Termin dort, gleiches Datum", async () => {

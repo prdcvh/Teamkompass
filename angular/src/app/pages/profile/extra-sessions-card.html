@@ -1,0 +1,160 @@
+@if (visible()) {
+  <tk-card>
+    <section class="xs" aria-labelledby="xs-title" data-testid="extra-sessions">
+      <div class="xs-head">
+        <h2 id="xs-title">Einheiten außerhalb des Teams</h2>
+        @if (ready() && service.canAdd() && !revoked() && !locked() && editing() === null) {
+          <button tkButton size="sm" variant="primary" type="button" data-testid="xs-add" (click)="openNew()">+ Einheit eintragen</button>
+        }
+      </div>
+
+      @if (revoked()) {
+        <p class="xs-note" role="status" data-testid="xs-revoked">
+          Die Einwilligung ist widerrufen. Einheiten außerhalb des Teams werden nicht gespeichert, nicht angezeigt und nicht zur Belastung gezählt.
+        </p>
+        @if (trainer() && service.readable() && service.sessions().length > 0) {
+          <div class="xs-actions">
+            <button tkButton size="sm" type="button" data-testid="xs-remove-all" (click)="removeAll()">
+              {{ confirmAll() ? 'Wirklich alle ' + service.sessions().length + ' Einträge löschen?' : 'Vorhandene Einträge löschen (' + service.sessions().length + ')' }}
+            </button>
+            @if (confirmAll()) {
+              <button tkButton size="sm" type="button" (click)="confirmAll.set(false)">Abbrechen</button>
+            }
+          </div>
+          @if (allError(); as message) {
+            <p class="xs-error" role="alert">{{ message }}</p>
+          }
+        }
+      } @else if (locked()) {
+        <p class="xs-note" role="status" data-testid="xs-locked">
+          Für {{ player().name }} fehlt die dokumentierte Einwilligung. Einheiten außerhalb des Teams lassen sich erst eintragen, wenn die Einwilligung im Profil dokumentiert ist.
+        </p>
+      } @else if (service.failed()) {
+        <p class="xs-note" role="status" data-testid="xs-failed">
+          Die Einheiten außerhalb des Teams konnten nicht geladen werden. Die Belastung zählt deshalb gerade nur die Termine dieses Teams.
+        </p>
+      } @else if (!ready()) {
+        <p class="xs-note" role="status">Wird geladen …</p>
+      } @else {
+        <p class="xs-hint">{{ intro() }}</p>
+
+        @if (savedNote(); as note) {
+          <p class="xs-saved" role="status">{{ note }}</p>
+        }
+
+        @if (editing() !== null) {
+          <form class="xs-form" data-testid="xs-form" (submit)="submit($event)">
+            @if (editEntry()?.originTeamId) {
+              <p class="xs-fixed">
+                {{ formatDate(editEntry()!.date) }} · {{ kindLabel(editEntry()!.kind) }} · {{ settingLabel(editEntry()!.setting) }} – aus dem anderen Team übernommen; Datum und Art bleiben.
+              </p>
+            } @else {
+              <div class="xs-row">
+                <label class="tk-label">
+                  <span>Datum</span>
+                  <input class="tk-input" type="date" name="date" required [max]="today" [value]="editEntry()?.date ?? today" />
+                </label>
+                <label class="tk-label">
+                  <span>Art</span>
+                  <select class="tk-input" name="kind">
+                    @for (kind of kinds; track kind.value) {
+                      <option [value]="kind.value" [selected]="(editEntry()?.kind ?? 'training') === kind.value">{{ kind.label }}</option>
+                    }
+                  </select>
+                </label>
+                <label class="tk-label">
+                  <span>Wo?</span>
+                  <select class="tk-input" name="setting">
+                    @for (setting of settings; track setting.value) {
+                      <option [value]="setting.value" [selected]="(editEntry()?.setting ?? 'selection') === setting.value">{{ setting.label }}</option>
+                    }
+                  </select>
+                </label>
+              </div>
+            }
+            <label class="tk-label xs-minutes">
+              <span>Echte Minuten (auf dem Platz, 1–{{ minutesMax }})</span>
+              <input class="tk-input" type="number" name="minutes" inputmode="numeric" min="1" [max]="minutesMax" step="1" required [value]="editEntry()?.minutes ?? ''" />
+            </label>
+            <tk-scale
+              name="exertion"
+              kind="exertion"
+              [label]="parent() ? 'Wie anstrengend war die Einheit für ' + player().name + '? (0–10)' : trainer() ? 'Anstrengung (0–10)' : 'Wie anstrengend war die Einheit für dich? (0–10)'"
+              hint="Die ganze Einheit, so wie sie tatsächlich war."
+              [options]="exertions"
+              [value]="editEntry()?.exertion ?? null"
+            />
+            @if (formError(); as message) {
+              <p class="xs-error" role="alert" data-testid="xs-error">{{ message }}</p>
+            }
+            <div class="xs-actions">
+              <button tkButton variant="primary" type="submit" [disabled]="service.saving()">{{ editEntry() ? 'Korrektur speichern' : 'Speichern' }}</button>
+              <button tkButton type="button" (click)="cancel()">Abbrechen</button>
+            </div>
+          </form>
+        }
+
+        @if (service.canImport()) {
+          <div class="xs-import" data-testid="xs-import">
+            @if (service.candidates() === null) {
+              <button tkButton size="sm" type="button" [disabled]="service.candidatesLoading()" (click)="service.findCandidates()">
+                {{ service.candidatesLoading() ? 'Wird gesucht …' : 'Aus meinem anderen TeamKompass-Team übernehmen' }}
+              </button>
+              <small class="xs-label">Nur, wenn {{ parent() ? 'dein Kind' : 'du' }} auch in einem zweiten Team in TeamKompass {{ parent() ? 'ist' : 'bist' }}. Übernommen werden nur Datum, Art, Minuten und Anstrengung – keine Noten, keine Notizen.</small>
+            } @else if (service.candidates()!.length === 0) {
+              <small class="xs-label" role="status">Keine Termine aus einem anderen Team in den letzten 14 Tagen gefunden.</small>
+            } @else {
+              <h3>Termine aus dem anderen Team (letzte 14 Tage)</h3>
+              <ul class="xs-candidates">
+                @for (candidate of service.candidates(); track candidate.originTeamId + candidate.originEventId) {
+                  <li>
+                    <span>{{ candidateText(candidate) }}</span>
+                    @if (candidate.imported) {
+                      <small class="xs-done">übernommen</small>
+                    } @else {
+                      <button tkButton size="sm" type="button" [disabled]="service.saving()" (click)="take(candidate)">Übernehmen</button>
+                    }
+                  </li>
+                }
+              </ul>
+            }
+            @if (service.candidatesError(); as message) {
+              <p class="xs-error" role="alert">{{ message }}</p>
+            }
+          </div>
+        }
+
+        @if (entries().length === 0) {
+          <p class="xs-empty" data-testid="xs-empty">Noch keine Einheit außerhalb des Teams eingetragen.</p>
+        } @else {
+          <ul class="xs-list" data-testid="xs-list">
+            @for (entry of shown(); track entry.session.id) {
+              <li [attr.data-counted]="entry.counted">
+                <div class="xs-entry">
+                  <strong>{{ formatDate(entry.session.date) }} · {{ kindLabel(entry.session.kind) }} · {{ settingLabel(entry.session.setting) }}</strong>
+                  <span>{{ entry.session.minutes }} Min. × Anstrengung {{ entry.session.exertion }} = <b>{{ load(entry.session) }}</b></span>
+                  <small>{{ byLabel(entry.session) }}</small>
+                  @if (!entry.counted) {
+                    <small class="xs-duplicate" data-testid="xs-duplicate">{{ duplicateText(entry) }}</small>
+                  }
+                </div>
+                @if (service.canEdit(entry.session)) {
+                  <div class="xs-entry-actions">
+                    <button tkButton size="sm" type="button" [attr.aria-label]="'Einheit vom ' + formatDate(entry.session.date) + ' korrigieren'" (click)="openEdit(entry.session)">Korrigieren</button>
+                    <button tkButton size="sm" type="button" [attr.aria-label]="'Einheit vom ' + formatDate(entry.session.date) + ' löschen'" (click)="remove(entry.session)">
+                      {{ confirmDelete() === entry.session.id ? 'Wirklich löschen?' : 'Löschen' }}
+                    </button>
+                  </div>
+                }
+              </li>
+            }
+          </ul>
+          @if (entries().length > shown().length) {
+            <button tkButton size="sm" type="button" class="xs-more" (click)="showAll.set(true)">Alle {{ entries().length }} anzeigen</button>
+          }
+        }
+        <p class="xs-label">Belastung = echte Minuten × Anstrengung (0–10), wie bei den Terminen des Teams. Was nicht eingetragen ist, kennt die App nicht.</p>
+      }
+    </section>
+  </tk-card>
+}
