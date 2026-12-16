@@ -59,6 +59,20 @@ h3 {
   border-radius: var(--tk-radius-md);
   min-width: 0;
 }
+.xs-form,
+.xs-import,
+.xs {
+  grid-template-columns: minmax(0, 1fr);
+}
+.xs button {
+  max-width: 100%;
+  white-space: normal;
+  line-height: 1.25;
+  text-align: center;
+}
+.xs-import > button {
+  justify-self: start;
+}
 .xs-row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

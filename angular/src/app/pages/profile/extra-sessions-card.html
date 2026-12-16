@@ -98,7 +98,7 @@
           <div class="xs-import" data-testid="xs-import">
             @if (service.candidates() === null) {
               <button tkButton size="sm" type="button" [disabled]="service.candidatesLoading()" (click)="service.findCandidates()">
-                {{ service.candidatesLoading() ? 'Wird gesucht …' : 'Aus meinem anderen TeamKompass-Team übernehmen' }}
+                {{ service.candidatesLoading() ? 'Wird gesucht …' : 'Aus anderem Team übernehmen' }}
               </button>
               <small class="xs-label">Nur, wenn {{ parent() ? 'dein Kind' : 'du' }} auch in einem zweiten Team in TeamKompass {{ parent() ? 'ist' : 'bist' }}. Übernommen werden nur Datum, Art, Minuten und Anstrengung – keine Noten, keine Notizen.</small>
             } @else if (service.candidates()!.length === 0) {
