@@ -1,0 +1,40 @@
+:host {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tk-space-1) var(--tk-space-2);
+  min-height: 32px;
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+  line-height: 1.35;
+}
+
+/* Leerer Kreis = „nichts da“; bewusst weder grün noch Häkchen, damit es nicht wie eine Entwarnung aussieht. */
+.marker {
+  display: inline-block;
+  margin-right: var(--tk-space-2);
+  vertical-align: 1px;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+
+.text {
+  flex: 1 1 8rem;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+:host([data-tone='missing']) {
+  color: var(--tk-ink);
+}
+
+:host([data-tone='missing']) .marker {
+  background: var(--tk-amber);
+  border-color: var(--tk-amber);
+}
+
+.action {
+  flex: none;
+}
