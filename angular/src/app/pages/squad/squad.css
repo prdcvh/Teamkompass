@@ -73,7 +73,7 @@ app-squad .label {
   font-size: var(--tk-text-sm);
 }
 
-app-squad .dot {
+app-squad .dot:not(:where(tk-status *)) {
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -281,7 +281,7 @@ app-squad .fab {
   cursor: pointer;
 }
 
-app-squad .error {
+app-squad .error:not(:where(tk-player-dialog *)) {
   color: var(--tk-red);
 }
 
@@ -325,7 +325,7 @@ app-squad .confirm-actions {
     grid-column: 1 / -1;
   }
 
-  app-squad .tk-input {
+  app-squad .tk-input:not(:where(tk-player-dialog *)) {
     min-height: var(--tk-touch);
   }
 }

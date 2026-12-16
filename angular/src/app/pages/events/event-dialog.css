@@ -99,8 +99,8 @@ tk-event-dialog .delete {
   color: var(--tk-red);
 }
 
-tk-event-dialog button,
-tk-event-dialog input,
+tk-event-dialog button:not(:where(tk-dialog > dialog > .panel > header > .tools > .close)),
+tk-event-dialog input:not(:where(tk-scale *)),
 tk-event-dialog select,
 tk-event-dialog textarea {
   touch-action: manipulation;
@@ -111,7 +111,7 @@ tk-event-dialog textarea {
     grid-template-columns: 1fr;
   }
 
-  tk-event-dialog menu button {
+  tk-event-dialog menu button.tk-button {
     min-height: var(--tk-touch);
   }
 

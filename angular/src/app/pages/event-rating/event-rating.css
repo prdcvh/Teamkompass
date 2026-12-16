@@ -24,7 +24,7 @@ app-event-rating .back {
 }
 
 app-event-rating .meta,
-app-event-rating .muted,
+app-event-rating .muted:not(:where(tk-event-dialog *, tk-tactic-scenes-panel *, tk-weather *)),
 app-event-rating .sync {
   margin: 0;
   color: var(--tk-muted);
@@ -36,7 +36,7 @@ app-event-rating .sync[data-state='error'] {
   font-weight: 600;
 }
 
-app-event-rating .notice {
+app-event-rating .notice:not(:where(tk-tactic-scenes-panel *)) {
   display: grid;
   justify-items: start;
   gap: var(--tk-space-3);
@@ -46,7 +46,7 @@ app-event-rating .notice {
   border-radius: var(--tk-radius-lg);
 }
 
-app-event-rating .notice p {
+app-event-rating .notice p:not(:where(tk-tactic-scenes-panel *)) {
   margin: 0;
 }
 
@@ -133,7 +133,7 @@ app-event-rating table.game .col-attendance { width: 13%; }
 app-event-rating table.game .col-grade { width: 6%; }
 app-event-rating table.game .col-note { width: 10%; }
 
-app-event-rating .scale-legend {
+app-event-rating .scale-legend:not(:where(tk-scale *)) {
   margin: 0 0 var(--tk-space-2);
   font-size: 0.85rem;
 }
@@ -265,19 +265,19 @@ app-event-rating .grade {
   font-size: var(--tk-text-sm);
 }
 
-app-event-rating .field {
+app-event-rating .field:not(:where(tk-event-dialog *)) {
   display: grid;
   gap: 6px;
   align-content: start;
 }
 
-app-event-rating .label {
+app-event-rating .label:not(:where(tk-event-details *)) {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
   font-weight: 600;
 }
 
-app-event-rating .chips {
+app-event-rating .chips:not(:where(tk-tactic-scenes-panel *)) {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   gap: 4px;
@@ -326,7 +326,7 @@ app-event-rating .numbers {
     max-width: none;
   }
 
-  app-event-rating .tk-input {
+  app-event-rating .tk-input:not(:where(tk-event-details *, tk-event-dialog *, tk-tactic-scenes-panel *)) {
     min-height: var(--tk-touch);
   }
 }

@@ -109,7 +109,7 @@ tk-player-dialog .tk-button.delete {
   color: var(--tk-red);
 }
 
-tk-player-dialog button,
+tk-player-dialog button:not(:where(tk-dialog > dialog > .panel > header > .tools > .close)),
 tk-player-dialog input,
 tk-player-dialog select {
   touch-action: manipulation;
@@ -124,7 +124,7 @@ tk-player-dialog select {
     min-height: var(--tk-touch);
   }
 
-  tk-player-dialog menu button {
+  tk-player-dialog menu button.tk-button {
     min-height: var(--tk-touch);
   }
 

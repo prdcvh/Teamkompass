@@ -94,8 +94,8 @@ tk-series-dialog .delete {
   color: var(--tk-red);
 }
 
-tk-series-dialog button,
-tk-series-dialog input,
+tk-series-dialog button:not(:where(tk-dialog > dialog > .panel > header > .tools > .close)),
+tk-series-dialog input:not(:where(tk-scale *)),
 tk-series-dialog select {
   touch-action: manipulation;
 }
@@ -105,7 +105,7 @@ tk-series-dialog select {
     grid-template-columns: 1fr;
   }
 
-  tk-series-dialog menu button {
+  tk-series-dialog menu button.tk-button {
     min-height: var(--tk-touch);
   }
 

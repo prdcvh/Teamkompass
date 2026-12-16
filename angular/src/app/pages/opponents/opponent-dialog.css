@@ -47,7 +47,7 @@ tk-opponent-dialog .tk-button.delete {
   color: var(--tk-red);
 }
 
-tk-opponent-dialog button,
+tk-opponent-dialog button:not(:where(tk-dialog > dialog > .panel > header > .tools > .close)),
 tk-opponent-dialog input,
 tk-opponent-dialog select,
 tk-opponent-dialog textarea {
@@ -59,7 +59,7 @@ tk-opponent-dialog textarea {
     grid-template-columns: 1fr;
   }
 
-  tk-opponent-dialog menu button {
+  tk-opponent-dialog menu button.tk-button {
     min-height: var(--tk-touch);
   }
 

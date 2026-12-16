@@ -23,7 +23,7 @@ app-events h1 {
 }
 
 app-events .meta,
-app-events .muted,
+app-events .muted:not(:where(tk-event-dialog *, tk-schedule-import-dialog *, tk-weather *)),
 app-events .sync {
   margin: 0;
   color: var(--tk-muted);
@@ -89,7 +89,7 @@ app-events td.date {
   overflow-wrap: normal;
 }
 
-app-events .actions {
+app-events .actions:not(:where(tk-schedule-import-dialog *)) {
   display: flex;
   gap: var(--tk-space-2);
   justify-content: flex-end;
@@ -145,7 +145,7 @@ app-events .cards li + li {
   border-top: 1px solid var(--tk-line);
 }
 
-app-events .row {
+app-events .row:not(:where(tk-schedule-import-dialog *)) {
   display: grid;
   /* minmax(0, …): die Karte darf schmaler als ihr längstes Wort werden (SCRUM-155). Seit SCRUM-285 ohne Knopf daneben. */
   grid-template-columns: minmax(0, 1fr);
@@ -177,7 +177,7 @@ app-events .card-weather {
   margin-top: calc(-1 * var(--tk-space-2));
 }
 
-app-events .what {
+app-events .what:not(:where(tk-schedule-import-dialog *)) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 2px;
@@ -208,14 +208,14 @@ app-events .what {
   }
 }
 
-app-events .what strong {
+app-events .what strong:not(:where(tk-schedule-import-dialog *)) {
   font-size: var(--tk-text-lg);
   /* Lange Titel („Abschlusstraining …“) trennen statt unter den Knopf zu laufen (SCRUM-155). */
   overflow-wrap: break-word;
   hyphens: auto;
 }
 
-app-events .what small {
+app-events .what small:not(:where(tk-schedule-import-dialog *)) {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
@@ -272,7 +272,7 @@ app-events .run[data-state='error'] {
     grid-column: 1 / -1;
   }
 
-  app-events .tk-input {
+  app-events .tk-input:not(:where(tk-event-dialog *)) {
     min-height: var(--tk-touch);
   }
 }

@@ -11,7 +11,7 @@ app-lineup .page {
 }
 
 app-lineup h1,
-app-lineup h2,
+app-lineup h2:not(:where(tk-dialog > dialog > .panel > header > h2)),
 app-lineup p {
   margin: 0;
 }
@@ -20,7 +20,7 @@ app-lineup h1 {
   font-size: var(--tk-text-title);
 }
 
-app-lineup h2 {
+app-lineup h2:not(:where(tk-dialog > dialog > .panel > header > h2)) {
   display: flex;
   justify-content: space-between;
   font-size: var(--tk-text-lg);
@@ -73,7 +73,7 @@ app-lineup .side {
   gap: var(--tk-space-4);
 }
 
-app-lineup .panel {
+app-lineup .panel:not(:where(tk-dialog > dialog > .panel)) {
   display: grid;
   gap: var(--tk-space-3);
   padding: var(--tk-space-4);

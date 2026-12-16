@@ -170,6 +170,10 @@ Seiten; Teil 5 stellt die CSP um. Neue Komponenten bekommen **keine** eigenen St
      `tk-dialog > dialog > .panel > header`.
    - **Kind-Komponenten**: `tk-more-sheet a` trifft auch Links *in* Kind-Komponenten. Prüfen,
      ob die Kinder passende Elemente/Klassen haben; sonst `>` nutzen.
+   - Wo `>` nicht reicht (Seiten mit vielen Kind-Komponenten, SCRUM-460): das Innere der Kinder
+     ohne Spezifitätsänderung ausnehmen, z. B.
+     `app-events .muted:not(:where(tk-event-dialog *, tk-weather *))`; bei Bausteinen mit
+     `<ng-content>` nur deren eigene Elemente (`tk-dialog > dialog > .panel > header > h2`).
 4. **Spezifität**: Angular hing an *jeden* Teil eines Selektors ein Attribut, global kommt das
    Element nur einmal davor. Regeln mit mehreren Teilen verlieren dadurch mehr Gewicht als Regeln
    mit einem; innerhalb einer Datei kann eine andere Regel gewinnen. Beispiel Seitenleiste:

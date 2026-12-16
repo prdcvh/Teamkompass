@@ -156,7 +156,7 @@ app-opponents .fab tk-icon {
   height: 24px;
 }
 
-app-opponents .error {
+app-opponents .error:not(:where(tk-opponent-dialog *)) {
   color: var(--tk-red);
 }
 
@@ -175,7 +175,7 @@ app-opponents .confirm-actions {
     flex-direction: column;
   }
 
-  app-opponents .tk-input {
+  app-opponents .tk-input:not(:where(tk-opponent-dialog *)) {
     min-height: var(--tk-touch);
   }
 }

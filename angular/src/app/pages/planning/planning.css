@@ -18,8 +18,8 @@ app-planning .head {
 }
 
 app-planning h1,
-app-planning h2,
-app-planning p {
+app-planning h2:not(:where(tk-dialog > dialog > .panel > header > h2)),
+app-planning p:not(:where(tk-break-dialog *, tk-school-holidays-hint *, tk-series-dialog *)) {
   margin: 0;
 }
 
@@ -27,7 +27,7 @@ app-planning h1 {
   font-size: var(--tk-text-title);
 }
 
-app-planning h2 {
+app-planning h2:not(:where(tk-dialog > dialog > .panel > header > h2)) {
   font-size: var(--tk-text-lg);
 }
 
@@ -60,7 +60,7 @@ app-planning .empty {
   color: var(--tk-muted);
 }
 
-app-planning .list {
+app-planning .list:not(:where(tk-school-holidays-hint *)) {
   display: grid;
   margin: 0;
   padding: 0;
@@ -127,7 +127,7 @@ app-planning .run[data-state='error'] {
   font-weight: 600;
 }
 
-app-planning .preview {
+app-planning .preview:not(:where(tk-break-dialog *, tk-series-dialog *)) {
   margin: 0 0 var(--tk-space-3);
   padding: var(--tk-space-3);
   color: var(--tk-ink);

@@ -52,7 +52,7 @@ tk-break-dialog .tk-button.delete {
   color: var(--tk-red);
 }
 
-tk-break-dialog button,
+tk-break-dialog button:not(:where(tk-dialog > dialog > .panel > header > .tools > .close)),
 tk-break-dialog input {
   touch-action: manipulation;
 }
@@ -71,7 +71,7 @@ tk-break-dialog .preview {
     grid-template-columns: 1fr;
   }
 
-  tk-break-dialog menu button {
+  tk-break-dialog menu button.tk-button {
     min-height: var(--tk-touch);
   }
 
