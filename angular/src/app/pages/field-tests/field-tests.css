@@ -1,92 +1,91 @@
-/* Globale Styles von <app-field-tests> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
-app-field-tests {
+:host {
   display: block;
 }
 
-app-field-tests .page {
+.page {
   display: grid;
   gap: var(--tk-space-4);
   max-width: 900px;
   padding: var(--tk-space-5);
 }
 
-app-field-tests .head {
+.head {
   display: grid;
   gap: var(--tk-space-2);
 }
 
-app-field-tests h1,
-app-field-tests h2,
-app-field-tests p {
+h1,
+h2,
+p {
   margin: 0;
 }
 
-app-field-tests h1 {
+h1 {
   font-size: var(--tk-text-title);
 }
 
-app-field-tests h2 {
+h2 {
   font-size: var(--tk-text-lg);
 }
 
-app-field-tests form {
+form {
   display: grid;
   gap: var(--tk-space-4);
 }
 
-app-field-tests .muted {
+.muted {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-app-field-tests .notice {
+.notice {
   padding: var(--tk-space-4);
   color: var(--tk-red);
   background: var(--tk-soft-red);
   border-radius: var(--tk-radius-lg);
 }
 
-app-field-tests .done {
+.done {
   padding: var(--tk-space-4);
   color: var(--tk-green);
   background: var(--tk-soft-green);
   border-radius: var(--tk-radius-lg);
 }
 
-app-field-tests .panel {
+.panel {
   display: grid;
   gap: var(--tk-space-3);
   min-width: 0;
   padding: var(--tk-space-4);
 }
 
-app-field-tests .grid {
+.grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--tk-space-3);
 }
 
-app-field-tests .field {
+.field {
   display: grid;
   gap: 6px;
   align-content: start;
   min-width: 0;
 }
 
-app-field-tests .field.wide {
+.field.wide {
   grid-column: 1 / -1;
 }
 
-app-field-tests .error {
+.error {
   color: var(--tk-red);
   font-size: var(--tk-text-sm);
 }
 
-app-field-tests [aria-invalid='true'] {
+[aria-invalid='true'] {
   border-color: var(--tk-red);
 }
 
-app-field-tests .protocol {
+.protocol {
   display: grid;
   gap: var(--tk-space-2);
   padding: var(--tk-space-3);
@@ -94,20 +93,20 @@ app-field-tests .protocol {
   border-radius: var(--tk-radius-md);
 }
 
-app-field-tests .facts {
+.facts {
   display: flex;
   flex-wrap: wrap;
   gap: var(--tk-space-2) var(--tk-space-4);
   font-size: var(--tk-text-sm);
 }
 
-app-field-tests details ul {
+details ul {
   margin: var(--tk-space-2) 0 0;
   padding-left: 1.2rem;
   font-size: var(--tk-text-sm);
 }
 
-app-field-tests .players {
+.players {
   display: grid;
   gap: var(--tk-space-3);
   margin: 0;
@@ -115,7 +114,7 @@ app-field-tests .players {
   list-style: none;
 }
 
-app-field-tests .player {
+.player {
   display: grid;
   gap: var(--tk-space-2);
   padding: var(--tk-space-3);
@@ -123,29 +122,29 @@ app-field-tests .player {
   border-radius: var(--tk-radius-lg);
 }
 
-app-field-tests .name {
+.name {
   font-weight: 600;
 }
 
-app-field-tests .attempts {
+.attempts {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
   gap: var(--tk-space-2);
 }
 
-app-field-tests .attempt {
+.attempt {
   display: grid;
   gap: 4px;
   align-content: start;
   min-width: 0;
 }
 
-app-field-tests .attempt .tk-input {
+.attempt .tk-input {
   width: 100%;
   min-width: 0;
 }
 
-app-field-tests .invalid {
+.invalid {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -153,29 +152,29 @@ app-field-tests .invalid {
   font-size: var(--tk-text-sm);
 }
 
-app-field-tests .actions {
+.actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--tk-space-3);
 }
 
-app-field-tests input,
-app-field-tests select,
-app-field-tests button {
+input,
+select,
+button {
   touch-action: manipulation;
 }
 
 @media (max-width: 640px) {
-  app-field-tests .page {
+  .page {
     padding: var(--tk-space-4) 16px;
   }
 
-  app-field-tests .grid {
+  .grid {
     grid-template-columns: 1fr;
   }
 
-  app-field-tests .actions > button {
+  .actions > button {
     flex: 1 1 100%;
   }
 }

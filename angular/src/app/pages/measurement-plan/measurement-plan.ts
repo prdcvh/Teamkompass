@@ -33,6 +33,7 @@ const TONES: Readonly<Record<PlanStatus, Tone>> = {
   selector: 'app-measurement-plan',
   imports: [Button, Card, Chip, MeasurementDialog, RouterLink],
   templateUrl: './measurement-plan.html',
+  styleUrl: './measurement-plan.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MeasurementPlan implements OnInit, OnDestroy {

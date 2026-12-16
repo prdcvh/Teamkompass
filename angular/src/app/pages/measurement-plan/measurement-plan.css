@@ -1,37 +1,36 @@
-/* Globale Styles von <app-measurement-plan> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
-app-measurement-plan {
+:host {
   display: block;
 }
 
-app-measurement-plan .page {
+.page {
   display: grid;
   gap: var(--tk-space-4);
   max-width: 900px;
   padding: var(--tk-space-5);
 }
 
-app-measurement-plan h1,
-app-measurement-plan h2:not(:where(tk-dialog > dialog > .panel > header > h2)),
-app-measurement-plan p:not(:where(tk-measurement-dialog *)) {
+h1,
+h2,
+p {
   margin: 0;
 }
 
-app-measurement-plan h1 {
+h1 {
   font-size: var(--tk-text-title);
 }
 
-app-measurement-plan .muted,
-app-measurement-plan .sync {
+.muted,
+.sync {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-app-measurement-plan .sync[data-state='error'] {
+.sync[data-state='error'] {
   color: var(--tk-red);
   font-weight: 600;
 }
 
-app-measurement-plan .notice {
+.notice {
   display: grid;
   justify-items: start;
   gap: var(--tk-space-3);
@@ -41,30 +40,30 @@ app-measurement-plan .notice {
   border-radius: var(--tk-radius-lg);
 }
 
-app-measurement-plan .empty,
-app-measurement-plan .round,
-app-measurement-plan .panel:not(:where(tk-dialog > dialog > .panel)) {
+.empty,
+.round,
+.panel {
   display: grid;
   gap: var(--tk-space-3);
   padding: var(--tk-space-4);
 }
 
-app-measurement-plan .summary:not(:where(tk-measurement-dialog *)),
-app-measurement-plan .actions,
-app-measurement-plan .controls,
-app-measurement-plan .who {
+.summary,
+.actions,
+.controls,
+.who {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--tk-space-3);
 }
 
-app-measurement-plan progress {
+progress {
   width: 100%;
 }
 
-app-measurement-plan .list,
-app-measurement-plan .plain {
+.list,
+.plain {
   display: grid;
   gap: var(--tk-space-3);
   margin: 0;
@@ -72,7 +71,7 @@ app-measurement-plan .plain {
   list-style: none;
 }
 
-app-measurement-plan .row {
+.row {
   display: grid;
   gap: var(--tk-space-3);
   padding: var(--tk-space-4);
@@ -81,41 +80,41 @@ app-measurement-plan .row {
   border-radius: var(--tk-radius-lg);
 }
 
-app-measurement-plan .row[data-status='overdue'] {
+.row[data-status='overdue'] {
   border-color: var(--tk-red);
 }
 
-app-measurement-plan .who a {
+.who a {
   font-weight: 600;
 }
 
-app-measurement-plan .facts {
+.facts {
   display: flex;
   flex-wrap: wrap;
   gap: var(--tk-space-4);
   margin: 0;
 }
 
-app-measurement-plan .facts dt {
+.facts dt {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-app-measurement-plan .facts dd {
+.facts dd {
   margin: 0;
 }
 
-app-measurement-plan .controls {
+.controls {
   align-items: flex-end;
 }
 
 @media (max-width: 640px) {
-  app-measurement-plan .page {
+  .page {
     padding: var(--tk-space-4) 16px;
   }
 
-  app-measurement-plan .controls > *,
-app-measurement-plan .actions > button {
+  .controls > *,
+  .actions > button {
     flex: 1 1 100%;
   }
 }
