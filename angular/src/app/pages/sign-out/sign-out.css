@@ -1,30 +1,30 @@
 /* Globale Styles von <app-sign-out> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
 app-sign-out .page {
-      max-width: 560px;
-      padding: var(--tk-space-5);
-    }
-    app-sign-out .panel {
-      display: grid;
-      gap: var(--tk-space-3);
-    }
-    app-sign-out h1,
+  max-width: 560px;
+  padding: var(--tk-space-5);
+}
+app-sign-out .panel {
+  display: grid;
+  gap: var(--tk-space-3);
+}
+app-sign-out h1,
 app-sign-out p {
-      margin: 0;
-    }
-    app-sign-out h1 {
-      font-size: var(--tk-text-title);
-    }
-    app-sign-out .panel > * {
-      min-width: 0;
-    }
-    app-sign-out .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--tk-space-2);
-    }
-    /* Lange Beschriftung („Trotzdem abmelden …“) darf am Handy umbrechen statt die Karte zu sprengen. */
-    app-sign-out .actions button {
-      white-space: normal;
-      text-align: center;
-      max-width: 100%;
-    }
+  margin: 0;
+}
+app-sign-out h1 {
+  font-size: var(--tk-text-title);
+}
+app-sign-out .panel > * {
+  min-width: 0;
+}
+app-sign-out .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tk-space-2);
+}
+/* Lange Beschriftung („Trotzdem abmelden …“) darf am Handy umbrechen statt die Karte zu sprengen. */
+app-sign-out .actions button {
+  white-space: normal;
+  text-align: center;
+  max-width: 100%;
+}

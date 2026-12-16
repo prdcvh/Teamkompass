@@ -68,12 +68,12 @@ app-login .spinner {
 
 @media (prefers-reduced-motion: reduce) {
   app-login .draw,
-app-login .ball,
-app-login .brand-inner,
-app-login .form-inner,
-app-login form,
-app-login .error,
-app-login .spinner {
+  app-login .ball,
+  app-login .brand-inner,
+  app-login .form-inner,
+  app-login form,
+  app-login .error,
+  app-login .spinner {
     animation: none;
   }
 

@@ -184,10 +184,14 @@ Seiten; Teil 5 stellt die CSP um. Neue Komponenten bekommen **keine** eigenen St
    Seitenregel auf einem Baustein (`.danger`, `.delete`, `.remove`, `.open` …) im Vorher-Bild prüfen
    und nur dort `.tk-button.` davor schreiben, wo die Seite bisher gewann (SCRUM-458: Pause-, Spieler-,
    Gegner-, Lernpfad-, Rätsel-Dialog, Feldtests, Beschwerden-Zusatz, Belastungsprotokoll).
-6. `::ng-deep` entfällt (global ist alles „deep“), `:host-context(X)` → `X tk-x` bzw. `tk-x:is(X)`.
+6. `::ng-deep` entfällt (global ist alles „deep“), `:host-context(X)` → `tk-x:is(X *)` (Vorfahr X, z. B.
+   `[data-theme]` an `<html>`; das Element muss vorn stehen, sonst schlägt der Wächtertest an – so schreibt es auch das
+   Werkzeug, SCRUM-461. Trägt der Host selbst X, von Hand ergänzen).
    `@keyframes` bekommen ein Präfix (`tk-x--name`), weil Namen jetzt global sind.
    Media-/Container-Queries und dunkles Design (`[data-theme]`, `prefers-color-scheme`) bleiben
    wie sie sind, nur mit dem Element davor.
+   Hat eine Komponente `styleUrl(s)` **und** `styles`, hängte Angular die Inline-`styles` hinten an: deren Datei im
+   Bereich nach der `styleUrl`-Datei importieren (SCRUM-461, Einstellungen).
 7. `styleUrl`/`styleUrls`/`styles` in der Komponente entfernen, die Komponente aus der Liste
    `NOT_YET_MOVED` in `tests/component-styles.test.mjs` streichen; leere CSS-Dateien löschen.
    `anyComponentStyle` (siehe oben) gilt für umgezogene Dateien nicht mehr.

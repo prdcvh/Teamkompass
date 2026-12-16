@@ -11,7 +11,7 @@
 }
 
 :is(tk-club-admin-card, tk-competence-settings-card, tk-rating-scale-card, app-settings) h1,
-:is(tk-club-admin-card, tk-competence-settings-card, tk-rating-scale-card, app-settings) h2,
+:is(tk-club-admin-card, tk-competence-settings-card, tk-rating-scale-card, app-settings) h2:not(:where(tk-dialog > dialog > .panel > header) *),
 :is(tk-club-admin-card, tk-competence-settings-card, tk-rating-scale-card, app-settings) p {
   margin: 0;
 }
@@ -20,7 +20,7 @@
   font-size: var(--tk-text-title);
 }
 
-:is(tk-club-admin-card, tk-competence-settings-card, tk-rating-scale-card, app-settings) h2 {
+:is(tk-club-admin-card, tk-competence-settings-card, tk-rating-scale-card, app-settings) h2:not(:where(tk-dialog > dialog > .panel > header) *) {
   font-size: var(--tk-text-lg);
 }
 
@@ -29,7 +29,7 @@
   font-size: var(--tk-text-sm);
 }
 
-:is(tk-club-admin-card, tk-competence-settings-card, tk-rating-scale-card, app-settings) .panel {
+:is(tk-club-admin-card, tk-competence-settings-card, tk-rating-scale-card, app-settings) .panel:not(:where(tk-dialog > dialog > .panel > header) *):not(:where(tk-dialog > dialog > .panel)) {
   display: grid;
   gap: var(--tk-space-3);
   padding: var(--tk-space-4);

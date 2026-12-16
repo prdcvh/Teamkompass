@@ -11,8 +11,8 @@ app-home .page {
 }
 
 app-home h1,
-app-home h2,
-app-home p {
+app-home h2:not(:where(tk-break-notice, tk-install-hint, tk-alerts-panel, app-home-ranking, app-home-lineup, tk-weather, app-home-board) *),
+app-home p:not(:where(tk-break-notice, tk-install-hint, tk-alerts-panel, app-home-ranking, app-home-lineup, tk-weather, app-home-board) *) {
   margin: 0;
 }
 
@@ -20,12 +20,12 @@ app-home h1 {
   font-size: var(--tk-text-title);
 }
 
-app-home h2 {
+app-home h2:not(:where(tk-break-notice, tk-install-hint, tk-alerts-panel, app-home-ranking, app-home-lineup, tk-weather, app-home-board) *) {
   font-size: var(--tk-text-lg);
 }
 
 app-home .meta,
-app-home .muted,
+app-home .muted:not(:where(tk-break-notice, tk-install-hint, tk-alerts-panel, app-home-ranking, app-home-lineup, tk-weather, app-home-board) *),
 app-home .sync {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
@@ -36,7 +36,7 @@ app-home .sync[data-state='error'] {
   font-weight: 600;
 }
 
-app-home .notice {
+app-home .notice:not(:where(tk-break-notice, tk-install-hint, tk-alerts-panel, app-home-ranking, app-home-lineup, tk-weather, app-home-board) *) {
   display: grid;
   justify-items: start;
   gap: var(--tk-space-3);
@@ -65,12 +65,12 @@ app-home .stat {
   border-radius: var(--tk-radius-lg);
 }
 
-app-home .stat span {
+app-home .stat span:not(:where(tk-break-notice, tk-install-hint, tk-alerts-panel, app-home-ranking, app-home-lineup, tk-weather, app-home-board) *) {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-app-home .stat strong {
+app-home .stat strong:not(:where(tk-break-notice, tk-install-hint, tk-alerts-panel, app-home-ranking, app-home-lineup, tk-weather, app-home-board) *) {
   font-size: var(--tk-text-lg);
 }
 
@@ -91,7 +91,7 @@ app-home [data-variant='mobile'] .columns {
   }
 }
 
-app-home .panel {
+app-home .panel:not(:where(tk-break-notice, tk-install-hint, tk-alerts-panel, app-home-ranking, app-home-lineup, tk-weather, app-home-board) *) {
   display: grid;
   /* Eine Spalte, die schrumpfen darf – sonst weitet ein langer Termin (z. B. heute) die Kachel über den Rand. */
   grid-template-columns: minmax(0, 1fr);
@@ -99,29 +99,29 @@ app-home .panel {
   padding: var(--tk-space-4);
 }
 
-app-home .panel-head {
+app-home .panel-head:not(:where(tk-break-notice, tk-install-hint, tk-alerts-panel, app-home-ranking, app-home-lineup, tk-weather, app-home-board) *) {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--tk-space-3);
 }
 
-app-home .more {
+app-home .more:not(:where(tk-break-notice, tk-install-hint, tk-alerts-panel, app-home-ranking, app-home-lineup, tk-weather, app-home-board) *) {
   color: var(--tk-red);
   font-size: var(--tk-text-sm);
   font-weight: 600;
   text-decoration: none;
 }
 
-app-home .more:hover {
+app-home .more:hover:not(:where(tk-break-notice, tk-install-hint, tk-alerts-panel, app-home-ranking, app-home-lineup, tk-weather, app-home-board) *) {
   text-decoration: underline;
 }
 
-app-home .panel > [tkButton] {
+app-home .panel > [tkButton]:not(:where(tk-break-notice, tk-install-hint, tk-alerts-panel, app-home-ranking, app-home-lineup, tk-weather, app-home-board) *) {
   justify-self: start;
 }
 
-app-home a:focus-visible {
+app-home a:focus-visible:not(:where(tk-break-notice, tk-install-hint, tk-alerts-panel, app-home-ranking, app-home-lineup, tk-weather, app-home-board) *) {
   outline: 2px solid var(--tk-red);
   outline-offset: 2px;
 }
@@ -143,7 +143,7 @@ app-home .empty-icon {
   border-radius: var(--tk-radius-md);
 }
 
-app-home .empty-icon svg {
+app-home .empty-icon svg:not(:where(tk-break-notice, tk-install-hint, tk-alerts-panel, app-home-ranking, app-home-lineup, tk-weather, app-home-board) *) {
   width: 22px;
   height: 22px;
   fill: none;
@@ -192,7 +192,7 @@ app-home .date-tile small {
   opacity: 0.9;
 }
 
-app-home .date-tile strong {
+app-home .date-tile strong:not(:where(tk-break-notice, tk-install-hint, tk-alerts-panel, app-home-ranking, app-home-lineup, tk-weather, app-home-board) *) {
   font-size: 26px;
   font-weight: 800;
 }
@@ -257,7 +257,7 @@ app-home .later {
   list-style: none;
 }
 
-app-home .later a {
+app-home .later a:not(:where(tk-break-notice, tk-install-hint, tk-alerts-panel, app-home-ranking, app-home-lineup, tk-weather, app-home-board) *) {
   display: grid;
   grid-template-columns: 92px 1fr auto;
   gap: var(--tk-space-3);
@@ -285,7 +285,7 @@ app-home .later-title {
   white-space: nowrap;
 }
 
-app-home [data-variant='mobile'] .later a {
+app-home [data-variant='mobile'] .later a:not(:where(tk-break-notice, tk-install-hint, tk-alerts-panel, app-home-ranking, app-home-lineup, tk-weather, app-home-board) *) {
   grid-template-columns: 76px 1fr auto;
 }
 

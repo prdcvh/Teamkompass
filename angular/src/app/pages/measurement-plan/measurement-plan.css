@@ -11,8 +11,8 @@ app-measurement-plan .page {
 }
 
 app-measurement-plan h1,
-app-measurement-plan h2,
-app-measurement-plan p {
+app-measurement-plan h2:not(:where(tk-measurement-dialog) *),
+app-measurement-plan p:not(:where(tk-measurement-dialog) *) {
   margin: 0;
 }
 
@@ -43,13 +43,13 @@ app-measurement-plan .notice {
 
 app-measurement-plan .empty,
 app-measurement-plan .round,
-app-measurement-plan .panel {
+app-measurement-plan .panel:not(:where(tk-measurement-dialog) *) {
   display: grid;
   gap: var(--tk-space-3);
   padding: var(--tk-space-4);
 }
 
-app-measurement-plan .summary,
+app-measurement-plan .summary:not(:where(tk-measurement-dialog) *),
 app-measurement-plan .actions,
 app-measurement-plan .controls,
 app-measurement-plan .who {
@@ -115,7 +115,7 @@ app-measurement-plan .controls {
   }
 
   app-measurement-plan .controls > *,
-app-measurement-plan .actions > button {
+  app-measurement-plan .actions > button:not(:where(tk-measurement-dialog) *) {
     flex: 1 1 100%;
   }
 }

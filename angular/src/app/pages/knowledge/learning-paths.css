@@ -8,12 +8,12 @@ tk-learning-paths .paths {
   gap: var(--tk-space-4);
 }
 
-tk-learning-paths h2,
+tk-learning-paths h2:not(:where(tk-path-dialog, tk-dialog > dialog > .panel > header) *),
 tk-learning-paths p {
   margin: 0;
 }
 
-tk-learning-paths h2 {
+tk-learning-paths h2:not(:where(tk-path-dialog, tk-dialog > dialog > .panel > header) *) {
   font-size: var(--tk-text-lg);
 }
 
@@ -24,13 +24,13 @@ tk-learning-paths .block-head {
   gap: var(--tk-space-4);
 }
 
-tk-learning-paths .block-head > div {
+tk-learning-paths .block-head > div:not(:where(tk-path-dialog, tk-dialog > dialog > .panel > header) *) {
   display: grid;
   gap: var(--tk-space-1);
 }
 
 tk-learning-paths .muted,
-tk-learning-paths .hint {
+tk-learning-paths .hint:not(:where(tk-path-dialog, tk-dialog > dialog > .panel > header) *) {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
@@ -119,7 +119,7 @@ tk-learning-paths .players {
   border-top: 1px solid var(--tk-line);
 }
 
-tk-learning-paths .player-list li + li {
+tk-learning-paths .player-list li + li:not(:where(tk-path-dialog, tk-dialog > dialog > .panel > header) *) {
   border-top: 1px solid var(--tk-line);
 }
 
@@ -173,7 +173,7 @@ tk-learning-paths .confirm-actions {
     justify-content: flex-start;
   }
 
-  tk-learning-paths .row-actions button {
+  tk-learning-paths .row-actions button:not(:where(tk-path-dialog, tk-dialog > dialog > .panel > header) *) {
     min-height: var(--tk-touch);
   }
 }

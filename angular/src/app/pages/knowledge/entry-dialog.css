@@ -23,7 +23,7 @@
   font-weight: 400;
 }
 
-:is(tk-knowledge-dialog, tk-path-dialog, tk-puzzle-dialog) [aria-invalid='true'] {
+:is(tk-knowledge-dialog, tk-path-dialog, tk-puzzle-dialog) [aria-invalid='true']:not(:where(tk-dialog > dialog > .panel > header) *) {
   border-color: var(--tk-red);
 }
 
@@ -45,7 +45,7 @@
   color: var(--tk-red);
 }
 
-:is(tk-knowledge-dialog, tk-path-dialog, tk-puzzle-dialog) button,
+:is(tk-knowledge-dialog, tk-path-dialog, tk-puzzle-dialog) button:not(:where(tk-dialog > dialog > .panel > header) *),
 :is(tk-knowledge-dialog, tk-path-dialog, tk-puzzle-dialog) input,
 :is(tk-knowledge-dialog, tk-path-dialog, tk-puzzle-dialog) select,
 :is(tk-knowledge-dialog, tk-path-dialog, tk-puzzle-dialog) textarea {
@@ -53,7 +53,7 @@
 }
 
 @media (max-width: 720px) {
-  :is(tk-knowledge-dialog, tk-path-dialog, tk-puzzle-dialog) menu button {
+  :is(tk-knowledge-dialog, tk-path-dialog, tk-puzzle-dialog) menu button.tk-button:not(:where(tk-dialog > dialog > .panel > header) *) {
     min-height: var(--tk-touch);
   }
 

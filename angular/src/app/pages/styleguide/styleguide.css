@@ -12,7 +12,7 @@ app-styleguide h1 {
   font-size: var(--tk-text-title);
 }
 
-app-styleguide h2 {
+app-styleguide h2:not(:where(tk-status, tk-dialog > dialog > .panel > header) *) {
   margin: 0 0 var(--tk-space-3);
   font-size: var(--tk-text-lg);
 }

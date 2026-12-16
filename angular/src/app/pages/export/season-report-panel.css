@@ -1,17 +1,17 @@
 /* Globale Styles von <tk-season-report-panel> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
 tk-season-report-panel { display: grid; gap: var(--tk-space-3); }
-    tk-season-report-panel h2,
+tk-season-report-panel h2:not(:where(tk-dialog > dialog > .panel > header) *),
 tk-season-report-panel p { margin: 0; }
-    tk-season-report-panel h2 { font-size: var(--tk-text-lg); }
-    tk-season-report-panel .muted { color: var(--tk-muted); font-size: var(--tk-text-sm); }
-    tk-season-report-panel .error,
+tk-season-report-panel h2:not(:where(tk-dialog > dialog > .panel > header) *) { font-size: var(--tk-text-lg); }
+tk-season-report-panel .muted { color: var(--tk-muted); font-size: var(--tk-text-sm); }
+tk-season-report-panel .error,
 tk-season-report-panel .warn { color: var(--tk-red-dark); font-size: var(--tk-text-sm); margin: 0; }
-    tk-season-report-panel form { display: grid; gap: var(--tk-space-3); }
-    tk-season-report-panel label { display: grid; gap: var(--tk-space-1); }
-    tk-season-report-panel .grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--tk-space-2); }
-    tk-season-report-panel .check { display: flex; align-items: center; gap: var(--tk-space-2); font-weight: 600; }
-    tk-season-report-panel .check input { width: 20px; height: 20px; margin: 0; }
-    tk-season-report-panel textarea { min-height: 96px; resize: vertical; font: inherit; }
-    tk-season-report-panel details { display: grid; gap: var(--tk-space-2); }
-    tk-season-report-panel menu { display: flex; justify-content: flex-end; gap: var(--tk-space-2); margin: 0; padding: 0; }
-    @media (max-width: 720px) { tk-season-report-panel .grid { grid-template-columns: 1fr; } }
+tk-season-report-panel form { display: grid; gap: var(--tk-space-3); }
+tk-season-report-panel label { display: grid; gap: var(--tk-space-1); }
+tk-season-report-panel .grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--tk-space-2); }
+tk-season-report-panel .check { display: flex; align-items: center; gap: var(--tk-space-2); font-weight: 600; }
+tk-season-report-panel .check input { width: 20px; height: 20px; margin: 0; }
+tk-season-report-panel textarea { min-height: 96px; resize: vertical; font: inherit; }
+tk-season-report-panel details { display: grid; gap: var(--tk-space-2); }
+tk-season-report-panel menu { display: flex; justify-content: flex-end; gap: var(--tk-space-2); margin: 0; padding: 0; }
+@media (max-width: 720px) { tk-season-report-panel .grid { grid-template-columns: 1fr; } }

@@ -191,8 +191,9 @@ export function convertSelector(selector, host) {
     selectors = [join([{ combinator: null, compound: host, host: true }, ...out.map((p, index) => (index === 0 ? { ...p, combinator: ' ' } : p))])];
   }
   if (contextArg !== null) {
-    // :host-context(X) passt, wenn der Host selbst oder ein Vorfahr X ist.
-    selectors = selectors.flatMap((s) => [s.replace(host, `${host}:is(${contextArg})`), `:is(${contextArg}) ${s}`]);
+    // :host-context(X) passt, wenn ein Vorfahr (oder der Host selbst) X ist. Global nur „Vorfahr“, damit das Element vorn
+    // bleibt (Wächtertest, SCRUM-461); trägt der Host selbst X, von Hand ergänzen (Warnung oben).
+    selectors = selectors.map((s) => s.replace(host, `${host}:is(${contextArg} *)`));
   }
   if (/(^|[\s>+~])(html|body|:root)\b/.test(selector)) warnings.push(`„${selector}“ zielt auf html/body/:root – mit Emulated wirkungslos, prüfen`);
   return { selectors, before, isHost, warnings };

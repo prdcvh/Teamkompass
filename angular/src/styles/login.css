@@ -1,6 +1,6 @@
 /* Bereich „login“: globale Komponenten-Styles (SCRUM-236), eingebunden über angular.json → styles. */
-@import '../app/pages/login/login-form.css';
+@import '../app/pages/login/login.css';
 @import '../app/pages/login/login-hero.css';
+@import '../app/pages/login/login-form.css';
 @import '../app/pages/login/login-mobile.css';
 @import '../app/pages/login/login-motion.css';
-@import '../app/pages/login/login.css';

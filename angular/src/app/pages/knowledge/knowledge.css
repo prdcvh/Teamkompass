@@ -18,7 +18,7 @@ app-knowledge .head {
 }
 
 app-knowledge h1,
-app-knowledge p {
+app-knowledge p:not(:where(tk-icon, tk-learning-paths, tk-puzzles, tk-knowledge-dialog, tk-dialog > dialog > .panel > header) *) {
   margin: 0;
 }
 
@@ -26,7 +26,7 @@ app-knowledge h1 {
   font-size: var(--tk-text-title);
 }
 
-app-knowledge .muted,
+app-knowledge .muted:not(:where(tk-icon, tk-learning-paths, tk-puzzles, tk-knowledge-dialog, tk-dialog > dialog > .panel > header) *),
 app-knowledge .sync {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
@@ -37,7 +37,7 @@ app-knowledge .sync[data-state='error'] {
   font-weight: 600;
 }
 
-app-knowledge .notice {
+app-knowledge .notice:not(:where(tk-icon, tk-learning-paths, tk-puzzles, tk-knowledge-dialog, tk-dialog > dialog > .panel > header) *) {
   display: grid;
   justify-items: start;
   gap: var(--tk-space-3);
@@ -47,7 +47,7 @@ app-knowledge .notice {
   border-radius: var(--tk-radius-lg);
 }
 
-app-knowledge .empty {
+app-knowledge .empty:not(:where(tk-icon, tk-learning-paths, tk-puzzles, tk-knowledge-dialog, tk-dialog > dialog > .panel > header) *) {
   display: grid;
   justify-items: center;
   gap: var(--tk-space-3);
@@ -74,7 +74,7 @@ app-knowledge .list {
   list-style: none;
 }
 
-app-knowledge .list li + li {
+app-knowledge .list li + li:not(:where(tk-icon, tk-learning-paths, tk-puzzles, tk-knowledge-dialog, tk-dialog > dialog > .panel > header) *) {
   border-top: 1px solid var(--tk-line);
 }
 
@@ -86,13 +86,13 @@ app-knowledge .row {
   padding: var(--tk-space-3) var(--tk-space-1);
 }
 
-app-knowledge .what {
+app-knowledge .what:not(:where(tk-icon, tk-learning-paths, tk-puzzles, tk-knowledge-dialog, tk-dialog > dialog > .panel > header) *) {
   display: grid;
   gap: 4px;
   min-width: 0;
 }
 
-app-knowledge .what strong {
+app-knowledge .what strong:not(:where(tk-icon, tk-learning-paths, tk-puzzles, tk-knowledge-dialog, tk-dialog > dialog > .panel > header) *) {
   font-size: var(--tk-text-lg);
   overflow-wrap: anywhere;
 }
@@ -111,7 +111,7 @@ app-knowledge .link {
   text-decoration: none;
 }
 
-app-knowledge .link:hover strong {
+app-knowledge .link:hover strong:not(:where(tk-icon, tk-learning-paths, tk-puzzles, tk-knowledge-dialog, tk-dialog > dialog > .panel > header) *) {
   text-decoration: underline;
 }
 
@@ -134,7 +134,7 @@ app-knowledge .desc {
   overflow-wrap: anywhere;
 }
 
-app-knowledge .confirm-actions {
+app-knowledge .confirm-actions:not(:where(tk-icon, tk-learning-paths, tk-puzzles, tk-knowledge-dialog, tk-dialog > dialog > .panel > header) *) {
   display: flex;
   justify-content: flex-end;
   gap: var(--tk-space-2);

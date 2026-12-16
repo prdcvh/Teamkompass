@@ -1,8 +1,8 @@
 /* Globale Styles von <tk-rating-scale-card> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
 tk-rating-scale-card .scale-options {
-      display: grid;
-      gap: var(--tk-space-2);
-      margin: 0;
-      padding: 0;
-      border: 0;
-    }
+  display: grid;
+  gap: var(--tk-space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}

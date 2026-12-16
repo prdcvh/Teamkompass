@@ -31,7 +31,7 @@
   }
 
   app-login .lead,
-app-login .points {
+  app-login .points {
     display: none;
   }
 
@@ -45,7 +45,7 @@ app-login .points {
   }
 
   app-login h2,
-app-login .sub {
+  app-login .sub {
     display: none;
   }
 }

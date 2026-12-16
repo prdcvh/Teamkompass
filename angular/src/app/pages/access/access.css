@@ -18,7 +18,7 @@ app-access .head {
 }
 
 app-access h1,
-app-access p {
+app-access p:not(:where(tk-icon, tk-invite-dialog, tk-dialog > dialog > .panel > header) *) {
   margin: 0;
 }
 
@@ -27,7 +27,7 @@ app-access h1 {
 }
 
 app-access .meta,
-app-access .muted {
+app-access .muted:not(:where(tk-icon, tk-invite-dialog, tk-dialog > dialog > .panel > header) *) {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
@@ -69,7 +69,7 @@ app-access .who {
   min-width: 0;
 }
 
-app-access .who strong {
+app-access .who strong:not(:where(tk-icon, tk-invite-dialog, tk-dialog > dialog > .panel > header) *) {
   font-size: var(--tk-text-lg);
   overflow-wrap: anywhere;
 }
@@ -115,7 +115,7 @@ app-access .fab tk-icon {
   height: 24px;
 }
 
-app-access .error {
+app-access .error:not(:where(tk-icon, tk-invite-dialog, tk-dialog > dialog > .panel > header) *) {
   color: var(--tk-red);
 }
 
@@ -149,7 +149,7 @@ app-access .tabs {
   border-radius: var(--tk-radius-lg);
 }
 
-app-access .tabs button {
+app-access .tabs button:not(:where(tk-icon, tk-invite-dialog, tk-dialog > dialog > .panel > header) *) {
   min-height: var(--tk-touch);
   color: var(--tk-muted);
   background: transparent;
@@ -165,7 +165,7 @@ app-access .tabs button.on {
   box-shadow: var(--tk-shadow-card);
 }
 
-app-access .tabs button:focus-visible {
+app-access .tabs button:focus-visible:not(:where(tk-icon, tk-invite-dialog, tk-dialog > dialog > .panel > header) *) {
   outline: 2px solid var(--tk-red);
   outline-offset: 2px;
 }

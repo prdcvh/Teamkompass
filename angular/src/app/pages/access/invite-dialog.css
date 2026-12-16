@@ -47,7 +47,7 @@ tk-invite-dialog .consent-warning {
   font-weight: 600;
 }
 
-tk-invite-dialog [aria-invalid='true'] {
+tk-invite-dialog [aria-invalid='true']:not(:where(tk-dialog > dialog > .panel > header) *) {
   border-color: var(--tk-red);
 }
 
@@ -60,14 +60,14 @@ tk-invite-dialog menu {
   padding: 0;
 }
 
-tk-invite-dialog button,
+tk-invite-dialog button:not(:where(tk-dialog > dialog > .panel > header) *),
 tk-invite-dialog input,
 tk-invite-dialog select {
   touch-action: manipulation;
 }
 
 @media (max-width: 720px) {
-  tk-invite-dialog menu button {
+  tk-invite-dialog menu button.tk-button:not(:where(tk-dialog > dialog > .panel > header) *) {
     min-height: var(--tk-touch);
   }
 }
