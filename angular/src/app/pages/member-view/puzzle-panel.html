@@ -8,10 +8,13 @@
           <p class="eyebrow">{{ parent() ? 'Rätsel-Wertung' : 'Deine Rätsel-Wertung' }}</p>
           <strong class="value">{{ history().rating }}</strong>
         </div>
-        <p class="muted">
-          {{ history().steps.length }} {{ history().steps.length === 1 ? 'Rätsel' : 'Rätsel' }} beantwortet, {{ history().solved }} richtig. Start bei 1000; schwere Rätsel bringen mehr, leichte kosten mehr, wenn sie danebengehen.
+        <div class="muted">
+          {{ history().steps.length }} {{ history().steps.length === 1 ? 'Rätsel' : 'Rätsel' }} beantwortet, {{ history().solved }} richtig.
           {{ parent() ? 'Nur ihr und der Trainer seht diese Zahl' : 'Nur du, deine Eltern und dein Trainer sehen diese Zahl' }} – es gibt keine Rangliste.
-        </p>
+          <tk-info topic="Rätsel-Wertung">
+            <p>Start bei 1000; schwere Rätsel bringen mehr, leichte kosten mehr, wenn sie danebengehen.</p>
+          </tk-info>
+        </div>
       </div>
     </tk-card>
 

@@ -3,10 +3,13 @@
     <div>
       <p class="tk-eyebrow">Mannschaft</p>
       <h1>Messplan</h1>
-      <p class="muted">
-        Wann wer wieder gemessen wird, damit für jeden teilnehmenden Spieler ein brauchbarer Verlauf entsteht. Der Dreimonatsrhythmus ist ein Vorschlag von
-        uns und keine medizinische Frist; du kannst ihn je Spieler ändern, einen Termin vorziehen oder verschieben und die Planung pausieren. Nur Trainer sehen diese Seite.
-      </p>
+      <div class="muted">
+        Wann wer wieder gemessen wird. Der Dreimonatsrhythmus ist ein Vorschlag von uns und keine medizinische Frist.
+        <tk-info topic="Messplan">
+          <p>Der Plan sorgt dafür, dass für jeden teilnehmenden Spieler ein brauchbarer Verlauf entsteht.</p>
+          <p>Du kannst den Rhythmus je Spieler ändern, einen Termin vorziehen oder verschieben und die Planung pausieren. Nur Trainer sehen diese Seite.</p>
+        </tk-info>
+      </div>
     </div>
   </header>
 
@@ -82,9 +85,12 @@
           </div>
         </tk-card>
       } @else {
-        <p class="muted">
-          „Fällig“ gilt ab {{ dueWindow }} Tage vor dem Termin, „überfällig“ erst {{ grace }} Tage danach. Pausierte Spieler werden nie als fällig oder überfällig gezählt.
-        </p>
+        <div class="muted">
+          „Fällig“ ab {{ dueWindow }} Tage vor dem Termin, „überfällig“ {{ grace }} Tage danach.
+          <tk-info topic="Fällig und überfällig">
+            <p>Pausierte Spieler werden nie als fällig oder überfällig gezählt.</p>
+          </tk-info>
+        </div>
         <ul class="list" aria-label="Messplan des Kaders">
           @for (row of inPlan(); track row.playerId) {
             <li class="row" [attr.data-status]="row.status">
@@ -131,18 +137,22 @@
         <tk-card>
           <div class="panel">
             <h2>Nicht im Messplan</h2>
-            <p class="muted">
-              Für diese Spieler gibt es keinen Messplan, weil die Einwilligung für Gesundheitsdaten nicht dokumentiert ist. Das ist kein Versäumnis: es gibt weder Termine noch
-              Erinnerungen.
-            </p>
-            <ul class="plain">
-              @for (row of outOfPlan(); track row.playerId) {
-                <li>
-                  <a [routerLink]="['/profile', row.playerId]">{{ row.name }}</a>
-                  <span class="muted"> – {{ consentLabels[row.consentStatus] }}</span>
-                </li>
-              }
-            </ul>
+            <div class="muted">
+              Kein Messplan, weil die Einwilligung für Gesundheitsdaten nicht dokumentiert ist.
+              <tk-info topic="Nicht im Messplan">
+                <p>Das ist kein Versäumnis: für diese Spieler gibt es weder Termine noch Erinnerungen.</p>
+              </tk-info>
+            </div>
+            <tk-disclosure summary="Spieler nicht im Messplan" [count]="outOfPlan().length" tone="warn">
+              <ul class="plain">
+                @for (row of outOfPlan(); track row.playerId) {
+                  <li>
+                    <a [routerLink]="['/profile', row.playerId]">{{ row.name }}</a>
+                    <span class="muted"> – {{ consentLabels[row.consentStatus] }}</span>
+                  </li>
+                }
+              </ul>
+            </tk-disclosure>
           </div>
         </tk-card>
       }

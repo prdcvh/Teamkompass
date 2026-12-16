@@ -3,6 +3,7 @@ import { BackupApi, type WriteOperation } from '../../core/firebase/backup.api';
 import { FileOutput } from '../../core/export/file-output';
 import { SessionService } from '../../core/auth/session.service';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
+import { visibleText } from '../../core/testing/visible-text';
 import { WorkspaceService } from '../../core/device/workspace.service';
 import { PLAYER_STATS_VERSION } from '../../core/team/player-stats';
 import { Export } from './export';
@@ -131,12 +132,25 @@ describe('Export (Daten exportieren)', () => {
     await vi.waitFor(() => expect(firebase.events.lastFromDate).toMatch(/^\d{4}-07-01$/));
   });
 
+  // SCRUM-453: Inhaltsliste der Sicherung auf Abruf; der Schutzhinweis zu Gesundheitsdaten bleibt sichtbar.
+  it('Sicherung: Warnung vor Gesundheitsdaten sichtbar, Inhaltsliste hinter dem Info-Knopf', async () => {
+    const fixture = await render();
+    const card = [...root(fixture).querySelectorAll('tk-card')].find((entry) => entry.textContent?.includes('Sicherung (JSON)'))!;
+    expect(visibleText(card)).toContain('persönliche Daten und Gesundheitsdaten: sicher aufbewahren und nicht weitergeben');
+    expect(visibleText(card)).toContain('ohne interne Trainer-Notizen');
+    expect(visibleText(card)).not.toContain('Gegnerprofile');
+    expect(card.querySelector('tk-info')!.textContent).toContain('Gegnerprofile');
+    const restore = [...root(fixture).querySelectorAll('tk-card')].find((entry) => entry.textContent?.includes('Sicherung einspielen'))!;
+    expect(visibleText(restore)).toContain('Es wird nichts gelöscht');
+  });
+
   it('warnt vor dem Export, wenn eine Einwilligung widerrufen ist, und exportiert erst nach Bestätigung', async () => {
     const fixture = await render('trainer', 'revoked');
     byText(fixture, 'Sicherung herunterladen')!.click();
     await settle(fixture);
     expect(saved).toHaveLength(0);
-    const dialog = root(fixture).querySelector('tk-dialog:not(.season-dialog)')!;
+    // Die Info-Knöpfe (<tk-info>) bringen eigene Dialoge mit; gemeint ist der Bestätigungsdialog der Seite.
+    const dialog = [...root(fixture).querySelectorAll('tk-dialog:not(.season-dialog)')].find((entry) => !entry.closest('tk-info'))!;
     expect(dialog.textContent).toContain('<b>Ben</b>');
     expect(dialog.textContent).toContain('widerrufen');
     byText(fixture, 'Trotzdem exportieren')!.click();

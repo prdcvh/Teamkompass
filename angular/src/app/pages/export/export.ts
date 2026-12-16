@@ -31,6 +31,7 @@ import { WorkspaceService } from '../../core/device/workspace.service';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { Dialog } from '../../ui/dialog/dialog';
+import { InfoButton } from '../../ui/info-button/info-button';
 import { SeasonReportPanel } from './season-report-panel';
 
 type Kind = 'json' | 'pdf';
@@ -46,7 +47,7 @@ interface PendingImport {
 /** Daten exportieren: Sicherung aller Teamdaten (JSON) und Spielerprofil als PDF (nur Trainer). */
 @Component({
   selector: 'app-export',
-  imports: [Button, Card, Dialog, SeasonReportPanel],
+  imports: [Button, Card, Dialog, InfoButton, SeasonReportPanel],
   templateUrl: './export.html',
   styleUrl: './export.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

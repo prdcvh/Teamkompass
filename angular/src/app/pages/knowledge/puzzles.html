@@ -2,7 +2,13 @@
   <div class="block-head">
     <div>
       <h2 id="puzzles-title">Situationsrätsel</h2>
-      <p class="muted">Eine Spielszene als Bild oder Video-Link mit Zeitmarke, dazu „Wohin passt du?“ mit 2–4 Antworten und einer kurzen Erklärung. Spieler beantworten jedes Rätsel einmal und sehen danach sofort die Erklärung. Daraus entsteht eine eigene Rätsel-Wertung (Start 1000) – sichtbar nur für den Spieler selbst, seine Eltern und dich. Es gibt keine Rangliste.</p>
+      <div class="muted">
+        Die Rätsel-Wertung sehen nur der Spieler selbst, seine Eltern und du. Es gibt keine Rangliste.
+        <tk-info topic="Situationsrätsel">
+          <p>Eine Spielszene als Bild oder Video-Link mit Zeitmarke, dazu „Wohin passt du?“ mit 2–4 Antworten und einer kurzen Erklärung.</p>
+          <p>Spieler beantworten jedes Rätsel einmal und sehen danach sofort die Erklärung. Daraus entsteht eine eigene Rätsel-Wertung (Start 1000).</p>
+        </tk-info>
+      </div>
     </div>
     @if (puzzles.load() === 'ready') {
       <button tkButton variant="primary" type="button" (click)="openNew()">+ Rätsel anlegen</button>
