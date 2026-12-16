@@ -178,6 +178,12 @@ Seiten; Teil 5 stellt die CSP um. Neue Komponenten bekommen **keine** eigenen St
    Variante des Knopfs (`:is(button, a).tk-button[data-variant=…]`) ist absichtlich eine Stufe
    stärker als eine einzelne Klasse der Seite (so war es bisher meist, weil der Knopf-Style
    später im `<head>` stand). Soll die Seite gewinnen, `.tk-button.danger` schreiben.
+   Wer bisher gewann, hing davon ab, ob das `<style>` des Knopfs vor oder nach dem der Seite in `<head>`
+   eingefügt wurde – je Komponente fest, aber nicht am CSS ablesbar (Beispiel: „Pause löschen“ war rot,
+   „Serie löschen“ grau, obwohl beide Dialoge `.delete { color: var(--tk-red); }` haben). Deshalb jede
+   Seitenregel auf einem Baustein (`.danger`, `.delete`, `.remove`, `.open` …) im Vorher-Bild prüfen
+   und nur dort `.tk-button.` davor schreiben, wo die Seite bisher gewann (SCRUM-458: Pause-, Spieler-,
+   Gegner-, Lernpfad-, Rätsel-Dialog, Feldtests, Beschwerden-Zusatz, Belastungsprotokoll).
 6. `::ng-deep` entfällt (global ist alles „deep“), `:host-context(X)` → `X tk-x` bzw. `tk-x:is(X)`.
    `@keyframes` bekommen ein Präfix (`tk-x--name`), weil Namen jetzt global sind.
    Media-/Container-Queries und dunkles Design (`[data-theme]`, `prefers-color-scheme`) bleiben
@@ -204,7 +210,11 @@ node scripts/style-snapshots.mjs compare vorher nachher
 `compare` meldet je abweichendem Bild die Pixelzahl, legt Unterschiedsbilder ab und nennt aus der
 mitgespeicherten Elementliste die vermutliche Ursache (Element mit anderer Größe oder anderen
 Stilwerten, auch in geschlossenen Dialogen). Einzelne Pixel an Kanten von Auswahlfeldern oder
-hinter dem Dialog-Hintergrund sind Zeichenrauschen (kommt auch zwischen zwei Vorher-Läufen vor).
+hinter dem Dialog-Hintergrund sind Zeichenrauschen (kommt auch zwischen zwei Vorher-Läufen vor);
+`--tolerance 8` blendet dieses Kantenrauschen (Farbabstand je Kanal bis 8) aus. Hinweis: Während der
+ganzseitigen Aufnahme meldet Chromium auf der Handy-Breite `pointer: fine`, die Touch-Regeln
+(`@media (pointer: coarse)`) erscheinen in den Bildern also nicht – die Handy-Bilder entsprechen einem
+schmalen Fenster mit Maus.
 
 ## Wetter, Kleidung, Erinnerung
 
