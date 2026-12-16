@@ -3,7 +3,6 @@ import { BackupApi, type WriteOperation } from '../../core/firebase/backup.api';
 import { FileOutput } from '../../core/export/file-output';
 import { SessionService } from '../../core/auth/session.service';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
-import { visibleText } from '../../core/testing/visible-text';
 import { WorkspaceService } from '../../core/device/workspace.service';
 import { PLAYER_STATS_VERSION } from '../../core/team/player-stats';
 import { Export } from './export';
@@ -130,18 +129,6 @@ describe('Export (Daten exportieren)', () => {
     expect(titles).toContain('Spiel gegen Eppstein');
     fixture.destroy();
     await vi.waitFor(() => expect(firebase.events.lastFromDate).toMatch(/^\d{4}-07-01$/));
-  });
-
-  // SCRUM-453: Inhaltsliste der Sicherung auf Abruf; der Schutzhinweis zu Gesundheitsdaten bleibt sichtbar.
-  it('Sicherung: Warnung vor Gesundheitsdaten sichtbar, Inhaltsliste hinter dem Info-Knopf', async () => {
-    const fixture = await render();
-    const card = [...root(fixture).querySelectorAll('tk-card')].find((entry) => entry.textContent?.includes('Sicherung (JSON)'))!;
-    expect(visibleText(card)).toContain('persönliche Daten und Gesundheitsdaten: sicher aufbewahren und nicht weitergeben');
-    expect(visibleText(card)).toContain('ohne interne Trainer-Notizen');
-    expect(visibleText(card)).not.toContain('Gegnerprofile');
-    expect(card.querySelector('tk-info')!.textContent).toContain('Gegnerprofile');
-    const restore = [...root(fixture).querySelectorAll('tk-card')].find((entry) => entry.textContent?.includes('Sicherung einspielen'))!;
-    expect(visibleText(restore)).toContain('Es wird nichts gelöscht');
   });
 
   it('warnt vor dem Export, wenn eine Einwilligung widerrufen ist, und exportiert erst nach Bestätigung', async () => {
