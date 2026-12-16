@@ -1,7 +1,7 @@
 /**
  * Datenexport (JSON): Sicherung aller Teamdaten als Datei. Enthält Spieler, Events mit allen Bewertungen, Förderpläne,
  * Abwesenheiten, Messwerte, die Angaben nach dem Termin (Anstrengung `selfReports`, Befinden `wellness`, SCRUM-138),
- * die Angaben für den Reife-Kompass (`maturity`, SCRUM-190), Wachstums-Prüfungen sowie Verhaltens- und Kompetenzbeobachtungen (SCRUM-411) und Gegnerprofile in demselben Aufbau wie die Dokumente in der
+ * die Angaben für den Reife-Kompass (`maturity`, SCRUM-190), Wachstums-Prüfungen sowie Verhaltens- und Kompetenzbeobachtungen (SCRUM-411), Einheiten außerhalb des Teams (`extraSessions`, SCRUM-274) und Gegnerprofile in demselben Aufbau wie die Dokumente in der
  * Datenbank. Exportiert werden nur Daten, die der Trainer ohnehin lesen darf (der Export ist nur für Trainer). Interne
  * Trainer-Notizen (privateNotes) gehören bewusst nicht dazu. Spieler mit widerrufener Einwilligung werden vor dem
  * Export benannt (SCRUM-51), damit niemand sie unbemerkt weitergibt.
@@ -17,6 +17,7 @@ import { type Measurement, docFromMeasurement } from '../records/measurement';
 import { type DevelopmentPlan, docFromPlan } from '../records/plan';
 import { type MaturityInputs, docFromMaturityInputs, hasMaturityData } from '../records/maturity';
 import { OBSERVATION_GROUPS, observationDoc } from './observation-restore';
+import { extraSessionExportDoc } from './extra-session-restore';
 import { WELLNESS_FIELDS, selfReportFromDoc } from '../self-report/self-report';
 import { type RatingsByEvent } from '../team/team';
 
@@ -42,6 +43,8 @@ export interface ExportInput {
   readonly growthReviews?: ReadonlyMap<string, readonly RawDoc[]>;
   readonly behaviorObservations?: ReadonlyMap<string, readonly RawDoc[]>;
   readonly competenceObservations?: ReadonlyMap<string, readonly RawDoc[]>;
+  /** Rohdokumente `players/{id}/extraSessions` (SCRUM-274); bei widerrufener Einwilligung weggelassen. */
+  readonly extraSessions?: ReadonlyMap<string, readonly RawDoc[]>;
 }
 
 type Doc = Record<string, unknown>;
@@ -62,6 +65,7 @@ export interface ExportData {
   readonly growthReviews: Record<string, Doc[]>;
   readonly behaviorObservations: Record<string, Doc[]>;
   readonly competenceObservations: Record<string, Doc[]>;
+  readonly extraSessions: Record<string, Doc[]>;
 }
 
 /** Zeitstempel (Firestore-Timestamp, Date oder Text) als ISO-Text; sonst weglassen. */
@@ -123,6 +127,8 @@ export function buildExport(input: ExportInput): ExportData {
     growthReviews: observations('growthReviews'),
     behaviorObservations: observations('behaviorObservations'),
     competenceObservations: observations('competenceObservations'),
+    // Einheiten außerhalb des Teams (SCRUM-274): bei widerrufener Einwilligung nicht anzeigen, also auch nicht exportieren.
+    extraSessions: byPlayer(input.extraSessions ?? new Map<string, readonly RawDoc[]>(), players.filter((player) => !isConsentRevoked(player)), extraSessionExportDoc),
     maturity: Object.fromEntries(
       players.flatMap((player) => {
         const inputs = input.maturity?.get(player.id);

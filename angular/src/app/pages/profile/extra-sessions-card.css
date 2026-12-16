@@ -1,0 +1,167 @@
+/* Zusätzliche Einheiten außerhalb des Teams (SCRUM-274). */
+:host {
+  display: block;
+}
+.xs {
+  display: grid;
+  gap: var(--tk-space-3);
+  min-width: 0;
+}
+h2,
+h3,
+p {
+  margin: 0;
+}
+h2 {
+  font-size: var(--tk-text-lg, 18px);
+}
+h3 {
+  font-size: var(--tk-text-md, 16px);
+}
+.xs-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tk-space-2);
+}
+.xs-hint,
+.xs-label,
+.xs-entry small,
+.xs-fixed {
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+}
+.xs-note,
+.xs-saved,
+.xs-error {
+  padding: var(--tk-space-2) var(--tk-space-3);
+  border-radius: var(--tk-radius-md);
+  color: var(--tk-ink);
+  font-size: var(--tk-text-sm);
+}
+.xs-note {
+  background: var(--tk-surface-2);
+}
+.xs-saved {
+  background: var(--tk-soft-green);
+}
+.xs-error {
+  background: var(--tk-soft-amber);
+  font-weight: 600;
+}
+.xs-form,
+.xs-import {
+  display: grid;
+  gap: var(--tk-space-2);
+  padding: var(--tk-space-3);
+  border: 1px solid var(--tk-line);
+  border-radius: var(--tk-radius-md);
+  min-width: 0;
+}
+.xs-form,
+.xs-import,
+.xs {
+  grid-template-columns: minmax(0, 1fr);
+}
+.xs button {
+  max-width: 100%;
+  white-space: normal;
+  line-height: 1.25;
+  text-align: center;
+}
+.xs-import > button {
+  justify-self: start;
+}
+.xs-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--tk-space-2);
+}
+.xs-form .tk-label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.xs-form input,
+.xs-form select {
+  width: 100%;
+  min-height: 44px;
+}
+.xs-minutes {
+  max-width: 260px;
+}
+.xs-actions,
+.xs-entry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tk-space-2);
+}
+.xs-actions button {
+  min-height: 44px;
+}
+.xs-list,
+.xs-candidates {
+  display: grid;
+  gap: var(--tk-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.xs-list li,
+.xs-candidates li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tk-space-2);
+  padding: var(--tk-space-2) var(--tk-space-3);
+  border-radius: var(--tk-radius-md);
+  background: var(--tk-surface-2);
+  min-width: 0;
+}
+.xs-list li[data-counted='false'] {
+  opacity: 0.75;
+}
+.xs-entry {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.xs-candidates span {
+  min-width: 0;
+  flex: 1 1 240px;
+  overflow-wrap: anywhere;
+  font-size: var(--tk-text-sm);
+}
+.xs-entry .xs-duplicate {
+  color: var(--tk-ink);
+  font-weight: 600;
+}
+.xs-done {
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+}
+.xs-empty {
+  color: var(--tk-muted);
+}
+.xs-more {
+  justify-self: start;
+}
+@media (max-width: 640px) {
+  .xs-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .xs-minutes {
+    max-width: none;
+  }
+  .xs-entry-actions {
+    width: 100%;
+  }
+  .xs-entry-actions button {
+    flex: 1 1 0;
+    min-height: 44px;
+  }
+}

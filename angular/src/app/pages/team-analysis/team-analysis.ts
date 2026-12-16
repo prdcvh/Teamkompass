@@ -102,7 +102,10 @@ export class TeamAnalysis implements OnInit {
   /** Belastung aller Spieler (SCRUM-269): Handlungsstufen und „Noch nicht beurteilbar“ getrennt. */
   private readonly loadAll = computed(() => {
     const now = new Date();
-    return this.team.data().map(({ player, items, absences, measurements }) => ({ player, risk: injuryRisk(player, items, absences, measurements, now) }));
+    return this.team.data().map(({ player, items, absences, measurements, extraSessions }) => ({
+      player,
+      risk: injuryRisk(player, items, absences, measurements, now, null, extraSessions ?? null),
+    }));
   });
   protected readonly loadWatch = computed(() =>
     this.loadAll()
