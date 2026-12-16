@@ -52,7 +52,8 @@ hier nicht einbezogen“. Weitere Datenhinweise (ändern die Stufe nicht): keine
 eigener Normalwert, keine Größenmessung (nur bis 16 Jahre), veraltete oder einzelne Größenmessung.
 
 Das Alter ist nur Erklärung (keine Grenzwerte, kein Einfluss auf die Stufe): 12–16 Jahre Wachstum und lokale
-Beschwerden im Blick behalten, 17–21 Jahre zusätzlich Mehrfachbelastung und Übergang in den Seniorenbereich.
+Beschwerden im Blick behalten, 17–21 Jahre zusätzlich Mehrfachbelastung, Spiel- und Sprintminuten und Übergang in den
+Seniorenbereich (Spiel-/Sprintminuten ergänzt in SCRUM-276, reiner Erklärungstext).
 
 Es gibt keine automatische Trainings- oder Einsatzsperre; die Verfügbarkeit bleibt getrennt.
 
@@ -210,6 +211,35 @@ SCRUM-277 nicht geändert. Gefunden wurden:
 Wer eine Regel ändert, erhöht `LOAD_RULES_VERSION`, trägt die neuen Erwartungen in die Matrix ein (der Test
 „Matrix ist gegen das aktuelle Regelwerk geprüft“ schlägt sonst fehl), ergänzt diese Tabelle und holt die fachliche
 Freigabe des PO vor dem Merge ein.
+
+## Erklärung in Alltagssprache (SCRUM-276)
+
+Profil, Teamübersicht („Belastung im Blick“), Spielerbericht (PDF) und Belastungsprotokoll erklären die Stufe mit
+demselben Wortlaut (`angular/src/app/core/analysis/load-explanation.ts`). Es wird nichts neu gerechnet: Grundlage ist
+das Ergebnis von `injuryRisk` (Regelwerk 2.0); das Regelwerk und die Szenario-Matrix sind unverändert.
+
+- **Was ist aufgefallen?** Höchstens drei Gründe ohne Zahlen und Fachbegriffe: zuerst die auslösenden Signale, dann
+  weitere Hinweise (gemeldete Schmerzen vor Rückkehr nach Verletzung, harten Einheiten, Erholung, Wachstum), Infos zuletzt.
+  Bei „Noch nicht beurteilbar“ stehen zuerst die fehlenden Angaben. Weitere Gründe werden gezählt („in den technischen
+  Details“), nie verschwiegen. Ohne Grund: „In den erfassten Daten ist nichts aufgefallen – das ist keine Garantie.“
+- **Was kann ich als Trainer prüfen?** Je Grund ein fester Prüfschritt plus die Handlung der Stufe; der erste Schritt ist
+  die empfohlene nächste Prüfung. Bei „Noch nicht beurteilbar“ zuerst „Angaben ergänzen: …“. Bei „Weiter wie geplant“ mit
+  eigenem Grund (z. B. Schmerzen allein) entfällt „Training wie geplant fortsetzen“.
+- **Letzte 7 Tage im Vergleich zu den eigenen Wochen davor.** Nur aus den Ergebnissen der Spitzenrechnung
+  (abklingende Mittel 7/28 Tage, SCRUM-176): Belastungsspitze → „mehr als gewohnt“, gewohnte hohe Belastung,
+  Wiedereinstieg, keine Belastung, Verhältnis ab 1,5 ohne Spitze → „kein deutlicher Sprung über das Gewohnte“, sonst „kein
+  deutlicher Anstieg“. Keine neuen Schwellen. **Ist die Datendeckung lückenhaft (z. B. zu wenig Vergleichswochen), steht
+  dort „Noch kein persönlicher Vergleich möglich“ – nie ein Normalbereich.**
+- **Alter als Kontext.** Die Einordnung nach Alter plus der feste Satz „Nur Einordnung – keine Diagnose und keine
+  Trainings- oder Einsatzfreigabe. Die tatsächliche körperliche Entwicklung des Spielers (Wachstum, Reife) geht vor der
+  Altersgruppe.“ Das Alter erzeugt keinen Grund und keinen Prüfschritt.
+- **Wachstum.** Bei einem Wachstumsschub verweist das Profil auf den vorhandenen Verlauf „Wachstum, Belastung und
+  Befinden“ (SCRUM-257), die Berichte nennen ihn; keine zweite Grafik.
+- **Technische Details** (im Profil aufklappbar, in den Berichten unter „Technische Details“): Auslöser, jeder Grund mit
+  Datengrundlage, Belastung in AU (Minuten × Anstrengung), Schnitt der 3 Wochen davor, Müdigkeit/Fitness/Verhältnis,
+  gewohnte Spitzenwoche, Datengrundlage mit geschätzten Minuten, Datenlücken, Regelwerk-Version.
+- Keine Prozentzahl, keine Wahrscheinlichkeit und kein Vergleich zwischen Spielern. Die Teamübersicht zeigt je Spieler
+  die zwei wichtigsten Gründe und die erste Prüfung.
 
 ## Datendeckung (letzte 4 Wochen, nur vergangene Termine)
 
