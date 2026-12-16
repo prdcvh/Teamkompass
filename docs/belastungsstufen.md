@@ -221,7 +221,8 @@ das Ergebnis von `injuryRisk` (Regelwerk 2.0); das Regelwerk und die Szenario-Ma
 - **Was ist aufgefallen?** Höchstens drei Gründe ohne Zahlen und Fachbegriffe: zuerst die auslösenden Signale, dann
   weitere Hinweise (gemeldete Schmerzen vor Rückkehr nach Verletzung, harten Einheiten, Erholung, Wachstum), Infos zuletzt.
   Bei „Noch nicht beurteilbar“ stehen zuerst die fehlenden Angaben. Weitere Gründe werden gezählt („in den technischen
-  Details“), nie verschwiegen. Ohne Grund: „In den erfassten Daten ist nichts aufgefallen – das ist keine Garantie.“
+  Details“), nie verschwiegen. Ausnahme: Die Info „Wiedereinstieg nach Pause“ erscheint bei lückenhaften Angaben nicht in
+  der Kurzfassung (sie entsteht dann oft nur aus nicht eingetragener Anwesenheit, Befund 1), nur in den Details. Ohne Grund: „In den erfassten Daten ist nichts aufgefallen – das ist keine Garantie.“
 - **Was kann ich als Trainer prüfen?** Je Grund ein fester Prüfschritt plus die Handlung der Stufe; der erste Schritt ist
   die empfohlene nächste Prüfung. Bei „Noch nicht beurteilbar“ zuerst „Angaben ergänzen: …“. Bei „Weiter wie geplant“ mit
   eigenem Grund (z. B. Schmerzen allein) entfällt „Training wie geplant fortsetzen“.

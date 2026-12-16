@@ -158,6 +158,17 @@ describe('Belastung erklären (SCRUM-276)', () => {
       expect(x.noticed[0]).toMatch(/^Zu wenig Vergleich/);
     });
 
+    it('lückenhafte Angaben: kein „Wiedereinstieg nach Pause“ in der Kurzfassung (bleibt in den technischen Details)', () => {
+      // Sechs Wochen Pause, dann zwei Trainings (Szenario S03): Info „Wiedereinstieg“, aber zu wenig Vergleichswochen.
+      const result = risk([...weeks(6, 56), entry(2, 6), entry(0, 6)]);
+      expect(result.status).toBe('insufficient');
+      expect(result.signals.map((signal) => signal.key)).toContain('reentry');
+      const x = loadExplanation(result);
+      expect(x.noticed.join(' ')).not.toContain('Pause');
+      expect(x.checks.join(' ')).not.toContain('Langsam steigern');
+      expect(x.moreReasons).toBe(0);
+    });
+
     it('keine Daten: kein Vergleich, keine Entwarnung', () => {
       const x = loadExplanation(risk([]));
       expect(x.comparison.key).toBe('unknown');

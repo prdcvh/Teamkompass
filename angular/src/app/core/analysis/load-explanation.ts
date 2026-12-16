@@ -158,7 +158,9 @@ export function loadComparison(risk: Pick<InjuryRisk, 'signals' | 'coverage' | '
 
 /** Erklärung zur Belastungseinschätzung (siehe Kopfkommentar). */
 export function loadExplanation(risk: LoadExplanationInput): LoadExplanation {
-  const ranked = rankedSignals(risk);
+  // „Wiedereinstieg nach Pause“ behauptet einen Vergleich mit den Wochen davor. Bei lückenhaften Angaben entsteht er oft
+  // nur aus nicht eingetragener Anwesenheit (Befund 1, SCRUM-277) – dann nicht in der Kurzfassung, nur in den Details.
+  const ranked = rankedSignals(risk).filter((signal) => signal.key !== 'reentry' || risk.coverage.sufficient);
   const missing = risk.status === 'insufficient' ? risk.coverage.issues.map((issue) => `${issue.text}.`) : [];
   const reasons = [...missing, ...ranked.map((signal) => PLAIN_SIGNALS[signal.key].text(signal))];
   const noticed = reasons.length ? reasons.slice(0, MAX_NOTICED) : [NOTHING_NOTICED];
