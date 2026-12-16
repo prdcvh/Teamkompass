@@ -83,9 +83,16 @@
               </div>
             }
             <div class="risk-compare">
-              <div><span>Belastung letzte 7 Tage</span><strong>{{ numberLabel(r.load) }} AU</strong></div>
+              <div><span>{{ r.loadScope === 'known-total' ? 'Belastung letzte 7 Tage (alles Bekannte)' : 'Belastung letzte 7 Tage (nur dieses Team)' }}</span><strong>{{ numberLabel(r.load) }} AU</strong></div>
               <div><span>Schnitt der 3 Wochen davor</span><strong>{{ numberLabel(r.baseline) }} AU</strong></div>
             </div>
+            <!-- SCRUM-274: eigene Teambelastung und bekannte Gesamtbelastung getrennt; nie „vollständig“. -->
+            <small class="risk-scope" data-test="risk-load-scope" [attr.data-scope]="r.loadScope">
+              @if (r.loadScope === 'known-total') {
+                <b>Davon:</b> Termine dieses Teams {{ numberLabel(r.teamLoad) }} · außerhalb des Teams {{ numberLabel(r.extraLoad) }}.
+              }
+              {{ r.loadScopeText }}
+            </small>
             <small data-test="risk-trend"><b>Eigener Verlauf (abklingende Mittel, siehe Belastungskurve):</b> Müdigkeit (7 Tage) {{ numberLabel(r.fatigue) }} · Fitness (28 Tage) {{ numberLabel(r.fitness) }}@if (r.ratio !== null) { · Verhältnis {{ numberLabel(r.ratio) }}} · gewohnte Spitzenwoche (12 Wochen davor) {{ r.habitualWeek === null ? 'noch nicht bestimmbar' : numberLabel(r.habitualWeek) + ' AU' }}</small>
             <small class="risk-coverage" data-test="risk-coverage">
               <b>Datengrundlage (letzte 4 Wochen):</b> {{ r.coverage.summary }}@if (!r.coverage.sufficient && r.status !== 'insufficient') { – lückenhaft: {{ r.coverage.issueText }}}
@@ -156,6 +163,9 @@
 
       <!-- Beobachtungen mit Verhaltensankern (SCRUM-268): nur Trainer, je Trainer getrennt, kein Mittelwert. -->
       <tk-behavior-observations-card [player]="p" [items]="profile.items()" />
+
+      <!-- Einheiten außerhalb des Teams (SCRUM-274): zählen zur Belastung; Trainer und Spieler/Eltern tragen ein. -->
+      <tk-extra-sessions-card [player]="p" />
 
       <tk-load-curve-card [curve]="loadCurve()" [compact]="mobile()" />
 

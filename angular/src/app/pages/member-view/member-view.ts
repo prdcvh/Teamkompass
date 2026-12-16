@@ -4,7 +4,7 @@ import { CurrentTeam } from '../../core/team/current-team.service';
 import { formatDate } from '../../core/events/event';
 import { LayoutService } from '../../core/shell/layout.service';
 import { ageFromBirthdate, todayIso } from '../../core/shared/dates';
-import { type Player, positionText } from '../../core/player/player';
+import { type Player, isConsentRevoked, positionText } from '../../core/player/player';
 import { canCreateLoadReport } from '../../core/analysis/load-report';
 import {
   type EventRating,
@@ -29,6 +29,8 @@ import { effectiveStatus } from '../../core/records/availability';
 import { RecordsStateService } from '../../core/records/records-state.service';
 import { ScoutViewService } from '../../core/scout/scout-view.service';
 import { SelfReportsService } from '../../core/self-report/self-reports.service';
+import { ExtraSessionsService } from '../../core/analysis/extra-sessions.service';
+import { ExtraSessionsCard } from '../profile/extra-sessions-card';
 import { SessionService } from '../../core/auth/session.service';
 import { SquadService } from '../../core/player/squad.service';
 import { SyncService } from '../../core/shell/sync.service';
@@ -85,7 +87,7 @@ const PAST_PREVIEW = 5;
  */
 @Component({
   selector: 'app-member-view',
-  imports: [RouterLink, Button, Card, InstallHint, Status, ProfileExtras, BreakNotice, LoadReportAction, HomeRanking, ConnectEmail, RsvpPanel, SelfReportPanel, SelfReportHistory, LearningPanel, LearningSummary, AlertsPanel, StreakPanel, PuzzlePanel, GradeTrendCard],
+  imports: [RouterLink, Button, Card, InstallHint, Status, ProfileExtras, BreakNotice, LoadReportAction, HomeRanking, ConnectEmail, RsvpPanel, SelfReportPanel, SelfReportHistory, LearningPanel, LearningSummary, AlertsPanel, StreakPanel, PuzzlePanel, GradeTrendCard, ExtraSessionsCard],
   templateUrl: './member-view.html',
   // SCRUM-403: profile-stats.css fehlte – Kennzahlen, Balken und Terminliste waren in der Spieleransicht ungestaltet.
   styleUrls: ['../profile/profile.css', '../profile/profile-stats.css', './member-view.css', '../../ui/chart/chart.css'],
@@ -98,6 +100,8 @@ export class MemberView implements OnInit {
   protected readonly profile = inject(ProfileService);
   protected readonly records = inject(RecordsStateService);
   private readonly selfReports = inject(SelfReportsService);
+  /** Zusätzliche Einheiten außerhalb des Teams (SCRUM-274): nur Spieler und Eltern, nur die eigenen. */
+  private readonly extraSessions = inject(ExtraSessionsService);
   protected readonly scoutView = inject(ScoutViewService);
   protected readonly sync = inject(SyncService);
   protected readonly mobile = inject(LayoutService).isMobile;
@@ -244,6 +248,7 @@ export class MemberView implements OnInit {
           this.profile.stop();
           this.records.stop();
           this.selfReports.stop();
+          this.extraSessions.stop();
           return;
         }
         // Medizin darf keine Bewertungen lesen (Regeln: events/*/ratings) – dort wird nichts abonniert.
@@ -253,6 +258,9 @@ export class MemberView implements OnInit {
         this.records.start(player.id, { healthHidden: !!player.healthHidden });
         // Anstrengung und Befinden (SCRUM-138): Spieler/Eltern die eigenen, Medizin die des gewählten Spielers.
         this.selfReports.start(player.id);
+        // Einheiten außerhalb des Teams (SCRUM-274): Medizin liest sie nicht; nach Widerruf sperren die Regeln sie.
+        if (this.physio() || player.healthHidden || isConsentRevoked(player)) this.extraSessions.stop();
+        else this.extraSessions.start(player.id);
       });
     });
   }
