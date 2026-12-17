@@ -54,9 +54,12 @@ describe('profileReportHtml', () => {
     // Nur ein erfasster Termin, kein Vergleich: „Noch nicht beurteilbar“ statt Entwarnung.
     const load = html.slice(html.indexOf('<h2>Belastung</h2>'), html.indexOf('</section>', html.indexOf('<h2>Belastung</h2>')));
     expect(load).toContain('<strong>Noch nicht beurteilbar</strong>');
-    expect(load).toContain('Es fehlt: Zu wenig Vergleich');
-    expect(load).toContain('<strong>Nächster Schritt:</strong> Angaben ergänzen');
-    expect(load).toContain('Datengrundlage: 1 Termin erfasst');
+    // SCRUM-276: gleiche Kurzfassung wie im Profil – Grund, zuerst „Angaben ergänzen“, kein falscher Normalbereich.
+    expect(load).toContain('<li>Zu wenig Vergleich');
+    expect(load).toContain('<ol class="lx-checks"><li>Angaben ergänzen');
+    expect(load).toContain('Noch kein persönlicher Vergleich möglich');
+    expect(load).toContain('Technische Details');
+    expect(load).toContain('Datengrundlage (letzte 4 Wochen): 1 Termin erfasst');
     expect(load).toContain('keine Verletzungswahrscheinlichkeit und keine Einsatzfreigabe');
     expect(load).not.toContain('Weiter wie geplant');
     expect(load).not.toContain('%');

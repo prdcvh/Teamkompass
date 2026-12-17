@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import { injuryRisk } from '../../core/analysis/risk';
+import { ExtraSessionsService } from '../../core/analysis/extra-sessions.service';
 import { SessionService } from '../../core/auth/session.service';
 import { PlanService } from '../../core/plan/plan.service';
 import { EXERTIONS, type TeamEvent, formatDate } from '../../core/events/event';
@@ -57,6 +58,7 @@ export class SelfReportPanel {
   private readonly profile = inject(ProfileService);
   private readonly records = inject(RecordsStateService);
   private readonly measurements = inject(MeasurementsService);
+  private readonly extraSessions = inject(ExtraSessionsService);
   private readonly session = inject(SessionService);
 
   /** Uhr der Anzeige; jede Minute neu, damit eine Frage zur richtigen Zeit erscheint bzw. verschwindet. */
@@ -100,8 +102,17 @@ export class SelfReportPanel {
   /** Eigene Wochenbelastung (Minuten × Anstrengung), gleiche Rechnung wie die Ampel des Trainers. */
   protected readonly week = computed(() => {
     if (!this.records.ready() || this.profile.loading()) return null;
-    const risk = injuryRisk(this.player(), this.profile.items(), this.records.absences(), this.measurements.measurements(), this.now());
-    return { load: Math.round(risk.load), baseline: Math.round(risk.baseline) };
+    const player = this.player();
+    const risk = injuryRisk(player, this.profile.items(), this.records.absences(), this.measurements.measurements(), this.now(), null, this.extraSessions.sessionsFor(player.id));
+    // SCRUM-274: eigene Teambelastung und bekannte Gesamtbelastung (mit Einheiten außerhalb des Teams) getrennt.
+    return {
+      load: Math.round(risk.load),
+      baseline: Math.round(risk.baseline),
+      total: risk.loadScope === 'known-total',
+      team: Math.round(risk.teamLoad),
+      extra: Math.round(risk.extraLoad),
+      scopeText: risk.loadScopeText,
+    };
   });
 
   constructor() {

@@ -67,15 +67,17 @@
             @if (r.flaggedMeasurementDates.length) {
               <strong class="risk-check" data-test="risk-measurement-check">Einordnung unsicher – Messung prüfen</strong>
             }
-            @if (r.status === 'insufficient') {
-              <small class="risk-reasons" data-test="risk-missing"><b>Es fehlt:</b> {{ r.coverage.issueText }}</small>
-            }
+            <!-- Kurzfassung in Alltagssprache (SCRUM-276): Gründe, empfohlene Prüfung, eigener Vergleich, Alter nur als Kontext. -->
+            <tk-load-explanation [risk]="r" [trainer]="trainer()" />
+            <!-- Technische Werte auf Abruf (SCRUM-276), mit Quelle je Grund. -->
+            <details class="risk-details" data-test="risk-details">
+            <summary>Technische Details (Werte, Datengrundlage, Regelwerk)</summary>
             @if (r.trigger) {
               <small class="risk-trigger" data-test="risk-trigger"><b>Ausgelöst durch:</b> {{ r.trigger.text }}</small>
             }
             @if (r.signals.length) {
               <div class="risk-signals" data-test="risk-signals">
-                <small><b>Gründe:</b></small>
+                <small><b>Gründe mit Quelle:</b></small>
                 <ul>
                   @for (s of r.signals; track s.key) {
                     <li [attr.data-role]="s.role">{{ s.label }}@if (s.basis) {<small> – {{ s.basis }}</small>}</li>
@@ -83,21 +85,26 @@
                 </ul>
               </div>
             }
-            <p class="risk-action" data-test="risk-action"><b>Nächster Schritt:</b> {{ r.action }}</p>
             <div class="risk-compare">
-              <div><span>Belastung letzte 7 Tage</span><strong>{{ numberLabel(r.load) }}</strong></div>
-              <div><span>Schnitt der 3 Wochen davor</span><strong>{{ numberLabel(r.baseline) }}</strong></div>
+              <div><span>{{ r.loadScope === 'known-total' ? 'Belastung letzte 7 Tage (alles Bekannte)' : 'Belastung letzte 7 Tage (nur dieses Team)' }}</span><strong>{{ numberLabel(r.load) }} AU</strong></div>
+              <div><span>Schnitt der 3 Wochen davor</span><strong>{{ numberLabel(r.baseline) }} AU</strong></div>
             </div>
+            <!-- SCRUM-274: eigene Teambelastung und bekannte Gesamtbelastung getrennt; nie „vollständig“. -->
+            <small class="risk-scope" data-test="risk-load-scope" [attr.data-scope]="r.loadScope">
+              @if (r.loadScope === 'known-total') {
+                <b>Davon:</b> Termine dieses Teams {{ numberLabel(r.teamLoad) }} · außerhalb des Teams {{ numberLabel(r.extraLoad) }}.
+              }
+              {{ r.loadScopeText }}
+            </small>
+            <small data-test="risk-trend"><b>Eigener Verlauf (abklingende Mittel, siehe Belastungskurve):</b> Müdigkeit (7 Tage) {{ numberLabel(r.fatigue) }} · Fitness (28 Tage) {{ numberLabel(r.fitness) }}@if (r.ratio !== null) { · Verhältnis {{ numberLabel(r.ratio) }}} · gewohnte Spitzenwoche (12 Wochen davor) {{ r.habitualWeek === null ? 'noch nicht bestimmbar' : numberLabel(r.habitualWeek) + ' AU' }}</small>
             <small class="risk-coverage" data-test="risk-coverage">
-              <b>Datengrundlage:</b> {{ r.coverage.summary }}@if (!r.coverage.sufficient && r.status !== 'insufficient') { – lückenhaft: {{ r.coverage.issueText }}}
+              <b>Datengrundlage (letzte 4 Wochen):</b> {{ r.coverage.summary }}@if (!r.coverage.sufficient && r.status !== 'insufficient') { – lückenhaft: {{ r.coverage.issueText }}}
             </small>
             @if (r.dataNotes.length) {
               <small class="risk-notes" data-test="risk-data-notes"><b>Nicht beurteilbar:</b> {{ r.dataNotes.join(' · ') }}</small>
             }
-            @if (r.ageContext) {
-              <small data-test="risk-age-context"><b>Einordnung nach Alter (nur Erklärung):</b> {{ r.ageContext }}</small>
-            }
-            <small>Belastung je Termin = Minuten × Anstrengung (0–10). Regelwerk Version {{ r.rulesVersion }}.</small>
+            <small>AU = Belastungseinheiten: Minuten × Anstrengung (0–10) je Termin; geschätzte Minuten sind in der Datengrundlage genannt. Regelwerk Version {{ r.rulesVersion }}.</small>
+            </details>
             <small class="risk-disclaimer">Hinweis zur Trainingssteuerung – keine Verletzungswahrscheinlichkeit und keine Einsatzfreigabe. Die Stufe zeigt, ob die Belastung gerade deutlich über dem Gewohnten liegt (Müdigkeit im Verhältnis zur Fitness, siehe Belastungskurve) und ob weitere Hinweise vorliegen.</small>
             <small class="risk-availability" [attr.data-availability]="r.availability.key">Verfügbarkeit (getrennt von der Belastung): <b>{{ r.availability.label }}</b>@if (r.availability.action) { – {{ r.availability.action }}}</small>
           </div>
@@ -161,6 +168,9 @@
       <tk-behavior-observations-card [player]="p" [items]="profile.items()" />
 
       @if (plan.allows('load')) {
+        <!-- Einheiten außerhalb des Teams (SCRUM-274): zählen zur Belastung; Trainer und Spieler/Eltern tragen ein. -->
+        <tk-extra-sessions-card [player]="p" />
+
         <tk-load-curve-card [curve]="loadCurve()" [compact]="mobile()" />
 
         <!-- Wachstum, Belastung und Befinden auf einer Zeitachse (SCRUM-257): nur Trainer-Profil, keine Bewertung; Hinweis und Trainerprüfung. -->

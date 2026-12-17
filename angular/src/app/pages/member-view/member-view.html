@@ -101,6 +101,11 @@
           <h2 class="group-title" id="bereich-woche-titel">Diese Woche</h2>
           <tk-rsvp-panel />
           <tk-self-report-panel [player]="p" />
+          <!-- Einheiten außerhalb des Teams (SCRUM-274): Auswahl, Schule, zweites Team – zählen zur Belastung. -->
+          <!-- Gratis-Plan (SCRUM-431): gehört zur Belastung, ohne Hinweis ausgeblendet; Gespeichertes bleibt. -->
+          @if (plan.allows('load')) {
+            <tk-extra-sessions-card [player]="p" />
+          }
           <!-- Eigene Serien (SCRUM-194): nur Spieler und Eltern, keine Rangliste. -->
           <tk-streak-panel [player]="p" />
         </section>
