@@ -7,6 +7,8 @@
 
   @if (!isTrainer()) {
     <p class="muted">Die Teamanalyse sehen nur Trainer.</p>
+  } @else if (!plan.allows('teamAnalysis')) {
+    <tk-premium-hint feature="teamAnalysis" />
   } @else {
     <p class="sync" role="status" [attr.data-state]="sync.state()">
       {{ sync.label() }}

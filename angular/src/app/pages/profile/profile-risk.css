@@ -154,3 +154,8 @@
   display: block;
   overflow-wrap: anywhere;
 }
+
+/* Gratis-Plan (SCRUM-431): Hinweis an Stelle der Belastungsampel, gleicher Abstand. */
+.premium-load {
+  margin-top: 14px;
+}

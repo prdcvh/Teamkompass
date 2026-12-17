@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { LayoutService } from '../../core/shell/layout.service';
 import { SessionService } from '../../core/auth/session.service';
+import { CurrentTeam } from '../../core/team/current-team.service';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
 import { TeamAnalysis, formatGoals, formatRecord } from './team-analysis';
 
@@ -11,7 +12,7 @@ describe('TeamAnalysis (Teamanalyse)', () => {
   const isMobile = signal(false);
   const grades = (grade: number) => ({ attendance: 'present', effort: grade, technique: grade, tactics: grade, comprehension: grade });
 
-  async function render(role: 'trainer' | 'player' = 'trainer', mobile = false, withData = true, seed?: (firebase: FakeFirebase) => void) {
+  async function render(role: 'trainer' | 'player' = 'trainer', mobile = false, withData = true, seed?: (firebase: FakeFirebase) => void, free = false) {
     isMobile.set(mobile);
     firebase = new FakeFirebase();
     if (withData) {
@@ -27,6 +28,7 @@ describe('TeamAnalysis (Teamanalyse)', () => {
       providers: [provideRouter([]), ...provideFakeFirebase(firebase), { provide: LayoutService, useValue: { isMobile } }],
     });
     TestBed.inject(SessionService).role.set(role);
+    if (free) TestBed.inject(CurrentTeam).plan.set({ id: 'free', until: null });
     const fixture = TestBed.createComponent(TeamAnalysis);
     await fixture.whenStable();
     return fixture;
@@ -60,6 +62,15 @@ describe('TeamAnalysis (Teamanalyse)', () => {
     expect(goal.querySelector('progress')?.getAttribute('value')).toBe('50');
     expect(goal.textContent).not.toContain('Ali');
     expect(goal.textContent).toContain('keine Rangliste');
+  });
+
+  it('Gratis-Plan: Teamanalyse ausgeblendet, stattdessen ein kurzer Hinweis (SCRUM-431)', async () => {
+    const fixture = await render('trainer', false, true, undefined, true);
+    fixture.detectChanges();
+    const hint = root(fixture).querySelector('[data-testid="premium-hint"]');
+    expect(hint?.getAttribute('data-feature')).toBe('teamAnalysis');
+    expect(text(fixture)).toContain('Teamanalyse gehört zu Premium');
+    expect(root(fixture).querySelector('.stats')).toBeNull();
   });
 
   it('zeigt Kennzahlen, Teamform, Geburtsquartale, Positionsabdeckung und Trainingsfokus', async () => {

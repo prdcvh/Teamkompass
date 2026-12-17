@@ -202,6 +202,15 @@ describe('MemberView (Ansicht für Spieler, Eltern und Medizin)', () => {
       await settled(fixture, () => expect(root(fixture).querySelector('[data-testid="xs-add"]')).not.toBeNull());
     });
 
+    it('Gratis-Plan: Einheiten außerhalb des Teams gehören zur Belastung und sind ausgeblendet (SCRUM-431)', async () => {
+      const fixture = await render('player');
+      await settled(fixture, () => expect(root(fixture).querySelector('tk-extra-sessions-card')).not.toBeNull());
+      TestBed.inject(CurrentTeam).plan.set({ id: 'free', until: null });
+      await settled(fixture, () => expect(root(fixture).querySelector('tk-extra-sessions-card')).toBeNull());
+      // Gratis-Funktionen bleiben sichtbar.
+      expect(text(fixture)).toContain('Orientierung');
+    });
+
     it('bietet Abmelden an und verlinkt nicht in Trainer-Bereiche', async () => {
       const fixture = await render('player');
       const links = [...root(fixture).querySelectorAll('a')].map((link) => link.getAttribute('href'));

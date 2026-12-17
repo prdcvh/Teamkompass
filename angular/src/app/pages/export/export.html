@@ -51,29 +51,33 @@
         </div>
       </tk-card>
 
-      <tk-card>
-        <div class="panel">
-          <h2>Spielerprofil als PDF</h2>
-          <p class="muted">Kompakter Bericht mit Kennzahlen, Kompetenzprofil und Bestleistungen. Im Druckdialog „Als PDF speichern“ wählen.</p>
-          <label class="field">
-            <span>Spieler</span>
-            <select class="tk-input" [disabled]="players().length === 0" (change)="pick($event)">
-              @for (player of players(); track player.id) {
-                <option [value]="player.id" [selected]="player.id === selected()?.id">{{ player.name }}</option>
-              }
-            </select>
-          </label>
-          <div>
-            <button tkButton type="button" [disabled]="busy() || !selected()" (click)="request('pdf')">Bericht erstellen</button>
+      <!-- Berichte (Spielerprofil als PDF, Saisonbericht) gehören zu Premium (SCRUM-431); die Datensicherung bleibt in
+           jedem Plan frei. -->
+      <tk-premium-gate feature="reports">
+        <tk-card>
+          <div class="panel">
+            <h2>Spielerprofil als PDF</h2>
+            <p class="muted">Kompakter Bericht mit Kennzahlen, Kompetenzprofil und Bestleistungen. Im Druckdialog „Als PDF speichern“ wählen.</p>
+            <label class="field">
+              <span>Spieler</span>
+              <select class="tk-input" [disabled]="players().length === 0" (change)="pick($event)">
+                @for (player of players(); track player.id) {
+                  <option [value]="player.id" [selected]="player.id === selected()?.id">{{ player.name }}</option>
+                }
+              </select>
+            </label>
+            <div>
+              <button tkButton type="button" [disabled]="busy() || !selected()" (click)="request('pdf')">Bericht erstellen</button>
+            </div>
           </div>
-        </div>
-      </tk-card>
+        </tk-card>
 
-      <tk-card>
-        <div class="panel">
-          <tk-season-report-panel />
-        </div>
-      </tk-card>
+        <tk-card>
+          <div class="panel">
+            <tk-season-report-panel />
+          </div>
+        </tk-card>
+      </tk-premium-gate>
 
       @if (failure()) {
         <p class="error" role="alert">{{ failure() }}</p>

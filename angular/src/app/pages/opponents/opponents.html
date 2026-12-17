@@ -5,13 +5,15 @@
       <h1>Gegneranalyse</h1>
       <p class="meta">{{ opponents.opponents().length }} Gegner</p>
     </div>
-    @if (opponents.canEdit() && !mobile()) {
+    @if (opponents.canEdit() && !mobile() && plan.allows('opponentAnalysis')) {
       <button tkButton variant="primary" type="button" (click)="openNew()">+ Gegner erfassen</button>
     }
   </header>
 
   @if (!isTrainer()) {
     <p class="muted">Die Gegneranalyse sehen nur Trainer.</p>
+  } @else if (!plan.allows('opponentAnalysis')) {
+    <tk-premium-hint feature="opponentAnalysis" />
   } @else {
     <p class="sync" role="status" [attr.data-state]="sync.state()">
       {{ sync.label() }}
@@ -99,7 +101,7 @@
     }
   }
 
-  @if (opponents.canEdit() && mobile()) {
+  @if (opponents.canEdit() && mobile() && plan.allows('opponentAnalysis')) {
     <button type="button" class="fab" aria-label="Gegner erfassen" (click)="openNew()"><tk-icon name="plus" /></button>
   }
 </section>

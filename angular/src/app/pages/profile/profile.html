@@ -54,7 +54,10 @@
           </div>
         </div>
         <tk-complaint-signal [player]="p" [absences]="records.absences()" />
-        @if (risk(); as r) {
+        @if (!plan.allows('load')) {
+          <!-- Gratis-Plan (SCRUM-431): Belastung ausgeblendet, die Daten bleiben gespeichert. -->
+          <tk-premium-hint class="premium-load" feature="load" />
+        } @else if (risk(); as r) {
           <div class="risk" [attr.data-status]="r.status">
             <div class="risk-head">
               <span>Belastung</span>
@@ -106,7 +109,7 @@
             <small class="risk-availability" [attr.data-availability]="r.availability.key">Verfügbarkeit (getrennt von der Belastung): <b>{{ r.availability.label }}</b>@if (r.availability.action) { – {{ r.availability.action }}}</small>
           </div>
         }
-        @if (reportAllowed()) {
+        @if (reportAllowed() && plan.allows('reports')) {
           <div class="report-actions">
             <tk-load-report-action [player]="p" [items]="profile.items()" [absences]="records.absences()" [measurements]="records.measurementList()" />
           </div>
@@ -164,13 +167,15 @@
       <!-- Beobachtungen mit Verhaltensankern (SCRUM-268): nur Trainer, je Trainer getrennt, kein Mittelwert. -->
       <tk-behavior-observations-card [player]="p" [items]="profile.items()" />
 
-      <!-- Einheiten außerhalb des Teams (SCRUM-274): zählen zur Belastung; Trainer und Spieler/Eltern tragen ein. -->
-      <tk-extra-sessions-card [player]="p" />
+      @if (plan.allows('load')) {
+        <!-- Einheiten außerhalb des Teams (SCRUM-274): zählen zur Belastung; Trainer und Spieler/Eltern tragen ein. -->
+        <tk-extra-sessions-card [player]="p" />
 
-      <tk-load-curve-card [curve]="loadCurve()" [compact]="mobile()" />
+        <tk-load-curve-card [curve]="loadCurve()" [compact]="mobile()" />
 
-      <!-- Wachstum, Belastung und Befinden auf einer Zeitachse (SCRUM-257): nur Trainer-Profil, keine Bewertung; Hinweis und Trainerprüfung. -->
-      <tk-growth-load-card [curve]="loadCurve()" [compact]="mobile()" [player]="p" [items]="profile.items()" />
+        <!-- Wachstum, Belastung und Befinden auf einer Zeitachse (SCRUM-257): nur Trainer-Profil, keine Bewertung; Hinweis und Trainerprüfung. -->
+        <tk-growth-load-card [curve]="loadCurve()" [compact]="mobile()" [player]="p" [items]="profile.items()" />
+      }
 
       <h2 class="section-title">Statistik</h2>
       <section class="cards" aria-label="Statistik">

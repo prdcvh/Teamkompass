@@ -34,6 +34,7 @@ import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { Dialog } from '../../ui/dialog/dialog';
 import { SeasonReportPanel } from './season-report-panel';
+import { PremiumGate } from '../../ui/premium-hint/premium-gate';
 
 type Kind = 'json' | 'pdf';
 
@@ -48,7 +49,7 @@ interface PendingImport {
 /** Daten exportieren: Sicherung aller Teamdaten (JSON) und Spielerprofil als PDF (nur Trainer). */
 @Component({
   selector: 'app-export',
-  imports: [Button, Card, Dialog, SeasonReportPanel],
+  imports: [Button, Card, Dialog, SeasonReportPanel, PremiumGate],
   templateUrl: './export.html',
   styleUrl: './export.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -628,3 +628,22 @@ zu finden unter IAM und Verwaltung → Dienstkonten), braucht fuer Functions zus
    Trigger: `--only functions,firestore` im Skript `test:emulator`, dann braucht der Emulator Java 21 wie die
    Regel-Tests).
 5. `npm run verify`, PR, Merge → der Job `deploy_functions` deployt sie.
+
+## 15. Plan Gratis/Premium eines Teams setzen (`scripts/set-team-plan.mjs`, SCRUM-431)
+
+Der Plan steht im Team-Dokument `teams/{teamId}` (`plan`: `free` | `premium` | `trial`, `planUntil`: Ablaufdatum,
+fehlt = unbefristet). **Ohne gespeicherten Plan gilt Premium** – die bestehenden Teams (U14, U15, U17, Hauptteam)
+laufen also unverändert weiter, auch die Altteams ohne Team-Dokument. Trainer und Vereinsadmins können den Plan nicht
+ändern (`firestore.rules`, Tests in `tests/rules/team-plan.test.mjs`); später übernimmt das der Stripe-Abgleich
+(SCRUM-432). Welche Funktion zu welchem Plan gehört, steht nur in `angular/src/app/core/plan/plan.ts` (`FEATURE_TIERS`).
+
+```bash
+npm install --no-save firebase-admin
+export GOOGLE_APPLICATION_CREDENTIALS=/pfad/zur/service-account.json   # nie ins Repo
+node scripts/set-team-plan.mjs --team <teamId> --plan free                             # Probelauf
+node scripts/set-team-plan.mjs --team <teamId> --plan trial --until 2027-01-31 --apply
+node scripts/set-team-plan.mjs --team <teamId> --plan premium --apply                 # unbefristet
+```
+
+Gratis blendet Premium-Funktionen in der App nur aus (mit Hinweis); gelöscht wird nichts. Nach dem Wechsel auf
+Premium ist alles wieder da. Eine abgelaufene Premium- oder Testphase wirkt wie Gratis.
