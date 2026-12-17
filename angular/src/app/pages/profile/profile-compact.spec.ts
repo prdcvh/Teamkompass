@@ -9,11 +9,11 @@ import { q, qa, renderProfile, settle, text } from './testing/profile-fixture';
  * weiterhin vollständig im Profil. Kurz-Warnungen, Sichtbarkeit und Einwilligung bleiben sichtbar.
  */
 describe('Profil: kompakte Darstellung (SCRUM-450)', () => {
-  /** Was ohne Tippen zu sehen ist: ohne geschlossene Info-Dialoge und ohne zugeklappte Bereiche. */
+  /** Was ohne Tippen zu sehen ist: ohne geschlossene Info-Dialoge und ohne zugeklappte Bereiche (auch `<details>`). */
   const visible = (element: Element | null | undefined) => {
     if (!element) return '';
     const copy = element.cloneNode(true) as Element;
-    copy.querySelectorAll('dialog:not([open]), [hidden]').forEach((node) => node.remove());
+    copy.querySelectorAll('dialog:not([open]), [hidden], details:not([open]) > :not(summary)').forEach((node) => node.remove());
     return text(copy);
   };
   const infoButton = (host: Element | null | undefined, topic: string) => host?.querySelector<HTMLButtonElement>(`tk-info button[aria-label="Erklärung: ${topic}"]`) ?? null;
@@ -49,17 +49,21 @@ describe('Profil: kompakte Darstellung (SCRUM-450)', () => {
     expect(infoButton(card, 'Wie wird die Entwicklung berechnet?')).not.toBeNull();
   });
 
-  it('Belastungsstufe: Kurz-Warnung sichtbar, Begründung, Regelwerk und Alterseinordnung hinter „?“', async () => {
+  it('Belastungsstufe: Kurz-Warnung und Kurzfassung sichtbar, Begründung hinter „?“, Regelwerk in den technischen Details', async () => {
     const { fixture } = await renderProfile({ id: 'p1' });
     await settle(fixture);
     const risk = q(fixture, '.risk')!;
     expect(visible(risk.querySelector('[data-test="risk-disclaimer"]'))).toBe('Hinweis zur Trainingssteuerung – keine Verletzungswahrscheinlichkeit und keine Einsatzfreigabe.');
-    expect(visible(risk)).toContain('Nächster Schritt:');
-    expect(visible(risk)).toContain('Datengrundlage:');
+    // Kurzfassung in Alltagssprache (SCRUM-276) bleibt sichtbar.
+    expect(visible(risk)).toContain('Was ist aufgefallen?');
+    expect(visible(risk)).toContain('Was kann ich als Trainer prüfen?');
+    expect(visible(risk)).toContain('Technische Details');
     expect(visible(risk)).not.toContain('Regelwerk Version');
     expect(visible(risk)).not.toContain('Die Stufe zeigt, ob die Belastung');
     expect(text(risk)).toContain('Regelwerk Version');
     expect(text(risk)).toContain('Die Stufe zeigt, ob die Belastung');
+    // Die Begründung steht genau einmal im Profil (im „?“), nicht zusätzlich als Dauertext.
+    expect(text(risk).split('Die Stufe zeigt, ob die Belastung')).toHaveLength(2);
     expect(infoButton(risk, 'Wie ist die Belastungsstufe zu lesen?')).not.toBeNull();
   });
 
