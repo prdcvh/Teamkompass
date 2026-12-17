@@ -24,7 +24,10 @@ import { MeasurementsService } from '../../core/records/measurements.service';
 import { RecordsStateService } from '../../core/records/records-state.service';
 import { SelfReportsService } from '../../core/self-report/self-reports.service';
 import { ComplaintSignal } from './complaint-signal';
-import { injuryRisk, playerLoadCurve } from '../../core/analysis/risk';
+import { LoadExplanationCard } from './load-explanation';
+import { extraLoads, injuryRisk, playerLoadCurve } from '../../core/analysis/risk';
+import { ExtraSessionsService } from '../../core/analysis/extra-sessions.service';
+import { ExtraSessionsCard } from './extra-sessions-card';
 import { canCreateLoadReport } from '../../core/analysis/load-report';
 import { SessionService } from '../../core/auth/session.service';
 import { LEGACY_GRADE_HINT, isLegacyGrade, ratingScaleOf } from '../../core/ratings/rating';
@@ -57,7 +60,7 @@ import { healthLockedMessage, mayStoreHealth } from '../../core/player/consent';
 /** Spielerprofil (Figma: Profil Desktop/Handy): Kopfbereich, Notenverlauf, Kompetenzprofil, Verfügbarkeit, Statistik, Eventhistorie. */
 @Component({
   selector: 'app-profile',
-  imports: [Button, Card, Status, ProfileExtras, LoadReportAction, LoadCurveCard, GrowthLoadCard, ConsentPanel, GradeReleasePanel, SelfReportHistory, LearningSummary, CohortCard, GradeTrendCard, CompetenceCard, TacticDiagnosticsCard, BehaviorObservationsCard, ComplaintSignal, InfoButton],
+  imports: [Button, Card, Status, ProfileExtras, LoadReportAction, LoadCurveCard, GrowthLoadCard, ConsentPanel, GradeReleasePanel, SelfReportHistory, LearningSummary, CohortCard, GradeTrendCard, CompetenceCard, TacticDiagnosticsCard, BehaviorObservationsCard, ComplaintSignal, InfoButton, LoadExplanationCard, ExtraSessionsCard],
   templateUrl: './profile.html',
   // Reihenfolge = Kaskade (die Handy-Regeln überschreiben Kopf und Auswertung).
   styleUrls: ['./profile.css', './profile-stats.css', './profile-mobile.css', './profile-risk.css', '../../ui/chart/chart.css'],
@@ -70,6 +73,8 @@ export class Profile implements OnInit {
   protected readonly profile = inject(ProfileService);
   protected readonly records = inject(RecordsStateService);
   private readonly selfReports = inject(SelfReportsService);
+  /** Zusätzliche Einheiten außerhalb des Teams (SCRUM-274). */
+  private readonly extraSessions = inject(ExtraSessionsService);
   private readonly measurements = inject(MeasurementsService);
   private readonly growthReviews = inject(GrowthReviewsService);
   protected readonly sync = inject(SyncService);
@@ -130,11 +135,16 @@ export class Profile implements OnInit {
     const player = this.player();
     if (!player || !this.records.ready() || this.profile.loading()) return null;
     const wellness = this.selfReports.playerId() === player.id && this.selfReports.wellnessReadable() ? [...this.selfReports.wellness().values()] : null;
-    return injuryRisk(player, this.profile.items(), this.records.absences(), this.measurements.measurements(), new Date(), wellness);
+    return injuryRisk(player, this.profile.items(), this.records.absences(), this.measurements.measurements(), new Date(), wellness, this.extraSessions.sessionsFor(player.id));
   });
 
-  /** Belastungskurve (SCRUM-176): Müdigkeit, Fitness und Form bis heute. */
-  protected readonly loadCurve = computed(() => (this.profile.loading() ? [] : playerLoadCurve(this.profile.items(), this.today)));
+  /** Belastungskurve (SCRUM-176): Müdigkeit, Fitness und Form bis heute, mit zusätzlichen Einheiten (SCRUM-274). */
+  protected readonly loadCurve = computed(() => {
+    const player = this.player();
+    if (this.profile.loading() || !player) return [];
+    const extra = extraLoads(player, this.extraSessions.sessionsFor(player.id)).filter((item) => item.date <= this.today);
+    return playerLoadCurve(this.profile.items(), this.today, extra);
+  });
 
   /** Belastungsprotokoll (SCRUM-139): erst wenn auch Abwesenheiten und Messwerte geladen sind. */
   protected readonly reportAllowed = computed(() => {
@@ -172,11 +182,13 @@ export class Profile implements OnInit {
           this.profile.start(player.id);
           this.records.start(player.id);
           this.selfReports.start(player.id);
+          this.extraSessions.start(player.id);
           this.growthReviews.start(player.id);
         } else {
           this.profile.stop();
           this.records.stop();
           this.selfReports.stop();
+          this.extraSessions.stop();
           this.growthReviews.stop();
         }
       });

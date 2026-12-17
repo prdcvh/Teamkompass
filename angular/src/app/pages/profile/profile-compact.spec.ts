@@ -13,7 +13,7 @@ describe('Profil: kompakte Darstellung (SCRUM-450)', () => {
   const visible = (element: Element | null | undefined) => {
     if (!element) return '';
     const copy = element.cloneNode(true) as Element;
-    copy.querySelectorAll('dialog:not([open]), [hidden]').forEach((node) => node.remove());
+    copy.querySelectorAll('dialog:not([open]), [hidden], details:not([open]) > :not(summary)').forEach((node) => node.remove());
     return text(copy);
   };
   const infoButton = (host: Element | null | undefined, topic: string) => host?.querySelector<HTMLButtonElement>(`tk-info button[aria-label="Erklärung: ${topic}"]`) ?? null;
@@ -49,13 +49,18 @@ describe('Profil: kompakte Darstellung (SCRUM-450)', () => {
     expect(infoButton(card, 'Wie wird die Entwicklung berechnet?')).not.toBeNull();
   });
 
-  it('Belastungsstufe: Kurz-Warnung sichtbar, Begründung, Regelwerk und Alterseinordnung hinter „?“', async () => {
+  it('Belastungsstufe: Kurz-Warnung und Kurzfassung (SCRUM-276) sichtbar, Begründung hinter „?“, Werte und Regelwerk zugeklappt', async () => {
     const { fixture } = await renderProfile({ id: 'p1' });
     await settle(fixture);
     const risk = q(fixture, '.risk')!;
     expect(visible(risk.querySelector('[data-test="risk-disclaimer"]'))).toBe('Hinweis zur Trainingssteuerung – keine Verletzungswahrscheinlichkeit und keine Einsatzfreigabe.');
-    expect(visible(risk)).toContain('Nächster Schritt:');
-    expect(visible(risk)).toContain('Datengrundlage:');
+    expect(visible(risk)).toContain('Was ist aufgefallen?');
+    expect(visible(risk)).toContain('Was kann ich als Trainer prüfen?');
+    expect(visible(risk)).toContain('Technische Details');
+    expect(visible(risk)).not.toContain('Datengrundlage (letzte 4 Wochen)');
+    expect(text(risk)).toContain('Datengrundlage (letzte 4 Wochen)');
+    // Teambelastung und Einheiten außerhalb des Teams (SCRUM-274) bleiben in den technischen Details erreichbar.
+    expect(risk.querySelector('[data-test="risk-details"] [data-test="risk-load-scope"]')).not.toBeNull();
     expect(visible(risk)).not.toContain('Regelwerk Version');
     expect(visible(risk)).not.toContain('Die Stufe zeigt, ob die Belastung');
     expect(text(risk)).toContain('Regelwerk Version');

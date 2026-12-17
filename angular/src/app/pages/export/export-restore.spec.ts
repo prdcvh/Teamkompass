@@ -99,4 +99,32 @@ describe('Export: Anstrengung und Befinden einspielen (SCRUM-280)', () => {
     expect(alone.map((op) => op.path.join('/'))).toEqual(['players/p1/growthReviews/g1']);
     expect(alone[0].data['byUid']).toBe('uid-trainer');
   });
+  it('SCRUM-274: Einheiten außerhalb des Teams – fehlende kommen als Trainereintrag zurück, Ursprung entfällt, Widerruf gilt', async () => {
+    const fixture = await render();
+    TestBed.inject(SessionService).uid.set('uid-trainer');
+    firebase.extraSessions.set('p1', 'x1', { playerId: 'p1', date: '2026-09-01', kind: 'match', minutes: 60, exertion: 8, by: 'player' });
+    const entry = (playerId: string, id: string, extra: Record<string, unknown> = {}) => ({
+      id, playerId, date: '2026-09-02', kind: 'match', minutes: 60, exertion: 8, setting: 'other', originTeamId: null, originEventId: null,
+      by: 'player', byUid: 'alt', createdAt: '2026-09-02T10:00:00Z', updatedAt: '2026-09-02T10:00:00Z', ...extra,
+    });
+    await choose(
+      fixture,
+      JSON.stringify({
+        players: [{ id: 'p1', name: 'Ali', consentStatus: 'granted' }, { id: 'p2', name: 'Ben', consentStatus: 'granted' }],
+        events: [],
+        extraSessions: {
+          p1: [entry('p1', 'x1'), entry('p1', 'U19__g7', { setting: 'second-team', originTeamId: 'U19', originEventId: 'g7' })],
+          p2: [entry('p2', 'x9')],
+        },
+      }),
+    );
+    const dialog = root(fixture).querySelector('.backup-dialog')!;
+    expect(dialog.textContent).toContain('Einheiten außerhalb des Teams');
+    dialogButton(fixture, 'Sicherung einspielen').click();
+    await vi.waitFor(() => expect(writes).toHaveLength(1));
+    const extra = writes[0].filter((op) => op.path[2] === 'extraSessions');
+    expect(extra.map((op) => op.path.join('/'))).toEqual(['players/p1/extraSessions/U19--g7']);
+    expect(extra[0].data).toMatchObject({ by: 'trainer', byUid: 'uid-trainer', originTeamId: null, originEventId: null, minutes: 60, exertion: 8 });
+    expect(extra[0].alone).toBe(true);
+  });
 });
