@@ -107,6 +107,19 @@ danach im Repo-Root `npm run verify` und PR wie gewohnt; die Dateien liegen nich
 von Hand zu kopieren und keine Versionsnummer in einer CDN-URL. Ein Test in `tests/project.test.mjs` stellt sicher,
 dass `script-src` überall nur `'self'` ist und kein `gstatic`-Import im Angular-Code steht.
 
+## Cross-Origin-Resource-Policy (SCRUM-409)
+
+`firebase.json` setzt für alle Hosting-Ziele (`u14`, `main`, `u15`, `u17`) auf jede Antwort (Quelle `**`)
+`Cross-Origin-Resource-Policy: same-origin`, als Defense-in-Depth: Fremde Seiten können Seiten, Skripte, Bilder
+und das Manifest der App nicht per `<img>`/`<script>`/`fetch(no-cors)` einbetten. Bewusst `same-origin` und nicht
+`same-site`, weil nichts von dieser Origin absichtlich fremd geladen wird: Manifest, Icons und Skripte kommen von
+derselben Origin, die Anmeldung läuft über E-Mail/Passwort per `fetch` (kein Popup/iframe) gegen
+`identitytoolkit.googleapis.com`, und der Auth-Handler liegt auf `teamkompass-b8aac.firebaseapp.com`, also
+nicht auf diesen Hosting-Seiten. CORP betrifft nur Browser-Einbettungen, keine Link-Vorschau-Crawler und kein
+Teilen per Link. Ein Test in `tests/project.test.mjs` schlägt fehl, wenn bei einem Ziel der Header fehlt oder
+ein anderer Wert steht. Sollte später etwas bewusst fremd eingebettet werden müssen (z. B. Icons für ein
+anderes Team-Subdomain-Setup), wäre `same-site` die nächste Stufe; nie `cross-origin`.
+
 ## Abhängigkeiten und `npm audit` (SCRUM-56)
 
 Stand 2026-10-06: `piscina` (kritisch, Build-Tooling über `@angular/build`) und `http-cache-semantics`
