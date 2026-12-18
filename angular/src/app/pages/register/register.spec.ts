@@ -84,6 +84,30 @@ describe('Register (Seite)', () => {
     expect(root(fixture).querySelector('input[name="repeat"]')).not.toBeNull();
   });
 
+  it('SCRUM-423: Wahl „bestehendes Konto“ bleibt beim Neuaufbau (Browser-Zurück) erhalten', async () => {
+    const first = await render({ code: 'ABCDEFGHJKLMNPQR' });
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
+    root(first).querySelector<HTMLButtonElement>('button.linklike')!.click();
+    await first.whenStable();
+    const [, extras] = navigate.mock.calls[0];
+    expect(extras?.queryParams).toMatchObject({ konto: 'bestehend' });
+    expect(extras?.replaceUrl).toBe(true);
+    first.destroy();
+    TestBed.resetTestingModule();
+
+    // Zurück: Komponente wird mit derselben Adresse neu erzeugt.
+    const again = await render({ code: 'ABCDEFGHJKLMNPQR', konto: 'bestehend' });
+    expect(root(again).querySelector('button[type="submit"]')?.textContent).toContain('Anmelden und weitermachen');
+    expect(root(again).querySelector<HTMLInputElement>('input[name="code"]')?.value).toBe('ABCD-EFGH-JKLM-NPQR');
+    expect(root(again).querySelector('input[name="repeat"]')).toBeNull();
+  });
+
+  it('SCRUM-423: gewöhnlicher Einladungslink ohne Parameter zeigt „Konto anlegen“', async () => {
+    const fixture = await render({ code: 'ABCDEFGHJKLMNPQR' });
+    expect(root(fixture).querySelector('button[type="submit"]')?.textContent).toContain('Konto anlegen');
+    expect(root(fixture).querySelector('input[name="repeat"]')).not.toBeNull();
+  });
+
   it('zeigt Fehler direkt am Feld', async () => {
     const fixture = await render();
     (root(fixture).querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
