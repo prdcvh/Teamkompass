@@ -107,6 +107,19 @@ danach im Repo-Root `npm run verify` und PR wie gewohnt; die Dateien liegen nich
 von Hand zu kopieren und keine Versionsnummer in einer CDN-URL. Ein Test in `tests/project.test.mjs` stellt sicher,
 dass `script-src` überall nur `'self'` ist und kein `gstatic`-Import im Angular-Code steht.
 
+## Cross-Origin-Resource-Policy (SCRUM-409)
+
+`firebase.json` setzt für alle Hosting-Ziele (`u14`, `main`, `u15`, `u17`) auf jede Antwort (Quelle `**`)
+`Cross-Origin-Resource-Policy: same-origin`, als Defense-in-Depth: Fremde Seiten können Seiten, Skripte, Bilder
+und das Manifest der App nicht per `<img>`/`<script>`/`fetch(no-cors)` einbetten. Bewusst `same-origin` und nicht
+`same-site`, weil nichts von dieser Origin absichtlich fremd geladen wird: Manifest, Icons und Skripte kommen von
+derselben Origin, die Anmeldung läuft über E-Mail/Passwort per `fetch` (kein Popup/iframe) gegen
+`identitytoolkit.googleapis.com`, und der Auth-Handler liegt auf `teamkompass-b8aac.firebaseapp.com`, also
+nicht auf diesen Hosting-Seiten. CORP betrifft nur Browser-Einbettungen, keine Link-Vorschau-Crawler und kein
+Teilen per Link. Ein Test in `tests/project.test.mjs` schlägt fehl, wenn bei einem Ziel der Header fehlt oder
+ein anderer Wert steht. Sollte später etwas bewusst fremd eingebettet werden müssen (z. B. Icons für ein
+anderes Team-Subdomain-Setup), wäre `same-site` die nächste Stufe; nie `cross-origin`.
+
 ## Abhängigkeiten und `npm audit` (SCRUM-56)
 
 Stand 2026-10-06: `piscina` (kritisch, Build-Tooling über `@angular/build`) und `http-cache-semantics`
@@ -251,6 +264,23 @@ schmalen Fenster mit Maus.
 
 Architektur, Blaze-/Budget-Hinweis, geplantes Function-Deployment und die Schwellenwerte der Kleidungsempfehlung:
 [`docs/wetter-kleidung-erinnerung.md`](../docs/wetter-kleidung-erinnerung.md).
+
+## Node-Versionen und Browser-Speicher in Tests (SCRUM-420)
+
+`package.json` (`engines`) erlaubt Node `^22.22.3 || ^24.15.0 || >=26.0.0`; die
+CI nutzt Node 22. Geprüft (`ng test --watch=false`, alle Tests): Node 22 (CI-Laufzeit)
+und Node 26.15.1 (lokal z. B. mit `npx -y node@26`, dessen `node` vorn in den
+`PATH` legen). Beide bestehen vollständig.
+
+Ursache des früheren Fehlers unter Node 26: Node bringt ein eigenes globales
+`localStorage`/`sessionStorage` mit; ohne `--localstorage-file` ist es ein Getter,
+der `undefined` liefert. Vitests jsdom-Umgebung übernimmt Fenster-Eigenschaften
+nur, wenn es global noch keine gleichnamige gibt – das kaputte Node-Objekt
+blieb stehen (`clear`/`setItem`/`removeItem` → „Cannot read properties of
+undefined“). Fix: `src/testing/test-setup.ts` (als `setupFiles` in
+`angular.json`) legt beide Namen vor jeder Testdatei ausdrücklich auf die
+jsdom-Instanzen (rein im Arbeitsspeicher, je Testdatei neu, keine echten
+Daten). Test dazu: `src/testing/web-storage-setup.spec.ts`.
 
 ## Tests in langsamer Umgebung (SCRUM-384)
 
