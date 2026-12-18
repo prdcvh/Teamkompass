@@ -11,7 +11,6 @@ import { Icon } from '../../ui/icon/icon';
   selector: 'tk-more-sheet',
   imports: [Dialog, Icon, RouterLink],
   templateUrl: './more-sheet.html',
-  styleUrl: './more-sheet.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MoreSheet {

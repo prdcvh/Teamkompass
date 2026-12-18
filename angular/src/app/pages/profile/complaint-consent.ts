@@ -65,7 +65,8 @@ type Pending = 'grant' | 'withdraw' | 'delete';
     p { margin: 0; }
     .muted { color: var(--tk-muted); font-size: var(--tk-text-sm); }
     .actions { display: flex; flex-wrap: wrap; gap: var(--tk-space-2, 8px); }
-    .danger { color: var(--tk-red); }
+    /* .tk-button davor: gewinnt wie bisher gegen die Knopf-Variante (Style-Reihenfolge, SCRUM-458). */
+    .tk-button.danger { color: var(--tk-red); }
     .error { color: var(--tk-red); }
     .confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--tk-space-2, 8px); }
   `,

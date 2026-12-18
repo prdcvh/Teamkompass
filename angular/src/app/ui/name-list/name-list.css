@@ -1,8 +1,9 @@
-:host {
+/* Globale Styles von <tk-name-list> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-name-list {
   display: block;
 }
 
-.names {
+tk-name-list > tk-disclosure > .panel > .names {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -11,7 +12,7 @@
   list-style: none;
 }
 
-.names li {
+tk-name-list > tk-disclosure > .panel > .names > li {
   padding: 3px 10px;
   color: var(--tk-ink);
   background: var(--tk-surface-2);
@@ -21,7 +22,7 @@
   overflow-wrap: anywhere;
 }
 
-.empty {
+tk-name-list > .empty {
   margin: 0;
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);

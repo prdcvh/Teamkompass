@@ -1,3 +1,6 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -67,9 +70,17 @@ describe('Shell (in der App)', () => {
   });
 
   it('lässt die Sidebar bei kleiner Fensterhöhe scrollen', async () => {
-    const root = el(await render());
-    const nav = root.querySelector('tk-sidebar nav') as HTMLElement;
-    expect(getComputedStyle(nav).overflowY).toBe('auto');
+    // Styles der Seitenleiste sind global (SCRUM-458) und im Unit-Test nicht automatisch geladen.
+    const style = document.createElement('style');
+    style.textContent = readFileSync(resolve(process.cwd(), 'src/app/shell/sidebar/sidebar.css'), 'utf8');
+    document.head.append(style);
+    try {
+      const root = el(await render());
+      const nav = root.querySelector('tk-sidebar nav') as HTMLElement;
+      expect(getComputedStyle(nav).overflowY).toBe('auto');
+    } finally {
+      style.remove();
+    }
   });
 
   it('erreicht die Einstellungen über die Sidebar', async () => {

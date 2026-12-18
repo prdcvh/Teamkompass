@@ -134,6 +134,88 @@ Seiten mit vielen Zuständen und Mobil-/Desktop-Varianten; das CSS ließ sich oh
 für das Erscheinungsbild nicht ohne Weiteres kürzen. Wächst eine Komponente über 7 kB,
 zuerst gemeinsame Regeln in Tokens/Basis-Komponenten verschieben, bevor das Budget erneut steigt.
 
+## Styles: global statt in der Komponente (SCRUM-236)
+
+Ziel: Die CSP soll ohne `style-src 'unsafe-inline'` auskommen. Angular legt Komponenten-Styles
+(`styleUrl`/`styleUrls`/`styles`) zur Laufzeit als `<style>`-Elemente in `<head>` – die bräuchten
+`'unsafe-inline'`. Deshalb ziehen alle Komponenten-Styles in globale Stylesheets um, die als Datei
+(`'self'`) geladen werden. Teil 1 (SCRUM-458): Shell (`shell/`) und Bausteine (`ui/`); Teil 2–4 die
+Seiten; Teil 5 stellt die CSP um. Neue Komponenten bekommen **keine** eigenen Styles mehr.
+
+**Ablage und Einbindung**
+
+- Die CSS-Datei bleibt neben ihrer Komponente (`ui/card/card.css`), wird aber nicht mehr von der
+  Komponente geladen, sondern per `@import` aus einer **Bereichsdatei** `src/styles/<bereich>.css`
+  (`ui.css`, `shell.css`, später je Seitenbereich eine).
+- Die Bereichsdateien stehen in `angular.json` → `build.options.styles`. Die Team-Builds
+  (`mein-team`, `u15`, `u17`) überschreiben `styles` nicht und bekommen sie dadurch automatisch;
+  alles landet in einer Datei `styles-*.css`.
+- Reihenfolge in `styles`: `src/styles.css` (Grundstil) zuerst, dann Bausteine (`ui`), dann
+  Bereiche, die Bausteine enthalten (`shell`, Seiten). Bei gleicher Spezifität gewinnt die spätere
+  Datei – so können Seiten Bausteine anpassen.
+- Grundstil (`tokens.css`, `base.css`) liegt in der Kaskaden-Ebene `@layer base`. Ebenenlose Regeln
+  (alle Komponenten-Styles) gewinnen damit immer gegen ihn – wie früher, als Angular an jede
+  Komponenten-Regel ein Attribut hängte.
+
+**Umzugsregel**
+
+1. `:host` → Element der Komponente (`tk-card`); `:host(.x)` / `:host([a])` → `tk-card.x` /
+   `tk-card[a]`. Ist der Selektor kein Element (z. B. `button[tkButton]`), eine feste Host-Klasse
+   nehmen (`.tk-button`).
+2. Jede andere Regel bekommt das Element davor: `ul a` → `tk-sidebar ul a`. Nichts darf ohne
+   dieses Präfix global wirken (prüft der Wächtertest).
+3. Was die Emulated-Encapsulation abgeschirmt hat, ist jetzt offen:
+   - **Durchgereichte Inhalte** (`<ng-content>`, `<router-outlet>`): `tk-dialog header` träfe auch
+     einen `<header>` im Dialog-Inhalt. Dort mit Kindkombinator entlang des Templates eingrenzen:
+     `tk-dialog > dialog > .panel > header`.
+   - **Kind-Komponenten**: `tk-more-sheet a` trifft auch Links *in* Kind-Komponenten. Prüfen,
+     ob die Kinder passende Elemente/Klassen haben; sonst `>` nutzen.
+4. **Spezifität**: Angular hing an *jeden* Teil eines Selektors ein Attribut, global kommt das
+   Element nur einmal davor. Regeln mit mehreren Teilen verlieren dadurch mehr Gewicht als Regeln
+   mit einem; innerhalb einer Datei kann eine andere Regel gewinnen. Beispiel Seitenleiste:
+   `ul a` war stärker als `.danger`, global wäre es umgekehrt. Das Werkzeug meldet solche Paare.
+5. **Seiten, die Bausteine anpassen** (z. B. `.danger { color: … }` auf einem `tkButton`): Die
+   Variante des Knopfs (`:is(button, a).tk-button[data-variant=…]`) ist absichtlich eine Stufe
+   stärker als eine einzelne Klasse der Seite (so war es bisher meist, weil der Knopf-Style
+   später im `<head>` stand). Soll die Seite gewinnen, `.tk-button.danger` schreiben.
+   Wer bisher gewann, hing davon ab, ob das `<style>` des Knopfs vor oder nach dem der Seite in `<head>`
+   eingefügt wurde – je Komponente fest, aber nicht am CSS ablesbar (Beispiel: „Pause löschen“ war rot,
+   „Serie löschen“ grau, obwohl beide Dialoge `.delete { color: var(--tk-red); }` haben). Deshalb jede
+   Seitenregel auf einem Baustein (`.danger`, `.delete`, `.remove`, `.open` …) im Vorher-Bild prüfen
+   und nur dort `.tk-button.` davor schreiben, wo die Seite bisher gewann (SCRUM-458: Pause-, Spieler-,
+   Gegner-, Lernpfad-, Rätsel-Dialog, Feldtests, Beschwerden-Zusatz, Belastungsprotokoll).
+6. `::ng-deep` entfällt (global ist alles „deep“), `:host-context(X)` → `X tk-x` bzw. `tk-x:is(X)`.
+   `@keyframes` bekommen ein Präfix (`tk-x--name`), weil Namen jetzt global sind.
+   Media-/Container-Queries und dunkles Design (`[data-theme]`, `prefers-color-scheme`) bleiben
+   wie sie sind, nur mit dem Element davor.
+7. `styleUrl`/`styleUrls`/`styles` in der Komponente entfernen, die Komponente aus der Liste
+   `NOT_YET_MOVED` in `tests/component-styles.test.mjs` streichen; leere CSS-Dateien löschen.
+   `anyComponentStyle` (siehe oben) gilt für umgezogene Dateien nicht mehr.
+
+**Werkzeuge (Repo-Root)**
+
+```bash
+# Umziehen: schreibt CSS um, entfernt styleUrl, trägt den Bereich ein, meldet Prüfstellen
+node scripts/style-move.mjs <bereich> angular/src/app/pages/<ordner> [--dry]
+
+# Vorher/Nachher-Bildvergleich (Build -c e2e mit Beispieldaten, Handy 390 px und Desktop 1280 px,
+# hell und dunkel, dazu Dialoge und das „Mehr“-Blatt). Bilder unter angular/dist/style-snapshots/
+# (nicht committen). Vorher-Aufnahme auf dem Stand vor dem Umzug machen (oder mit --dist einen
+# kopierten alten e2e-Build fotografieren).
+node scripts/style-snapshots.mjs shoot vorher
+node scripts/style-snapshots.mjs shoot nachher
+node scripts/style-snapshots.mjs compare vorher nachher
+```
+
+`compare` meldet je abweichendem Bild die Pixelzahl, legt Unterschiedsbilder ab und nennt aus der
+mitgespeicherten Elementliste die vermutliche Ursache (Element mit anderer Größe oder anderen
+Stilwerten, auch in geschlossenen Dialogen). Einzelne Pixel an Kanten von Auswahlfeldern oder
+hinter dem Dialog-Hintergrund sind Zeichenrauschen (kommt auch zwischen zwei Vorher-Läufen vor);
+`--tolerance 8` blendet dieses Kantenrauschen (Farbabstand je Kanal bis 8) aus. Hinweis: Während der
+ganzseitigen Aufnahme meldet Chromium auf der Handy-Breite `pointer: fine`, die Touch-Regeln
+(`@media (pointer: coarse)`) erscheinen in den Bildern also nicht – die Handy-Bilder entsprechen einem
+schmalen Fenster mit Maus.
+
 ## Wetter, Kleidung, Erinnerung
 
 Architektur, Blaze-/Budget-Hinweis, geplantes Function-Deployment und die Schwellenwerte der Kleidungsempfehlung:

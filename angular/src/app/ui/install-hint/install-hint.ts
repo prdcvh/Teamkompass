@@ -12,7 +12,6 @@ import { Icon } from '../icon/icon';
   selector: 'tk-install-hint',
   imports: [Button, Dialog, Icon],
   templateUrl: './install-hint.html',
-  styleUrl: './install-hint.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InstallHint {

@@ -1,0 +1,17 @@
+/* Bereich „ui“: globale Komponenten-Styles (SCRUM-236), eingebunden über angular.json → styles. */
+@import '../app/ui/alerts-panel/alerts-panel.css';
+@import '../app/ui/break-notice/break-notice.css';
+@import '../app/ui/button/button.css';
+@import '../app/ui/card/card.css';
+@import '../app/ui/chip/chip.css';
+@import '../app/ui/clothing/clothing.css';
+@import '../app/ui/dialog/dialog.css';
+@import '../app/ui/icon/icon.css';
+@import '../app/ui/install-hint/install-hint.css';
+@import '../app/ui/scale/scale.css';
+@import '../app/ui/status/status.css';
+@import '../app/ui/weather/weather.css';
+@import '../app/ui/disclosure/disclosure.css';
+@import '../app/ui/empty-state/empty-state.css';
+@import '../app/ui/info-button/info-button.css';
+@import '../app/ui/name-list/name-list.css';

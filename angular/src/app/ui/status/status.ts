@@ -26,7 +26,6 @@ export function toneForStatus(label: string): Tone {
 @Component({
   selector: 'tk-status',
   template: '<span class="dot" aria-hidden="true"></span>{{ label() }}',
-  styleUrl: './status.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[attr.data-tone]': 'tone()' },
 })

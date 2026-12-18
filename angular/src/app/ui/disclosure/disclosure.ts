@@ -47,7 +47,6 @@ export type DisclosureTone = 'plain' | 'warn';
       <ng-content />
     </div>
   `,
-  styleUrl: './disclosure.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[attr.data-tone]': 'tone()', '[attr.data-expanded]': 'expanded()' },
 })

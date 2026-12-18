@@ -30,7 +30,6 @@ import {
       </div>
     </dialog>
   `,
-  styleUrl: './dialog.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Dialog {

@@ -13,7 +13,6 @@ import { todayIso } from '../../core/shared/dates';
   template: `@if (text(); as notice) {
     <p class="break-notice" data-testid="break-notice">{{ notice }}</p>
   }`,
-  styleUrl: './break-notice.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BreakNotice implements OnInit {

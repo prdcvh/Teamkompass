@@ -22,7 +22,6 @@ export type EmptyTone = 'neutral' | 'missing';
       <button tkButton type="button" size="sm" variant="neutral" class="action" (click)="action.emit()">{{ label }}</button>
     }
   `,
-  styleUrl: './empty-state.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[attr.data-tone]': 'tone()' },
 })

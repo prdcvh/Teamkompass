@@ -40,7 +40,8 @@ menu {
   padding: 0;
 }
 
-.delete {
+/* `.tk-button` davor: muss gegen Größe/Variante des Knopf-Bausteins gewinnen (bisher Zufall der Style-Reihenfolge, SCRUM-458). */
+.tk-button.delete {
   margin-right: auto;
   color: var(--tk-red);
 }

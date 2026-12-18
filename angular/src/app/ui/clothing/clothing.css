@@ -1,9 +1,10 @@
-:host {
+/* Globale Styles von <tk-clothing> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-clothing {
   display: block;
   margin-top: 8px;
 }
 
-.box {
+tk-clothing .box {
   display: flex;
   align-items: center;
   gap: 16px;
@@ -15,7 +16,7 @@
   color: var(--tk-ink);
 }
 
-.figure {
+tk-clothing .figure {
   width: 96px;
   height: auto;
   flex: none;
@@ -24,60 +25,60 @@
   stroke-linejoin: round;
 }
 
-.skin {
+tk-clothing .skin {
   fill: var(--tk-surface);
 }
 
-.top {
+tk-clothing .top {
   fill: var(--tk-blue);
 }
 
-.top.thick {
+tk-clothing .top.thick {
   fill: var(--tk-blue);
   stroke-width: 3;
 }
 
-.shorts,
-.pants {
+tk-clothing .shorts,
+tk-clothing .pants {
   fill: var(--tk-ink);
 }
 
-.hat {
+tk-clothing .hat {
   fill: var(--tk-red);
 }
 
-.jacket {
+tk-clothing .jacket {
   fill: var(--tk-amber);
   fill-opacity: 0.25;
   stroke: var(--tk-amber);
   stroke-width: 2.5;
 }
 
-.drop {
+tk-clothing .drop {
   fill: var(--tk-blue);
   stroke: none;
 }
 
-.info {
+tk-clothing .info {
   display: grid;
   gap: 6px;
   min-width: 0;
   flex: 1 1 180px;
 }
 
-.text {
+tk-clothing .text {
   margin: 0;
   font-weight: 600;
   font-size: 14px;
 }
 
-.hint {
+tk-clothing .hint {
   margin: 0;
   font-size: 12px;
   color: var(--tk-muted);
 }
 
-.copy {
+tk-clothing .copy {
   justify-self: start;
   min-height: var(--tk-touch);
   padding: 6px 12px;

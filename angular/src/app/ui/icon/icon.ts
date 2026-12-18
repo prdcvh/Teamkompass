@@ -45,7 +45,6 @@ export type IconName = keyof typeof ICONS;
       }
     </svg>
   `,
-  styleUrl: './icon.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[attr.data-icon]': 'name()' },
 })

@@ -1,4 +1,9 @@
-:host {
+/* Globale Styles von button[tkButton] / a[tkButton] (Host-Klasse .tk-button, SCRUM-236): Regel in angular/README.md,
+   „Styles: global statt in der Komponente“.
+   Varianten/Größen mit `:is(button, a)` davor: Seitenregeln wie `.danger { color: … }` auf demselben Knopf haben
+   (noch mit Emulated-Encapsulation) dieselbe Spezifität wie früher die Variante; früher gewann bei Gleichstand der
+   Knopf (sein <style> stand später). Das kleine Extra-Gewicht hält das so, ohne stärkere Seitenregeln zu schlagen. */
+.tk-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -15,44 +20,44 @@
   cursor: pointer;
 }
 
-:host([data-size='sm']) {
+:is(button, a).tk-button[data-size='sm'] {
   min-height: 32px;
   padding: 0 var(--tk-space-3);
   font-size: var(--tk-text-sm);
 }
 
-:host([data-variant='primary']) {
+:is(button, a).tk-button[data-variant='primary'] {
   color: var(--tk-on-red);
   background: var(--tk-red);
 }
 
-:host([data-variant='primary']:hover) {
+:is(button, a).tk-button[data-variant='primary']:hover {
   background: var(--tk-red-dark);
 }
 
-:host([data-variant='neutral']) {
+:is(button, a).tk-button[data-variant='neutral'] {
   color: var(--tk-ink);
   background: var(--tk-surface);
   border-color: var(--tk-line);
 }
 
-:host([data-variant='ghost']) {
+:is(button, a).tk-button[data-variant='ghost'] {
   color: var(--tk-muted);
   background: transparent;
 }
 
-:host([disabled]),
-:host([aria-disabled='true']) {
+:is(button, a).tk-button[disabled],
+:is(button, a).tk-button[aria-disabled='true'] {
   opacity: 0.5;
   cursor: not-allowed;
   pointer-events: none;
 }
 
 /* Touch-Geräte: auch die kleine Größe (sm) braucht mindestens 44 px (SCRUM-158).
-   Die sm-Regel oben ist spezifischer als :host allein, deshalb eigener Selektor. */
+   Die sm-Regel oben ist spezifischer als .tk-button allein, deshalb derselbe Selektor wie dort. */
 @media (pointer: coarse) {
-  :host,
-  :host([data-size='sm']) {
+  .tk-button,
+  :is(button, a).tk-button[data-size='sm'] {
     min-height: var(--tk-touch);
   }
 }

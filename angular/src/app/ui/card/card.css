@@ -1,4 +1,5 @@
-:host {
+/* Globale Styles von <tk-card> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-card {
   display: block;
   padding: var(--tk-space-5);
   background: var(--tk-surface);
@@ -7,7 +8,7 @@
 }
 
 @media (max-width: 720px) {
-  :host {
+  tk-card {
     padding: var(--tk-space-4);
     border-radius: var(--tk-radius-xl);
     box-shadow: var(--tk-shadow-card);

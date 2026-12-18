@@ -16,7 +16,6 @@ const shortDate = (iso: string) => formatDate(iso).slice(0, 6);
   selector: 'tk-alerts-panel',
   imports: [RouterLink, Card],
   templateUrl: './alerts-panel.html',
-  styleUrl: './alerts-panel.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AlertsPanel implements OnInit {
