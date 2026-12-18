@@ -56,6 +56,34 @@ describe('Register (Seite)', () => {
     expect(root(fixture).querySelector('button[type="submit"]')?.textContent).toContain('Anmelden und weitermachen');
   });
 
+  it('SCRUM-421: Überschrift, Schrittanzeige und Hauptaktion folgen dem gewählten Weg – auch beim Zurückwechseln', async () => {
+    const fixture = await render({ code: 'ABCDEFGHJKLMNPQR' });
+    const h1 = () => root(fixture).querySelector('h1')!.textContent!.trim();
+    const steps = () => Array.from(root(fixture).querySelectorAll('.steps li')).map((li) => li.textContent!.trim());
+    const submit = () => root(fixture).querySelector('button[type="submit"]')!.textContent!.trim();
+    const toggle = () => root(fixture).querySelector<HTMLButtonElement>('button.linklike')!;
+
+    expect(h1()).toBe('Konto anlegen');
+    expect(steps()).toEqual(['1Konto', '2E-Mail', '3Team']);
+    expect(submit()).toBe('Konto anlegen');
+    expect(root(fixture).querySelector('[data-testid="existing-hint"]')).toBeNull();
+
+    toggle().click();
+    await fixture.whenStable();
+    expect(h1()).toBe('Mit bestehendem Konto anmelden');
+    expect(steps()).toEqual(['1Anmelden', '2E-Mail', '3Team']);
+    expect(submit()).toBe('Anmelden und weitermachen');
+    expect(root(fixture).querySelector('input[name="repeat"]')).toBeNull();
+    expect(root(fixture).querySelector('[data-testid="existing-hint"]')).not.toBeNull();
+
+    toggle().click();
+    await fixture.whenStable();
+    expect(h1()).toBe('Konto anlegen');
+    expect(steps()).toEqual(['1Konto', '2E-Mail', '3Team']);
+    expect(submit()).toBe('Konto anlegen');
+    expect(root(fixture).querySelector('input[name="repeat"]')).not.toBeNull();
+  });
+
   it('zeigt Fehler direkt am Feld', async () => {
     const fixture = await render();
     (root(fixture).querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));

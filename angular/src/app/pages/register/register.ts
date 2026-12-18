@@ -40,6 +40,8 @@ export class Register implements OnDestroy {
   private teamNameTouched = false;
 
   protected readonly stepNumber = computed(() => ({ account: 1, verify: 2, team: 3, done: 3 })[this.reg.step()]);
+  /** Schrittanzeige je Weg: bestehendes Konto meldet sich an (statt ein Konto anzulegen). */
+  protected readonly stepLabels = computed(() => [this.existing() ? 'Anmelden' : 'Konto', 'E-Mail', 'Team']);
   protected readonly formattedCode = computed(() => formatInviteCode(this.reg.invite()?.code ?? ''));
 
   constructor() {
