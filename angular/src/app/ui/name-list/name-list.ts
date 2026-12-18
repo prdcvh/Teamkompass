@@ -27,7 +27,6 @@ import { Disclosure, type DisclosureTone } from '../disclosure/disclosure';
       <p class="empty">{{ text }}</p>
     }
   `,
-  styleUrl: './name-list.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NameList {

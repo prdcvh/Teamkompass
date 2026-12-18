@@ -15,7 +15,9 @@ const angular = join(root, 'angular');
 const app = join(angular, 'src', 'app');
 const stylesDir = join(angular, 'src', 'styles');
 
-/** Noch nicht umgezogen (Teil 2–4 von SCRUM-236). Nur streichen, nie ergänzen. Pfade relativ zu angular/src/app. */
+/** Noch nicht umgezogen (Teil 2–4 von SCRUM-236). Nur streichen, nie ergänzen. Pfade relativ zu angular/src/app.
+ *  Ausnahme: extra-sessions-card und load-explanation kamen mit SCRUM-449–453 auf main, bevor dieser Wächter dort
+ *  stand; sie gehören zum Spielerprofil und ziehen mit Teil 2 (SCRUM-459) um. */
 const NOT_YET_MOVED = [
   'app.ts',
   'pages/access/access.ts',
@@ -69,6 +71,7 @@ const NOT_YET_MOVED = [
   'pages/profile/complaint-consent.ts',
   'pages/profile/complaint-signal.ts',
   'pages/profile/consent-panel.ts',
+  'pages/profile/extra-sessions-card.ts',
   'pages/profile/field-test-card.ts',
   'pages/profile/grade-release-panel.ts',
   'pages/profile/grade-trend-card.ts',
@@ -78,6 +81,7 @@ const NOT_YET_MOVED = [
   'pages/profile/health-reasons-task.ts',
   'pages/profile/learning-summary.ts',
   'pages/profile/load-curve-card.ts',
+  'pages/profile/load-explanation.ts',
   'pages/profile/load-report-action.ts',
   'pages/profile/maturity-card.ts',
   'pages/profile/maturity-explanation.ts',

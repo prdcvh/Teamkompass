@@ -177,7 +177,8 @@ describe('Kompakter Leerzustand (tk-empty)', () => {
     expect((root.querySelector('tk-empty') as HTMLElement).dataset['tone']).toBe('missing');
     const css = readFileSync(resolve(process.cwd(), 'src/app/ui/empty-state/empty-state.css'), 'utf8');
     expect(css).not.toMatch(/--tk-green/);
-    expect(css).toMatch(/data-tone='missing'\]\) \.marker\s*\{[^}]*--tk-amber/);
+    // Globaler Selektor seit SCRUM-458 (vorher `:host([data-tone='missing']) .marker`).
+    expect(css).toMatch(/tk-empty\[data-tone='missing'\] > \.text > \.marker\s*\{[^}]*--tk-amber/);
   });
 });
 

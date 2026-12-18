@@ -33,7 +33,6 @@ import { Dialog } from '../dialog/dialog';
       <button tkButton type="button" variant="neutral" class="done" (click)="close()">Verstanden</button>
     </tk-dialog>
   `,
-  styleUrl: './info-button.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   // Der Dialog liegt im DOM unter dem Knopf: Klicks auf „?“, „Verstanden“ oder × dürfen keine Aktion der
   // umgebenden Zeile auslösen (z. B. eine klickbare Spielerzeile, die sonst ins Profil springt).
