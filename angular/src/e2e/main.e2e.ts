@@ -191,6 +191,17 @@ function seed(): FakeFirebase {
   const events = [...fake.events.events].map(([id, data]) => eventFromDoc(id, data));
   const ratingsByEvent = new Map([...fake.ratings.ratings].map(([eventId, byPlayer]) => [eventId, new Map([...byPlayer].map(([playerId, data]) => [playerId, ratingFromDoc(data)]))]));
   for (const [id, doc] of buildScoutProfiles(players, events, ratingsByEvent)) fake.scout.profiles.set(id, JSON.parse(JSON.stringify(doc)) as Record<string, unknown>);
+  // Einheiten außerhalb des Teams (SCRUM-274) für p1: Auswahlspiel vom Spieler, dasselbe noch einmal vom Trainer
+  // (Doppelerfassung, zählt einmal), ein Schultraining und eine aus dem zweiten Team übernommene Einheit.
+  const extraDay = (days: number) => {
+    const d = new Date(Date.now() - days * 24 * 3600 * 1000);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  };
+  const extra = (date: string, more: Record<string, unknown>) => ({ playerId: 'p1', date, kind: 'match', minutes: 60, exertion: 8, setting: 'selection', originTeamId: null, originEventId: null, by: 'player', byUid: 'e2e-player', createdAt: new Date(), updatedAt: new Date(), ...more });
+  fake.extraSessions.set('p1', 'x1', extra(extraDay(2), {}));
+  fake.extraSessions.set('p1', 'x2', extra(extraDay(2), { by: 'trainer', byUid: 'e2e-uid', updatedAt: new Date(Date.now() - 3600 * 1000) }));
+  fake.extraSessions.set('p1', 'x3', extra(extraDay(4), { kind: 'training', setting: 'school', minutes: 45, exertion: 5 }));
+  fake.extraSessions.set('p1', 'U19__g7', extra(extraDay(6), { setting: 'second-team', minutes: 75, exertion: 7, originTeamId: 'U19', originEventId: 'g7' }));
   return fake;
 }
 

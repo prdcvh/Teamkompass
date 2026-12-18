@@ -4,7 +4,7 @@
 }
 .release {
   display: grid;
-  gap: var(--tk-space-3);
+  gap: var(--tk-space-2);
   justify-items: start;
   min-width: 0;
 }
@@ -62,4 +62,9 @@ form {
   justify-content: flex-end;
   gap: var(--tk-space-2);
   margin-top: var(--tk-space-3);
+}
+
+/* Erklärung hinter „?“ (SCRUM-450): Absätze im Dialog mit Abstand. */
+tk-info p + p {
+  margin-top: var(--tk-space-2);
 }

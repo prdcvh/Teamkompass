@@ -28,16 +28,42 @@ h2 {
   padding: var(--tk-space-3) var(--tk-space-1);
 }
 
-.hint {
-  margin: 0 0 var(--tk-space-3);
-  padding: var(--tk-space-3);
-  border: 1px solid var(--tk-line);
-  border-radius: var(--tk-radius);
+/* Kompakt seit SCRUM-451: Erklärungen hinter „?“, Wachstumshinweis und Tabelle zum Aufklappen. */
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--tk-space-2);
+  min-width: 0;
 }
 
-.hint summary {
-  cursor: pointer;
-  font-weight: 600;
+tk-info p {
+  margin: 0;
+  color: var(--tk-ink);
+  font-size: var(--tk-text-md);
+}
+
+tk-info p + p {
+  margin-top: var(--tk-space-2);
+}
+
+.lead {
+  margin: 0 0 var(--tk-space-3);
+}
+
+.gap {
+  margin: 0 0 var(--tk-space-2);
+}
+
+.hint {
+  margin: 0;
+}
+
+.hint + .check {
+  margin: 0 0 var(--tk-space-2);
+}
+
+.intervals {
+  margin-top: var(--tk-space-2);
 }
 
 .facts {

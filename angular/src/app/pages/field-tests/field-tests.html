@@ -2,11 +2,14 @@
   <header class="head">
     <p class="tk-eyebrow">Mannschaft</p>
     <h1>Feldtests</h1>
-    <p class="muted">
-      Einen Testtermin für mehrere Spieler eintragen: ein Test, ein Datum und eine Messmethode für alle, dazu je Spieler die einzelnen Versuche. Gespeichert werden
-      die Rohwerte; das Ergebnis bildet die App nach der Regel des Tests. Feldtests beschreiben einzelne Fähigkeiten und ergeben keine Gesamtnote. Nur Trainer sehen
-      diese Seite.
-    </p>
+    <div class="muted">
+      Einen Testtermin für mehrere Spieler eintragen. Feldtests beschreiben einzelne Fähigkeiten und ergeben keine Gesamtnote.
+      <tk-info topic="Feldtests eintragen">
+        <p>Ein Test, ein Datum und eine Messmethode gelten für alle, dazu trägst du je Spieler die einzelnen Versuche ein.</p>
+        <p>Gespeichert werden die Rohwerte; das Ergebnis bildet die App nach der Regel des Tests. Nur Trainer sehen diese Seite.</p>
+        <p>Feldtests werden wie Messwerte behandelt: Spieler mit widerrufener oder nicht dokumentierter Einwilligung sind nicht dabei.</p>
+      </tk-info>
+    </div>
   </header>
 
   @if (!isTrainer()) {
@@ -103,10 +106,12 @@
         <tk-card>
           <div class="panel">
             <h2>Versuche je Spieler</h2>
-            <p class="muted">
-              Werte in {{ p.unit }} eintragen. Fehlversuch (z. B. Fehlstart): „ungültig“ ankreuzen – mit oder ohne Wert; er zählt nicht zum Ergebnis, bleibt aber als
-              Rohwert gespeichert. Wer heute nicht dabei ist, bleibt leer und bekommt kein Ergebnis.
-            </p>
+            <div class="muted">
+              Werte in {{ p.unit }} eintragen. Wer heute nicht dabei ist, bleibt leer und bekommt kein Ergebnis.
+              <tk-info topic="Fehlversuche">
+                <p>Fehlversuch (z. B. Fehlstart): „ungültig“ ankreuzen – mit oder ohne Wert. Er zählt nicht zum Ergebnis, bleibt aber als Rohwert gespeichert.</p>
+              </tk-info>
+            </div>
             @if (allowed().length === 0) {
               <p class="muted">Kein Spieler im Kader, für den Feldtests gespeichert werden dürfen.</p>
             }
@@ -142,12 +147,9 @@
               }
             </ul>
             @if (blocked().length > 0) {
-              <p class="muted" data-testid="blocked">
-                Nicht dabei (Einwilligung widerrufen oder nicht dokumentiert, Feldtests werden wie Messwerte behandelt):
-                @for (player of blocked(); track player.id) {
-                  <span>{{ player.name }} ({{ consentLabels[player.consentStatus] }}){{ $last ? '' : ', ' }}</span>
-                }
-              </p>
+              <div data-testid="blocked">
+                <tk-name-list label="Spieler nicht dabei (Einwilligung widerrufen oder nicht dokumentiert)" [names]="blockedNames()" />
+              </div>
             }
           </div>
         </tk-card>

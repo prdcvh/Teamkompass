@@ -18,6 +18,8 @@ import { ratingsFromDocs, ratingsFromPlayerStats } from './player-stats';
 import { PlayerStatsMode } from './player-stats-mode';
 import { type SelfReport, selfReportFromDoc, withSelfExertion } from '../self-report/self-report';
 import { SelfReportsApi } from '../firebase/self-reports.api';
+import { ExtraSessionsApi } from '../firebase/extra-sessions.api';
+import { type ExtraSession, extraSessionFromDoc } from '../analysis/extra-sessions';
 
 /**
  * Daten für die Teamauswertung (Start-Dashboard): Bewertungen aller Spieler je Event sowie Abwesenheiten und
@@ -47,6 +49,7 @@ export class TeamService {
   private readonly statsApi = inject(PlayerStatsApi);
   private readonly statsMode = inject(PlayerStatsMode);
   private readonly selfReportsApi = inject(SelfReportsApi);
+  private readonly extraSessionsApi = inject(ExtraSessionsApi);
 
   readonly active = signal(false);
   readonly events = computed(() => this.eventsService.events());
@@ -63,6 +66,11 @@ export class TeamService {
   private readonly measurements = signal<ReadonlyMap<string, readonly Measurement[]>>(new Map());
   /** Anstrengung, die die Spieler selbst angegeben haben (SCRUM-138), je Spieler und Event. */
   private readonly selfReports = signal<ReadonlyMap<string, ReadonlyMap<string, SelfReport>>>(new Map());
+  /**
+   * Zusätzliche Einheiten außerhalb des Teams (SCRUM-274) je Spieler, letzte {@link MEASUREMENT_WINDOW_DAYS} Tage. Fehlt ein
+   * Spieler (nicht lesbar, noch nicht geladen), zählt seine Belastung nur die Termine dieses Teams.
+   */
+  private readonly extraSessions = signal<ReadonlyMap<string, readonly ExtraSession[]>>(new Map());
   /** Abos, auf deren erste Antwort noch gewartet wird. */
   private readonly waiting = signal(0);
 
@@ -91,6 +99,7 @@ export class TeamService {
       items: withSelfExertion(itemsFor(player.id, this.eventsService.events(), this.ratingsByEvent()), this.selfReports().get(player.id) ?? new Map()),
       absences: this.squadAbsences.byPlayer().get(player.id) ?? [],
       measurements: this.measurements().get(player.id) ?? [],
+      extraSessions: this.extraSessions().get(player.id) ?? null,
     })),
   );
 
@@ -106,7 +115,7 @@ export class TeamService {
       const ratingKeys = stats === 'on' ? ['s:'] : stats === 'loading' ? [] : this.eventsService.events().map((event) => `r:${event.id}`);
       const wanted = [
         ...ratingKeys,
-        ...this.squad.players().flatMap((player) => [`m:${player.id}`, `x:${player.id}`]),
+        ...this.squad.players().flatMap((player) => [`m:${player.id}`, `x:${player.id}`, `e:${player.id}`]),
       ];
       if (this.active()) untracked(() => this.reconcile(wanted));
     });
@@ -137,6 +146,7 @@ export class TeamService {
     this.fromStats.set(false);
     this.measurements.set(new Map());
     this.selfReports.set(new Map());
+    this.extraSessions.set(new Map());
     this.waiting.set(0);
     this.ownError.set('');
   }
@@ -173,6 +183,7 @@ export class TeamService {
       this.fromStats.set(false);
     } else if (key.startsWith('r:')) this.ratings.update((map) => without(map, id));
     else if (key.startsWith('x:')) this.selfReports.update((map) => without(map, id));
+    else if (key.startsWith('e:')) this.extraSessions.update((map) => without(map, id));
     else this.measurements.update((map) => without(map, id));
   }
 
@@ -195,6 +206,8 @@ export class TeamService {
           return report ? [[entry.id, report] as const] : [];
         });
         this.selfReports.update((map) => new Map(map).set(id, new Map(reports)));
+      } else if (key.startsWith('e:')) {
+        this.extraSessions.update((map) => new Map(map).set(id, docs.flatMap((entry) => extraSessionFromDoc(entry.id, entry.data) ?? [])));
       } else {
         this.measurements.update((map) => new Map(map).set(id, growthMeasurementsFromDocs(docs, today)));
       }
@@ -205,8 +218,10 @@ export class TeamService {
     const onError = (error: unknown) => {
       if (generation !== this.generation) return;
       // Spielerangaben (SCRUM-138) sind eine Ergänzung: Ohne sie rechnet die Ampel mit dem Trainerwert weiter.
-      if (key.startsWith('x:')) {
-        console.warn('Spielerangaben nicht lesbar', error);
+      // Einheiten außerhalb des Teams (SCRUM-274) ebenso: ohne sie zählt nur, was das Team erfasst hat.
+      if (key.startsWith('x:') || key.startsWith('e:')) {
+        console.warn(key.startsWith('x:') ? 'Spielerangaben nicht lesbar' : 'Zusätzliche Einheiten nicht lesbar', error);
+        if (key.startsWith('e:')) this.extraSessions.update((map) => without(map, id));
         this.pending.delete(key);
         this.waiting.set(this.pending.size);
       } else this.fail(error);
@@ -218,7 +233,9 @@ export class TeamService {
           ? this.ratingsApi.watchRatings(id, onData, onError)
           : key.startsWith('x:')
             ? this.selfReportsApi.watchSelfReports(id, 'selfReports', onData, onError, since)
-            : this.playerRecordsApi.watchRecentMeasurements(id, measurementsSince, onData, onError);
+            : key.startsWith('e:')
+              ? this.extraSessionsApi.watchExtraSessions(id, onData, onError, since)
+              : this.playerRecordsApi.watchRecentMeasurements(id, measurementsSince, onData, onError);
     subscribe
       .then((unsubscribe) => {
         this.opening.delete(key);

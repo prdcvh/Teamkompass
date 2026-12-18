@@ -16,7 +16,11 @@ import {
 } from '../../core/tactics/tactic-scene';
 import { TacticScenesStore } from '../../core/tactics/tactic-scenes.store';
 import { Button } from '../../ui/button/button';
+import { RouterLink } from '@angular/router';
 import { Card } from '../../ui/card/card';
+import { Disclosure } from '../../ui/disclosure/disclosure';
+import { EmptyState } from '../../ui/empty-state/empty-state';
+import { InfoButton } from '../../ui/info-button/info-button';
 
 /**
  * Taktikdiagnostik im Spielerprofil (SCRUM-267): Entscheidungsqualität und Ausführungsquote aus den kodierten
@@ -25,7 +29,7 @@ import { Card } from '../../ui/card/card';
  */
 @Component({
   selector: 'tk-tactic-diagnostics-card',
-  imports: [Button, Card],
+  imports: [Button, Card, Disclosure, EmptyState, InfoButton, RouterLink],
   templateUrl: './tactic-diagnostics-card.html',
   styleUrl: './tactic-diagnostics-card.css',
   providers: [TacticScenesStore],
@@ -44,6 +48,9 @@ export class TacticDiagnosticsCard {
       { key: 'month', title: 'Verlauf je Monat', first: 'Monat', groups: metricsByMonth(scenes) },
     ];
   });
+
+  /** Nur Tabellen mit Zeilen; zusammen in einer Aufklappzeile (SCRUM-450). */
+  protected readonly visibleTables = computed(() => this.tables().filter((table) => table.groups.length > 0));
 
   protected readonly minCases = MIN_CASES;
   protected readonly decisionLabels = DECISION_LABELS;

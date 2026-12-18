@@ -10,10 +10,10 @@ import type { RawDoc, SnapshotMeta } from './types';
  * Angaben aus dem Check-in nach dem Termin (SCRUM-138: Anstrengung `selfReports`, Befinden `wellness` – ein
  * Gesundheitsdatum, SCRUM-278) und die Angaben zum Reife-Kompass (`maturity`, SCRUM-190) sowie die Beobachtungen des Entwicklungsrasters
  * (`competenceObservations`, SCRUM-266); Trainerbeobachtungen mit Verhaltensankern
- * (`behaviorObservations`, SCRUM-268). Muss jede
+ * (`behaviorObservations`, SCRUM-268); zusätzliche Einheiten außerhalb des Teams (`extraSessions`, SCRUM-274). Muss jede
  * `players/{playerId}/…`-Sammlung aus firestore.rules enthalten (geprüft in tests/project.test.mjs).
  */
-const PLAYER_SUBCOLLECTIONS = ['developmentPlans', 'absences', 'measurements', 'growthReviews', 'selfReports', 'wellness', 'maturity', 'competenceObservations', 'behaviorObservations'] as const;
+const PLAYER_SUBCOLLECTIONS = ['developmentPlans', 'absences', 'measurements', 'growthReviews', 'selfReports', 'wellness', 'maturity', 'competenceObservations', 'behaviorObservations', 'extraSessions'] as const;
 
 /** Spieler des Teams (players): Echtzeit-Abo, Speichern und Löschen samt aller Unterdaten. */
 @Injectable({ providedIn: 'root' })

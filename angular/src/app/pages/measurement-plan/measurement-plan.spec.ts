@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { SessionService } from '../../core/auth/session.service';
 import { MORE_GROUPS, SIDEBAR_ITEMS } from '../../core/shell/navigation';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
+import { visibleText } from '../../core/testing/visible-text';
 import { MeasurementPlan } from './measurement-plan';
 
 describe('Messplan (Seite, SCRUM-255)', () => {
@@ -35,7 +36,7 @@ describe('Messplan (Seite, SCRUM-255)', () => {
     expect(row(fixture, 'Ali Adler').textContent).toContain('01.08.2026');
     expect(row(fixture, 'Ali Adler').textContent).toContain('01.11.2026');
     expect(row(fixture, 'Ben Bauer').textContent).toContain('Baseline fehlt');
-    const outside = root(fixture).querySelector('.panel')!.textContent!;
+    const outside = [...root(fixture).querySelectorAll('tk-card')].find((card) => card.textContent?.includes('Nicht im Messplan'))!.textContent!;
     expect(outside).toContain('Cem Celik');
     expect(outside).toContain('Einwilligung offen');
     expect(root(fixture).textContent).toContain('Dreimonatsrhythmus');
@@ -51,6 +52,31 @@ describe('Messplan (Seite, SCRUM-255)', () => {
       expect(root(fixture).querySelector('li.row')).toBeNull();
       expect(firebase.calls).not.toContain('watchPlan');
     }
+  });
+
+  // SCRUM-453: kurze Primäransicht; Hintergründe hinter dem Info-Knopf, Pflichthinweise bleiben sichtbar.
+  it('zeigt Kurzfassung und Grenze „keine medizinische Frist“ sichtbar, die Erklärung hinter dem Info-Knopf', async () => {
+    const fixture = await render();
+    await vi.waitFor(() => expect(root(fixture).querySelectorAll('li.row')).toHaveLength(2));
+    const head = root(fixture).querySelector('header')!;
+    expect(visibleText(head)).toContain('keine medizinische Frist');
+    expect(visibleText(head)).not.toContain('Nur Trainer sehen diese Seite');
+    expect(head.querySelector('tk-info')!.textContent).toContain('Nur Trainer sehen diese Seite');
+    const legend = [...root(fixture).querySelectorAll('.muted')].find((entry) => entry.textContent?.includes('überfällig“'))!;
+    expect(visibleText(legend)).not.toContain('Pausierte');
+    expect(legend.querySelector('tk-info')!.textContent).toContain('Pausierte Spieler werden nie als fällig oder überfällig gezählt');
+  });
+
+  it('Spieler ohne Einwilligung: Hinweis sichtbar, Namen mit Anzahl aufklappbar (bernsteinfarben, nicht wie Entwarnung)', async () => {
+    const fixture = await render();
+    await vi.waitFor(() => expect(root(fixture).querySelectorAll('li.row')).toHaveLength(2));
+    const card = [...root(fixture).querySelectorAll('tk-card')].find((entry) => entry.textContent?.includes('Nicht im Messplan'))!;
+    expect(visibleText(card)).toContain('Einwilligung für Gesundheitsdaten nicht dokumentiert');
+    expect(visibleText(card)).toContain('Spieler nicht im Messplan 1');
+    expect(visibleText(card)).not.toContain('Cem Celik');
+    expect(card.querySelector('tk-disclosure')!.getAttribute('data-tone')).toBe('warn');
+    expect(card.querySelector('tk-disclosure .toggle')!.getAttribute('aria-expanded')).toBe('false');
+    expect(card.textContent).toContain('Cem Celik');
   });
 
   it('Pause speichern und wieder aufheben', async () => {

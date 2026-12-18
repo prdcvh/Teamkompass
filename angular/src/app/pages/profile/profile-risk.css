@@ -18,6 +18,18 @@
   color: var(--tk-muted);
 }
 
+/* Titel mit Info-Knopf (SCRUM-450): Begründung und Regelwerk auf Abruf. */
+.risk-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tk-space-2);
+}
+
+.risk-title tk-info p {
+  margin: 0;
+  color: var(--tk-ink);
+}
+
 .risk-level {
   padding: 2px var(--tk-space-3);
   color: var(--tk-green);
@@ -107,4 +119,50 @@
   border-radius: var(--tk-radius-md);
   font-size: var(--tk-text-sm);
   font-weight: 600;
+}
+
+/* Technische Details der Belastung (SCRUM-276): auf Abruf, die Kurzfassung steht darüber. */
+.risk-details {
+  display: grid;
+  gap: 6px;
+  font-size: var(--tk-text-sm);
+}
+
+.risk-details > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: var(--tk-space-2);
+  color: var(--tk-muted);
+  text-decoration: underline;
+  cursor: pointer;
+  list-style: none;
+}
+
+.risk-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Sichtbares Auf/Zu-Zeichen (der Standardpfeil entfällt bei display: flex). */
+.risk-details > summary::before {
+  content: '▸';
+  text-decoration: none;
+}
+
+.risk-details[open] > summary::before {
+  content: '▾';
+}
+
+.risk-details > summary:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.risk-details[open] > summary {
+  margin-bottom: 4px;
+}
+
+.risk-details > small {
+  display: block;
+  overflow-wrap: anywhere;
 }

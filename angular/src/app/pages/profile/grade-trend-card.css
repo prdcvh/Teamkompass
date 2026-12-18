@@ -51,23 +51,23 @@
 .result {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: var(--tk-space-2);
 }
 
-.development > p:first-child span {
+.result > span {
   color: var(--tk-muted);
 }
 
-.development > p:first-child strong {
+.result > strong {
   font-size: var(--tk-text-md);
 }
 
-.development[data-state='better'] > p:first-child strong {
+.development[data-state='better'] .result > strong {
   color: var(--tk-green);
 }
 
-.development[data-state='worse'] > p:first-child strong {
+.development[data-state='worse'] .result > strong {
   color: var(--tk-red-dark);
 }
 
@@ -77,18 +77,6 @@
   color: var(--tk-muted);
 }
 
-details {
-  color: var(--tk-muted);
-}
-
-details summary {
-  cursor: pointer;
-  padding: var(--tk-space-2) 0;
-}
-
-details p {
-  margin: 0;
-}
 
 /* Handy: das Diagramm wird auf gut ein Drittel verkleinert – Beschriftungen in Diagrammeinheiten größer setzen. */
 @media (max-width: 600px) {
