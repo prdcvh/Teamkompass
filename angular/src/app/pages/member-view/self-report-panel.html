@@ -75,9 +75,13 @@
       <section class="sr" aria-labelledby="sr-week">
         <h2 id="sr-week">{{ parent() ? 'Belastung diese Woche' : 'Deine Belastung diese Woche' }}</h2>
         <div class="sr-week">
-          <article class="stat"><span>Letzte 7 Tage</span><strong>{{ number(w.load) }}</strong></article>
+          <article class="stat"><span>{{ w.total ? 'Letzte 7 Tage, alles Bekannte' : 'Letzte 7 Tage' }}</span><strong>{{ number(w.load) }}</strong></article>
           <article class="stat"><span>Schnitt der 3 Wochen davor</span><strong>{{ number(w.baseline) }}</strong></article>
         </div>
+        @if (w.total) {
+          <p class="sr-hint" data-test="week-split">Davon dieses Team {{ number(w.team) }} · außerhalb des Teams {{ number(w.extra) }}.</p>
+        }
+        <p class="sr-hint" data-test="week-scope">{{ w.scopeText }}</p>
         <p class="sr-hint">Belastung = Minuten × Anstrengung. Hast du deine Anstrengung angegeben, zählt dein Wert, sonst der des Trainerteams.</p>
       </section>
     </tk-card>

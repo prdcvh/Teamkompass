@@ -243,6 +243,17 @@ describe('PlanningService: Pausen (SCRUM-148)', () => {
     expect(futureDates(saved.id)).toHaveLength(11);
   });
 
+  it('zeigt dem Trainer bei fehlendem Zugriff beim Prüfen bewerteter Termine den technischen Hinweis (SCRUM-238)', async () => {
+    const { planning, svc } = await setup();
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    firebase.events.findRecordsError = { code: 'permission-denied' };
+    svc.saveBreak(herbst);
+    await finished(planning);
+    expect(planning.run().state).toBe('error');
+    expect(planning.run().text).toContain('firestore.rules');
+    expect(planning.run().text).not.toContain('Bitte melde dich bei deinem Trainer');
+  });
+
   it('löscht die Pause nicht, wenn das Wiederanlegen scheitert', async () => {
     const { planning, svc, saved } = await setup();
     vi.spyOn(console, 'error').mockImplementation(() => undefined);

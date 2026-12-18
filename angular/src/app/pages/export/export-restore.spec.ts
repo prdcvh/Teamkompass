@@ -72,4 +72,59 @@ describe('Export: Anstrengung und Befinden einspielen (SCRUM-280)', () => {
     expect(reports.map((op) => op.path.join('/')).sort()).toEqual(['players/p1/wellness/e1', 'players/p2/selfReports/e1']);
     expect(reports.every((op) => op.data['restoredBy'] === 'uid-trainer')).toBe(true);
   });
+  it('SCRUM-411: Wachstums-Prüfungen und Beobachtungen – fehlende kommen zurück, bestehende bleiben, Widerruf gilt', async () => {
+    const fixture = await render();
+    TestBed.inject(SessionService).uid.set('uid-trainer');
+    firebase.records.playerRecords.set('p1/developmentPlans', new Map([['d1', { focus: 'Kopfball' }]]));
+    firebase.records.playerRecords.set('p1/behaviorObservations', new Map([['b1', { playerId: 'p1' }]]));
+    const review = (playerId: string, id: string) => ({ id, playerId, planId: 'd1', hintKey: 'k', date: '2026-09-02', by: 'Tom', byUid: 'alt', action: 'Pause', createdAt: '2026-09-02T10:00:00Z' });
+    const behavior = { id: 'b1', playerId: 'p1', framework: 'anker-1', criterionId: 'communication', value: 3, date: '2026-09-02', periodFrom: '2026-08-01', periodTo: '2026-09-01', opportunities: 6, eventId: null, evidence: '', source: 'trainer', by: 'Tom', byUid: 'alt', createdAt: '2026-09-02T10:00:00Z' };
+    await choose(
+      fixture,
+      JSON.stringify({
+        players: [{ id: 'p1', name: 'Ali', consentStatus: 'granted' }, { id: 'p2', name: 'Ben', consentStatus: 'granted' }],
+        events: [],
+        developmentPlans: { p1: [{ id: 'd1', focus: 'Kopfball' }], p2: [{ id: 'd1', focus: 'x' }] },
+        growthReviews: { p1: [review('p1', 'g1')], p2: [review('p2', 'g2')] },
+        behaviorObservations: { p1: [behavior] },
+      }),
+    );
+    const dialog = root(fixture).querySelector('.backup-dialog')!;
+    expect(dialog.textContent).toContain('Wachstums-Prüfungen: 1 fehlende werden wiederhergestellt');
+    expect(dialog.textContent).toContain('1 gibt es schon');
+    expect(dialog.textContent).toContain('1 werden nicht eingespielt, weil die Einwilligung widerrufen ist');
+    dialogButton(fixture, 'Sicherung einspielen').click();
+    await vi.waitFor(() => expect(writes).toHaveLength(1));
+    const alone = writes[0].filter((op) => op.alone);
+    expect(alone.map((op) => op.path.join('/'))).toEqual(['players/p1/growthReviews/g1']);
+    expect(alone[0].data['byUid']).toBe('uid-trainer');
+  });
+  it('SCRUM-274: Einheiten außerhalb des Teams – fehlende kommen als Trainereintrag zurück, Ursprung entfällt, Widerruf gilt', async () => {
+    const fixture = await render();
+    TestBed.inject(SessionService).uid.set('uid-trainer');
+    firebase.extraSessions.set('p1', 'x1', { playerId: 'p1', date: '2026-09-01', kind: 'match', minutes: 60, exertion: 8, by: 'player' });
+    const entry = (playerId: string, id: string, extra: Record<string, unknown> = {}) => ({
+      id, playerId, date: '2026-09-02', kind: 'match', minutes: 60, exertion: 8, setting: 'other', originTeamId: null, originEventId: null,
+      by: 'player', byUid: 'alt', createdAt: '2026-09-02T10:00:00Z', updatedAt: '2026-09-02T10:00:00Z', ...extra,
+    });
+    await choose(
+      fixture,
+      JSON.stringify({
+        players: [{ id: 'p1', name: 'Ali', consentStatus: 'granted' }, { id: 'p2', name: 'Ben', consentStatus: 'granted' }],
+        events: [],
+        extraSessions: {
+          p1: [entry('p1', 'x1'), entry('p1', 'U19__g7', { setting: 'second-team', originTeamId: 'U19', originEventId: 'g7' })],
+          p2: [entry('p2', 'x9')],
+        },
+      }),
+    );
+    const dialog = root(fixture).querySelector('.backup-dialog')!;
+    expect(dialog.textContent).toContain('Einheiten außerhalb des Teams');
+    dialogButton(fixture, 'Sicherung einspielen').click();
+    await vi.waitFor(() => expect(writes).toHaveLength(1));
+    const extra = writes[0].filter((op) => op.path[2] === 'extraSessions');
+    expect(extra.map((op) => op.path.join('/'))).toEqual(['players/p1/extraSessions/U19--g7']);
+    expect(extra[0].data).toMatchObject({ by: 'trainer', byUid: 'uid-trainer', originTeamId: null, originEventId: null, minutes: 60, exertion: 8 });
+    expect(extra[0].alone).toBe(true);
+  });
 });

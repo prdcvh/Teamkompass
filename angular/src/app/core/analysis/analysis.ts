@@ -8,7 +8,7 @@ import { type Player, parsePositions } from '../player/player';
 import { type PlotChart, plotChart } from '../profile/profile';
 import { evaluableGrade } from '../ratings/evaluable';
 import { type Rating, roundGrade } from '../ratings/rating';
-import { type RatingsByEvent, type TeamRecord, teamRecord } from '../team/team';
+import { type RatingsByEvent, type TeamRecord, isPastOrToday, teamRecord } from '../team/team';
 
 /**
  * Durchschnittsnote eines Events über alle Spieler mit auswertbarer Note (SCRUM-261, `evaluableGrade`: Event mit
@@ -43,13 +43,7 @@ export interface TeamStats {
   readonly avgIntensity: number | null;
 }
 
-/**
- * Event hat schon stattgefunden (Datum heute oder früher; `today` als JJJJ-MM-TT, lokaler Kalendertag).
- * Einheitliche Grenze „bis heute“ der ganzen Teamanalyse (wie im Spielerprofil): Events ohne Datum zählen nicht.
- */
-export function isPastOrToday(event: TeamEvent, today: string): boolean {
-  return !!event.date && event.date <= today;
-}
+export { isPastOrToday };
 
 export function teamStats(events: readonly TeamEvent[], ratings: RatingsByEvent, today: string): TeamStats {
   const past = events.filter((event) => isPastOrToday(event, today));

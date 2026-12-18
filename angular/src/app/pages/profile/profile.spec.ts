@@ -55,6 +55,36 @@ describe('Profile (Spielerprofil)', () => {
     expect(text(q(fixture, '.risk'))).toContain('keine Verletzungswahrscheinlichkeit und keine Einsatzfreigabe');
   });
 
+  it('Belastung nennt Regelwerk-Version und Datenlücken bei Befinden und Messwerten (SCRUM-272)', async () => {
+    const fixture = await render();
+    expect(text(q(fixture, '.risk'))).toContain('Regelwerk Version 2.0');
+    expect(text(q(fixture, '[data-test="risk-data-notes"]'))).toMatch(/^Nicht beurteilbar: .*Befinden/);
+  });
+
+  it('Belastung erklärt: Kurzfassung sichtbar, technische Werte zugeklappt mit Quelle (SCRUM-276)', async () => {
+    const fixture = await render();
+    const box = q(fixture, '.risk');
+    const summary = q(fixture, '[data-test="load-explanation"]');
+    expect(text(summary)).toContain('Was ist aufgefallen?');
+    expect(text(summary)).toContain('Was kann ich als Trainer prüfen?');
+    expect(qa(fixture, '[data-test="lx-noticed"] li').length).toBeGreaterThan(0);
+    expect(qa(fixture, '[data-test="lx-checks"] li').length).toBeGreaterThan(0);
+    // Zu wenig eigene Historie: kein Normalbereich, sondern ausdrücklich „noch kein persönlicher Vergleich“.
+    expect(q(fixture, '[data-test="lx-comparison"]')?.getAttribute('data-key')).toBe('unknown');
+    expect(text(q(fixture, '[data-test="lx-comparison"]'))).toContain('Noch kein persönlicher Vergleich möglich');
+    // Alter nur als Kontext, mit dem festen Zusatz.
+    expect(text(q(fixture, '[data-test="risk-age-context"]'))).toContain('keine Diagnose und keine Trainings- oder Einsatzfreigabe');
+    // Technische Details: vorhanden, aber standardmäßig zugeklappt; Kurzfassung ohne Fachbegriffe.
+    const details = q(fixture, '[data-test="risk-details"]') as HTMLDetailsElement;
+    expect(details.tagName).toBe('DETAILS');
+    expect(details.open).toBe(false);
+    expect(text(details)).toContain('Datengrundlage (letzte 4 Wochen)');
+    expect(text(details)).toContain('Regelwerk Version');
+    expect(text(details)).toContain('Müdigkeit (7 Tage)');
+    expect(text(summary)).not.toMatch(/\bAU\b|Fitness|-fach|%/);
+    expect(box?.contains(details)).toBe(true);
+  });
+
   it('zeigt Statistik-Karten mit den berechneten Werten', async () => {
     const fixture = await render();
     const cards = Object.fromEntries(qa(fixture, '.stat').map((card) => [text(card.querySelector('span')), text(card.querySelector('strong'))]));

@@ -11,6 +11,7 @@ import type { Absence } from '../records/absence';
 import { effectiveStatus } from '../records/availability';
 import type { Measurement } from '../records/measurement';
 import { type LoadStatusKey, injuryRisk } from '../analysis/risk';
+import type { ExtraSession } from '../analysis/extra-sessions';
 
 /** Bewertungen aller Spieler je Event: eventId → (playerId → Bewertung). */
 export type RatingsByEvent = ReadonlyMap<string, ReadonlyMap<string, Rating>>;
@@ -22,15 +23,24 @@ export function itemsFor(playerId: string, events: readonly TeamEvent[], ratings
     .map((event) => ({ event, rating: ratings.get(event.id)?.get(playerId) ?? null }));
 }
 
+/**
+ * Event hat schon stattgefunden (Datum heute oder früher; `today` als JJJJ-MM-TT, lokaler Kalendertag).
+ * Einheitliche Grenze „bis heute“ der ganzen Teamanalyse (wie im Spielerprofil): Events ohne Datum zählen nicht.
+ */
+export function isPastOrToday(event: TeamEvent, today: string): boolean {
+  return !!event.date && event.date <= today;
+}
+
 export type Outcome = 'Sieg' | 'Unentschieden' | 'Niederlage';
 
 /**
  * Ein Ergebnis zählt nur, wenn beide Werte eingetragen sind und das Spiel nicht in der Zukunft liegt
- * (ein vorab angelegtes Spiel mit 0:0 ist kein Unentschieden).
+ * (ein vorab angelegtes Spiel mit 0:0 ist kein Unentschieden) und ein Datum hat (SCRUM-247: gleiche Grenze wie die
+ * Teamanalyse, Dashboard und Teamanalyse zeigen dieselbe Bilanz).
  */
 export function matchResult(event: TeamEvent, today: string): { goalsFor: number; goalsAgainst: number; outcome: Outcome } | null {
   if (event.type !== 'Spiel' || event.goalsFor === null || event.goalsAgainst === null) return null;
-  if (event.date && event.date > today) return null;
+  if (!isPastOrToday(event, today)) return null;
   const { goalsFor, goalsAgainst } = event;
   return { goalsFor, goalsAgainst, outcome: goalsFor > goalsAgainst ? 'Sieg' : goalsFor < goalsAgainst ? 'Niederlage' : 'Unentschieden' };
 }
@@ -109,6 +119,8 @@ export interface PlayerData {
   readonly items: readonly EventRating[];
   readonly absences: readonly Absence[];
   readonly measurements: readonly Measurement[];
+  /** Zusätzliche Einheiten außerhalb des Teams (SCRUM-274); fehlt/null = nicht einbezogen (nur Termine dieses Teams). */
+  readonly extraSessions?: readonly ExtraSession[] | null;
 }
 
 /** Bestenliste: Spieler mit Notenschnitt aus auswertbaren Noten bis `today` (SCRUM-261), beste Note zuerst. */
@@ -153,7 +165,7 @@ export function dashboardFigures(data: readonly PlayerData[], events: readonly T
     events: events.length,
     teamGrade: grades.length ? roundGrade(grades.reduce((sum, grade) => sum + grade, 0) / grades.length) : null,
     record: teamRecord(events, today),
-    ...loadCounts(data.map(({ player, items, absences, measurements }) => injuryRisk(player, items, absences, measurements, now).status)),
+    ...loadCounts(data.map(({ player, items, absences, measurements, extraSessions }) => injuryRisk(player, items, absences, measurements, now, null, extraSessions ?? null).status)),
     next: nextUpcomingEvent(events, today),
   };
 }

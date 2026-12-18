@@ -70,6 +70,16 @@ describe('KnowledgeService (SCRUM-106)', () => {
     expect(TestBed.inject(SyncService).detail()).toContain('Der Eintrag konnte nicht gespeichert werden.');
   });
 
+  it('zeigt dem Trainer bei fehlendem Zugriff den technischen Hinweis (SCRUM-238)', async () => {
+    const service = await setup();
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    firebase.knowledge.saveError = Object.assign(new Error('x'), { code: 'permission-denied' });
+    service.saveEntry(link);
+    await vi.waitFor(() => expect(TestBed.inject(SyncService).state()).toBe('error'));
+    expect(TestBed.inject(SyncService).detail()).toContain('firestore.rules');
+    expect(TestBed.inject(SyncService).detail()).not.toContain('Bitte melde dich bei deinem Trainer');
+  });
+
   it('verwirft die Daten beim Abmelden', async () => {
     const service = await setup('trainer', { knowledge: { a: { type: 'link', title: 'A', url: 'https://example.com/a' } } });
     expect(service.entries()).toHaveLength(1);

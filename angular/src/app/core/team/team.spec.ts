@@ -2,6 +2,7 @@ import { type TeamEvent } from '../events/event';
 import type { Player } from '../player/player';
 import { type EventRating } from '../profile/profile';
 import { BLANK_RATING, type Rating } from '../ratings/rating';
+import { teamStats } from '../analysis/analysis';
 import type { Absence } from '../records/absence';
 import { type PlayerData, countdownLabel, dashboardFigures, formTrend, itemsFor, leaders, matchResult, nextUpcomingEvent, teamRecord, upcomingEvents } from './team';
 
@@ -30,9 +31,11 @@ describe('team (Dashboard-Auswertungen)', () => {
         game('g6', '2026-12-01', 0, 0), // Zukunft: kein Unentschieden
         event('t1', '2026-10-06', { goalsFor: 5, goalsAgainst: 0 }), // Training mit Ergebnisfeldern zählt nicht
         game('g7', TODAY, 1, 0), // heute zählt
+        game('g8', '', 3, 0), // ohne Datum: zählt nicht (SCRUM-247)
       ];
       expect(teamRecord(events, TODAY)).toEqual({ wins: 2, draws: 1, losses: 1, goalsFor: 6, goalsAgainst: 4 });
       expect(matchResult(game('x', '2026-12-01', 1, 0), TODAY)).toBeNull();
+      expect(matchResult(game('x', '', 1, 0), TODAY)).toBeNull(); // ohne Datum zählt nicht (SCRUM-247)
       expect(matchResult(game('x', '2026-10-01', 0, 0), TODAY)?.outcome).toBe('Unentschieden');
     });
 
@@ -126,6 +129,13 @@ describe('team (Dashboard-Auswertungen)', () => {
       expect(figures.next?.id).toBe('f1');
     });
 
+    it('Bilanz: undatiertes Spiel mit Ergebnis zählt auf dem Dashboard nicht, wie in der Teamanalyse (SCRUM-247)', () => {
+      const events = [game('g1', '2026-10-05', 2, 0), game('ohne', '', 4, 1)];
+      const figures = dashboardFigures([data(player('a'), [])], events, TODAY, NOW);
+      expect(figures.record).toEqual({ wins: 1, draws: 0, losses: 0, goalsFor: 2, goalsAgainst: 0 });
+      expect(figures.record).toEqual(teamStats(events, new Map(), TODAY).record);
+    });
+
     it('Fit zählt eine laufende Abwesenheit nicht mit', () => {
       const vacation: Absence = { id: 'a', kind: 'absence', label: 'Urlaub', detail: '', from: '2026-10-08', to: '2026-10-12' };
       const figures = dashboardFigures([data(player('a'), [], [vacation]), data(player('b'), [])], [], TODAY, NOW);
@@ -142,7 +152,11 @@ describe('team (Dashboard-Auswertungen)', () => {
       const fit = player('b');
       // 92 Tage Abstand (Mindestabstand 90, SCRUM-305): 4 cm → 1,3 cm/Monat
       const growth = [{ id: 'm1', date: '2026-07-01', height: 150, weight: 40 }, { id: 'm2', date: '2026-10-01', height: 154, weight: 41 }];
-      const figures = dashboardFigures([data(injured, []), data(fit, []), { ...data(growing, []), measurements: growth }], [], TODAY, NOW);
+      // SCRUM-272: Wachstum allein ist nur „Genauer hinschauen“; zusammen mit der Rückkehr nach Verletzung „Belastung überprüfen“.
+      const back: Absence = { id: 'i', kind: 'injury', label: 'Verletzung', detail: '', from: '2026-09-20', to: '2026-10-05' };
+      const alone = dashboardFigures([{ ...data(growing, []), measurements: growth }], [], TODAY, NOW);
+      expect(alone.highLoad).toBe(0);
+      const figures = dashboardFigures([data(injured, []), data(fit, []), { ...data(growing, [], [back]), measurements: growth }], [], TODAY, NOW);
       expect(figures.highLoad).toBe(1);
       // Ohne Termine sind „injured“ und „fit“ nicht beurteilbar – eigene Zahl, nie als unauffällig gezählt.
       expect(figures.loadUnknown).toBe(2);
