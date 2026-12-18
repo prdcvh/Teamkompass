@@ -289,3 +289,75 @@ test('Strenge CSP für Styles: keine Inline-Style-Attribute, Berichte per CSSOM 
   });
   assert.deepEqual(failures, [], `CSP-Verstöße bei strengem style-src:\n${failures.join('\n')}`);
 });
+
+// SCRUM-449: Die gemeinsamen Bausteine gegen Textlast im echten Browser – Info-Knopf und aufklappbare Details lassen sich
+// per Tastatur (Enter, Leertaste, Esc) und per Touch bedienen; nach dem Schließen liegt der Fokus wieder am Info-Knopf.
+test('Info-Knopf und aufklappbare Details: Tastatur und Touch (Styleguide, SCRUM-449)', { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
+  buildOnce();
+  const failures = [];
+  const check = (ok, message) => { if (!ok) failures.push(message); };
+  await withCleanup(async (cleanup) => {
+    const { base, browser } = await startServerAndBrowser(cleanup);
+    for (const viewport of [{ width: 390, height: 844 }, { width: 1365, height: 900 }]) {
+      const mobile = viewport.width < 768;
+      const context = await browser.newContext({ viewport, isMobile: mobile, hasTouch: mobile, serviceWorkers: 'block' });
+      cleanup.add(`Context ${viewport.width}px`, () => context.close());
+      const page = await openPage(context);
+      await page.goto(`${base}/styleguide`);
+      const section = page.locator('[data-testid="sg-compact"]');
+      await section.waitFor();
+      const info = section.getByRole('button', { name: 'Erklärung: Wie wird der Notenverlauf berechnet?' });
+      const dialog = section.locator('tk-info dialog').first();
+      const isOpen = () => dialog.evaluate((el) => el.open);
+      const waitOpen = (open) => page.waitForFunction(([el, want]) => el.open === want, [dialogHandle, open]);
+      const dialogHandle = await dialog.elementHandle();
+      const tag = `${viewport.width}px`;
+      // Angular aktualisiert nach dem Ereignis asynchron; deshalb auf den erwarteten Zustand warten (höchstens 2 s).
+      const expanded = (locator, want) => locator.evaluate((el, value) => new Promise((done) => {
+        const started = Date.now();
+        const poll = () => (el.getAttribute('aria-expanded') === value || Date.now() - started > 2000 ? done(el.getAttribute('aria-expanded') === value) : requestAnimationFrame(poll));
+        poll();
+      }), want);
+
+      // Tastatur: Enter öffnet, Esc schließt, Fokus zurück am Knopf; Leertaste öffnet, „Verstanden“ schließt.
+      await info.focus();
+      await page.keyboard.press('Enter');
+      await waitOpen(true);
+      check(await page.evaluate(() => !!document.activeElement?.closest('dialog')), `${tag}: Fokus nicht im Hilfe-Dialog`);
+      await page.keyboard.press('Escape');
+      await waitOpen(false);
+      check(await info.evaluate((el) => el === document.activeElement), `${tag}: Fokus nach Esc nicht am Info-Knopf`);
+      await page.keyboard.press('Space');
+      await waitOpen(true);
+      await section.getByRole('button', { name: 'Verstanden' }).first().click();
+      await waitOpen(false);
+
+      // Touch (bzw. Klick am Desktop): öffnen und über × schließen.
+      if (mobile) await info.tap(); else await info.click();
+      await waitOpen(true);
+      const close = dialog.getByRole('button', { name: 'Schließen' });
+      if (mobile) await close.tap(); else await close.click();
+      await waitOpen(false);
+      check(!(await isOpen()), `${tag}: Hilfe-Dialog lässt sich nicht schließen`);
+      if (mobile) {
+        const box = await info.boundingBox();
+        check(box && box.width >= 44 && box.height >= 44, `${tag}: Info-Knopf kleiner als 44 px (${box?.width}×${box?.height})`);
+      }
+
+      // Aufklappbare Details: standardmäßig zu; Enter, Leertaste und Tippen schalten um.
+      const toggle = section.getByRole('button', { name: 'Wie wird das berechnet?' });
+      check(await expanded(toggle, 'false'), `${tag}: Details nicht standardmäßig zu`);
+      await toggle.focus();
+      await page.keyboard.press('Enter');
+      check(await expanded(toggle, 'true'), `${tag}: Enter klappt Details nicht auf`);
+      await page.keyboard.press('Space');
+      check(await expanded(toggle, 'false'), `${tag}: Leertaste klappt Details nicht zu`);
+      const names = section.getByRole('button', { name: /^7 Spieler noch nicht beurteilbar/ });
+      if (mobile) await names.tap(); else await names.click();
+      check(await expanded(names, 'true'), `${tag}: Namensliste klappt nicht auf`);
+      check((await section.locator('tk-name-list li').first().isVisible()), `${tag}: Namen nach dem Aufklappen nicht sichtbar`);
+      await context.close();
+    }
+  });
+  assert.deepEqual(failures, [], `Bausteine nicht bedienbar:\n${failures.join('\n')}`);
+});
