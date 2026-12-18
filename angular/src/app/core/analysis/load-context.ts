@@ -77,7 +77,7 @@ export function growthDataNote(measurements: readonly Measurement[], today: stri
 
 /**
  * Einordnung nach Alter (SCRUM-272) – nur Erklärung, keine Alters- oder Geschlechtsgrenzwerte und kein Einfluss auf die
- * Stufe. 12–16 Jahre (etwa U13–U16): Wachstum und lokale Beschwerden; 17–21 Jahre (etwa U17–U21): zusätzlich
+ * Stufe. 12–16 Jahre (etwa U13–U16): Wachstum und lokale Beschwerden; 17–21 Jahre (etwa U17–U21): zusätzlich Spiel- und Sprintminuten,
  * Mehrfachbelastung und Übergang in den Seniorenbereich.
  */
 export function ageContext(age: number | null): string | null {
@@ -87,7 +87,7 @@ export function ageContext(age: number | null): string | null {
     return `${years} Jahre (etwa U13–U16): Wachstumsschübe und lokale Beschwerden (z. B. Knie, Ferse, Rücken) besonders im Blick behalten.`;
   }
   if (years >= 17 && years <= 21) {
-    return `${years} Jahre (etwa U17–U21): auch Mehrfachbelastung (z. B. zweites Team, Schule oder Ausbildung) und den Übergang in den Seniorenbereich beachten.`;
+    return `${years} Jahre (etwa U17–U21): auch Mehrfachbelastung (z. B. zweites Team, Schule oder Ausbildung), Spiel- und Sprintminuten sowie den Übergang in den Seniorenbereich beachten.`;
   }
   return null;
 }

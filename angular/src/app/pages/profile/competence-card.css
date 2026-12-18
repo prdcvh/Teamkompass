@@ -1,0 +1,139 @@
+/* Entwicklungsraster im Spielerprofil (SCRUM-266, kompakt seit SCRUM-450). */
+:host {
+  display: block;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--tk-space-2);
+}
+.head h2 {
+  margin: 0;
+}
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--tk-space-2);
+}
+tk-info p {
+  margin: 0;
+  color: var(--tk-ink);
+  font-size: var(--tk-text-md);
+}
+tk-info p + p {
+  margin-top: var(--tk-space-2);
+}
+.muted {
+  margin: 0;
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+}
+.basis {
+  margin: var(--tk-space-2) 0 var(--tk-space-3);
+}
+.snapshot {
+  margin: var(--tk-space-3) 0;
+  padding: var(--tk-space-2) var(--tk-space-3);
+  background: var(--tk-soft-amber);
+  border-radius: var(--tk-radius-md);
+  font-size: var(--tk-text-sm);
+}
+.domains {
+  display: grid;
+  gap: var(--tk-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.domains > li {
+  display: grid;
+  gap: 4px;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px var(--tk-space-2);
+  font-size: var(--tk-text-sm);
+}
+.bar span {
+  background: var(--tk-blue);
+}
+[data-state='none'] .value,
+[data-state='off'] .value {
+  color: var(--tk-muted);
+  font-style: italic;
+}
+.criteria-fold,
+.list {
+  margin-top: var(--tk-space-2);
+}
+.criteria-domain {
+  display: grid;
+  gap: 2px;
+  padding: var(--tk-space-1) 0;
+}
+.criteria-domain + .criteria-domain {
+  border-top: 1px solid var(--tk-line);
+}
+.criteria .missing {
+  color: var(--tk-muted);
+  font-style: italic;
+}
+.index.insufficient {
+  padding-block: 0;
+}
+.index.insufficient ul {
+  margin: 0;
+  padding-left: var(--tk-space-4);
+}
+.criteria {
+  display: grid;
+  gap: 2px;
+  margin: 4px 0 0;
+  padding: 0 0 0 var(--tk-space-3);
+  list-style: none;
+  font-size: var(--tk-text-sm);
+}
+.index {
+  margin-top: var(--tk-space-3);
+  padding: var(--tk-space-3);
+  background: var(--tk-surface-2);
+  border-radius: var(--tk-radius-md);
+  font-size: var(--tk-text-sm);
+}
+.index p,
+.index ul {
+  margin: 4px 0 0;
+}
+.observations {
+  display: grid;
+  gap: var(--tk-space-2);
+  margin: var(--tk-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--tk-text-sm);
+}
+.observations li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tk-space-2);
+}
+.observations li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--tk-space-2);
+}
+.error {
+  color: var(--tk-red);
+  font-size: var(--tk-text-sm);
+}

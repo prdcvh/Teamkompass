@@ -1,5 +1,18 @@
 <section class="block" aria-labelledby="tactic-title">
-  <h2 id="tactic-title" class="section-title">Taktikdiagnostik</h2>
+  <div class="title-row">
+    <h2 id="tactic-title" class="section-title">Taktikdiagnostik</h2>
+    <!-- Methode auf Abruf (SCRUM-450); Stichprobe, Mindestfallzahl-Hinweis und Kennzahlen bleiben sichtbar. -->
+    <tk-info topic="Wie entsteht die Taktikdiagnostik?" data-testid="tactic-method">
+      <p>
+        Szenen erfasst du auf der Seite eines Termins unter „Taktikdiagnostik“: Entscheidung und Ausführung werden dort getrennt
+        eingeordnet. Ergänzt die Teilnote „Spielwirkung“.
+      </p>
+      <p>
+        Jede Kennzahl steht mit Nenner. Prozentwerte erscheinen erst ab {{ minCases }} beurteilbaren Szenen je Kennzahl; darunter steht nur
+        die Zählung. Nicht beurteilbare Entscheidungen oder Ausführungen zählen nicht mit.
+      </p>
+    </tk-info>
+  </div>
   <tk-card>
     @if (store.state() === 'error') {
       <div class="notice" role="alert">
@@ -9,10 +22,16 @@
     } @else if (store.state() !== 'ready') {
       <p class="muted" role="status">Szenen werden geladen …</p>
     } @else if (metrics().scenes === 0) {
-      <p class="muted">
-        Noch keine Szene erfasst. Szenen erfasst du auf der Seite eines Termins unter „Taktikdiagnostik“: Entscheidung und
-        Ausführung werden dort getrennt eingeordnet. Ergänzt die Teilnote „Spielwirkung“.
-      </p>
+      <!-- Kompakter Leerzustand (SCRUM-450): erfasst wird beim Termin, deshalb der Weg dorthin; Erklärung hinter „?“. -->
+      <tk-empty text="Noch keine Szene erfasst" data-testid="tactic-empty">
+        <tk-info topic="Wo erfasse ich Szenen?">
+          <p>
+            Szenen erfasst du auf der Seite eines Termins unter „Taktikdiagnostik“: Entscheidung und Ausführung werden dort getrennt
+            eingeordnet. Ergänzt die Teilnote „Spielwirkung“.
+          </p>
+        </tk-info>
+        <a tkButton size="sm" variant="neutral" routerLink="/events" class="empty-action">Zu den Terminen</a>
+      </tk-empty>
     } @else {
       @let m = metrics();
       <dl class="facts">
@@ -34,63 +53,70 @@
       </dl>
 
       <div class="kpis">
+        <!-- Definition der Kennzahl hinter „?“ direkt am Namen (SCRUM-450). -->
         <article class="kpi" [attr.data-reliable]="m.decisionQuality.reliable">
-          <span>Entscheidungsqualität</span>
+          <div class="kpi-head">
+            <span>Entscheidungsqualität</span>
+            <tk-info topic="Entscheidungsqualität"><p>Sinnvolle Entscheidungen von allen beurteilbaren Entscheidungen.</p></tk-info>
+          </div>
           <strong>{{ ratioText(m.decisionQuality) }}</strong>
-          <small>sinnvolle Entscheidungen von allen beurteilbaren Entscheidungen</small>
         </article>
         <article class="kpi" [attr.data-reliable]="m.executionRate.reliable">
-          <span>Ausführungsquote</span>
+          <div class="kpi-head">
+            <span>Ausführungsquote</span>
+            <tk-info topic="Ausführungsquote"><p>Erfolgreiche Ausführungen von sinnvoll gewählten Aktionen mit beurteilbarer Ausführung.</p></tk-info>
+          </div>
           <strong>{{ ratioText(m.executionRate) }}</strong>
-          <small>erfolgreiche Ausführungen von sinnvoll gewählten Aktionen mit beurteilbarer Ausführung</small>
         </article>
       </div>
 
       @if (!m.decisionQuality.reliable || !m.executionRate.reliable) {
-        <p class="muted hint" role="note">
-          Aus wenigen Szenen lässt sich keine taktische Stärke oder Schwäche ablesen. Prozentwerte erscheinen erst ab
-          {{ minCases }} beurteilbaren Szenen je Kennzahl; darunter steht nur die Zählung.
+        <p class="muted hint" role="note" data-testid="tactic-few-cases">
+          Aus wenigen Szenen lässt sich keine taktische Stärke oder Schwäche ablesen – Prozentwerte erst ab {{ minCases }} beurteilbaren
+          Szenen je Kennzahl.
         </p>
       }
 
-      @for (table of tables(); track table.key) {
-        @if (table.groups.length > 0) {
-          <h3>{{ table.title }}</h3>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">{{ table.first }}</th>
-                  <th scope="col">Szenen</th>
-                  <th scope="col">Entscheidung</th>
-                  <th scope="col">Ausführung</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (group of table.groups; track group.key) {
+      <!-- Aufschlüsselung auf Abruf (SCRUM-450): Kennzahlen oben bleiben die Primäransicht. -->
+      @if (visibleTables().length > 0) {
+        <tk-disclosure class="breakdown" summary="Nach Ereignistyp, Termin und Monat" data-testid="tactic-breakdown">
+          @for (table of visibleTables(); track table.key) {
+            <h3>{{ table.title }}</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
                   <tr>
-                    <td [attr.data-label]="table.first">{{ group.label }}</td>
-                    <td data-label="Szenen">{{ group.metrics.scenes }}</td>
-                    <td data-label="Entscheidung" [attr.title]="ratioTitle(group.metrics.decisionQuality)" [attr.data-reliable]="group.metrics.decisionQuality.reliable">
-                      {{ ratioShort(group.metrics.decisionQuality) }}
-                    </td>
-                    <td data-label="Ausführung" [attr.title]="ratioTitle(group.metrics.executionRate)" [attr.data-reliable]="group.metrics.executionRate.reliable">
-                      {{ ratioShort(group.metrics.executionRate) }}
-                    </td>
+                    <th scope="col">{{ table.first }}</th>
+                    <th scope="col">Szenen</th>
+                    <th scope="col">Entscheidung</th>
+                    <th scope="col">Ausführung</th>
                   </tr>
-                }
-              </tbody>
-            </table>
-          </div>
-        }
+                </thead>
+                <tbody>
+                  @for (group of table.groups; track group.key) {
+                    <tr>
+                      <td [attr.data-label]="table.first">{{ group.label }}</td>
+                      <td data-label="Szenen">{{ group.metrics.scenes }}</td>
+                      <td data-label="Entscheidung" [attr.title]="ratioTitle(group.metrics.decisionQuality)" [attr.data-reliable]="group.metrics.decisionQuality.reliable">
+                        {{ ratioShort(group.metrics.decisionQuality) }}
+                      </td>
+                      <td data-label="Ausführung" [attr.title]="ratioTitle(group.metrics.executionRate)" [attr.data-reliable]="group.metrics.executionRate.reliable">
+                        {{ ratioShort(group.metrics.executionRate) }}
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+          <p class="muted hint">
+            „2/3“ = 2 von 3, unter der Mindestfallzahl ({{ minCases }}) noch ohne Prozentwert; „–“ = keine beurteilbare Szene.
+            Eine Szene mit mehreren Ereignistypen zählt in jeder ihrer Zeilen.
+          </p>
+        </tk-disclosure>
       }
-      <p class="muted hint">
-        „2/3“ = 2 von 3, unter der Mindestfallzahl ({{ minCases }}) noch ohne Prozentwert; „–“ = keine beurteilbare Szene.
-        Eine Szene mit mehreren Ereignistypen zählt in jeder ihrer Zeilen.
-      </p>
 
-      <details class="fold">
-        <summary><h3>Alle Szenen · {{ m.scenes }}</h3></summary>
+      <tk-disclosure class="scenes" summary="Alle Szenen" [count]="m.scenes" data-testid="tactic-scenes">
         <ul class="list">
           @for (scene of store.scenes(); track scene.id) {
             <li>
@@ -108,7 +134,7 @@
             </li>
           }
         </ul>
-      </details>
+      </tk-disclosure>
     }
   </tk-card>
 </section>

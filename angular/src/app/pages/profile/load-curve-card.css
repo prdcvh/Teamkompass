@@ -8,6 +8,22 @@
   margin: 0;
 }
 
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--tk-space-2);
+}
+
+tk-info p {
+  margin: 0;
+  color: var(--tk-ink);
+  font-size: var(--tk-text-md);
+}
+
+tk-info p + p {
+  margin-top: var(--tk-space-2);
+}
+
 .legend {
   display: flex;
   flex-wrap: wrap;

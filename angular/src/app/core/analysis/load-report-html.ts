@@ -4,6 +4,7 @@ import { escapeHtml } from '../profile/profile-report';
 import { addDays, formatDate } from '../shared/dates';
 import { type LoadReport, type LoadReportWeek, NO_MINUTES_NOTE, comma } from './load-report';
 import { LOAD_STATUS_DISCLAIMER } from './load-status';
+import { loadExplanationHtml, signalSourcesHtml } from './load-explanation-html';
 
 function chartSvg(weeks: readonly LoadReportWeek[]): string {
   const width = 720;
@@ -68,9 +69,6 @@ export const LOAD_REPORT_CSS = `
 export function loadReportHtml(report: LoadReport, logoUrl = ''): string {
   const e = escapeHtml;
   const a = report.assessment;
-  // Ohne Gründe: bei „Noch nicht beurteilbar“ die fehlenden Angaben, sonst „kein Warnhinweis“ – nie eine Entwarnung (SCRUM-269).
-  const missing = a.status === 'insufficient' ? a.coverage.issues.map((issue) => `<li>${e(issue.text)}</li>`).join('') : '';
-  const reasons = a.reasons.length ? a.reasons.map((reason) => `<li>${e(reason)}</li>`).join('') : missing ? '' : `<li>${e(a.reason)}</li>`;
   const coverageGaps = !a.coverage.sufficient && a.status !== 'insufficient' ? ` – lückenhaft: ${e(a.coverage.issueText)}` : '';
   const rows = report.rows
     .map(
@@ -137,11 +135,11 @@ export function loadReportHtml(report: LoadReport, logoUrl = ''): string {
   <div class="card"><span>Müdigkeit / Fitness</span><strong>${a.fatigue} / ${a.fitness}</strong><small>Abklingende Mittel über 7 bzw. 28 Tage (pro Woche), Form ${a.form > 0 ? '+' : ''}${a.form}</small></div>
   <div class="card"><span>Im Zeitraum</span><strong>${report.totals.sessions} Einheiten</strong><small>${report.totals.minutes} Minuten${report.totals.estimated ? ` (bei ${report.totals.estimated} ${report.totals.estimated === 1 ? 'Einheit' : 'Einheiten'} geschätzt)` : ''} · Belastung ${report.totals.load}${report.totals.missed ? ` · ${report.totals.missed}× gefehlt` : ''}</small></div>
 </section>
-${missing ? `<h3>Was für eine Einschätzung fehlt</h3>\n<ul>${missing}</ul>` : ''}
-${a.trigger ? `<p><strong>Ausgelöst durch:</strong> ${e(a.trigger.text)}</p>` : ''}
-${reasons ? `<h3>Gründe${missing ? ' und Hinweise' : ' für die Stufe'}</h3>\n<ul>${reasons}</ul>` : ''}
-<p><strong>Nächster Schritt:</strong> ${e(a.action)}</p>
-<p class="muted">Datengrundlage: ${e(a.coverage.summary)}${coverageGaps}</p>
+${loadExplanationHtml(a.explanation, e)}
+<h3>Technische Details</h3>
+${a.trigger ? `<p class="muted"><strong>Ausgelöst durch:</strong> ${e(a.trigger.text)}</p>` : ''}
+${signalSourcesHtml(a.signals, e)}
+<p class="muted">Datengrundlage (letzte 4 Wochen): ${e(a.coverage.summary)}${coverageGaps}</p>
 ${a.dataNotes.length ? `<p class="muted">Nicht beurteilbar: ${a.dataNotes.map(e).join(' · ')}</p>` : ''}
 <p class="muted">Regelwerk Version ${e(a.rulesVersion)}.</p>
 <p class="muted">${e(LOAD_STATUS_DISCLAIMER)} Die Stufe zeigt, ob die Belastung deutlich über dem Gewohnten liegt und ob weitere Hinweise vorliegen.</p>
