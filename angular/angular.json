@@ -147,7 +147,8 @@
         "test": {
           "builder": "@angular/build:unit-test",
           "options": {
-            "runnerConfig": "vitest-base.config.mts"
+            "runnerConfig": "vitest-base.config.mts",
+            "setupFiles": ["src/testing/test-setup.ts"]
           }
         },
         "lint": {
