@@ -13,9 +13,42 @@ tk-card {
   gap: var(--tk-space-3);
 }
 
-.section-title {
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--tk-space-2);
   margin: var(--tk-space-2) 0 0;
+}
+
+.section-title {
+  margin: 0;
   font-size: var(--tk-text-lg);
+}
+
+/* Erklärtexte im Info-Dialog (SCRUM-450). */
+tk-info p {
+  margin: 0;
+  color: var(--tk-ink);
+  font-size: var(--tk-text-md);
+}
+
+tk-info p + p {
+  margin-top: var(--tk-space-2);
+}
+
+.kpi-head {
+  display: flex;
+  align-items: center;
+  gap: var(--tk-space-2);
+}
+
+.breakdown,
+.scenes {
+  margin-top: var(--tk-space-2);
+}
+
+.breakdown h3:first-child {
+  margin-top: var(--tk-space-2);
 }
 
 h3 {
@@ -51,7 +84,7 @@ h3 {
 .facts {
   display: grid;
   gap: var(--tk-space-2);
-  margin: 0 0 var(--tk-space-4);
+  margin: 0 0 var(--tk-space-3);
 }
 
 .facts div {
@@ -103,10 +136,6 @@ h3 {
   font-weight: 600;
 }
 
-.kpi small {
-  color: var(--tk-muted);
-  font-size: var(--tk-text-xs);
-}
 
 table {
   width: 100%;
@@ -130,37 +159,6 @@ th {
 
 td[data-reliable='false'] {
   color: var(--tk-muted);
-}
-
-.fold > summary {
-  display: flex;
-  align-items: center;
-  gap: var(--tk-space-2);
-  min-height: 44px;
-  cursor: pointer;
-  list-style: none;
-}
-
-.fold > summary::-webkit-details-marker {
-  display: none;
-}
-
-.fold > summary::before {
-  content: '▸';
-  color: var(--tk-muted);
-}
-
-.fold[open] > summary::before {
-  content: '▾';
-}
-
-.fold > summary h3 {
-  margin: 0;
-}
-
-.fold > summary:focus-visible {
-  outline: 2px solid var(--tk-primary, currentColor);
-  outline-offset: 2px;
 }
 
 .list {

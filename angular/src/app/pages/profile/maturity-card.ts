@@ -22,6 +22,7 @@ import { MeasurementsService } from '../../core/records/measurements.service';
 import { RecordsStateService } from '../../core/records/records-state.service';
 import { todayIso } from '../../core/shared/dates';
 import { Button } from '../../ui/button/button';
+import { InfoButton } from '../../ui/info-button/info-button';
 import { Card } from '../../ui/card/card';
 import { MATURITY_HELP_LINES, MaturityExplanation } from './maturity-explanation';
 
@@ -43,14 +44,27 @@ interface Draft {
  */
 @Component({
   selector: 'tk-maturity-card',
-  imports: [Button, Card, MaturityExplanation],
+  imports: [Button, Card, InfoButton, MaturityExplanation],
   styleUrls: ['./profile-extras.css', './maturity-card.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (service.visible() && player(); as p) {
       <section class="block" aria-labelledby="maturity-title">
         <div class="block-head">
+          <div class="title-row">
           <h2 id="maturity-title">Reife-Kompass</h2>
+          <!-- Methode und Lesehilfe auf Abruf (SCRUM-451); Altersgrenze, Widerruf und fehlende Angaben bleiben sichtbar. -->
+          <tk-info topic="So liest du den Reife-Kompass" data-test="maturity-help">
+            <p class="maturity-source">
+              Methode: Khamis &amp; Roche (1994) aus Größe, Gewicht und Größe beider Eltern. Einordnung: unter 85 % spät entwickelt, 85–95 % im Schnitt, über 95 % früh entwickelt.
+            </p>
+            <ul class="maturity-help-list">
+              @for (line of helpLines; track $index) {
+                <li>{{ line }}</li>
+              }
+            </ul>
+          </tk-info>
+          </div>
           <small class="muted">nur für Trainer und Medizin sichtbar</small>
         </div>
         <tk-card>
@@ -67,22 +81,11 @@ interface Draft {
             @if (!ageInRange()) {
               <p class="muted pad" data-test="maturity-age">Der Reifestand wird nur für Spieler von 12 bis 15 Jahren angezeigt.</p>
             } @else {
-              <tk-maturity-explanation [assessment]="assessment()" [hasInputs]="hasInputs()" />
+              <tk-maturity-explanation [assessment]="assessment()" [hasInputs]="hasInputs()" [parentBasis]="parentBasis()" />
             }
-            <p class="muted maturity-source">
-              Methode: Khamis &amp; Roche (1994) aus Größe, Gewicht und Größe beider Eltern. Einordnung: unter 85 % spät entwickelt, 85–95 % im Schnitt, über 95 % früh entwickelt.
-            </p>
-            @if (parentBasis()) {
+            @if (!ageInRange() && parentBasis()) {
               <p class="muted" data-test="maturity-parent-basis">Größe der Eltern – {{ parentBasis() }}.</p>
             }
-            <details class="maturity-help" data-test="maturity-help">
-              <summary>So liest du den Reife-Kompass</summary>
-              <ul>
-                @for (line of helpLines; track $index) {
-                  <li>{{ line }}</li>
-                }
-              </ul>
-            </details>
 
             @if (canEdit()) {
               <form class="maturity-form" (submit)="submit($event)" novalidate>

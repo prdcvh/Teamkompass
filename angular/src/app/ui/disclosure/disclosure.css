@@ -1,0 +1,92 @@
+:host {
+  display: block;
+}
+
+.toggle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tk-space-2);
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 0;
+  color: var(--tk-ink);
+  background: transparent;
+  border: 0;
+  font-size: var(--tk-text-md);
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.head {
+  /* Feste Grundbreite: bei großer Schrift rutscht der Zusatz in die nächste Zeile, statt die Beschriftung
+     auf einzelne Buchstaben zusammenzudrücken. */
+  flex: 1 1 10rem;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.count {
+  display: inline-block;
+  margin-left: 2px;
+  padding: 1px 8px;
+  color: var(--tk-ink);
+  background: var(--tk-soft-neutral);
+  border-radius: var(--tk-radius-pill);
+  font-size: 12px;
+}
+
+.tail {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--tk-space-2);
+  margin-left: auto;
+}
+
+.hint {
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+  font-weight: 500;
+  text-align: end;
+}
+
+.chevron {
+  width: 18px;
+  height: 18px;
+  color: var(--tk-muted);
+  transition: transform 0.15s ease;
+}
+
+:host([data-expanded='true']) .chevron {
+  transform: rotate(90deg);
+}
+
+.marker {
+  display: inline-block;
+  margin-right: var(--tk-space-2);
+  vertical-align: 1px;
+  width: 8px;
+  height: 8px;
+  background: var(--tk-amber);
+  border-radius: 50%;
+}
+
+.panel {
+  padding: var(--tk-space-1) 0 var(--tk-space-2);
+}
+
+@media (pointer: coarse) {
+  .toggle {
+    min-height: var(--tk-touch);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}

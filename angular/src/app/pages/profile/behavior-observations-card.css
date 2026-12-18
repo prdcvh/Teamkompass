@@ -26,6 +26,61 @@ h2 {
   gap: var(--tk-space-2);
 }
 
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--tk-space-2);
+  min-width: 0;
+}
+
+/* Erklärung im Info-Dialog (SCRUM-450). */
+tk-info p {
+  color: var(--tk-ink);
+  font-size: var(--tk-text-md);
+}
+
+tk-info p + p {
+  margin-top: var(--tk-space-2);
+}
+
+/* Kompakter Leerzustand (SCRUM-450): eine Zelle im Raster mit einer Statuszeile, darunter je Kriterium eine
+   schlanke Zeile statt eines eigenen Kastens. */
+.unobserved {
+  display: grid;
+  /* Spalte darf schmaler werden als das längste Wort (sonst schiebt „Verantwortungsübernahme“ die Zelle über den Rand). */
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--tk-space-1);
+  min-width: 0;
+  padding: var(--tk-space-2) var(--tk-space-3);
+  border: 1px dashed var(--tk-line);
+  border-radius: var(--tk-radius-md);
+}
+
+.unobserved-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tk-space-2);
+  min-height: 40px;
+  font-size: var(--tk-text-sm);
+}
+
+.unobserved-list li > span {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+.unobserved-list .add {
+  flex: none;
+}
+
+.unobserved-list li + li {
+  border-top: 1px solid var(--tk-line);
+}
+
 .muted,
 small {
   color: var(--tk-muted);
@@ -101,12 +156,7 @@ ul {
   white-space: normal;
 }
 
-.fold summary {
-  cursor: pointer;
-  font-weight: 600;
-}
-
-.fold[open] summary {
+.legacy-hint {
   margin-bottom: var(--tk-space-2);
 }
 

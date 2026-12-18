@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { SessionService } from '../../core/auth/session.service';
 import { CurrentTeam } from '../../core/team/current-team.service';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
+import { visibleText } from '../../core/testing/visible-text';
 import { Knowledge } from './knowledge';
 
 describe('Situationsrätsel im Tab „Wissen“ (SCRUM-193)', () => {
@@ -42,6 +43,17 @@ describe('Situationsrätsel im Tab „Wissen“ (SCRUM-193)', () => {
     input.value = value;
     input.dispatchEvent(new Event(event, { bubbles: true }));
   }
+
+  // SCRUM-453: Wissen-Kopfzeilen kurz; Sichtbarkeit bleibt sichtbar, Aufbau der Rätsel auf Abruf.
+  it('Rätsel-Kopf: Sichtbarkeit der Wertung sichtbar, Aufbau hinter dem Info-Knopf', async () => {
+    const fixture = await render();
+    const intro = [...root(fixture).querySelectorAll('.muted')].find((entry) => entry.textContent?.includes('Rätsel-Wertung sehen'))!;
+    expect(visibleText(intro)).toContain('Es gibt keine Rangliste');
+    expect(visibleText(intro)).not.toContain('Zeitmarke');
+    expect(intro.querySelector('tk-info')!.textContent).toContain('Zeitmarke');
+    const header = root(fixture).querySelector('.head')!;
+    expect(visibleText(header)).toContain('Nur Trainer sehen diese Seite');
+  });
 
   it('zeigt, welche Situation das Team noch nicht versteht, mit Quote und häufigstem Fehler', async () => {
     const fixture = await render();

@@ -62,6 +62,24 @@ describe('TeamService', () => {
     expect(team.data()[0].items.map((item) => item.event.id)).toEqual(['e1']);
   });
 
+  it('lädt Einheiten außerhalb des Teams je Spieler (SCRUM-274); ohne Leserecht zählt nur das Team', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const team = setup();
+    const date = addDays(todayIso(), -1);
+    firebase.extraSessions.set('p1', 'x1', { playerId: 'p1', date, kind: 'match', minutes: 60, exertion: 8, setting: 'selection', originTeamId: null, originEventId: null, by: 'trainer', byUid: 'coach' });
+    firebase.extraSessions.set('p1', 'alt', { playerId: 'p1', date: '2020-01-01', kind: 'match', minutes: 60, exertion: 8, setting: 'selection', originTeamId: null, originEventId: null, by: 'trainer', byUid: 'coach' });
+    firebase.extraSessions.watchErrors.set('p2', { code: 'permission-denied' });
+    team.start();
+    await settle(team);
+    expect(firebase.extraSessions.calls.some((call) => call.startsWith('watch:p1:'))).toBe(true);
+    const ali = team.data().find((entry) => entry.player.id === 'p1')!;
+    expect(ali.extraSessions?.map((entry) => entry.id)).toEqual(['x1']);
+    const risk = injuryRisk(ali.player, ali.items, ali.absences, ali.measurements, new Date(), null, ali.extraSessions ?? null);
+    expect(risk.extraLoad).toBe(480);
+    expect(risk.loadScope).toBe('known-total');
+    expect(team.data().find((entry) => entry.player.id === 'p2')!.extraSessions).toBeNull();
+  });
+
   it('startet für andere Rollen als Trainer nichts', () => {
     const team = setup('physio');
     team.start();

@@ -7,6 +7,7 @@ import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { Chip } from '../../ui/chip/chip';
 import { Dialog } from '../../ui/dialog/dialog';
+import { InfoButton } from '../../ui/info-button/info-button';
 import { PuzzleDialog } from './puzzle-dialog';
 
 /**
@@ -16,7 +17,7 @@ import { PuzzleDialog } from './puzzle-dialog';
  */
 @Component({
   selector: 'tk-puzzles',
-  imports: [Button, Card, Chip, Dialog, PuzzleDialog],
+  imports: [Button, Card, Chip, Dialog, InfoButton, PuzzleDialog],
   templateUrl: './puzzles.html',
   styleUrl: './puzzles.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
