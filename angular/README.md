@@ -136,11 +136,17 @@ zuerst gemeinsame Regeln in Tokens/Basis-Komponenten verschieben, bevor das Budg
 
 ## Styles: global statt in der Komponente (SCRUM-236)
 
-Ziel: Die CSP soll ohne `style-src 'unsafe-inline'` auskommen. Angular legt Komponenten-Styles
+**Stand (SCRUM-462, Teil 5): erledigt.** `firebase.json` setzt für alle Targets `style-src 'self'` – ohne
+`'unsafe-inline'`. Die Regel unten gilt weiter: Wer eine Komponente mit `styleUrl`/`styles` oder ein
+`style="…"`-Attribut einführt, bricht die App unter dieser CSP (ungestaltet); `tests/component-styles.test.mjs`,
+`tests/project.test.mjs` und der CSP-Test in `tests/responsive.test.mjs` fangen das ab. Gestaltung zur Laufzeit
+geht nur per CSSOM (`[style.x]`-Bindung, `element.style.x`, konstruierte Stylesheets).
+
+Ziel war: Die CSP soll ohne `style-src 'unsafe-inline'` auskommen. Angular legt Komponenten-Styles
 (`styleUrl`/`styleUrls`/`styles`) zur Laufzeit als `<style>`-Elemente in `<head>` – die bräuchten
 `'unsafe-inline'`. Deshalb ziehen alle Komponenten-Styles in globale Stylesheets um, die als Datei
 (`'self'`) geladen werden. Teil 1 (SCRUM-458): Shell (`shell/`) und Bausteine (`ui/`); Teil 2–4 die
-Seiten; Teil 5 stellt die CSP um. Neue Komponenten bekommen **keine** eigenen Styles mehr.
+Seiten; Teil 5 (SCRUM-462) hat die CSP umgestellt. Neue Komponenten bekommen **keine** eigenen Styles mehr.
 
 **Ablage und Einbindung**
 
