@@ -1,0 +1,5 @@
+/* Bereich „home“: globale Komponenten-Styles (SCRUM-236), eingebunden über angular.json → styles. */
+@import '../app/pages/home/home.css';
+@import '../app/pages/home/home-board/home-board.css';
+@import '../app/pages/home/home-lineup/home-lineup.css';
+@import '../app/pages/home/home-ranking/home-ranking.css';

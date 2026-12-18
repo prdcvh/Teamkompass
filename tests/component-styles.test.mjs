@@ -16,49 +16,7 @@ const app = join(angular, 'src', 'app');
 const stylesDir = join(angular, 'src', 'styles');
 
 /** Noch nicht umgezogen (Teil 2–4 von SCRUM-236). Nur streichen, nie ergänzen. Pfade relativ zu angular/src/app. */
-const NOT_YET_MOVED = [
-  'app.ts',
-  'pages/access/access.ts',
-  'pages/access/invite-dialog.ts',
-  'pages/club/club-admins.ts',
-  'pages/club/club.ts',
-  'pages/export/export.ts',
-  'pages/export/season-report-panel.ts',
-  'pages/field-tests/field-tests.ts',
-  'pages/home/home-board/home-board.ts',
-  'pages/home/home-lineup/home-lineup.ts',
-  'pages/home/home-ranking/home-ranking.ts',
-  'pages/home/home.ts',
-  'pages/knowledge/entry-dialog.ts',
-  'pages/knowledge/knowledge.ts',
-  'pages/knowledge/learning-paths.ts',
-  'pages/knowledge/path-dialog.ts',
-  'pages/knowledge/puzzle-dialog.ts',
-  'pages/knowledge/puzzles.ts',
-  'pages/login/login.ts',
-  'pages/measurement-plan/measurement-plan.ts',
-  'pages/member-view/connect-email.ts',
-  'pages/member-view/learning-panel.ts',
-  'pages/member-view/member-view.ts',
-  'pages/member-view/puzzle-panel.ts',
-  'pages/member-view/rsvp-panel.ts',
-  'pages/member-view/self-report-panel.ts',
-  'pages/member-view/streak-panel.ts',
-  'pages/register/register.ts',
-  'pages/search/search.ts',
-  'pages/settings/club-admin-card.ts',
-  'pages/settings/competence-settings-card.ts',
-  'pages/settings/rating-scale-card.ts',
-  'pages/settings/settings.ts',
-  'pages/sign-out/sign-out.ts',
-  'pages/staff-account/staff-account.ts',
-  'pages/styleguide/styleguide.ts',
-  'pages/team-analysis/club-comparison-card.ts',
-  'pages/team-analysis/development-view-card.ts',
-  'pages/team-analysis/team-analysis.ts',
-  'pages/team-choice/team-choice.ts',
-  'pages/welcome/welcome.ts',
-];
+const NOT_YET_MOVED = [];
 
 /** Grundstil, keine Komponenten-Styles: liegt in angular/src/styles/, aber in keinem Bereich. */
 const BASE_SHEETS = ['tokens.css', 'base.css'];

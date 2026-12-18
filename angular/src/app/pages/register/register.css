@@ -1,27 +1,28 @@
+/* Globale Styles von <app-register> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
 /* Registrierung (SCRUM-181): gleiche Bausteine wie das Anmeldeformular (Karte mit rotem Rand, Felder, Hinweise). */
-:host {
+app-register {
   display: block;
   min-height: 100vh;
   background: var(--tk-bg);
 }
 
-.register {
+app-register .register {
   display: flex;
   justify-content: center;
   padding: var(--tk-space-6) var(--tk-space-4);
 }
 
-.panel {
+app-register .panel {
   width: min(100%, 480px);
 }
 
-.head h1 {
+app-register .head h1 {
   margin: var(--tk-space-1) 0 var(--tk-space-4);
   font-size: 28px;
   letter-spacing: -0.01em;
 }
 
-.steps {
+app-register .steps {
   display: flex;
   gap: var(--tk-space-3);
   margin: 0 0 var(--tk-space-4);
@@ -32,13 +33,13 @@
   font-weight: 600;
 }
 
-.steps li {
+app-register .steps li {
   display: flex;
   align-items: center;
   gap: var(--tk-space-2);
 }
 
-.steps .dot {
+app-register .steps .dot {
   display: inline-grid;
   place-items: center;
   width: 24px;
@@ -48,22 +49,22 @@
   font-size: var(--tk-text-xs);
 }
 
-.steps .current {
+app-register .steps .current {
   color: var(--tk-ink);
 }
 
-.steps .current .dot {
+app-register .steps .current .dot {
   color: var(--tk-on-red);
   background: var(--tk-red);
   border-color: var(--tk-red);
 }
 
-.steps .done .dot {
+app-register .steps .done .dot {
   border-color: var(--tk-green);
   color: var(--tk-green);
 }
 
-.card {
+app-register .card {
   padding: var(--tk-space-5);
   background: var(--tk-surface);
   border: 1px solid var(--tk-line);
@@ -72,48 +73,48 @@
   box-shadow: var(--tk-shadow-card);
 }
 
-form,
-.verify {
+app-register form,
+app-register .verify {
   display: grid;
   gap: var(--tk-space-3);
 }
 
-.field {
+app-register .field {
   display: grid;
   gap: var(--tk-space-1);
 }
 
-.verify p {
+app-register .verify p {
   margin: 0;
 }
 
-.hint,
-.muted {
+app-register .hint,
+app-register .muted {
   margin: 0;
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-.code {
+app-register .code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 
-.card .tk-input {
+app-register .card .tk-input {
   background: var(--tk-bg);
 }
 
-.password {
+app-register .password {
   position: relative;
   display: block;
 }
 
-.password .tk-input {
+app-register .password .tk-input {
   padding-right: 96px;
 }
 
-.reveal {
+app-register .reveal {
   position: absolute;
   top: 50%;
   right: var(--tk-space-2);
@@ -129,13 +130,13 @@ form,
   transform: translateY(-50%);
 }
 
-.reveal:focus-visible,
-.linklike:focus-visible {
+app-register .reveal:focus-visible,
+app-register .linklike:focus-visible {
   outline: 2px solid var(--tk-red-dark);
   outline-offset: 2px;
 }
 
-.linklike {
+app-register .linklike {
   justify-self: start;
   min-height: 44px;
   padding: var(--tk-space-2) 0;
@@ -149,7 +150,7 @@ form,
   cursor: pointer;
 }
 
-.error {
+app-register .error {
   margin: var(--tk-space-3) 0 0;
   padding: var(--tk-space-3);
   color: var(--tk-red);
@@ -159,33 +160,33 @@ form,
   font-weight: 600;
 }
 
-.field .error {
+app-register .field .error {
   margin: 0;
   padding: var(--tk-space-2) var(--tk-space-3);
 }
 
-.foot {
+app-register .foot {
   margin: var(--tk-space-4) 0 0;
   font-size: var(--tk-text-sm);
   text-align: center;
 }
 
-.foot a {
+app-register .foot a {
   display: inline-block;
   padding: var(--tk-space-2);
   color: var(--tk-red-dark);
 }
 
 @media (max-width: 600px) {
-  .register {
+  app-register .register {
     padding: var(--tk-space-4);
   }
 
-  .card {
+  app-register .card {
     padding: var(--tk-space-4);
   }
 
-  .head h1 {
+  app-register .head h1 {
     font-size: 24px;
   }
 }

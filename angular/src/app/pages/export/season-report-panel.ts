@@ -26,22 +26,6 @@ import { Dialog } from '../../ui/dialog/dialog';
 @Component({
   selector: 'tk-season-report-panel',
   imports: [Button, Dialog],
-  styles: `
-    :host { display: grid; gap: var(--tk-space-3); }
-    h2, p { margin: 0; }
-    h2 { font-size: var(--tk-text-lg); }
-    .muted { color: var(--tk-muted); font-size: var(--tk-text-sm); }
-    .error, .warn { color: var(--tk-red-dark); font-size: var(--tk-text-sm); margin: 0; }
-    form { display: grid; gap: var(--tk-space-3); }
-    label { display: grid; gap: var(--tk-space-1); }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--tk-space-2); }
-    .check { display: flex; align-items: center; gap: var(--tk-space-2); font-weight: 600; }
-    .check input { width: 20px; height: 20px; margin: 0; }
-    textarea { min-height: 96px; resize: vertical; font: inherit; }
-    details { display: grid; gap: var(--tk-space-2); }
-    menu { display: flex; justify-content: flex-end; gap: var(--tk-space-2); margin: 0; padding: 0; }
-    @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
-  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (allowed()) {

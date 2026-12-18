@@ -1,0 +1,3 @@
+/* Bereich „export“: globale Komponenten-Styles (SCRUM-236), eingebunden über angular.json → styles. */
+@import '../app/pages/export/export.css';
+@import '../app/pages/export/season-report-panel.css';

@@ -11,7 +11,6 @@ import { Button } from './ui/button/button';
   selector: 'app-root',
   imports: [RouterOutlet, Button],
   templateUrl: './app.html',
-  styleUrl: './app.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {

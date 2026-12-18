@@ -14,7 +14,6 @@ import { Button } from '../../ui/button/button';
   selector: 'app-register',
   imports: [FormsModule, RouterLink, Button],
   templateUrl: './register.html',
-  styleUrl: './register.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Register implements OnDestroy {

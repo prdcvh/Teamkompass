@@ -1,22 +1,23 @@
-:host {
+/* Globale Styles von <app-home-ranking> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+app-home-ranking {
   display: block;
 }
 
-h2,
-p {
+app-home-ranking h2,
+app-home-ranking p {
   margin: 0;
 }
 
-h2 {
+app-home-ranking h2 {
   font-size: var(--tk-text-lg);
 }
 
-.muted {
+app-home-ranking .muted {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-.notice {
+app-home-ranking .notice {
   display: grid;
   justify-items: start;
   gap: var(--tk-space-3);
@@ -26,30 +27,30 @@ h2 {
   border-radius: var(--tk-radius-lg);
 }
 
-.lists {
+app-home-ranking .lists {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--tk-space-4);
 }
 
-[data-variant='mobile'] .lists {
+app-home-ranking [data-variant='mobile'] .lists {
   grid-template-columns: minmax(0, 1fr);
 }
 
-.panel {
+app-home-ranking .panel {
   display: grid;
   gap: var(--tk-space-3);
   padding: var(--tk-space-4);
 }
 
-.panel-head {
+app-home-ranking .panel-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--tk-space-3);
 }
 
-.board {
+app-home-ranking .board {
   display: grid;
   gap: 2px;
   margin: 0;
@@ -57,7 +58,7 @@ h2 {
   list-style: none;
 }
 
-.board li {
+app-home-ranking .board li {
   display: grid;
   grid-template-columns: 28px minmax(0, 1fr) auto;
   gap: var(--tk-space-3);
@@ -66,31 +67,31 @@ h2 {
   border-radius: var(--tk-radius-md);
 }
 
-.board li:nth-child(odd) {
+app-home-ranking .board li:nth-child(odd) {
   background: var(--tk-row-alt);
 }
 
-.board li.top {
+app-home-ranking .board li.top {
   background: var(--tk-soft-red);
   font-weight: 700;
 }
 
-.rank {
+app-home-ranking .rank {
   color: var(--tk-muted);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   text-align: center;
 }
 
-.top .rank {
+app-home-ranking .top .rank {
   color: var(--tk-red);
 }
 
-.name {
+app-home-ranking .name {
   overflow-wrap: anywhere;
 }
 
-.mvp {
+app-home-ranking .mvp {
   margin-left: 6px;
   padding: 1px 8px;
   color: var(--tk-red);
@@ -101,13 +102,13 @@ h2 {
   font-weight: 700;
 }
 
-.points {
+app-home-ranking .points {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
-.top .points {
+app-home-ranking .top .points {
   color: var(--tk-red);
 }

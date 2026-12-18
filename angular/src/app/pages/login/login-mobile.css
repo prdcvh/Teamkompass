@@ -1,40 +1,41 @@
+/* Globale Styles von <app-login> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
 /* ---------- Handy: Hero als Kopf, Formular darunter ---------- */
 @media (max-width: 720px) {
-  .login {
+  app-login .login {
     display: flex;
     flex-direction: column;
   }
 
-  .brand {
+  app-login .brand {
     align-items: flex-end;
     min-height: 260px;
   }
 
-  .brand-inner {
+  app-login .brand-inner {
     max-width: none;
     gap: var(--tk-space-2);
     padding: 56px var(--tk-space-4) var(--tk-space-5);
   }
 
-  .pitch {
+  app-login .pitch {
     opacity: 0.12;
   }
 
-  h1 {
+  app-login h1 {
     margin-top: var(--tk-space-3);
     font-size: 30px;
   }
 
-  .claim {
+  app-login .claim {
     font-size: 18px;
   }
 
-  .lead,
-  .points {
+  app-login .lead,
+  app-login .points {
     display: none;
   }
 
-  .form-area {
+  app-login .form-area {
     flex: 1;
     align-items: flex-start;
     padding: var(--tk-space-5) var(--tk-space-4) var(--tk-space-6);
@@ -43,8 +44,8 @@
     position: relative;
   }
 
-  h2,
-  .sub {
+  app-login h2,
+  app-login .sub {
     display: none;
   }
 }

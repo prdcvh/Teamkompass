@@ -39,7 +39,6 @@ interface Row {
   selector: 'app-field-tests',
   imports: [Button, Card, InfoButton, NameList, RouterLink],
   templateUrl: './field-tests.html',
-  styleUrl: './field-tests.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FieldTests implements OnInit {

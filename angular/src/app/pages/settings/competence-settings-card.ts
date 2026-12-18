@@ -19,37 +19,6 @@ function draftOf(config: CompetenceConfig): ConfigDraft {
 @Component({
   selector: 'tk-competence-settings-card',
   imports: [Button, Card, InfoButton],
-  styleUrl: './settings.css',
-  styles: `
-    fieldset {
-      display: grid;
-      gap: var(--tk-space-2);
-      margin: 0;
-      padding: 0;
-      border: 0;
-    }
-    legend {
-      margin-bottom: var(--tk-space-2);
-      font-weight: 700;
-    }
-    .weight input {
-      width: 5.5rem;
-    }
-    .weight small {
-      color: var(--tk-muted);
-    }
-    .history {
-      display: grid;
-      gap: 4px;
-      margin: 4px 0 0;
-      padding-left: var(--tk-space-4);
-      font-size: var(--tk-text-sm);
-    }
-    details summary {
-      cursor: pointer;
-      min-height: 32px;
-    }
-  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (service.visible()) {

@@ -51,7 +51,6 @@ interface PendingImport {
   selector: 'app-export',
   imports: [Button, Card, Dialog, InfoButton, SeasonReportPanel],
   templateUrl: './export.html',
-  styleUrl: './export.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Export implements OnInit, OnDestroy {

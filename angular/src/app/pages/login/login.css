@@ -1,4 +1,5 @@
-:host {
+/* Globale Styles von <app-login> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+app-login {
   display: block;
 
   /* Vereins-Hero: bleibt in hellem und dunklem Design dunkel, damit weiße Schrift (Kontrast AAA) lesbar bleibt. */
@@ -9,7 +10,7 @@
   --hero-soft: #f1d9de;
 }
 
-.login {
+app-login .login {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
   min-height: 100vh;

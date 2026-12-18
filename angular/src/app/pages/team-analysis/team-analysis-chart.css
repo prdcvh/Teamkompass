@@ -1,0 +1,85 @@
+/* Globale Styles von <app-team-analysis> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+/* Gemeinsamer Diagramm-Stil (SCRUM-94): ruhige Farben, weiche Flächen, gestrichelte Hilfslinien, Werte per Fokus/Hover.
+   Wird von Profil, Spieleransicht, Teamanalyse und Messwerten eingebunden (Komponenten-CSS ist gekapselt). */
+app-team-analysis .chart {
+  width: 100%;
+  height: auto;
+}
+
+app-team-analysis .chart .grid {
+  stroke: var(--tk-line);
+  stroke-dasharray: 2 5;
+}
+
+app-team-analysis .chart .axis {
+  fill: var(--tk-muted);
+  font-size: 12px;
+}
+
+app-team-analysis .chart .axis.small {
+  font-size: 11px;
+}
+
+app-team-analysis .chart .area {
+  fill: var(--tk-chart-1);
+  fill-opacity: 0.12;
+  stroke: none;
+}
+
+app-team-analysis .chart .line {
+  fill: none;
+  stroke: var(--tk-chart-1);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+app-team-analysis .chart .dot:not(:where(tk-name-list, tk-development-view-card, tk-club-comparison-card, tk-info > .trigger, tk-dialog > dialog > .panel > header, tk-empty > .text) *) {
+  fill: var(--tk-surface);
+  stroke: var(--tk-chart-1);
+  stroke-width: 2.5;
+  outline: none;
+  transition: stroke-width 0.12s ease;
+}
+
+app-team-analysis .chart .dot.game {
+  stroke: var(--tk-chart-4);
+}
+
+app-team-analysis .chart .dot.last {
+  fill: var(--tk-chart-1);
+}
+
+app-team-analysis .chart .dot.game.last {
+  fill: var(--tk-chart-4);
+}
+
+app-team-analysis .chart .dot:hover:not(:where(tk-name-list, tk-development-view-card, tk-club-comparison-card, tk-info > .trigger, tk-dialog > dialog > .panel > header, tk-empty > .text) *),
+app-team-analysis .chart .dot:focus-visible:not(:where(tk-name-list, tk-development-view-card, tk-club-comparison-card, tk-info > .trigger, tk-dialog > dialog > .panel > header, tk-empty > .text) *) {
+  stroke-width: 5;
+}
+
+app-team-analysis .chart .value {
+  fill: var(--tk-ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* SCRUM-265: Lücke ohne Bewertung (gestrichelt) und Markierung eines Skalenwechsels. */
+app-team-analysis .chart .gap {
+  stroke: var(--tk-chart-1);
+  stroke-width: 2;
+  stroke-dasharray: 4 6;
+  opacity: 0.6;
+}
+
+app-team-analysis .chart .marker:not(:where(tk-name-list, tk-development-view-card, tk-club-comparison-card, tk-info > .trigger, tk-dialog > dialog > .panel > header, tk-empty > .text) *) {
+  stroke: var(--tk-muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+
+app-team-analysis .chart .marker-label {
+  fill: var(--tk-muted);
+  font-size: 11px;
+}

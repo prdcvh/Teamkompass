@@ -1,0 +1,13 @@
+/* Bereich „member-view“: globale Komponenten-Styles (SCRUM-236), eingebunden über angular.json → styles.
+   Reihenfolge wie bisher in styleUrls (spätere Datei gewinnt bei gleicher Spezifität): erst die Seite mit ihren
+   geteilten Dateien, dann die Bausteine der Spieleransicht. */
+@import '../app/pages/member-view/member-view-profile.css';
+@import '../app/pages/member-view/member-view-profile-stats.css';
+@import '../app/pages/member-view/member-view.css';
+@import '../app/pages/member-view/member-view-chart.css';
+@import '../app/pages/member-view/connect-email.css';
+@import '../app/pages/member-view/learning-panel.css';
+@import '../app/pages/member-view/puzzle-panel.css';
+@import '../app/pages/member-view/rsvp-panel.css';
+@import '../app/pages/member-view/self-report.css';
+@import '../app/pages/member-view/streak-panel.css';

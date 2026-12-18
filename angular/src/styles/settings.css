@@ -1,0 +1,4 @@
+/* Bereich „settings“: globale Komponenten-Styles (SCRUM-236), eingebunden über angular.json → styles. */
+@import '../app/pages/settings/settings.css';
+@import '../app/pages/settings/competence-settings-card.css';
+@import '../app/pages/settings/rating-scale-card.css';

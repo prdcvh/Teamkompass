@@ -24,7 +24,6 @@ import { Dialog } from '../../ui/dialog/dialog';
   selector: 'tk-puzzle-dialog',
   imports: [Dialog, Button],
   templateUrl: './puzzle-dialog.html',
-  styleUrls: ['./entry-dialog.css', './puzzle-dialog.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PuzzleDialog {

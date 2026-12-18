@@ -25,7 +25,6 @@ const TITLES: Readonly<Record<StaffRole, string>> = { trainer: 'Trainer-Konto an
   selector: 'app-staff-account',
   imports: [FormsModule, Button, Card],
   templateUrl: './staff-account.html',
-  styleUrl: './staff-account.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StaffAccount {

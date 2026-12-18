@@ -48,16 +48,6 @@ import { InfoButton } from '../../ui/info-button/info-button';
       </tk-card>
     }
   `,
-  styleUrl: './settings.css',
-  styles: `
-    .scale-options {
-      display: grid;
-      gap: var(--tk-space-2);
-      margin: 0;
-      padding: 0;
-      border: 0;
-    }
-  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RatingScaleCard {

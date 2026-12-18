@@ -18,7 +18,6 @@ import { Chip } from '../../ui/chip/chip';
   selector: 'tk-learning-panel',
   imports: [Card, Chip],
   templateUrl: './learning-panel.html',
-  styleUrl: './learning-panel.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LearningPanel {

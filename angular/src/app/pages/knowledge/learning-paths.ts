@@ -25,7 +25,6 @@ interface PlayerRow {
   selector: 'tk-learning-paths',
   imports: [Button, Card, Chip, Dialog, InfoButton, PathDialog],
   templateUrl: './learning-paths.html',
-  styleUrl: './learning-paths.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LearningPaths implements OnInit {

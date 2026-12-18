@@ -19,7 +19,6 @@ import { InfoButton } from '../../ui/info-button/info-button';
   selector: 'tk-puzzle-panel',
   imports: [Button, Card, Chip, InfoButton],
   templateUrl: './puzzle-panel.html',
-  styleUrl: './puzzle-panel.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PuzzlePanel {

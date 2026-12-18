@@ -49,7 +49,6 @@ export function formatGoals(record: { goalsFor: number; goalsAgainst: number }):
   selector: 'app-team-analysis',
   imports: [RouterLink, Button, Card, EmptyState, InfoButton, NameList, ClubComparisonCard, DevelopmentViewCard],
   templateUrl: './team-analysis.html',
-  styleUrls: ['./team-analysis.css', '../../ui/chart/chart.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TeamAnalysis implements OnInit {

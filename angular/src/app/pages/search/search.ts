@@ -19,7 +19,6 @@ const KIND_LABEL: Record<SearchHit['kind'], string> = {
   selector: 'app-search',
   imports: [Card, RouterLink],
   templateUrl: './search.html',
-  styleUrl: './search.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Search implements OnInit {

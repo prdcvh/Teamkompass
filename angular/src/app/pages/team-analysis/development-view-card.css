@@ -1,41 +1,42 @@
-:host {
+/* Globale Styles von <tk-development-view-card> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-development-view-card {
   display: block;
 }
 
-.panel {
+tk-development-view-card .panel {
   display: grid;
   gap: var(--tk-space-3);
   padding: var(--tk-space-4);
 }
 
-h2,
-h3,
-p,
-dl,
-dd {
+tk-development-view-card h2,
+tk-development-view-card h3,
+tk-development-view-card p,
+tk-development-view-card dl,
+tk-development-view-card dd {
   margin: 0;
 }
 
-h2 {
+tk-development-view-card h2 {
   font-size: var(--tk-text-lg);
 }
 
-h3 {
+tk-development-view-card h3 {
   font-size: var(--tk-text-base, 1rem);
 }
 
-.muted,
-small {
+tk-development-view-card .muted,
+tk-development-view-card small {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-.error {
+tk-development-view-card .error {
   color: var(--tk-red);
   font-weight: 600;
 }
 
-.note {
+tk-development-view-card .note {
   padding: var(--tk-space-3);
   background: var(--tk-surface);
   border: 1px solid var(--tk-line);
@@ -43,23 +44,23 @@ small {
   font-size: var(--tk-text-sm);
 }
 
-.filters,
-.presets {
+tk-development-view-card .filters,
+tk-development-view-card .presets {
   display: flex;
   flex-wrap: wrap;
   gap: var(--tk-space-3);
   align-items: end;
 }
 
-.filters label {
+tk-development-view-card .filters label {
   display: grid;
   gap: 4px;
   font-size: var(--tk-text-sm);
   color: var(--tk-muted);
 }
 
-.filters input,
-.filters select {
+tk-development-view-card .filters input,
+tk-development-view-card .filters select {
   min-height: 44px;
   padding: 0 var(--tk-space-2);
   font: inherit;
@@ -69,13 +70,13 @@ small {
   border-radius: var(--tk-radius-md, 8px);
 }
 
-.coverage {
+tk-development-view-card .coverage {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: var(--tk-space-3);
 }
 
-.coverage div {
+tk-development-view-card .coverage div {
   display: grid;
   gap: 2px;
   padding: var(--tk-space-3);
@@ -84,72 +85,77 @@ small {
   border-radius: var(--tk-radius-lg);
 }
 
-.coverage dt {
+tk-development-view-card .coverage dt {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-.coverage dd {
+tk-development-view-card .coverage dd {
   font-weight: 600;
 }
 
 /* Tabelle scrollt bei schmaler Breite im eigenen Rahmen, nicht die Seite. */
-.table-wrap {
+tk-development-view-card .table-wrap {
   overflow-x: auto;
   border: 1px solid var(--tk-line);
   border-radius: var(--tk-radius-lg);
 }
 
-table {
+tk-development-view-card table {
   width: 100%;
   min-width: 640px;
   border-collapse: collapse;
 }
 
-th,
-td {
+tk-development-view-card th,
+tk-development-view-card td {
   padding: var(--tk-space-2) var(--tk-space-3);
   text-align: left;
   vertical-align: top;
   border-bottom: 1px solid var(--tk-line);
 }
 
-thead th,
-tfoot th,
-tfoot td {
+tk-development-view-card thead th,
+tk-development-view-card tfoot th,
+tk-development-view-card tfoot td {
   background: var(--tk-surface);
   font-size: var(--tk-text-sm);
 }
 
-td {
+tk-development-view-card td {
   display: table-cell;
 }
 
-td strong,
-td span,
-td small {
+tk-development-view-card td strong,
+tk-development-view-card td span,
+tk-development-view-card td small {
   display: block;
 }
 
-td.small {
+tk-development-view-card td.small {
   background: var(--tk-soft-amber, var(--tk-surface));
 }
 
-td .flag {
+/* Früher gewann „tfoot td“ (zwei Attribute der Kapselung) gegen „td.small“; global wäre es umgekehrt (SCRUM-461). */
+tk-development-view-card tfoot td.small {
+  background: var(--tk-surface);
+}
+
+tk-development-view-card td .flag {
   font-weight: 600;
 }
 
-td.sum {
+tk-development-view-card td.sum {
   border-left: 1px solid var(--tk-line);
 }
 
-.explain {
+tk-development-view-card .explain {
   display: grid;
   gap: var(--tk-space-2);
   font-size: var(--tk-text-sm);
 }
 
-.explain ul {
+tk-development-view-card .explain ul {
   display: grid;
   gap: var(--tk-space-2);
   margin: 0;

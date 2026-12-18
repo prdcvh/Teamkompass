@@ -23,7 +23,6 @@ export type HomeBoardEntry = Leader & {
   selector: 'app-home-board',
   imports: [RouterLink],
   templateUrl: './home-board.html',
-  styleUrl: './home-board.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HomeBoard {

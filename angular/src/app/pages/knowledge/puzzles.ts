@@ -19,7 +19,6 @@ import { PuzzleDialog } from './puzzle-dialog';
   selector: 'tk-puzzles',
   imports: [Button, Card, Chip, Dialog, InfoButton, PuzzleDialog],
   templateUrl: './puzzles.html',
-  styleUrl: './puzzles.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Puzzles implements OnInit {

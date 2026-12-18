@@ -67,6 +67,23 @@ const SHOTS = [
     { name: 'profil-aufgeklappt', path: '/profile/p1', clickAll: 'tk-disclosure > .toggle' },
     { name: 'profil-info', path: '/profile/p1', click: { css: 'tk-info > .trigger' } },
     { name: 'ansicht-aufgeklappt', path: '/ansicht?as=player', clickAll: 'tk-disclosure > .toggle' },
+    // SCRUM-461: übrige Seiten und Dialoge (Verein, Messplan, Abmelden, Zugang erzeugen, Eintrag bearbeiten).
+    { path: '/verein' },
+    { path: '/messplan' },
+    { path: '/abmelden' },
+    { name: 'dialog-zugang', path: '/zugaenge', click: { role: 'button', name: 'Zugang erzeugen' } },
+    { name: 'dialog-eintrag-bearbeiten', path: '/wissen', click: { role: 'button', name: 'Eintrag bearbeiten:' } },
+    // Info-Dialoge und Aufklapper (SCRUM-449–453) auf den Seiten aus Teil 4: Seitenregeln dürfen nicht hineinwirken.
+    { name: 'teamanalyse-info', path: '/teamanalyse', click: { css: 'tk-info > .trigger' } },
+    { name: 'einstellungen-info', path: '/einstellungen', click: { css: 'tk-info > .trigger' } },
+    { name: 'export-info', path: '/export', click: { css: 'tk-info > .trigger' } },
+    { name: 'feldtests-info', path: '/feldtests', click: { css: 'tk-info > .trigger' } },
+    { name: 'messplan-info', path: '/messplan', click: { css: 'tk-info > .trigger' } },
+    { name: 'messplan-aufgeklappt', path: '/messplan', clickAll: 'tk-disclosure > .toggle' },
+    { name: 'verein-info', path: '/verein', click: { css: 'tk-info > .trigger' } },
+    { name: 'wissen-info', path: '/wissen', click: { css: 'tk-info > .trigger' } },
+    { name: 'styleguide-info', path: '/styleguide', click: { css: 'tk-info > .trigger' } },
+    { name: 'styleguide-aufgeklappt', path: '/styleguide', clickAll: 'tk-disclosure > .toggle' },
   ]);
 
 const VIEWPORTS = {

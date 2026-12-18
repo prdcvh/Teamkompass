@@ -14,7 +14,6 @@ import { Status } from '../../ui/status/status';
   selector: 'app-styleguide',
   imports: [Button, Card, Chip, Dialog, Disclosure, EmptyState, InfoButton, NameList, Status],
   templateUrl: './styleguide.html',
-  styleUrl: './styleguide.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Styleguide {

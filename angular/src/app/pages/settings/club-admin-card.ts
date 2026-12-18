@@ -15,7 +15,6 @@ import { InfoButton } from '../../ui/info-button/info-button';
   selector: 'tk-club-admin-card',
   imports: [Button, Card, InfoButton, RouterLink],
   templateUrl: './club-admin-card.html',
-  styleUrl: './settings.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ClubAdminCard implements OnInit {

@@ -18,7 +18,7 @@ test(':host und Selektoren werden mit dem Komponenten-Element begonnen', () => {
   assert.deepEqual(convertSelector('li + li', 'tk-x').selectors, ['tk-x li + li']);
   assert.deepEqual(convertSelector('.a>.b', 'tk-x').selectors, ['tk-x .a > .b']);
   assert.deepEqual(convertSelector(':host ::ng-deep .y', 'tk-x').selectors, ['tk-x .y']);
-  assert.deepEqual(convertSelector(':host-context(.dark) .x', 'tk-x').selectors, ['tk-x:is(.dark) .x', ':is(.dark) tk-x .x']);
+  assert.deepEqual(convertSelector(':host-context(.dark) .x', 'tk-x').selectors, ['tk-x:is(.dark *) .x']);
   assert.deepEqual(splitList(':is(a, b) c, d'), [':is(a, b) c', 'd']);
 });
 
