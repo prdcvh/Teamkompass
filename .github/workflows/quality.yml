@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   verify:
-    runs-on: ubuntu-24.04 # Playwright 1.56.1 kann Chromium auf ubuntu-latest (26.04) nicht installieren
+    runs-on: ubuntu-26.04 # SCRUM-398 bewusst feste Runner-Version (kein ubuntu-latest)
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -24,6 +24,6 @@ jobs:
       - name: Install functions and Firebase CLI dependencies (ohne Install-Skripte)
         run: npm ci --ignore-scripts --prefix functions && npm ci --ignore-scripts --prefix tests/rules
       # Browser für den Test „kein seitliches Scrollen“ (tests/responsive.test.mjs, SCRUM-134); ohne ihn würde der Test übersprungen.
-      - run: npm install --no-save --no-package-lock --prefix angular playwright@1.56.1
+      - run: npm install --no-save --no-package-lock --prefix angular playwright@1.66.1
       - run: npx --prefix angular playwright install --with-deps chromium
       - run: npm run verify
