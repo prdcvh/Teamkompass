@@ -4,6 +4,7 @@ import { SessionService } from '../../core/auth/session.service';
 import { MORE_GROUPS, SIDEBAR_ITEMS } from '../../core/shell/navigation';
 import { CurrentTeam } from '../../core/team/current-team.service';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
+import { visibleText } from '../../core/testing/visible-text';
 import { FieldTests } from './field-tests';
 
 describe('Feldtests (Seite, SCRUM-263)', () => {
@@ -47,6 +48,26 @@ describe('Feldtests (Seite, SCRUM-263)', () => {
   };
   const submit = (fixture: { nativeElement: unknown }) => root(fixture).querySelector('form')!.dispatchEvent(new Event('submit'));
   const saved = () => [...firebase.records.playerRecords.entries()].filter(([key]) => key.endsWith('/measurements'));
+
+  // SCRUM-453: Kurzfassung sichtbar, Hintergründe hinter dem Info-Knopf, ausgeschlossene Spieler als Anzahl mit Liste.
+  it('zeigt „keine Gesamtnote“ sichtbar, Erklärungen hinter dem Info-Knopf und ausgeschlossene Spieler als Anzahl', async () => {
+    const fixture = await render();
+    await vi.waitFor(() => expect(root(fixture).querySelector('select[name="protocol"]')).not.toBeNull());
+    const head = root(fixture).querySelector('.head')!;
+    expect(visibleText(head)).toContain('ergeben keine Gesamtnote');
+    expect(visibleText(head)).not.toContain('Rohwerte');
+    expect(head.querySelector('tk-info')!.textContent).toContain('Gespeichert werden die Rohwerte');
+    select(fixture, 'protocol', 'sprint-10');
+    await settle(fixture);
+    const blocked = root(fixture).querySelector('[data-testid="blocked"]')!;
+    expect(visibleText(blocked)).toContain('1 Spieler nicht dabei (Einwilligung widerrufen oder nicht dokumentiert)');
+    expect(visibleText(blocked)).not.toContain('Cem Celik');
+    expect(blocked.textContent).toContain('Cem Celik (');
+    const attempts = [...root(fixture).querySelectorAll('tk-card')].find((entry) => entry.textContent?.includes('Versuche je Spieler'))!;
+    expect(visibleText(attempts.querySelector('.muted')!)).toContain('Wer heute nicht dabei ist, bleibt leer');
+    expect(visibleText(attempts.querySelector('.muted')!)).not.toContain('Fehlstart');
+    expect(attempts.querySelector('.muted tk-info')!.textContent).toContain('Fehlstart');
+  });
 
   it('erfasst einen Testtermin mit mehreren Versuchen pro Spieler; ohne Eingabe kein Ergebnis', async () => {
     const fixture = await render();
@@ -92,7 +113,7 @@ describe('Feldtests (Seite, SCRUM-263)', () => {
     expect(firebase.records.playerRecords.get('p4/measurements')).toBeUndefined();
     await vi.waitFor(() => {
       fixture.detectChanges();
-      expect(root(fixture).querySelector('.done')?.textContent).toContain('für 2 Spieler gespeichert');
+      expect(root(fixture).querySelector('p.done')?.textContent).toContain('für 2 Spieler gespeichert');
     });
   });
 
