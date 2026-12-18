@@ -10,14 +10,14 @@ app-field-tests .page {
   padding: var(--tk-space-5);
 }
 
-app-field-tests .head {
+app-field-tests .head:not(:where(tk-name-list, tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   display: grid;
   gap: var(--tk-space-2);
 }
 
 app-field-tests h1,
-app-field-tests h2,
-app-field-tests p {
+app-field-tests h2:not(:where(tk-name-list, tk-info > .trigger, tk-dialog > dialog > .panel > header) *),
+app-field-tests p:not(:where(tk-name-list, tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   margin: 0;
 }
 
@@ -25,7 +25,7 @@ app-field-tests h1 {
   font-size: var(--tk-text-title);
 }
 
-app-field-tests h2 {
+app-field-tests h2:not(:where(tk-name-list, tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   font-size: var(--tk-text-lg);
 }
 
@@ -46,14 +46,14 @@ app-field-tests .notice {
   border-radius: var(--tk-radius-lg);
 }
 
-app-field-tests .done {
+app-field-tests .done:not(:where(tk-info .done)) {
   padding: var(--tk-space-4);
   color: var(--tk-green);
   background: var(--tk-soft-green);
   border-radius: var(--tk-radius-lg);
 }
 
-app-field-tests .panel {
+app-field-tests .panel:not(:where(tk-name-list, tk-info > .trigger, tk-dialog > dialog > .panel > header) *):not(:where(tk-dialog > dialog > .panel)) {
   display: grid;
   gap: var(--tk-space-3);
   min-width: 0;
@@ -82,7 +82,7 @@ app-field-tests .error {
   font-size: var(--tk-text-sm);
 }
 
-app-field-tests [aria-invalid='true'] {
+app-field-tests [aria-invalid='true']:not(:where(tk-name-list, tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   border-color: var(--tk-red);
 }
 
@@ -101,7 +101,7 @@ app-field-tests .facts {
   font-size: var(--tk-text-sm);
 }
 
-app-field-tests details ul {
+app-field-tests details ul:not(:where(tk-name-list, tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   margin: var(--tk-space-2) 0 0;
   padding-left: 1.2rem;
   font-size: var(--tk-text-sm);
@@ -162,7 +162,7 @@ app-field-tests .actions {
 
 app-field-tests input,
 app-field-tests select,
-app-field-tests button {
+app-field-tests button:not(:where(tk-name-list, tk-info > .trigger, tk-dialog > dialog > .panel > header) *):not(:where(tk-info .done, tk-info > .trigger)) {
   touch-action: manipulation;
 }
 
@@ -175,7 +175,7 @@ app-field-tests button {
     grid-template-columns: 1fr;
   }
 
-  app-field-tests .actions > button {
+  app-field-tests .actions > button:not(:where(tk-name-list, tk-info > .trigger, tk-dialog > dialog > .panel > header) *):not(:where(tk-info .done, tk-info > .trigger)) {
     flex: 1 1 100%;
   }
 }

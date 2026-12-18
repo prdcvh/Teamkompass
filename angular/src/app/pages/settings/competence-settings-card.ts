@@ -5,6 +5,7 @@ import { CompetenceService } from '../../core/competence/competence.service';
 import { formatDate } from '../../core/shared/dates';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
+import { InfoButton } from '../../ui/info-button/info-button';
 
 function draftOf(config: CompetenceConfig): ConfigDraft {
   return { domains: config.domains, weightProfile: config.weightProfile, weights: config.weights, indexEnabled: config.indexEnabled };
@@ -17,17 +18,19 @@ function draftOf(config: CompetenceConfig): ConfigDraft {
  */
 @Component({
   selector: 'tk-competence-settings-card',
-  imports: [Button, Card],
+  imports: [Button, Card, InfoButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (service.visible()) {
       <tk-card>
         <div class="panel" id="entwicklungsraster" data-testid="competence-settings">
           <h2>Entwicklungsraster (Cloud, für das Team)</h2>
-          <p class="muted">
-            Bereiche, die ihr im Profil über Beobachtungen erhebt – getrennt von den Eventnoten. Nicht erhobene Bereiche erscheinen als
-            „nicht erhoben“. Gültig ist Version {{ service.config().version }}@if (service.config().version === 0) { (Standard, noch nichts gespeichert)}.
-          </p>
+          <div class="muted">
+            Gültig ist Version {{ service.config().version }}@if (service.config().version === 0) { (Standard, noch nichts gespeichert)}.
+            <tk-info topic="Entwicklungsraster">
+              <p>Bereiche, die ihr im Profil über Beobachtungen erhebt – getrennt von den Eventnoten. Nicht erhobene Bereiche erscheinen als „nicht erhoben“.</p>
+            </tk-info>
+          </div>
           @if (service.configState() === 'error') {
             <p class="error" role="alert">{{ service.configError() }}</p>
           } @else if (service.configState() !== 'ready') {
@@ -52,10 +55,12 @@ function draftOf(config: CompetenceConfig): ConfigDraft {
               </select>
             </label>
             @if (draft().weightProfile) {
-              <p class="muted">
-                Die Profile sind Hypothesen, keine wissenschaftlich festgelegten Gewichte. Jedes Gewicht darf um höchstens {{ tolerance }}
-                Prozentpunkte vom Profil abweichen; zusammen 100 %.
-              </p>
+              <div class="muted">
+                Die Profile sind Hypothesen, keine wissenschaftlich festgelegten Gewichte.
+                <tk-info topic="Gewichte anpassen">
+                  <p>Jedes Gewicht darf um höchstens {{ tolerance }} Prozentpunkte vom Profil abweichen; zusammen 100 %.</p>
+                </tk-info>
+              </div>
               <fieldset>
                 <legend>Gewichte</legend>
                 @for (domain of activeDomains(); track domain) {

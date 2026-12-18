@@ -1,0 +1,11 @@
+/* Globale Styles von <tk-learning-summary> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-learning-summary { display: contents; }
+tk-learning-summary h2 { margin: var(--tk-space-4) 0 var(--tk-space-3); font-size: var(--tk-text-lg); }
+tk-learning-summary p { margin: 0; }
+tk-learning-summary .muted,
+tk-learning-summary small { color: var(--tk-muted); font-size: var(--tk-text-sm); }
+tk-learning-summary .learning { display: grid; gap: var(--tk-space-3); margin: 0; padding: 0; list-style: none; }
+tk-learning-summary .learning li { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+tk-learning-summary .line { display: flex; justify-content: space-between; gap: var(--tk-space-2); }
+tk-learning-summary .next { color: var(--tk-ink); }
+tk-learning-summary progress { width: 100%; height: 8px; accent-color: var(--tk-green); }

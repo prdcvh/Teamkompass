@@ -11,10 +11,10 @@
 }
 
 :is(tk-club-admins, tk-club) h1,
-:is(tk-club-admins, tk-club) h2,
-:is(tk-club-admins, tk-club) h3,
+:is(tk-club-admins, tk-club) h2:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *),
+:is(tk-club-admins, tk-club) h3:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *),
 :is(tk-club-admins, tk-club) h4,
-:is(tk-club-admins, tk-club) p {
+:is(tk-club-admins, tk-club) p:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   margin: 0;
 }
 
@@ -22,11 +22,11 @@
   font-size: var(--tk-text-title);
 }
 
-:is(tk-club-admins, tk-club) h2 {
+:is(tk-club-admins, tk-club) h2:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   font-size: var(--tk-text-lg);
 }
 
-:is(tk-club-admins, tk-club) h3 {
+:is(tk-club-admins, tk-club) h3:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   font-size: var(--tk-text-md);
 }
 
@@ -43,12 +43,12 @@
   gap: var(--tk-space-2);
 }
 
-:is(tk-club-admins, tk-club) .muted {
+:is(tk-club-admins, tk-club) .muted:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-:is(tk-club-admins, tk-club) .error {
+:is(tk-club-admins, tk-club) .error:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   color: var(--tk-red-dark);
   font-size: var(--tk-text-sm);
 }
@@ -63,7 +63,7 @@
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
 }
 
-:is(tk-club-admins, tk-club) .panel {
+:is(tk-club-admins, tk-club) .panel:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *):not(:where(tk-dialog > dialog > .panel)) {
   display: grid;
   gap: var(--tk-space-3);
   padding: var(--tk-space-4);
@@ -100,7 +100,7 @@
   color: var(--tk-red-dark);
 }
 
-:is(tk-club-admins, tk-club) .people {
+:is(tk-club-admins, tk-club) .people:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   display: grid;
   gap: var(--tk-space-2);
   margin: 0;
@@ -108,8 +108,8 @@
   list-style: none;
 }
 
-:is(tk-club-admins, tk-club) .people li,
-:is(tk-club-admins, tk-club) .invite {
+:is(tk-club-admins, tk-club) .people li:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *),
+:is(tk-club-admins, tk-club) .invite:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   display: flex;
   flex-wrap: wrap;
   gap: var(--tk-space-2);
@@ -117,38 +117,38 @@
   justify-content: space-between;
 }
 
-:is(tk-club-admins, tk-club) .email {
+:is(tk-club-admins, tk-club) .email:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   overflow-wrap: anywhere;
 }
 
-:is(tk-club-admins, tk-club) .confirm {
+:is(tk-club-admins, tk-club) .confirm:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   display: flex;
   flex-wrap: wrap;
   gap: var(--tk-space-2);
   align-items: center;
 }
 
-:is(tk-club-admins, tk-club) .invite {
+:is(tk-club-admins, tk-club) .invite:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   font-size: var(--tk-text-sm);
 }
 
-:is(tk-club-admins, tk-club) .invite-form {
+:is(tk-club-admins, tk-club) .invite-form:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   display: grid;
   gap: var(--tk-space-3);
 }
 
-:is(tk-club-admins, tk-club) .field {
+:is(tk-club-admins, tk-club) .field:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   display: grid;
   gap: var(--tk-space-2);
 }
 
-:is(tk-club-admins, tk-club) .actions {
+:is(tk-club-admins, tk-club) .actions:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   display: flex;
   flex-wrap: wrap;
   gap: var(--tk-space-3);
 }
 
-:is(tk-club-admins, tk-club) .invite-result {
+:is(tk-club-admins, tk-club) .invite-result:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   display: grid;
   gap: var(--tk-space-2);
   padding: var(--tk-space-3);
@@ -157,7 +157,7 @@
   justify-items: start;
 }
 
-:is(tk-club-admins, tk-club) .invite-result .link {
+:is(tk-club-admins, tk-club) .invite-result .link:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   overflow-wrap: anywhere;
   font-size: var(--tk-text-sm);
 }
@@ -197,7 +197,7 @@
   list-style: none;
 }
 
-:is(tk-club-admins, tk-club) .events li {
+:is(tk-club-admins, tk-club) .events li:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   display: flex;
   flex-wrap: wrap;
   gap: var(--tk-space-2) var(--tk-space-3);

@@ -5,6 +5,7 @@ import { shrinkLogo } from '../../core/registration/club-logo';
 import { formatInviteCode } from '../../core/registration/registration';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
+import { InfoButton } from '../../ui/info-button/info-button';
 
 /**
  * Einstellungen → „Verein“ (nur für Vereinsadmins, SCRUM-181): Name/Logo, Trainer für ein neues Team einladen und der
@@ -12,7 +13,7 @@ import { Card } from '../../ui/card/card';
  */
 @Component({
   selector: 'tk-club-admin-card',
-  imports: [Button, Card, RouterLink],
+  imports: [Button, Card, InfoButton, RouterLink],
   templateUrl: './club-admin-card.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

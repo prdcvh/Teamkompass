@@ -30,7 +30,6 @@ type Target = { kind: 'zone'; zone: Zone; playerId: string | null } | { kind: 'b
   selector: 'app-lineup',
   imports: [Button, Card, Dialog],
   templateUrl: './lineup.html',
-  styleUrl: './lineup.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Lineup implements OnInit {

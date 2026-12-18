@@ -1,36 +1,37 @@
-:host {
+/* Globale Styles von <tk-maturity-card>, <tk-maturity-explanation>, <tk-profile-extras> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+:is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) {
   display: grid;
   gap: var(--tk-space-4);
 }
 
-.block {
+:is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .block:not(:where(tk-field-test-card, tk-growth-velocity-card, tk-plan-dialog, tk-absence-dialog, tk-measurement-dialog, tk-dialog > dialog > .panel > header) *) {
   display: grid;
   gap: var(--tk-space-3);
 }
 
-.block-head {
+:is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .block-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--tk-space-3);
 }
 
-h2 {
+:is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) h2:not(:where(tk-field-test-card, tk-growth-velocity-card, tk-plan-dialog, tk-absence-dialog, tk-measurement-dialog, tk-dialog > dialog > .panel > header) *) {
   margin: 0;
   font-size: var(--tk-text-lg);
 }
 
-.muted {
+:is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .muted:not(:where(tk-field-test-card, tk-growth-velocity-card, tk-plan-dialog, tk-absence-dialog, tk-measurement-dialog, tk-dialog > dialog > .panel > header) *) {
   margin: 0;
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-.pad {
+:is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .pad:not(:where(tk-field-test-card, tk-growth-velocity-card, tk-plan-dialog, tk-absence-dialog, tk-measurement-dialog, tk-dialog > dialog > .panel > header) *) {
   padding: var(--tk-space-3) var(--tk-space-1);
 }
 
-.notice {
+:is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .notice {
   display: grid;
   justify-items: start;
   gap: var(--tk-space-3);
@@ -40,33 +41,33 @@ h2 {
   border-radius: var(--tk-radius-lg);
 }
 
-.notice p {
+:is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .notice p {
   margin: 0;
 }
 
-.items {
+:is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .items {
   display: grid;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.items li {
+:is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .items li {
   display: flex;
   justify-content: space-between;
   gap: var(--tk-space-3);
   padding: var(--tk-space-3) 0;
 }
 
-.items li + li {
+:is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .items li + li {
   border-top: 1px solid var(--tk-line);
 }
 
-.items p {
+:is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .items p {
   margin: 4px 0 0;
 }
 
-.pill {
+:is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .pill {
   display: inline-block;
   margin-right: var(--tk-space-2);
   padding: 2px var(--tk-space-3);
@@ -77,20 +78,20 @@ h2 {
   font-weight: 600;
 }
 
-.pill[data-tone='success'] {
+:is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .pill[data-tone='success'] {
   color: var(--tk-green);
 }
 
-.pill[data-tone='warning'] {
+:is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .pill[data-tone='warning'] {
   color: var(--tk-amber);
 }
 
-.pill[data-tone='danger'] {
+:is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .pill[data-tone='danger'] {
   color: var(--tk-red);
   background: var(--tk-soft-red);
 }
 
-.row-actions {
+:is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .row-actions:not(:where(tk-field-test-card, tk-growth-velocity-card, tk-plan-dialog, tk-absence-dialog, tk-measurement-dialog, tk-dialog > dialog > .panel > header) *) {
   display: flex;
   flex-wrap: wrap;
   align-content: flex-start;
@@ -98,35 +99,35 @@ h2 {
   gap: var(--tk-space-2);
 }
 
-.danger {
+:is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .danger:not(:where(tk-field-test-card, tk-growth-velocity-card, tk-plan-dialog, tk-absence-dialog, tk-measurement-dialog, tk-dialog > dialog > .panel > header) *) {
   color: var(--tk-red);
 }
 
-.chart .line[data-series='height'] {
+:is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .chart .line[data-series='height'] {
   stroke: var(--tk-chart-1);
 }
 
-.chart .line[data-series='weight'] {
+:is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .chart .line[data-series='weight'] {
   stroke: var(--tk-chart-2);
 }
 
-.chart .line[data-series='bmi'] {
+:is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .chart .line[data-series='bmi'] {
   stroke: var(--tk-chart-3);
 }
 
-.chart .dot[data-series='height'] {
+:is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .chart .dot[data-series='height'] {
   stroke: var(--tk-chart-1);
 }
 
-.chart .dot[data-series='weight'] {
+:is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .chart .dot[data-series='weight'] {
   stroke: var(--tk-chart-2);
 }
 
-.chart .dot[data-series='bmi'] {
+:is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .chart .dot[data-series='bmi'] {
   stroke: var(--tk-chart-3);
 }
 
-.legend {
+:is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .legend:not(:where(tk-field-test-card, tk-growth-velocity-card, tk-plan-dialog, tk-absence-dialog, tk-measurement-dialog, tk-dialog > dialog > .panel > header) *) {
   display: flex;
   flex-wrap: wrap;
   gap: var(--tk-space-4);
@@ -136,55 +137,55 @@ h2 {
   font-size: var(--tk-text-sm);
 }
 
-.legend li {
+:is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .legend li:not(:where(tk-field-test-card, tk-growth-velocity-card, tk-plan-dialog, tk-absence-dialog, tk-measurement-dialog, tk-dialog > dialog > .panel > header) *) {
   display: inline-flex;
   gap: 6px;
   align-items: center;
 }
 
-.swatch {
+:is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .swatch:not(:where(tk-field-test-card, tk-growth-velocity-card, tk-plan-dialog, tk-absence-dialog, tk-measurement-dialog, tk-dialog > dialog > .panel > header) *) {
   width: 10px;
   height: 10px;
   border-radius: 50%;
   background: currentColor;
 }
 
-.legend li[data-series='height'] .swatch {
+:is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .legend li[data-series='height'] .swatch {
   background: var(--tk-chart-1);
 }
 
-.legend li[data-series='weight'] .swatch {
+:is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .legend li[data-series='weight'] .swatch {
   border-radius: 2px;
   background: var(--tk-chart-2);
 }
 
-.legend li[data-series='bmi'] .swatch {
+:is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .legend li[data-series='bmi'] .swatch {
   border-radius: 2px;
   background: var(--tk-chart-3);
   transform: rotate(45deg) scale(0.9);
 }
 
-.error {
+:is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .error {
   color: var(--tk-red);
 }
 
-.confirm-actions {
+:is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .confirm-actions {
   display: flex;
   justify-content: flex-end;
   gap: var(--tk-space-2);
 }
 
 @media (max-width: 720px) {
-  .items li {
+  :is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .items li {
     flex-direction: column;
   }
 
-  .row-actions {
+  :is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .row-actions:not(:where(tk-field-test-card, tk-growth-velocity-card, tk-plan-dialog, tk-absence-dialog, tk-measurement-dialog, tk-dialog > dialog > .panel > header) *) {
     justify-content: flex-start;
   }
 }
 
-.consent-warning {
+:is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .consent-warning {
   margin: var(--tk-space-2) 0 0;
   padding: var(--tk-space-2) var(--tk-space-3);
   color: var(--tk-red);
@@ -195,25 +196,25 @@ h2 {
   font-weight: 600;
 }
 
-.reflection {
+:is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .reflection {
   display: grid;
   gap: var(--tk-space-1);
   margin: var(--tk-space-2) 0;
 }
 
 /* Messassistent (SCRUM-253): Qualitätskennzeichen und Details je Messung. */
-.items .measurement-meta,
-.items .measurement-detail {
+:is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .items .measurement-meta,
+:is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .items .measurement-detail {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-.items .measurement-meta[data-quality='flagged'],
-.items .measurement-flag {
+:is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .items .measurement-meta[data-quality='flagged'],
+:is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .items .measurement-flag {
   color: var(--tk-ink);
 }
 
-.items .measurement-meta[data-quality='flagged']::before {
+:is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .items .measurement-meta[data-quality='flagged']::before {
   content: '';
   display: inline-block;
   width: 8px;
@@ -224,11 +225,11 @@ h2 {
 }
 
 /* Messung bestätigen (SCRUM-387). */
-.items .measurement-review {
+:is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .items .measurement-review {
   color: var(--tk-ink);
 }
 
-.review-field {
+:is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .review-field {
   display: grid;
   gap: var(--tk-space-1);
   margin: var(--tk-space-3) 0;

@@ -11,8 +11,8 @@ app-export .page {
 }
 
 app-export h1,
-app-export h2:not(:where(tk-season-report-panel, tk-dialog > dialog > .panel > header) *),
-app-export p:not(:where(tk-season-report-panel, tk-dialog > dialog > .panel > header) *) {
+app-export h2:not(:where(tk-season-report-panel, tk-dialog > dialog > .panel > header, tk-info > .trigger) *),
+app-export p:not(:where(tk-season-report-panel, tk-dialog > dialog > .panel > header, tk-info > .trigger) *) {
   margin: 0;
 }
 
@@ -20,17 +20,17 @@ app-export h1 {
   font-size: var(--tk-text-title);
 }
 
-app-export h2:not(:where(tk-season-report-panel, tk-dialog > dialog > .panel > header) *) {
+app-export h2:not(:where(tk-season-report-panel, tk-dialog > dialog > .panel > header, tk-info > .trigger) *) {
   font-size: var(--tk-text-lg);
 }
 
-app-export .muted:not(:where(tk-season-report-panel, tk-dialog > dialog > .panel > header) *),
+app-export .muted:not(:where(tk-season-report-panel, tk-dialog > dialog > .panel > header, tk-info > .trigger) *),
 app-export .sync {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-app-export .panel:not(:where(tk-season-report-panel, tk-dialog > dialog > .panel > header) *):not(:where(tk-dialog > dialog > .panel)) {
+app-export .panel:not(:where(tk-season-report-panel, tk-dialog > dialog > .panel > header, tk-info > .trigger) *):not(:where(tk-dialog > dialog > .panel)) {
   display: grid;
   gap: var(--tk-space-3);
 }
@@ -46,7 +46,7 @@ app-export .notice {
   justify-items: start;
 }
 
-app-export .error:not(:where(tk-season-report-panel, tk-dialog > dialog > .panel > header) *) {
+app-export .error:not(:where(tk-season-report-panel, tk-dialog > dialog > .panel > header, tk-info > .trigger) *) {
   color: var(--tk-red-dark);
   font-size: var(--tk-text-sm);
 }
@@ -67,7 +67,7 @@ app-export .summary {
   padding-left: var(--tk-space-5);
 }
 
-app-export .warn:not(:where(tk-season-report-panel, tk-dialog > dialog > .panel > header) *) {
+app-export .warn:not(:where(tk-season-report-panel, tk-dialog > dialog > .panel > header, tk-info > .trigger) *) {
   color: var(--tk-red-dark);
   font-size: var(--tk-text-sm);
 }

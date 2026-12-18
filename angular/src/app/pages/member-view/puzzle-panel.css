@@ -55,7 +55,7 @@ tk-puzzle-panel .rating .muted {
 
 tk-puzzle-panel .puzzle,
 tk-puzzle-panel .result,
-tk-puzzle-panel .done,
+tk-puzzle-panel .done:not(:where(tk-info .done)),
 tk-puzzle-panel .done-detail {
   display: grid;
   gap: var(--tk-space-3);
@@ -164,7 +164,7 @@ tk-puzzle-panel .delta {
   white-space: nowrap;
 }
 
-tk-puzzle-panel .result button {
+tk-puzzle-panel .result button:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *):not(:where(tk-info .done, tk-info > .trigger)) {
   justify-self: start;
 }
 

@@ -1,43 +1,44 @@
-form {
+/* Globale Styles von <tk-absence-dialog>, <tk-behavior-observation-dialog>, <tk-competence-observation-dialog>, <tk-growth-review-dialog>, <tk-load-report-action>, <tk-measurement-dialog>, <tk-plan-dialog> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+:is(tk-absence-dialog, tk-behavior-observation-dialog, tk-competence-observation-dialog, tk-growth-review-dialog, tk-load-report-action, tk-measurement-dialog, tk-plan-dialog) form {
   display: grid;
   gap: var(--tk-space-4);
   max-height: 70vh;
   overflow-y: auto;
 }
 
-.field {
+:is(tk-absence-dialog, tk-behavior-observation-dialog, tk-competence-observation-dialog, tk-growth-review-dialog, tk-load-report-action, tk-measurement-dialog, tk-plan-dialog) .field {
   display: grid;
   gap: 6px;
   align-content: start;
 }
 
-.grid {
+:is(tk-absence-dialog, tk-behavior-observation-dialog, tk-competence-observation-dialog, tk-growth-review-dialog, tk-load-report-action, tk-measurement-dialog, tk-plan-dialog) .grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--tk-space-3);
 }
 
-textarea {
+:is(tk-absence-dialog, tk-behavior-observation-dialog, tk-competence-observation-dialog, tk-growth-review-dialog, tk-load-report-action, tk-measurement-dialog, tk-plan-dialog) textarea {
   resize: vertical;
 }
 
-.error {
+:is(tk-absence-dialog, tk-behavior-observation-dialog, tk-competence-observation-dialog, tk-growth-review-dialog, tk-load-report-action, tk-measurement-dialog, tk-plan-dialog) .error {
   color: var(--tk-red);
   font-size: var(--tk-text-sm);
   font-weight: 400;
 }
 
-.hint {
+:is(tk-absence-dialog, tk-behavior-observation-dialog, tk-competence-observation-dialog, tk-growth-review-dialog, tk-load-report-action, tk-measurement-dialog, tk-plan-dialog) .hint {
   margin: 0;
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-[aria-invalid='true'] {
+:is(tk-absence-dialog, tk-behavior-observation-dialog, tk-competence-observation-dialog, tk-growth-review-dialog, tk-load-report-action, tk-measurement-dialog, tk-plan-dialog) [aria-invalid='true'] {
   border-color: var(--tk-red);
 }
 
-menu {
+:is(tk-absence-dialog, tk-behavior-observation-dialog, tk-competence-observation-dialog, tk-growth-review-dialog, tk-load-report-action, tk-measurement-dialog, tk-plan-dialog) menu {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -46,27 +47,28 @@ menu {
   padding: 0;
 }
 
-button,
-input,
-select,
-textarea {
+:is(tk-absence-dialog, tk-behavior-observation-dialog, tk-competence-observation-dialog, tk-growth-review-dialog, tk-load-report-action, tk-measurement-dialog, tk-plan-dialog) button:not(:where(tk-dialog > dialog > .panel > header) *),
+:is(tk-absence-dialog, tk-behavior-observation-dialog, tk-competence-observation-dialog, tk-growth-review-dialog, tk-load-report-action, tk-measurement-dialog, tk-plan-dialog) input,
+:is(tk-absence-dialog, tk-behavior-observation-dialog, tk-competence-observation-dialog, tk-growth-review-dialog, tk-load-report-action, tk-measurement-dialog, tk-plan-dialog) select,
+:is(tk-absence-dialog, tk-behavior-observation-dialog, tk-competence-observation-dialog, tk-growth-review-dialog, tk-load-report-action, tk-measurement-dialog, tk-plan-dialog) textarea {
   touch-action: manipulation;
 }
 
 @media (max-width: 720px) {
-  .grid {
+  :is(tk-absence-dialog, tk-behavior-observation-dialog, tk-competence-observation-dialog, tk-growth-review-dialog, tk-load-report-action, tk-measurement-dialog, tk-plan-dialog) .grid {
     grid-template-columns: 1fr;
   }
 
-  menu button {
+  /* .tk-button: gewinnt wie bisher gegen die Knopf-Höhe (SCRUM-459). */
+  :is(tk-absence-dialog, tk-behavior-observation-dialog, tk-competence-observation-dialog, tk-growth-review-dialog, tk-load-report-action, tk-measurement-dialog, tk-plan-dialog) menu button.tk-button {
     min-height: var(--tk-touch);
   }
 
-  form {
+  :is(tk-absence-dialog, tk-behavior-observation-dialog, tk-competence-observation-dialog, tk-growth-review-dialog, tk-load-report-action, tk-measurement-dialog, tk-plan-dialog) form {
     max-height: 78vh;
   }
 
-  menu {
+  :is(tk-absence-dialog, tk-behavior-observation-dialog, tk-competence-observation-dialog, tk-growth-review-dialog, tk-load-report-action, tk-measurement-dialog, tk-plan-dialog) menu {
     position: sticky;
     bottom: 0;
     padding-top: var(--tk-space-2);

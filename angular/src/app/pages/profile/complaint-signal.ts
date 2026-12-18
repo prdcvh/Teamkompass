@@ -40,22 +40,6 @@ import { formatDate, todayIso } from '../../core/shared/dates';
       }
     }
   `,
-  styles: `
-    :host { display: block; }
-    .complaint {
-      display: grid;
-      gap: 4px;
-      margin-top: var(--tk-space-4);
-      padding: var(--tk-space-3);
-      color: var(--tk-ink, inherit);
-      background: var(--tk-soft-red);
-      border-left: 4px solid var(--tk-red);
-      border-radius: var(--tk-radius-sm);
-      overflow-wrap: anywhere;
-    }
-    .complaint-title { color: var(--tk-red); }
-    .complaint-quiet { display: block; margin-top: var(--tk-space-3); color: var(--tk-muted); }
-  `,
 })
 export class ComplaintSignal {
   readonly player = input.required<Player>();

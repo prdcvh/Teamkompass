@@ -1,38 +1,39 @@
-.muted {
+/* Globale Styles von <tk-schedule-import-dialog> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-schedule-import-dialog .muted {
   margin: 0 0 var(--tk-space-2);
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-.file {
+tk-schedule-import-dialog .file {
   display: none;
 }
 
-.actions {
+tk-schedule-import-dialog .actions {
   display: flex;
   justify-content: flex-end;
   gap: var(--tk-space-2);
   margin-top: var(--tk-space-3);
 }
 
-.actions.start {
+tk-schedule-import-dialog .actions.start {
   flex-wrap: wrap;
   justify-content: flex-start;
 }
 
-.error {
+tk-schedule-import-dialog .error {
   margin: var(--tk-space-2) 0;
   color: var(--tk-red);
   font-weight: 600;
 }
 
-.done,
-.summary {
+tk-schedule-import-dialog .done,
+tk-schedule-import-dialog .summary {
   margin: var(--tk-space-3) 0 var(--tk-space-2);
   font-weight: 600;
 }
 
-.rows {
+tk-schedule-import-dialog .rows {
   display: grid;
   gap: var(--tk-space-2);
   max-height: 40vh;
@@ -42,7 +43,7 @@
   list-style: none;
 }
 
-.row {
+tk-schedule-import-dialog .row {
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 2px var(--tk-space-3);
@@ -51,58 +52,58 @@
   border-radius: var(--tk-radius-lg);
 }
 
-.row[data-status='error'] {
+tk-schedule-import-dialog .row[data-status='error'] {
   background: var(--tk-soft-red);
 }
 
-.row[data-status='duplicate-file'],
-.row[data-status='duplicate-existing'] {
+tk-schedule-import-dialog .row[data-status='duplicate-file'],
+tk-schedule-import-dialog .row[data-status='duplicate-existing'] {
   opacity: 0.75;
 }
 
-.line,
-.status,
-small {
+tk-schedule-import-dialog .line,
+tk-schedule-import-dialog .status,
+tk-schedule-import-dialog small {
   color: var(--tk-muted);
   font-size: var(--tk-text-xs);
 }
 
-.row[data-status='error'] .status,
-.row[data-status='error'] .msg {
+tk-schedule-import-dialog .row[data-status='error'] .status,
+tk-schedule-import-dialog .row[data-status='error'] .msg {
   color: var(--tk-red);
 }
 
-.what {
+tk-schedule-import-dialog .what {
   display: grid;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.status {
+tk-schedule-import-dialog .status {
   grid-column: 2;
   font-weight: 600;
 }
 
 @media (min-width: 640px) {
-  .row {
+  tk-schedule-import-dialog .row {
     grid-template-columns: 5.5rem 1fr auto;
     align-items: center;
   }
 
-  .status {
+  tk-schedule-import-dialog .status {
     grid-column: auto;
     text-align: right;
   }
 }
 
-.own-name {
+tk-schedule-import-dialog .own-name {
   display: grid;
   gap: var(--tk-space-1);
   margin: 0 0 var(--tk-space-2);
   font-size: var(--tk-text-sm);
 }
 
-.own-name input {
+tk-schedule-import-dialog .own-name input {
   min-height: 2.5rem;
   padding: 0 var(--tk-space-2);
   font: inherit;

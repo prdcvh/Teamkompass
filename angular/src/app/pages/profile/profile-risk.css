@@ -1,5 +1,6 @@
+/* Globale Styles von <app-profile> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
 /* ---------- Belastung und Einwilligung ---------- */
-.risk {
+app-profile .risk {
   display: grid;
   gap: 6px;
   margin-top: var(--tk-space-4);
@@ -7,60 +8,72 @@
   border-top: 1px solid var(--tk-line);
 }
 
-.risk-head {
+app-profile .risk-head {
   display: flex;
   justify-content: space-between;
   gap: var(--tk-space-3);
   font-size: var(--tk-text-sm);
 }
 
-.risk-head span {
+app-profile .risk-head span:not(:where(tk-info > .trigger) *) {
   color: var(--tk-muted);
 }
 
-.risk-level {
+/* Titel mit Info-Knopf (SCRUM-450): Begründung und Regelwerk auf Abruf. */
+app-profile .risk-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tk-space-2);
+}
+
+app-profile .risk-title tk-info p {
+  margin: 0;
+  color: var(--tk-ink);
+}
+
+app-profile .risk-level {
   padding: 2px var(--tk-space-3);
   color: var(--tk-green);
   background: var(--tk-soft-green, transparent);
   border-radius: var(--tk-radius-pill);
 }
 
-.risk[data-status='watch'] .risk-level {
+app-profile .risk[data-status='watch'] .risk-level {
   color: var(--tk-blue, #2563eb);
   background: transparent;
   border: 1px solid currentColor;
 }
 
-.risk[data-status='review'] .risk-level {
+app-profile .risk[data-status='review'] .risk-level {
   color: var(--tk-amber);
   background: transparent;
   border: 2px solid currentColor;
 }
 
 /* „Noch nicht beurteilbar“ (SCRUM-269): eigener Datenstatus, keine Stufe – neutral und gestrichelt, nie grün. */
-.risk[data-status='insufficient'] .risk-level {
+app-profile .risk[data-status='insufficient'] .risk-level {
   color: var(--tk-muted);
   background: transparent;
   border: 1px dashed currentColor;
 }
 
-.risk-signals ul {
+app-profile .risk-signals ul {
   margin: 2px 0 0;
   padding-left: var(--tk-space-4);
   font-size: var(--tk-text-sm);
   overflow-wrap: anywhere;
 }
 
-.risk-signals li[data-role='info'] {
+app-profile .risk-signals li[data-role='info'] {
   color: var(--tk-muted);
 }
 
-.risk-action {
+app-profile .risk-action {
   margin: 0;
   font-size: var(--tk-text-sm);
 }
 
-.risk-check {
+app-profile .risk-check {
   justify-self: start;
   padding: 2px var(--tk-space-3);
   font-size: var(--tk-text-sm);
@@ -69,36 +82,36 @@
   border-radius: var(--tk-radius-pill);
 }
 
-.risk-compare {
+app-profile .risk-compare {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--tk-space-3);
 }
 
-.risk-compare div {
+app-profile .risk-compare div {
   display: grid;
   gap: 2px;
 }
 
-.risk-compare span {
+app-profile .risk-compare span {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-.risk-compare strong {
+app-profile .risk-compare strong {
   font-size: var(--tk-text-lg, 1.25rem);
 }
 
-.risk-availability[data-availability='verletzt'] {
+app-profile .risk-availability[data-availability='verletzt'] {
   color: var(--tk-red);
 }
 
-.risk small {
+app-profile .risk small {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-.consent-warning {
+app-profile .consent-warning {
   margin: var(--tk-space-2) 0 0;
   padding: var(--tk-space-2) var(--tk-space-3);
   color: var(--tk-red);
@@ -107,4 +120,50 @@
   border-radius: var(--tk-radius-md);
   font-size: var(--tk-text-sm);
   font-weight: 600;
+}
+
+/* Technische Details der Belastung (SCRUM-276): auf Abruf, die Kurzfassung steht darüber. */
+app-profile .risk-details {
+  display: grid;
+  gap: 6px;
+  font-size: var(--tk-text-sm);
+}
+
+app-profile .risk-details > summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: var(--tk-space-2);
+  color: var(--tk-muted);
+  text-decoration: underline;
+  cursor: pointer;
+  list-style: none;
+}
+
+app-profile .risk-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Sichtbares Auf/Zu-Zeichen (der Standardpfeil entfällt bei display: flex). */
+app-profile .risk-details > summary::before {
+  content: '▸';
+  text-decoration: none;
+}
+
+app-profile .risk-details[open] > summary::before {
+  content: '▾';
+}
+
+app-profile .risk-details > summary:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+app-profile .risk-details[open] > summary {
+  margin-bottom: 4px;
+}
+
+app-profile .risk-details > small {
+  display: block;
+  overflow-wrap: anywhere;
 }

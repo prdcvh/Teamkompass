@@ -16,6 +16,7 @@ import { Card } from '../../ui/card/card';
 import { Chip } from '../../ui/chip/chip';
 import { Dialog } from '../../ui/dialog/dialog';
 import { Icon } from '../../ui/icon/icon';
+import { InfoButton } from '../../ui/info-button/info-button';
 import { KnowledgeDialog } from './entry-dialog';
 import { LearningPaths } from './learning-paths';
 import { Puzzles } from './puzzles';
@@ -23,7 +24,7 @@ import { Puzzles } from './puzzles';
 /** Wissen (nur Trainer): Links zu Videos, Playlists und Dokumenten sowie ein Glossar, mit Suche und Filter; darunter die Lernpfade (SCRUM-192) und die Situationsrätsel (SCRUM-193). */
 @Component({
   selector: 'app-knowledge',
-  imports: [Button, Card, Chip, Dialog, Icon, KnowledgeDialog, LearningPaths, Puzzles],
+  imports: [Button, Card, Chip, Dialog, Icon, InfoButton, KnowledgeDialog, LearningPaths, Puzzles],
   templateUrl: './knowledge.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

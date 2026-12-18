@@ -22,7 +22,6 @@ import { Dialog } from '../../ui/dialog/dialog';
 @Component({
   selector: 'tk-behavior-observation-dialog',
   imports: [Dialog, Button],
-  styleUrls: ['./record-dialogs.css', './behavior-observation-dialog.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <tk-dialog [open]="open()" title="Beobachtung eintragen" (closed)="closed.emit()">

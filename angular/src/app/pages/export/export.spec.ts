@@ -136,7 +136,8 @@ describe('Export (Daten exportieren)', () => {
     byText(fixture, 'Sicherung herunterladen')!.click();
     await settle(fixture);
     expect(saved).toHaveLength(0);
-    const dialog = root(fixture).querySelector('tk-dialog:not(.season-dialog)')!;
+    // Die Info-Knöpfe (<tk-info>) bringen eigene Dialoge mit; gemeint ist der Bestätigungsdialog der Seite.
+    const dialog = [...root(fixture).querySelectorAll('tk-dialog:not(.season-dialog)')].find((entry) => !entry.closest('tk-info'))!;
     expect(dialog.textContent).toContain('<b>Ben</b>');
     expect(dialog.textContent).toContain('widerrufen');
     byText(fixture, 'Trotzdem exportieren')!.click();

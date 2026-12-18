@@ -84,26 +84,6 @@ interface TeamView {
       </section>
     </tk-card>
   `,
-  styles: `
-    :host { display: block; }
-    .panel { display: grid; gap: var(--tk-space-3); min-width: 0; }
-    h2, h3, h4, p { margin: 0; }
-    h2 { font-size: var(--tk-text-lg); }
-    h3 { font-size: var(--tk-text-md, 1rem); overflow-wrap: anywhere; }
-    h4 { font-size: var(--tk-text-sm); color: var(--tk-muted); font-weight: 600; }
-    .muted, .stand { color: var(--tk-muted); font-size: var(--tk-text-sm); }
-    .error { color: var(--tk-red); font-weight: 600; }
-    .teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: var(--tk-space-3); }
-    .team { display: grid; align-content: start; gap: var(--tk-space-2); min-width: 0; padding: var(--tk-space-4); border: 1px solid var(--tk-line); border-radius: var(--tk-radius-lg); background: var(--tk-surface); }
-    .team.own { border-color: var(--tk-green); }
-    .facts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--tk-space-2); margin: 0; }
-    .facts div { min-width: 0; }
-    dt { color: var(--tk-muted); font-size: var(--tk-text-sm); }
-    dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
-    .keys { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
-    .keys li { display: flex; justify-content: space-between; gap: var(--tk-space-2); min-width: 0; overflow-wrap: anywhere; }
-    .badge { flex: none; font-weight: 700; }
-  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ClubComparisonCard implements OnInit {

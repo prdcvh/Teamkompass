@@ -22,7 +22,6 @@ type TextKey = (typeof DETAIL_FIELDS)[number]['key'];
   selector: 'tk-opponent-dialog',
   imports: [Dialog, Button],
   templateUrl: './opponent-dialog.html',
-  styleUrl: './opponent-dialog.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OpponentDialog {

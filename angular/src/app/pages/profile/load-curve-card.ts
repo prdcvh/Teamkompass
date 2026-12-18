@@ -2,15 +2,28 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import type { LoadCurvePoint } from '../../core/analysis/load-curve';
 import { CURVE_CHART_DESKTOP, CURVE_CHART_MOBILE, loadCurveChart } from '../../core/analysis/load-curve-chart';
 import { Card } from '../../ui/card/card';
+import { EmptyState } from '../../ui/empty-state/empty-state';
+import { InfoButton } from '../../ui/info-button/info-button';
 
 /** Belastungskurve im Spielerprofil (SCRUM-176): Müdigkeit, Fitness und Form der letzten 12 Wochen. Nur Trainer (Profilseite). */
 @Component({
   selector: 'tk-load-curve-card',
-  imports: [Card],
+  imports: [Card, EmptyState, InfoButton],
   template: `
     <tk-card>
       <section class="load-curve" aria-labelledby="load-curve-title">
-        <h2 id="load-curve-title">Belastungskurve</h2>
+        <div class="title-row">
+          <h2 id="load-curve-title">Belastungskurve</h2>
+          <!-- Berechnung auf Abruf (SCRUM-451); die Lesehilfe „Form unter 0“ bleibt unter dem Diagramm sichtbar. -->
+          <tk-info topic="Wie wird die Belastungskurve berechnet?" data-test="load-curve-info">
+            <p>
+              Müdigkeit und Fitness sind abklingende Mittel der Belastung (Minuten × Anstrengung) über 7 bzw. 28 Tage, je pro Woche
+              gerechnet: Ältere Einheiten zählen immer weniger, statt nach einer Woche ganz herauszufallen. Form = Fitness − Müdigkeit;
+              unter 0 heißt, der Spieler ist gerade mehr belastet als gewohnt.
+            </p>
+            <p>Die Kurve erscheint mit dem ersten besuchten Termin, für den eine Belastung eingetragen ist.</p>
+          </tk-info>
+        </div>
         @if (chart().current; as now) {
           <ul class="legend" aria-label="Werte heute">
             <li class="fatigue"><span class="swatch"></span>Müdigkeit (7 Tage) <strong>{{ now.fatigue }}</strong></li>
@@ -29,18 +42,13 @@ import { Card } from '../../ui/card/card';
             <path [attr.d]="chart().fatigue" class="curve fatigue" />
             <path [attr.d]="chart().form" class="curve form" />
           </svg>
-          <p class="hint">
-            Müdigkeit und Fitness sind abklingende Mittel der Belastung (Minuten × Anstrengung) über 7 bzw. 28 Tage, je pro Woche
-            gerechnet: Ältere Einheiten zählen immer weniger, statt nach einer Woche ganz herauszufallen. Form = Fitness − Müdigkeit;
-            unter 0 heißt, der Spieler ist gerade mehr belastet als gewohnt.
-          </p>
+          <p class="hint" data-test="load-curve-hint">Form unter 0: gerade mehr belastet als gewohnt.</p>
         } @else {
-          <p class="hint">Noch keine Belastung eingetragen – die Kurve erscheint mit dem ersten besuchten Termin.</p>
+          <tk-empty tone="missing" data-test="load-curve-empty" text="Noch keine Belastung eingetragen" />
         }
       </section>
     </tk-card>
   `,
-  styleUrls: ['../../ui/chart/chart.css', './load-curve-card.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LoadCurveCard {

@@ -33,7 +33,6 @@ import { Scale } from '../../ui/scale/scale';
   selector: 'tk-event-dialog',
   imports: [Dialog, Button, Scale],
   templateUrl: './event-dialog.html',
-  styleUrl: './event-dialog.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EventDialog {

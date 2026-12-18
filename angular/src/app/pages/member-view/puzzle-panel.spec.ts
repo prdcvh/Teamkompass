@@ -4,6 +4,7 @@ import { SessionService } from '../../core/auth/session.service';
 import { playerFromDoc } from '../../core/player/player';
 import { PuzzleService } from '../../core/puzzles/puzzle.service';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
+import { visibleText } from '../../core/testing/visible-text';
 import { PuzzlePanel } from './puzzle-panel';
 
 describe('Situationsrätsel in der Ansicht von Spieler und Eltern (SCRUM-193)', () => {
@@ -41,6 +42,15 @@ describe('Situationsrätsel in der Ansicht von Spieler und Eltern (SCRUM-193)', 
   }
   const root = (fixture: { nativeElement: unknown }) => fixture.nativeElement as HTMLElement;
   const answerButtons = (fixture: { nativeElement: unknown }) => [...root(fixture).querySelectorAll<HTMLButtonElement>('[data-testid="puzzle-current"] button.answer')];
+
+  // SCRUM-453: Sichtbarkeitsregel bleibt als Kurzfassung sichtbar, die Wertungsregel steht hinter dem Info-Knopf.
+  it('Rätsel-Wertung: „nur du, Eltern, Trainer – keine Rangliste“ sichtbar, Wertungsregel hinter dem Info-Knopf', async () => {
+    const fixture = await render('player', 'p1');
+    const rating = root(fixture).querySelector('[data-testid="puzzle-rating"]')!;
+    expect(visibleText(rating)).toContain('Nur du, deine Eltern und dein Trainer sehen diese Zahl – es gibt keine Rangliste');
+    expect(visibleText(rating)).not.toContain('schwere Rätsel bringen mehr');
+    expect(rating.querySelector('tk-info')!.textContent).toContain('schwere Rätsel bringen mehr');
+  });
 
   it('Spieler sieht das nächste Rätsel ohne Lösung und mit Video-Link an der Zeitmarke', async () => {
     const fixture = await render('player', 'p1');

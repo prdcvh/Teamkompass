@@ -9,6 +9,7 @@ import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { Chip } from '../../ui/chip/chip';
 import { Dialog } from '../../ui/dialog/dialog';
+import { InfoButton } from '../../ui/info-button/info-button';
 import { PathDialog } from './path-dialog';
 
 interface PlayerRow {
@@ -22,7 +23,7 @@ interface PlayerRow {
  */
 @Component({
   selector: 'tk-learning-paths',
-  imports: [Button, Card, Chip, Dialog, PathDialog],
+  imports: [Button, Card, Chip, Dialog, InfoButton, PathDialog],
   templateUrl: './learning-paths.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -90,9 +90,11 @@ describe('buildLoadReport', () => {
     expect(report.assessment.level).toBe('Noch nicht beurteilbar');
     expect(report.assessment.status).toBe('insufficient');
     const html = loadReportHtml(report);
-    expect(html).toContain('Was für eine Einschätzung fehlt');
-    expect(html).toContain('Nächster Schritt:</strong> Angaben ergänzen');
-    expect(html).toContain('Datengrundlage: 0 Termine erfasst');
+    // SCRUM-276: Kurzfassung wie im Profil – fehlende Angaben als Grund, zuerst „Angaben ergänzen“, kein Normalbereich.
+    expect(html).toContain('<h3>Was ist aufgefallen?</h3>\n<ul class="lx-noticed"><li>Noch keine erfassten Termine.</li>');
+    expect(html).toContain('<ol class="lx-checks"><li>Angaben ergänzen');
+    expect(html).toContain('Noch kein persönlicher Vergleich möglich');
+    expect(html).toContain('Datengrundlage (letzte 4 Wochen): 0 Termine erfasst');
     expect(html).toContain('keine Verletzungswahrscheinlichkeit und keine Einsatzfreigabe');
     expect(html).not.toContain('Weiter wie geplant');
     expect(html).not.toContain('Keine auffälligen');

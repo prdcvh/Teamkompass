@@ -19,7 +19,6 @@ export interface EventDeleted {
   selector: 'tk-event-delete-dialog',
   imports: [Button, Dialog],
   templateUrl: './event-delete-dialog.html',
-  styleUrl: './event-delete-dialog.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EventDeleteDialog {

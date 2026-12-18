@@ -16,6 +16,8 @@ import { OpponentsService } from '../../core/opponents/opponents.service';
 import { todayIso } from '../../core/shared/dates';
 import { type Player, consentRevokedMessage } from '../../core/player/player';
 import { observationMaps, readObservationDocs, readObservationState } from '../../core/export/observation-restore';
+import { readExtraSessionDocs, readExtraSessionState } from '../../core/export/extra-session-restore';
+import { ExtraSessionsApi } from '../../core/firebase/extra-sessions.api';
 import { readReportState } from '../../core/export/report-restore';
 import { RatingScaleService } from '../../core/ratings/rating-scale.service';
 import { PROFILE_REPORT_CSS, profileReportHtml } from '../../core/profile/profile-report';
@@ -31,6 +33,7 @@ import { WorkspaceService } from '../../core/device/workspace.service';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { Dialog } from '../../ui/dialog/dialog';
+import { InfoButton } from '../../ui/info-button/info-button';
 import { SeasonReportPanel } from './season-report-panel';
 
 type Kind = 'json' | 'pdf';
@@ -46,7 +49,7 @@ interface PendingImport {
 /** Daten exportieren: Sicherung aller Teamdaten (JSON) und Spielerprofil als PDF (nur Trainer). */
 @Component({
   selector: 'app-export',
-  imports: [Button, Card, Dialog, SeasonReportPanel],
+  imports: [Button, Card, Dialog, InfoButton, SeasonReportPanel],
   templateUrl: './export.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -60,6 +63,7 @@ export class Export implements OnInit, OnDestroy {
   private readonly playerRecordsApi = inject(PlayerRecordsApi);
   private readonly playersApi = inject(PlayersApi);
   private readonly selfReportsApi = inject(SelfReportsApi);
+  private readonly extraSessionsApi = inject(ExtraSessionsApi);
   private readonly maturityApi = inject(MaturityApi);
   private readonly files = inject(FileOutput);
   private readonly backupApi = inject(BackupApi);
@@ -171,13 +175,14 @@ export class Export implements OnInit, OnDestroy {
       fieldTests: new Map(players.map((player) => [player.id, history.get(player.id)!.fieldTests])),
       opponents: this.opponents.opponents(),
       ...reports,
+      extraSessions: await readExtraSessionDocs(this.extraSessionsApi, players.map((player) => player.id)),
     });
     this.files.saveText(exportFileName(now), JSON.stringify(data, null, 2));
     this.workspace.record('Teamdaten als JSON exportiert');
     this.done.set('Die Sicherung wurde heruntergeladen.');
   }
 
-  /** Anstrengung, Befinden, Reife-Angaben, Wachstums-Prüfungen und Beobachtungen je Spieler, einmalig beim Export gelesen (SCRUM-280, SCRUM-411). */
+  /** Anstrengung, Befinden, Reife-Angaben, Wachstums-Prüfungen, Beobachtungen und Einheiten außerhalb des Teams je Spieler, einmalig beim Export gelesen (SCRUM-280, SCRUM-411, SCRUM-274). */
   private async readReports(players: readonly Player[]) {
     const rows = await Promise.all(
       players.map(async (player) => {
@@ -198,17 +203,12 @@ export class Export implements OnInit, OnDestroy {
    * Volle Abwesenheits- und Messhistorie je Spieler, einmalig beim Export gelesen: die Übersichten halten nur das
    * Fenster, das sie brauchen (SCRUM-200).
    */
-  private async readHistory(
-    players: readonly Player[],
-  ): Promise<Map<string, { absences: readonly Absence[]; measurements: readonly Measurement[]; fieldTests: readonly FieldTestResult[] }>> {
+  private async readHistory(players: readonly Player[]): Promise<Map<string, { absences: readonly Absence[]; measurements: readonly Measurement[]; fieldTests: readonly FieldTestResult[] }>> {
     const today = todayIso();
     return new Map(
       await Promise.all(
         players.map(async (player) => {
-          const [absences, measurements] = await Promise.all([
-            this.playerRecordsApi.readPlayerRecords(player.id, 'absences'),
-            this.playerRecordsApi.readPlayerRecords(player.id, 'measurements'),
-          ]);
+          const [absences, measurements] = await Promise.all([this.playerRecordsApi.readPlayerRecords(player.id, 'absences'), this.playerRecordsApi.readPlayerRecords(player.id, 'measurements')]);
           return [
             player.id,
             {
@@ -296,6 +296,7 @@ export class Export implements OnInit, OnDestroy {
       // Anstrengung/Befinden, die es schon gibt (SCRUM-280); Widerrufe aus derselben frischen Lesung (SCRUM-416).
       reports: await readReportState(this.selfReportsApi, backup, revoked.players),
       observations: await readObservationState(this.playerRecordsApi, backup, this.team.events()),
+      extraSessions: await readExtraSessionState(this.extraSessionsApi, backup),
     };
   }
 
@@ -323,7 +324,7 @@ export class Export implements OnInit, OnDestroy {
       const reports = await readReportState(this.selfReportsApi, pending.backup, revoked.players);
       const observations = await readObservationState(this.playerRecordsApi, pending.backup, this.team.events());
       await this.backupApi.writeAll(
-        backupOperations(pending.backup, this.session.uid(), { playerCopies: await this.playerView.writesCopies(), revoked, existingMaturity, reports, observations }),
+        backupOperations(pending.backup, this.session.uid(), { playerCopies: await this.playerView.writesCopies(), revoked, existingMaturity, reports, observations, extraSessions: await readExtraSessionState(this.extraSessionsApi, pending.backup) }),
       );
       // Die Sicherung schreibt Bewertungen direkt: eingerichtete Zusammenfassungen danach neu berechnen (SCRUM-201).
       const statsOk = this.stats.state() !== 'on' || (await this.stats.rebuild())?.differences.length === 0;

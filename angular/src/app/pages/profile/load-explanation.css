@@ -1,0 +1,44 @@
+/* Globale Styles von <tk-load-explanation> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-load-explanation .lx {
+  display: grid;
+  gap: 4px;
+  font-size: var(--tk-text-sm);
+}
+tk-load-explanation h3 {
+  margin: var(--tk-space-2) 0 0;
+  font-size: var(--tk-text-sm);
+  font-weight: 700;
+}
+tk-load-explanation ul,
+tk-load-explanation ol {
+  margin: 0;
+  padding-left: var(--tk-space-5, 20px);
+  overflow-wrap: anywhere;
+}
+tk-load-explanation li + li {
+  margin-top: 2px;
+}
+tk-load-explanation p {
+  margin: var(--tk-space-2) 0 0;
+  overflow-wrap: anywhere;
+}
+tk-load-explanation .lx-more,
+tk-load-explanation .lx-age {
+  color: var(--tk-muted);
+}
+tk-load-explanation .lx-link {
+  justify-self: start;
+  min-height: 44px;
+  padding: 0;
+  font: inherit;
+  color: var(--tk-blue, #2563eb);
+  text-align: left;
+  text-decoration: underline;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+tk-load-explanation .lx-link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}

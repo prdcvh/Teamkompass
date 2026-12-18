@@ -12,7 +12,7 @@ app-styleguide h1 {
   font-size: var(--tk-text-title);
 }
 
-app-styleguide h2:not(:where(tk-status, tk-dialog > dialog > .panel > header) *) {
+app-styleguide h2:not(:where(tk-status, tk-name-list, tk-dialog > dialog > .panel > header, tk-info > .trigger, tk-disclosure > .toggle, tk-empty > .text) *) {
   margin: 0 0 var(--tk-space-3);
   font-size: var(--tk-text-lg);
 }
@@ -23,4 +23,25 @@ app-styleguide .row {
   gap: var(--tk-space-3);
   align-items: center;
   margin-bottom: var(--tk-space-3);
+}
+
+app-styleguide .stack {
+  display: grid;
+  gap: var(--tk-space-2);
+}
+
+app-styleguide .title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--tk-space-2);
+}
+
+app-styleguide h3 {
+  margin: 0;
+  font-size: var(--tk-text-md);
+}
+
+app-styleguide .muted {
+  margin: 0;
+  color: var(--tk-muted);
 }

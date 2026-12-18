@@ -7,6 +7,7 @@ import { PuzzleService } from '../../core/puzzles/puzzle.service';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { Chip } from '../../ui/chip/chip';
+import { InfoButton } from '../../ui/info-button/info-button';
 
 /**
  * Situationsrätsel in der Ansicht von Spieler und Eltern (SCRUM-193): das nächste offene Rätsel, nach der Antwort sofort
@@ -16,7 +17,7 @@ import { Chip } from '../../ui/chip/chip';
  */
 @Component({
   selector: 'tk-puzzle-panel',
-  imports: [Button, Card, Chip],
+  imports: [Button, Card, Chip, InfoButton],
   templateUrl: './puzzle-panel.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

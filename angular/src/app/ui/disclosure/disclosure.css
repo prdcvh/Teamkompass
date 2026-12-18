@@ -1,0 +1,95 @@
+/* Globale Styles von <tk-disclosure> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“.
+   Durchgehend Kindkombinator „>“ entlang des Templates: Der Baustein reicht fremde Inhalte durch (ng-content);
+   die sollen von den Klassen hier nicht getroffen werden – wie bisher mit der Emulated-Encapsulation. */
+tk-disclosure {
+  display: block;
+}
+
+tk-disclosure > .toggle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tk-space-2);
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 0;
+  color: var(--tk-ink);
+  background: transparent;
+  border: 0;
+  font-size: var(--tk-text-md);
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: start;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+tk-disclosure > .toggle > .head {
+  /* Feste Grundbreite: bei großer Schrift rutscht der Zusatz in die nächste Zeile, statt die Beschriftung
+     auf einzelne Buchstaben zusammenzudrücken. */
+  flex: 1 1 10rem;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+tk-disclosure > .toggle > .head > .count {
+  display: inline-block;
+  margin-left: 2px;
+  padding: 1px 8px;
+  color: var(--tk-ink);
+  background: var(--tk-soft-neutral);
+  border-radius: var(--tk-radius-pill);
+  font-size: 12px;
+}
+
+tk-disclosure > .toggle > .tail {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--tk-space-2);
+  margin-left: auto;
+}
+
+tk-disclosure > .toggle > .tail > .hint {
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+  font-weight: 500;
+  text-align: end;
+}
+
+tk-disclosure > .toggle > .tail > .chevron {
+  width: 18px;
+  height: 18px;
+  color: var(--tk-muted);
+  transition: transform 0.15s ease;
+}
+
+tk-disclosure[data-expanded='true'] > .toggle > .tail > .chevron {
+  transform: rotate(90deg);
+}
+
+tk-disclosure > .toggle > .head > .marker {
+  display: inline-block;
+  margin-right: var(--tk-space-2);
+  vertical-align: 1px;
+  width: 8px;
+  height: 8px;
+  background: var(--tk-amber);
+  border-radius: 50%;
+}
+
+tk-disclosure > .panel {
+  padding: var(--tk-space-1) 0 var(--tk-space-2);
+}
+
+@media (pointer: coarse) {
+  tk-disclosure > .toggle {
+    min-height: var(--tk-touch);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  tk-disclosure > .toggle > .tail > .chevron {
+    transition: none;
+  }
+}

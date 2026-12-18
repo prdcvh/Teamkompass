@@ -139,7 +139,6 @@ type Pending = 'grant' | 'status' | 'absences' | 'measurements' | 'maturity' | '
       </div>
     </tk-dialog>
   `,
-  styleUrl: './consent-panel.css',
 })
 export class ConsentPanel {
   private readonly squad = inject(SquadService);

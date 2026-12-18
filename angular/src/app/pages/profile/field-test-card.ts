@@ -26,7 +26,6 @@ import { Dialog } from '../../ui/dialog/dialog';
 @Component({
   selector: 'tk-field-test-card',
   imports: [Button, Card, Dialog, RouterLink],
-  styleUrl: './field-test-card.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="ft-block" aria-labelledby="field-tests-title">

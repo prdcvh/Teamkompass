@@ -18,6 +18,7 @@ import { type GrowthHintLevel, STATUS_LABELS, growthHintLevel, growthPoints, hin
 import { addDays, formatDate, isIsoDate } from '../shared/dates';
 import { HARD_SESSIONS_CALENDAR_REASON, HARD_SESSIONS_REASON, hardSessionPairs } from './hard-sessions';
 import { type EstimateReason, type InjuryRisk, type LoadAvailability, injuryRisk, loadSpike, sessionExposure, sessionLoad } from './risk';
+import { type LoadExplanation, loadExplanation } from './load-explanation';
 
 export type LoadReportPeriod = '4' | '8' | '12' | 'custom';
 
@@ -115,7 +116,9 @@ export interface LoadReport {
   readonly created: string;
   readonly createdBy: string;
   readonly includeHealth: boolean;
-  readonly assessment: Pick<InjuryRisk, 'level' | 'status' | 'meaning' | 'action' | 'reasons' | 'reason' | 'coverage' | 'trigger' | 'dataNotes' | 'rulesVersion'> & {
+  readonly assessment: Pick<InjuryRisk, 'level' | 'status' | 'meaning' | 'action' | 'reasons' | 'reason' | 'coverage' | 'trigger' | 'dataNotes' | 'rulesVersion' | 'signals'> & {
+    /** Kurzfassung in Alltagssprache wie im Profil (SCRUM-276). */
+    readonly explanation: LoadExplanation;
     readonly load: number;
     readonly baseline: number;
     readonly fatigue: number;
@@ -297,6 +300,8 @@ export function buildLoadReport(input: LoadReportInput): LoadReport {
       trigger: risk.trigger,
       dataNotes: risk.dataNotes,
       rulesVersion: risk.rulesVersion,
+      signals: risk.signals,
+      explanation: loadExplanation(risk),
       load: Math.round(risk.load),
       baseline: Math.round(risk.baseline),
       fatigue: risk.fatigue,

@@ -20,7 +20,6 @@ import { Icon } from '../../ui/icon/icon';
   selector: 'tk-event-details',
   imports: [Button, Icon],
   templateUrl: './event-details.html',
-  styleUrl: './event-details.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EventDetails {

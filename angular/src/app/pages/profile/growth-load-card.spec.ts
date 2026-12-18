@@ -51,7 +51,7 @@ describe('Profil: Wachstum, Belastung und Befinden', () => {
 
   it('der Wachstumshinweis lässt sich öffnen und nennt Intervall, Aktualität und Messqualität', async () => {
     const { fixture } = await renderProfileExtras('trainer', withLoad);
-    const details = q<HTMLDetailsElement>(fixture, 'tk-growth-load-card details.hint');
+    const details = q(fixture, 'tk-growth-load-card tk-disclosure[data-testid="growth-hint"]');
     expect(details).not.toBeNull();
     expect(text(details)).toContain('Aktualität');
     expect(text(details)).toContain('Messqualität');

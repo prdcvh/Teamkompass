@@ -1,0 +1,166 @@
+/* Globale Styles von <app-member-view> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+app-member-view {
+  display: block;
+}
+
+app-member-view .page {
+  display: grid;
+  gap: var(--tk-space-4);
+  max-width: 1100px;
+  padding: var(--tk-space-5);
+}
+
+app-member-view .head:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--tk-space-4);
+}
+
+app-member-view h1 {
+  margin: 0;
+  font-size: var(--tk-text-title);
+}
+
+app-member-view h2:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
+  margin: 0 0 var(--tk-space-3);
+  font-size: var(--tk-text-lg);
+}
+
+app-member-view .section-title {
+  margin: var(--tk-space-2) 0 calc(var(--tk-space-2) * -1);
+}
+
+/* Einklappbare Listen (SCRUM-226): Überschrift ist die Tippfläche (>= 44 px), Pfeil zeigt den Zustand. */
+app-member-view .fold > summary:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
+  display: flex;
+  align-items: center;
+  gap: var(--tk-space-2);
+  min-height: 44px;
+  cursor: pointer;
+  list-style: none;
+}
+
+app-member-view .fold > summary:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *)::-webkit-details-marker {
+  display: none;
+}
+
+app-member-view .fold > summary:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *)::before {
+  content: '▸';
+  color: var(--tk-muted);
+}
+
+app-member-view .fold[open] > summary:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *)::before {
+  content: '▾';
+}
+
+app-member-view .fold > summary .section-title {
+  margin: 0;
+}
+
+app-member-view .fold > summary:focus-visible:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
+  outline: 2px solid var(--tk-primary, currentColor);
+  outline-offset: 2px;
+}
+
+app-member-view .muted:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *),
+app-member-view .sync {
+  margin: 0;
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+}
+
+app-member-view .sync[data-state='error'] {
+  color: var(--tk-red);
+  font-weight: 600;
+}
+
+app-member-view .picker {
+  min-width: 220px;
+}
+
+app-member-view .notice:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
+  display: grid;
+  justify-items: start;
+  gap: var(--tk-space-3);
+  padding: var(--tk-space-4);
+  color: var(--tk-red);
+  background: var(--tk-soft-red);
+  border-radius: var(--tk-radius-lg);
+}
+
+app-member-view .notice p:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
+  margin: 0;
+}
+
+app-member-view .empty {
+  display: grid;
+  justify-items: center;
+  padding: var(--tk-space-5);
+  color: var(--tk-muted);
+}
+
+app-member-view .header {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--tk-space-4);
+  align-items: center;
+}
+
+app-member-view .number {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  color: var(--tk-red);
+  background: var(--tk-soft-red);
+  border-radius: 50%;
+  font-size: var(--tk-text-lg);
+  font-weight: 700;
+}
+
+app-member-view .who {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+app-member-view .who strong:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
+  font-size: var(--tk-text-lg);
+}
+
+app-member-view .who span:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *),
+app-member-view .who small:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+}
+
+app-member-view .status-line {
+  display: inline-flex;
+  gap: var(--tk-space-2);
+  align-items: center;
+}
+
+app-member-view .grade {
+  display: grid;
+  justify-items: end;
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+}
+
+app-member-view .grade strong:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
+  color: var(--tk-ink);
+  font-size: 32px;
+}
+
+/* SCRUM-139: Belastungsprotokoll (PDF) im Kopfbereich. */
+app-member-view .report-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--tk-space-3);
+}
+
+/* Hinweis unter „Eventnoten im Schnitt“ (SCRUM-266): bisheriges Modell, getrennt vom Entwicklungsraster. */
+app-member-view .model-note {
+  margin-bottom: var(--tk-space-3);
+}

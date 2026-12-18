@@ -170,6 +170,13 @@ Seiten; Teil 5 stellt die CSP um. Neue Komponenten bekommen **keine** eigenen St
      `tk-dialog > dialog > .panel > header`.
    - **Kind-Komponenten**: `tk-more-sheet a` trifft auch Links *in* Kind-Komponenten. Prüfen,
      ob die Kinder passende Elemente/Klassen haben; sonst `>` nutzen.
+   - Wo `>` nicht reicht (Seiten mit vielen Kind-Komponenten, SCRUM-460): das Innere der Kinder
+     ohne Spezifitätsänderung ausnehmen, z. B.
+     `app-events .muted:not(:where(tk-event-dialog *, tk-weather *))`; bei Bausteinen mit
+     `<ng-content>` nur deren eigene Elemente (`tk-dialog > dialog > .panel > header > h2`).
+     Interne Kopfzeile von `tk-dialog` dabei als `tk-dialog > dialog > .panel > header` nennen (der
+     Dialog-Inhalt gehört der Seite). Beispiel Spielerprofil (SCRUM-459):
+     `app-profile .muted:not(:where(tk-status, tk-consent-panel, …) *)`.
 4. **Spezifität**: Angular hing an *jeden* Teil eines Selektors ein Attribut, global kommt das
    Element nur einmal davor. Regeln mit mehreren Teilen verlieren dadurch mehr Gewicht als Regeln
    mit einem; innerhalb einer Datei kann eine andere Regel gewinnen. Beispiel Seitenleiste:
@@ -195,6 +202,20 @@ Seiten; Teil 5 stellt die CSP um. Neue Komponenten bekommen **keine** eigenen St
 7. `styleUrl`/`styleUrls`/`styles` in der Komponente entfernen, die Komponente aus der Liste
    `NOT_YET_MOVED` in `tests/component-styles.test.mjs` streichen; leere CSS-Dateien löschen.
    `anyComponentStyle` (siehe oben) gilt für umgezogene Dateien nicht mehr.
+8. **Geteilte Dateien** (eine CSS-Datei in mehreren `styleUrls`): gehen nur gemeinsam um, das Werkzeug setzt
+   `:is(tk-a, tk-b)` davor. Eine geteilte Datei ohne gleichnamige Komponente gehört den Komponenten ihres
+   Ordners (Wächtertest). Teilt sie sich eine Komponente aus einem *noch nicht* umgezogenen Bereich, bekommt
+   der umziehende Bereich eine eigene Kopie und der andere behält die alte Fassung, bis er umzieht
+   (SCRUM-459: `profile-chart.css` aus `ui/chart/chart.css`, `profile/self-report.css` aus
+   `member-view/self-report.css`; die Spieleransicht nutzt `member-view-profile*.css` statt der Profil-Dateien).
+   SCRUM-461 (Teil 4): Spieleransicht und Teamanalyse haben ebenfalls je eine Kopie des Diagramm-Stils
+   (`member-view-chart.css`, `team-analysis-chart.css`); `ui/chart/chart.css` gibt es nicht mehr. Die Kopien bleiben
+   getrennt: Jede steht in ihrem Bereich an der Stelle der früheren `styleUrls`-Reihenfolge, und die Seitenregeln
+   sind je Seite auf deren eigene Kind-Bausteine begrenzt – eine gemeinsame Datei würde beides verschieben.
+   Neue Diagramme nutzen den Stil ihrer Seite.
+9. **Reihenfolge im Bereich**: Die `@import`-Reihenfolge in `src/styles/<bereich>.css` ersetzt die Reihenfolge
+   der `styleUrls` (spätere Datei gewinnt bei gleicher Spezifität). Seite zuerst, dann geteilte Dateien in
+   ihrer bisherigen `styleUrls`-Reihenfolge, dann die Bausteine der Seite.
 
 **Werkzeuge (Repo-Root)**
 

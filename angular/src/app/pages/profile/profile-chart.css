@@ -1,0 +1,85 @@
+/* Globale Styles von <tk-grade-trend-card>, <tk-growth-load-card>, <tk-growth-velocity-card>, <tk-load-curve-card>, <tk-profile-extras>, <app-profile> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+/* Gemeinsamer Diagramm-Stil (SCRUM-94): ruhige Farben, weiche Flächen, gestrichelte Hilfslinien, Werte per Fokus/Hover.
+   Wird von Profil, Spieleransicht, Teamanalyse und Messwerten eingebunden (Komponenten-CSS ist gekapselt). */
+:is(tk-grade-trend-card, tk-growth-load-card, tk-growth-velocity-card, tk-load-curve-card, tk-profile-extras, app-profile) .chart {
+  width: 100%;
+  height: auto;
+}
+
+:is(tk-grade-trend-card, tk-growth-load-card, tk-growth-velocity-card, tk-load-curve-card, tk-profile-extras, app-profile) .chart .grid {
+  stroke: var(--tk-line);
+  stroke-dasharray: 2 5;
+}
+
+:is(tk-grade-trend-card, tk-growth-load-card, tk-growth-velocity-card, tk-load-curve-card, tk-profile-extras, app-profile) .chart .axis {
+  fill: var(--tk-muted);
+  font-size: 12px;
+}
+
+:is(tk-grade-trend-card, tk-growth-load-card, tk-growth-velocity-card, tk-load-curve-card, tk-profile-extras, app-profile) .chart .axis.small {
+  font-size: 11px;
+}
+
+:is(tk-grade-trend-card, tk-growth-load-card, tk-growth-velocity-card, tk-load-curve-card, tk-profile-extras, app-profile) .chart .area {
+  fill: var(--tk-chart-1);
+  fill-opacity: 0.12;
+  stroke: none;
+}
+
+:is(tk-grade-trend-card, tk-growth-load-card, tk-growth-velocity-card, tk-load-curve-card, tk-profile-extras, app-profile) .chart .line {
+  fill: none;
+  stroke: var(--tk-chart-1);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+:is(tk-grade-trend-card, tk-growth-load-card, tk-growth-velocity-card, tk-load-curve-card, tk-profile-extras, app-profile) .chart .dot {
+  fill: var(--tk-surface);
+  stroke: var(--tk-chart-1);
+  stroke-width: 2.5;
+  outline: none;
+  transition: stroke-width 0.12s ease;
+}
+
+:is(tk-grade-trend-card, tk-growth-load-card, tk-growth-velocity-card, tk-load-curve-card, tk-profile-extras, app-profile) .chart .dot.game {
+  stroke: var(--tk-chart-4);
+}
+
+:is(tk-grade-trend-card, tk-growth-load-card, tk-growth-velocity-card, tk-load-curve-card, tk-profile-extras, app-profile) .chart .dot.last {
+  fill: var(--tk-chart-1);
+}
+
+:is(tk-grade-trend-card, tk-growth-load-card, tk-growth-velocity-card, tk-load-curve-card, tk-profile-extras, app-profile) .chart .dot.game.last {
+  fill: var(--tk-chart-4);
+}
+
+:is(tk-grade-trend-card, tk-growth-load-card, tk-growth-velocity-card, tk-load-curve-card, tk-profile-extras, app-profile) .chart .dot:hover,
+:is(tk-grade-trend-card, tk-growth-load-card, tk-growth-velocity-card, tk-load-curve-card, tk-profile-extras, app-profile) .chart .dot:focus-visible {
+  stroke-width: 5;
+}
+
+:is(tk-grade-trend-card, tk-growth-load-card, tk-growth-velocity-card, tk-load-curve-card, tk-profile-extras, app-profile) .chart .value {
+  fill: var(--tk-ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* SCRUM-265: Lücke ohne Bewertung (gestrichelt) und Markierung eines Skalenwechsels. */
+:is(tk-grade-trend-card, tk-growth-load-card, tk-growth-velocity-card, tk-load-curve-card, tk-profile-extras, app-profile) .chart .gap {
+  stroke: var(--tk-chart-1);
+  stroke-width: 2;
+  stroke-dasharray: 4 6;
+  opacity: 0.6;
+}
+
+:is(tk-grade-trend-card, tk-growth-load-card, tk-growth-velocity-card, tk-load-curve-card, tk-profile-extras, app-profile) .chart .marker {
+  stroke: var(--tk-muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+
+:is(tk-grade-trend-card, tk-growth-load-card, tk-growth-velocity-card, tk-load-curve-card, tk-profile-extras, app-profile) .chart .marker-label {
+  fill: var(--tk-muted);
+  font-size: 11px;
+}

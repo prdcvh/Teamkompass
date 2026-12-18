@@ -11,8 +11,8 @@ app-measurement-plan .page {
 }
 
 app-measurement-plan h1,
-app-measurement-plan h2:not(:where(tk-measurement-dialog) *),
-app-measurement-plan p:not(:where(tk-measurement-dialog) *) {
+app-measurement-plan h2:not(:where(tk-measurement-dialog, tk-info > .trigger, tk-dialog > dialog > .panel > header, tk-disclosure > .toggle) *),
+app-measurement-plan p:not(:where(tk-measurement-dialog, tk-info > .trigger, tk-dialog > dialog > .panel > header, tk-disclosure > .toggle) *) {
   margin: 0;
 }
 
@@ -43,13 +43,13 @@ app-measurement-plan .notice {
 
 app-measurement-plan .empty,
 app-measurement-plan .round,
-app-measurement-plan .panel:not(:where(tk-measurement-dialog) *) {
+app-measurement-plan .panel:not(:where(tk-measurement-dialog, tk-info > .trigger, tk-dialog > dialog > .panel > header, tk-disclosure > .toggle) *):not(:where(tk-dialog > dialog > .panel, tk-disclosure > .panel)) {
   display: grid;
   gap: var(--tk-space-3);
   padding: var(--tk-space-4);
 }
 
-app-measurement-plan .summary:not(:where(tk-measurement-dialog) *),
+app-measurement-plan .summary:not(:where(tk-measurement-dialog, tk-info > .trigger, tk-dialog > dialog > .panel > header, tk-disclosure > .toggle) *),
 app-measurement-plan .actions,
 app-measurement-plan .controls,
 app-measurement-plan .who {
@@ -114,8 +114,8 @@ app-measurement-plan .controls {
     padding: var(--tk-space-4) 16px;
   }
 
-  app-measurement-plan .controls > *,
-  app-measurement-plan .actions > button:not(:where(tk-measurement-dialog) *) {
+  app-measurement-plan .controls > *:not(:where(tk-measurement-dialog, tk-info > .trigger, tk-dialog > dialog > .panel > header, tk-disclosure > .toggle) *),
+  app-measurement-plan .actions > button:not(:where(tk-measurement-dialog, tk-info > .trigger, tk-dialog > dialog > .panel > header, tk-disclosure > .toggle) *):not(:where(tk-info .done, tk-info > .trigger, tk-disclosure > .toggle)) {
     flex: 1 1 100%;
   }
 }

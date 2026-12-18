@@ -7,6 +7,7 @@ import { numberLabel, plotChart } from '../../core/profile/profile';
 import { scoreLabel } from '../../core/ratings/rating-scale';
 import { RatingScaleService } from '../../core/ratings/rating-scale.service';
 import { LOAD_STATUS_RANK, injuryRisk } from '../../core/analysis/risk';
+import { loadExplanation, loadExplanationLine } from '../../core/analysis/load-explanation';
 import { SessionService } from '../../core/auth/session.service';
 import { SyncService } from '../../core/shell/sync.service';
 import { leaders } from '../../core/team/team';
@@ -15,6 +16,9 @@ import { TeamSettingsService } from '../../core/team-settings/team-settings.serv
 import { teamGoalProgress } from '../../core/streaks/streak';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
+import { EmptyState } from '../../ui/empty-state/empty-state';
+import { InfoButton } from '../../ui/info-button/info-button';
+import { NameList } from '../../ui/name-list/name-list';
 import { ClubComparisonCard } from './club-comparison-card';
 import { DevelopmentViewCard } from './development-view-card';
 
@@ -43,9 +47,8 @@ export function formatGoals(record: { goalsFor: number; goalsAgainst: number }):
 /** Teamanalyse: Teamform, Kennzahlen, Geburtsquartale, Positionsabdeckung und Trainingsfokus (nur Trainer). */
 @Component({
   selector: 'app-team-analysis',
-  imports: [RouterLink, Button, Card, ClubComparisonCard, DevelopmentViewCard],
+  imports: [RouterLink, Button, Card, EmptyState, InfoButton, NameList, ClubComparisonCard, DevelopmentViewCard],
   templateUrl: './team-analysis.html',
-  styleUrls: ['./team-analysis.css', '../../ui/chart/chart.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TeamAnalysis implements OnInit {
@@ -102,13 +105,18 @@ export class TeamAnalysis implements OnInit {
   /** Belastung aller Spieler (SCRUM-269): Handlungsstufen und „Noch nicht beurteilbar“ getrennt. */
   private readonly loadAll = computed(() => {
     const now = new Date();
-    return this.team.data().map(({ player, items, absences, measurements }) => ({ player, risk: injuryRisk(player, items, absences, measurements, now) }));
+    return this.team.data().map(({ player, items, absences, measurements, extraSessions }) => ({
+      player,
+      risk: injuryRisk(player, items, absences, measurements, now, null, extraSessions ?? null),
+    }));
   });
   protected readonly loadWatch = computed(() =>
     this.loadAll()
       .filter((entry) => entry.risk.status === 'review' || entry.risk.status === 'watch')
       .sort((a, b) => LOAD_STATUS_RANK[b.risk.status] - LOAD_STATUS_RANK[a.risk.status] || b.risk.load - a.risk.load)
-      .slice(0, 3),
+      .slice(0, 3)
+      // Gleicher Wortlaut wie im Profil (SCRUM-276): wichtigste Gründe und empfohlene nächste Prüfung.
+      .map((entry) => ({ ...entry, line: loadExplanationLine(loadExplanation(entry.risk)) })),
   );
   /** Spieler ohne genügend Angaben: keine Entwarnung, sondern „Angaben ergänzen“. */
   protected readonly loadUnknown = computed(() => this.loadAll().filter((entry) => entry.risk.status === 'insufficient').map((entry) => entry.player.name));

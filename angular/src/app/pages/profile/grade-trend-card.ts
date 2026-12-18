@@ -10,6 +10,7 @@ import { type GradedEvent, trendChart } from '../../core/profile/profile';
 import type { RatingScale } from '../../core/ratings/rating-scale';
 import { formatDate } from '../../core/shared/dates';
 import { Card } from '../../ui/card/card';
+import { InfoButton } from '../../ui/info-button/info-button';
 
 /**
  * Notenverlauf mit echter Zeitachse und Entwicklung im gewählten Beobachtungszeitraum (SCRUM-265). Profil (Trainer) und
@@ -17,7 +18,7 @@ import { Card } from '../../ui/card/card';
  */
 @Component({
   selector: 'tk-grade-trend-card',
-  imports: [Card],
+  imports: [Card, InfoButton],
   template: `
     <tk-card>
       <section class="trend" aria-labelledby="grade-trend-title" data-testid="grade-trend">
@@ -64,7 +65,11 @@ import { Card } from '../../ui/card/card';
           }
         </svg>
         <div class="development" [attr.data-state]="development().state" data-testid="trend-development">
-          <p class="result"><span>Entwicklung</span><strong>{{ development().label }}</strong></p>
+          <div class="result">
+            <span>Entwicklung</span><strong>{{ development().label }}</strong>
+            <!-- Methode auf Abruf (SCRUM-450); Zeitraum, Hinweise und fehlende Daten bleiben sichtbar. -->
+            <tk-info topic="Wie wird die Entwicklung berechnet?" data-testid="trend-method"><p>{{ method }}</p></tk-info>
+          </div>
           @if (development().detail) {
             <p class="detail">{{ development().detail }}</p>
           }
@@ -73,15 +78,10 @@ import { Card } from '../../ui/card/card';
               <li>{{ hint }}</li>
             }
           </ul>
-          <details>
-            <summary>Wie wird das berechnet?</summary>
-            <p>{{ method }}</p>
-          </details>
         </div>
       </section>
     </tk-card>
   `,
-  styleUrls: ['../../ui/chart/chart.css', './grade-trend-card.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GradeTrendCard {

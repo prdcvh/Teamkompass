@@ -11,6 +11,7 @@ import type { Absence } from '../records/absence';
 import { effectiveStatus } from '../records/availability';
 import type { Measurement } from '../records/measurement';
 import { type LoadStatusKey, injuryRisk } from '../analysis/risk';
+import type { ExtraSession } from '../analysis/extra-sessions';
 
 /** Bewertungen aller Spieler je Event: eventId → (playerId → Bewertung). */
 export type RatingsByEvent = ReadonlyMap<string, ReadonlyMap<string, Rating>>;
@@ -118,6 +119,8 @@ export interface PlayerData {
   readonly items: readonly EventRating[];
   readonly absences: readonly Absence[];
   readonly measurements: readonly Measurement[];
+  /** Zusätzliche Einheiten außerhalb des Teams (SCRUM-274); fehlt/null = nicht einbezogen (nur Termine dieses Teams). */
+  readonly extraSessions?: readonly ExtraSession[] | null;
 }
 
 /** Bestenliste: Spieler mit Notenschnitt aus auswertbaren Noten bis `today` (SCRUM-261), beste Note zuerst. */
@@ -162,7 +165,7 @@ export function dashboardFigures(data: readonly PlayerData[], events: readonly T
     events: events.length,
     teamGrade: grades.length ? roundGrade(grades.reduce((sum, grade) => sum + grade, 0) / grades.length) : null,
     record: teamRecord(events, today),
-    ...loadCounts(data.map(({ player, items, absences, measurements }) => injuryRisk(player, items, absences, measurements, now).status)),
+    ...loadCounts(data.map(({ player, items, absences, measurements, extraSessions }) => injuryRisk(player, items, absences, measurements, now, null, extraSessions ?? null).status)),
     next: nextUpcomingEvent(events, today),
   };
 }

@@ -1,3 +1,6 @@
+/// <reference types="node" />
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
@@ -73,7 +76,15 @@ describe('Bewertungsseite: Eventdetails und Bearbeiten über den Stift (SCRUM-28
     const notes = section.querySelector<HTMLElement>('.notes')!;
     expect(notes.textContent).toBe('Erste Zeile\n<b>zweite</b> Zeile');
     expect(notes.querySelector('b')).toBeNull();
-    expect(getComputedStyle(notes).whiteSpace).toBe('pre-wrap');
+    // Styles der Eventdetails sind global (SCRUM-460) und im Unit-Test nicht automatisch geladen.
+    const style = document.createElement('style');
+    style.textContent = readFileSync(resolve(process.cwd(), 'src/app/pages/event-rating/event-details.css'), 'utf8');
+    document.head.append(style);
+    try {
+      expect(getComputedStyle(notes).whiteSpace).toBe('pre-wrap');
+    } finally {
+      style.remove();
+    }
   });
 
   it('Spiel: Gegner, Ergebnis und Punkte stehen in den Details', async () => {

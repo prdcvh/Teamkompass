@@ -36,7 +36,6 @@ interface Deleting {
   selector: 'tk-profile-extras',
   imports: [FormsModule, Button, Card, Dialog, PlanDialog, AbsenceDialog, MeasurementDialog, MaturityCard, GrowthVelocityCard, FieldTestCard],
   templateUrl: './profile-extras.html',
-  styleUrls: ['./profile-extras.css', '../../ui/chart/chart.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProfileExtras {

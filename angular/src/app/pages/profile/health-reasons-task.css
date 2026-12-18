@@ -1,0 +1,14 @@
+/* Globale Styles von <tk-health-reasons-task> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-health-reasons-task { display: block; min-width: 0; }
+tk-health-reasons-task .reasons { display: grid; gap: var(--tk-space-2); justify-items: start; min-width: 0; }
+tk-health-reasons-task h4 { margin: 0; font-size: var(--tk-text-sm); font-weight: 700; }
+tk-health-reasons-task p { margin: 0; }
+tk-health-reasons-task ul { display: grid; gap: 4px; margin: 0; padding-left: 1.1em; }
+tk-health-reasons-task li,
+tk-health-reasons-task p { min-width: 0; overflow-wrap: anywhere; }
+tk-health-reasons-task .when { font-weight: 600; }
+tk-health-reasons-task .done { font-weight: 600; }
+tk-health-reasons-task .hint { opacity: 0.85; }
+tk-health-reasons-task button { max-width: 100%; white-space: normal; line-height: 1.25; text-align: left; padding-block: 8px; }
+tk-health-reasons-task .error { color: var(--tk-red-dark); }
+tk-health-reasons-task .confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--tk-space-2); margin-top: var(--tk-space-3); }

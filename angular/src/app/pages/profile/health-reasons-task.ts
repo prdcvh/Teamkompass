@@ -53,20 +53,6 @@ const SHOWN = 8;
       </div>
     </tk-dialog>
   `,
-  styles: `
-    :host { display: block; min-width: 0; }
-    .reasons { display: grid; gap: var(--tk-space-2); justify-items: start; min-width: 0; }
-    h4 { margin: 0; font-size: var(--tk-text-sm); font-weight: 700; }
-    p { margin: 0; }
-    ul { display: grid; gap: 4px; margin: 0; padding-left: 1.1em; }
-    li, p { min-width: 0; overflow-wrap: anywhere; }
-    .when { font-weight: 600; }
-    .done { font-weight: 600; }
-    .hint { opacity: 0.85; }
-    button { max-width: 100%; white-space: normal; line-height: 1.25; text-align: left; padding-block: 8px; }
-    .error { color: var(--tk-red-dark); }
-    .confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--tk-space-2); margin-top: var(--tk-space-3); }
-  `,
 })
 export class HealthReasonsTask {
   protected readonly service = inject(HealthReasonsService);

@@ -1,34 +1,35 @@
-:host {
+/* Globale Styles von <tk-growth-velocity-card> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-growth-velocity-card {
   display: block;
   min-width: 0;
 }
 
-.block,
-tk-card {
+tk-growth-velocity-card .block,
+tk-growth-velocity-card tk-card {
   min-width: 0;
 }
 
-.block {
+tk-growth-velocity-card .block {
   display: grid;
   gap: var(--tk-space-3);
 }
 
-h2 {
+tk-growth-velocity-card h2 {
   margin: 0;
   font-size: var(--tk-text-lg);
 }
 
-.muted {
+tk-growth-velocity-card .muted {
   margin: 0;
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-.pad {
+tk-growth-velocity-card .pad {
   padding: var(--tk-space-3) var(--tk-space-1);
 }
 
-.pill {
+tk-growth-velocity-card .pill {
   display: inline-block;
   margin: 0 var(--tk-space-2);
   padding: 2px var(--tk-space-3);
@@ -39,60 +40,60 @@ h2 {
   font-weight: 600;
 }
 
-.facts {
+tk-growth-velocity-card .facts {
   display: grid;
   gap: var(--tk-space-2);
   margin: 0 0 var(--tk-space-3);
 }
 
-.facts div {
+tk-growth-velocity-card .facts div {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: var(--tk-space-2);
 }
 
-.facts dt {
+tk-growth-velocity-card .facts dt {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-.facts dd {
+tk-growth-velocity-card .facts dd {
   margin: 0;
   font-weight: 600;
 }
 
-.chart .bar {
+tk-growth-velocity-card .chart .bar {
   fill: var(--tk-chart-1);
   fill-opacity: 0.85;
   outline: none;
 }
 
-.chart .bar[data-status='too-long'],
-.chart .bar[data-status='outlier'] {
+tk-growth-velocity-card .chart .bar[data-status='too-long'],
+tk-growth-velocity-card .chart .bar[data-status='outlier'] {
   fill: var(--tk-muted);
   fill-opacity: 0.45;
 }
 
-.chart .bar[data-status='negative'] {
+tk-growth-velocity-card .chart .bar[data-status='negative'] {
   fill: var(--tk-red);
   fill-opacity: 0.7;
 }
 
-.chart .bar[data-gap='true'] {
+tk-growth-velocity-card .chart .bar[data-gap='true'] {
   fill-opacity: 0.25;
   stroke: var(--tk-chart-1);
   stroke-width: 2;
   stroke-dasharray: 5 4;
 }
 
-.chart .bar:hover,
-.chart .bar:focus-visible {
+tk-growth-velocity-card .chart .bar:hover,
+tk-growth-velocity-card .chart .bar:focus-visible {
   stroke: var(--tk-ink);
   stroke-width: 2;
 }
 
-.legend {
+tk-growth-velocity-card .legend {
   display: flex;
   flex-wrap: wrap;
   gap: var(--tk-space-4);
@@ -102,63 +103,63 @@ h2 {
   font-size: var(--tk-text-sm);
 }
 
-.legend li {
+tk-growth-velocity-card .legend li {
   display: inline-flex;
   gap: 6px;
   align-items: center;
 }
 
-.swatch {
+tk-growth-velocity-card .swatch {
   width: 12px;
   height: 12px;
   border-radius: 2px;
   background: var(--tk-chart-1);
 }
 
-.legend li[data-kind='excluded'] .swatch {
+tk-growth-velocity-card .legend li[data-kind='excluded'] .swatch {
   background: var(--tk-muted);
   opacity: 0.5;
 }
 
-.legend li[data-kind='check'] .swatch {
+tk-growth-velocity-card .legend li[data-kind='check'] .swatch {
   background: var(--tk-red);
 }
 
-.legend li[data-kind='gap'] .swatch {
+tk-growth-velocity-card .legend li[data-kind='gap'] .swatch {
   background: transparent;
   border: 2px dashed var(--tk-chart-1);
 }
 
 
-table {
+tk-growth-velocity-card table {
   width: 100%;
   border-collapse: collapse;
   font-size: var(--tk-text-sm);
 }
 
-th,
-td {
+tk-growth-velocity-card th,
+tk-growth-velocity-card td {
   padding: var(--tk-space-2) var(--tk-space-3);
   text-align: left;
   vertical-align: top;
   border-top: 1px solid var(--tk-line);
 }
 
-th {
+tk-growth-velocity-card th {
   color: var(--tk-muted);
   font-weight: 600;
   white-space: nowrap;
 }
 
-td:first-child {
+tk-growth-velocity-card td:first-child {
   white-space: nowrap;
 }
 
-tr[data-status='negative'] td {
+tk-growth-velocity-card tr[data-status='negative'] td {
   color: var(--tk-red);
 }
 
-.sr-only {
+tk-growth-velocity-card .sr-only {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -169,7 +170,7 @@ tr[data-status='negative'] td {
 
 /* Schmal: jede Zeile wird zur Karte mit Beschriftung, damit nichts seitlich scrollt. */
 @media (max-width: 860px) {
-  thead {
+  tk-growth-velocity-card thead {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -177,19 +178,19 @@ tr[data-status='negative'] td {
     clip: rect(0 0 0 0);
   }
 
-  table,
-  tbody,
-  tr,
-  td {
+  tk-growth-velocity-card table,
+tk-growth-velocity-card tbody,
+tk-growth-velocity-card tr,
+tk-growth-velocity-card td {
     display: block;
   }
 
-  tr {
+  tk-growth-velocity-card tr {
     padding: var(--tk-space-2) 0;
     border-top: 1px solid var(--tk-line);
   }
 
-  td {
+  tk-growth-velocity-card td {
     display: flex;
     justify-content: space-between;
     gap: var(--tk-space-3);
@@ -198,7 +199,7 @@ tr[data-status='negative'] td {
     text-align: right;
   }
 
-  td::before {
+  tk-growth-velocity-card td::before {
     content: attr(data-label);
     flex: none;
     color: var(--tk-muted);
@@ -206,7 +207,7 @@ tr[data-status='negative'] td {
     text-align: left;
   }
 
-  td:first-child {
+  tk-growth-velocity-card td:first-child {
     white-space: normal;
   }
 }
