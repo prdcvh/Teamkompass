@@ -115,7 +115,7 @@
                   <p class="insight-row">
                     <span class="insight-name">{{ entry.player.name }}</span>
                     <span class="level-badge" [attr.data-status]="entry.risk.status">{{ entry.risk.level }}</span>
-                    <small class="insight-reason">{{ entry.risk.reason }} – {{ entry.risk.action }}</small>
+                    <small class="insight-reason" data-test="load-explanation-line">{{ entry.line }}</small>
                   </p>
                 } @empty {
                   @if (loadUnknown().length && !loadAssessed()) {
