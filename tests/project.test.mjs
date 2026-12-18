@@ -72,10 +72,13 @@ test("Keine Inline-Styles im Angular-Quelltext; style-src ist für alle Targets 
     return csp.split(";").map((part) => part.trim()).find((part) => part.startsWith("style-src "));
   });
   assert.equal(new Set(styleSrc).size, 1, `style-src weicht zwischen den Targets ab: ${styleSrc.join(" | ")}`);
-  // 'unsafe-inline' bleibt nur, solange Angular die Komponenten-Styles als <style>-Elemente einfügt (PO-Entscheidung
-  // offen, SCRUM-119); mehr als eigene Dateien plus diese Ausnahme ist nicht erlaubt.
-  const sources = styleSrc[0].split(/\s+/).slice(1);
-  assert.ok(sources.includes("'self'") && sources.every((source) => ["'self'", "'unsafe-inline'"].includes(source)), `style-src zu breit: ${styleSrc[0]}`);
+  // Seit SCRUM-462 (Teil 5 von SCRUM-236) gibt es kein 'unsafe-inline' mehr: Die Komponenten-Styles liegen in globalen
+  // Stylesheets (`styles-*.css`, 'self'). Erlaubt sind ausschließlich eigene Dateien.
+  assert.equal(styleSrc[0], "style-src 'self'", `style-src muss genau 'self' sein: ${styleSrc[0]}`);
+  for (const target of config.hosting) {
+    const csp = target.headers.flatMap((entry) => entry.headers).find((entry) => entry.key === "Content-Security-Policy").value;
+    assert.doesNotMatch(csp, /unsafe-inline|unsafe-eval/, `${target.target}: CSP enthält eine unsichere Lockerung`);
+  }
 });
 
 test("Kein Skript von fremden Hosts: kein CDN-Import im Angular-Code, SDK nur ueber npm (SCRUM-118, SCRUM-120)", async () => {

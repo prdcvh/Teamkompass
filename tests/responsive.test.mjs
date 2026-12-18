@@ -226,17 +226,18 @@ test('Kaderliste: keine überlappenden Texte, Name höchstens 2 Zeilen (320/360/
   assert.deepEqual(failures, [], `Kaderliste mit überlappenden oder umbrechenden Texten:\n${failures.join('\n')}`);
 });
 
-// SCRUM-119/121: Mit `style-src 'self'` (ohne 'unsafe-inline') darf die App keine Inline-Styles brauchen. Gemessen mit der
-// CSP aus firebase.json, nur ohne 'unsafe-inline'. Gestaltung per CSSOM ([style.x]-Bindungen, konstruierte Stylesheets)
-// ist erlaubt. Einzige verbleibende Ausnahme: Angular legt die Komponenten-Styles als <style>-Elemente in <head> an –
-// solange das so ist, bleibt 'unsafe-inline' in firebase.json (Entscheidung des PO offen, siehe SCRUM-119).
-const ANGULAR_COMPONENT_STYLE_ELEMENTS_ALLOWED = true;
+// SCRUM-119/121, SCRUM-236/462: `style-src 'self'` ohne 'unsafe-inline' ist seit SCRUM-462 die echte CSP aller Targets in
+// firebase.json (die Komponenten-Styles liegen seit SCRUM-458–461 in globalen Stylesheets). Der Test lädt jede Seite mit
+// genau dieser CSP; jede Verletzung – auch ein von Angular eingefügtes <style> – lässt ihn fehlschlagen. Gestaltung per CSSOM
+// ([style.x]-Bindungen, konstruierte Stylesheets) ist von der CSP nicht betroffen und erlaubt.
 
-function strictStyleCsp() {
+function hostingCsp() {
   const config = JSON.parse(readFileSync(join(root, 'firebase.json'), 'utf8'));
   const u14 = config.hosting.find((target) => target.target === 'u14');
   const csp = u14.headers.flatMap((entry) => entry.headers).find((entry) => entry.key === 'Content-Security-Policy').value;
-  return csp.replace(/style-src [^;]*/, "style-src 'self'");
+  assert.match(csp, /style-src 'self'(;|$)/, "style-src muss genau 'self' sein");
+  assert.doesNotMatch(csp, /unsafe-inline/, "die CSP darf kein 'unsafe-inline' enthalten");
+  return csp;
 }
 
 test('Strenge CSP für Styles: keine Inline-Style-Attribute, Berichte per CSSOM (SCRUM-119/121)', { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
@@ -245,7 +246,7 @@ test('Strenge CSP für Styles: keine Inline-Style-Attribute, Berichte per CSSOM 
   assert.doesNotMatch(index, /<style|\sstyle\s*=|\son[a-z]+\s*=/i, 'index.html enthält Inline-Styles oder Inline-Handler');
   const failures = [];
   await withCleanup(async (cleanup) => {
-    const { base, browser } = await startServerAndBrowser(cleanup, { 'content-security-policy': strictStyleCsp() });
+    const { base, browser } = await startServerAndBrowser(cleanup, { 'content-security-policy': hostingCsp() });
     const routes = process.env.RESPONSIVE_ONLY ? ROUTES.filter((r) => r.includes(process.env.RESPONSIVE_ONLY)) : ROUTES;
     for (const viewport of [{ width: 390, height: 844 }, { width: 1365, height: 900 }]) {
       const mobile = viewport.width < 768;
@@ -253,9 +254,7 @@ test('Strenge CSP für Styles: keine Inline-Style-Attribute, Berichte per CSSOM 
       await context.addInitScript(() => {
         window.__cspViolations = [];
         document.addEventListener('securitypolicyviolation', (event) => {
-          const target = event.target;
-          const angularStyle = target instanceof HTMLStyleElement && target.parentNode === document.head;
-          window.__cspViolations.push({ directive: event.violatedDirective, angularStyle, sample: event.sample });
+          window.__cspViolations.push({ directive: event.violatedDirective, sample: event.sample });
         });
       });
       cleanup.add(`Context ${viewport.width}px`, () => context.close());
@@ -265,8 +264,7 @@ test('Strenge CSP für Styles: keine Inline-Style-Attribute, Berichte per CSSOM 
         await page.waitForSelector('main, form, h1', { timeout: 15_000 });
         await page.waitForTimeout(300);
         const violations = await page.evaluate(() => window.__cspViolations);
-        const bad = violations.filter((v) => !(ANGULAR_COMPONENT_STYLE_ELEMENTS_ALLOWED && v.directive === 'style-src-elem' && v.angularStyle));
-        if (bad.length) failures.push(`${viewport.width}px ${route}: ${bad.map((v) => `${v.directive} „${v.sample}“`).join('; ')}`);
+        if (violations.length) failures.push(`${viewport.width}px ${route}: ${violations.map((v) => `${v.directive} „${v.sample}“`).join('; ')}`);
       }
       await context.close();
     }
