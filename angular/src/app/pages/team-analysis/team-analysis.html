@@ -103,7 +103,14 @@
                 }
               </article>
               <article class="insight s2" data-insight="belastung">
-                <h3>Belastung im Blick</h3>
+                <div class="insight-head">
+                  <h3>Belastung im Blick</h3>
+                  <tk-info topic="So liest du „Belastung im Blick“">
+                    <p>Hier stehen höchstens drei Spieler mit dem dringendsten Belastungshinweis, zuerst „Belastung überprüfen“, dann „Genauer hinschauen“. Darunter stehen Grund und empfohlene Handlung.</p>
+                    <p>Das ist ein Hinweis zum Besprechen, keine Diagnose und keine Garantie. Er beruht nur auf den erfassten Daten. Gemeldete Beschwerden stehen unter „Automatische Hinweise“.</p>
+                    <p>„Noch nicht beurteilbar“ heißt: Für diese Spieler gibt es zu wenige oder zu alte Angaben. Das ist keine Entwarnung. Trage die Anwesenheit bei den Terminen ein, dann kann die App die Belastung einschätzen.</p>
+                  </tk-info>
+                </div>
                 @for (entry of loadWatch(); track entry.player.id) {
                   <p class="insight-row">
                     <span class="insight-name">{{ entry.player.name }}</span>
@@ -111,33 +118,32 @@
                     <small class="insight-reason" data-test="load-explanation-line">{{ entry.line }}</small>
                   </p>
                 } @empty {
-                  <p class="insight-empty">
-                    @if (loadUnknown().length && !loadAssessed()) {
-                      Für keinen Spieler genug Angaben (gemeldete Beschwerden stehen unter „Automatische Hinweise“).
-                    } @else {
-                      {{ loadUnknown().length ? 'Bei den beurteilbaren Spielern kein Warnhinweis' : 'Kein Warnhinweis in den erfassten Daten' }} (keine Garantie; gemeldete Beschwerden stehen unter „Automatische Hinweise“).
-                    }
-                  </p>
+                  @if (loadUnknown().length && !loadAssessed()) {
+                    <tk-empty class="insight-empty" tone="missing" text="Für keinen Spieler genug Angaben" />
+                  } @else {
+                    <tk-empty
+                      class="insight-empty"
+                      [text]="(loadUnknown().length ? 'Bei den beurteilbaren Spielern kein Warnhinweis' : 'Kein Warnhinweis in den erfassten Daten') + ' – keine Garantie'"
+                    />
+                  }
                 }
-                @if (loadUnknown().length; as count) {
-                  <p class="insight-unknown" data-test="load-unknown">
-                    <strong>Noch nicht beurteilbar: {{ count }} Spieler</strong>
-                    <small>Angaben ergänzen (Anwesenheit eintragen): {{ loadUnknown().join(', ') }}</small>
-                  </p>
+                <!-- Fehlende Datengrundlage (SCRUM-269/452): Anzahl sichtbar, Namen zum Aufklappen; bernsteinfarben, keine Entwarnung. -->
+                @if (loadUnknown().length) {
+                  <tk-name-list data-test="load-unknown" label="Spieler noch nicht beurteilbar – Angaben ergänzen" [names]="loadUnknown()" />
                 }
               </article>
               <article class="insight s2" data-insight="spielauswertung">
                 <h3>Spielauswertung</h3>
-                <div class="figures">
+                <div class="figures pair">
                   <p class="figure"><strong>{{ recordText() }}</strong><span>Siege · Unentschieden · Niederlagen</span></p>
                   <p class="figure"><strong>{{ goalsText() }}</strong><span>Tore erzielt : Gegentore</span></p>
                 </div>
               </article>
               <article class="insight s3" data-insight="trainingssteuerung">
                 <h3>Trainingssteuerung</h3>
-                <div class="figures small">
+                <div class="figure-rows">
                   @for (row of focusRows(); track row.label) {
-                    <p class="figure"><strong>{{ row.value }}</strong><span>{{ row.label }} (Einheiten)</span></p>
+                    <p class="figure-row"><span>{{ row.label }} (Einheiten)</span><strong>{{ row.value }}</strong></p>
                   }
                 </div>
               </article>
@@ -148,7 +154,7 @@
                     <p class="figure"><strong>{{ row.value }}</strong><span>{{ row.label }}</span></p>
                   }
                 </div>
-                <p class="insight-note"><span>Knapp besetzt</span> <strong>{{ thin().length ? thin().join(', ') : 'keine auffälligen Lücken' }}</strong></p>
+                <tk-name-list class="insight-thin" tone="plain" label="Positionen knapp besetzt" emptyText="Knapp besetzt: keine auffälligen Lücken" [names]="thin()" />
               </article>
             </div>
           </div>
