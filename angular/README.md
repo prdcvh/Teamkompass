@@ -252,6 +252,23 @@ schmalen Fenster mit Maus.
 Architektur, Blaze-/Budget-Hinweis, geplantes Function-Deployment und die Schwellenwerte der Kleidungsempfehlung:
 [`docs/wetter-kleidung-erinnerung.md`](../docs/wetter-kleidung-erinnerung.md).
 
+## Node-Versionen und Browser-Speicher in Tests (SCRUM-420)
+
+`package.json` (`engines`) erlaubt Node `^22.22.3 || ^24.15.0 || >=26.0.0`; die
+CI nutzt Node 22. Geprüft (`ng test --watch=false`, alle Tests): Node 22 (CI-Laufzeit)
+und Node 26.15.1 (lokal z. B. mit `npx -y node@26`, dessen `node` vorn in den
+`PATH` legen). Beide bestehen vollständig.
+
+Ursache des früheren Fehlers unter Node 26: Node bringt ein eigenes globales
+`localStorage`/`sessionStorage` mit; ohne `--localstorage-file` ist es ein Getter,
+der `undefined` liefert. Vitests jsdom-Umgebung übernimmt Fenster-Eigenschaften
+nur, wenn es global noch keine gleichnamige gibt – das kaputte Node-Objekt
+blieb stehen (`clear`/`setItem`/`removeItem` → „Cannot read properties of
+undefined“). Fix: `src/testing/test-setup.ts` (als `setupFiles` in
+`angular.json`) legt beide Namen vor jeder Testdatei ausdrücklich auf die
+jsdom-Instanzen (rein im Arbeitsspeicher, je Testdatei neu, keine echten
+Daten). Test dazu: `src/testing/web-storage-setup.spec.ts`.
+
 ## Tests in langsamer Umgebung (SCRUM-384)
 
 `ng test` nutzt `vitest-base.config.mts` (`runnerConfig` in `angular.json`) und
