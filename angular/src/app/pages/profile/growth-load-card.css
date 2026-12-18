@@ -29,16 +29,42 @@ tk-growth-load-card .pad {
   padding: var(--tk-space-3) var(--tk-space-1);
 }
 
-tk-growth-load-card .hint {
-  margin: 0 0 var(--tk-space-3);
-  padding: var(--tk-space-3);
-  border: 1px solid var(--tk-line);
-  border-radius: var(--tk-radius);
+/* Kompakt seit SCRUM-451: Erklärungen hinter „?“, Wachstumshinweis und Tabelle zum Aufklappen. */
+tk-growth-load-card .title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--tk-space-2);
+  min-width: 0;
 }
 
-tk-growth-load-card .hint summary {
-  cursor: pointer;
-  font-weight: 600;
+tk-growth-load-card tk-info p {
+  margin: 0;
+  color: var(--tk-ink);
+  font-size: var(--tk-text-md);
+}
+
+tk-growth-load-card tk-info p + p {
+  margin-top: var(--tk-space-2);
+}
+
+tk-growth-load-card .lead {
+  margin: 0 0 var(--tk-space-3);
+}
+
+tk-growth-load-card .gap {
+  margin: 0 0 var(--tk-space-2);
+}
+
+tk-growth-load-card .hint:not(:where(tk-disclosure > .toggle) *) {
+  margin: 0;
+}
+
+tk-growth-load-card .hint + .check {
+  margin: 0 0 var(--tk-space-2);
+}
+
+tk-growth-load-card .intervals {
+  margin-top: var(--tk-space-2);
 }
 
 tk-growth-load-card .facts {

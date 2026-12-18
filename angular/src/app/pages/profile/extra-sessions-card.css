@@ -1,0 +1,169 @@
+/* Globale Styles von <tk-extra-sessions-card> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+/* Zusätzliche Einheiten außerhalb des Teams (SCRUM-274). */
+tk-extra-sessions-card {
+  display: block;
+}
+tk-extra-sessions-card .xs {
+  display: grid;
+  gap: var(--tk-space-3);
+  min-width: 0;
+}
+tk-extra-sessions-card h2,
+tk-extra-sessions-card h3,
+tk-extra-sessions-card p {
+  margin: 0;
+}
+tk-extra-sessions-card h2 {
+  font-size: var(--tk-text-lg, 18px);
+}
+tk-extra-sessions-card h3 {
+  font-size: var(--tk-text-md, 16px);
+}
+tk-extra-sessions-card .xs-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tk-space-2);
+}
+tk-extra-sessions-card .xs-hint,
+tk-extra-sessions-card .xs-label,
+tk-extra-sessions-card .xs-entry small,
+tk-extra-sessions-card .xs-fixed {
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+}
+tk-extra-sessions-card .xs-note,
+tk-extra-sessions-card .xs-saved,
+tk-extra-sessions-card .xs-error {
+  padding: var(--tk-space-2) var(--tk-space-3);
+  border-radius: var(--tk-radius-md);
+  color: var(--tk-ink);
+  font-size: var(--tk-text-sm);
+}
+tk-extra-sessions-card .xs-note {
+  background: var(--tk-surface-2);
+}
+tk-extra-sessions-card .xs-saved {
+  background: var(--tk-soft-green);
+}
+tk-extra-sessions-card .xs-error {
+  background: var(--tk-soft-amber);
+  font-weight: 600;
+}
+tk-extra-sessions-card .xs-form,
+tk-extra-sessions-card .xs-import {
+  display: grid;
+  gap: var(--tk-space-2);
+  padding: var(--tk-space-3);
+  border: 1px solid var(--tk-line);
+  border-radius: var(--tk-radius-md);
+  min-width: 0;
+}
+tk-extra-sessions-card .xs-form,
+tk-extra-sessions-card .xs-import,
+tk-extra-sessions-card .xs {
+  grid-template-columns: minmax(0, 1fr);
+}
+tk-extra-sessions-card .xs button {
+  max-width: 100%;
+  white-space: normal;
+  line-height: 1.25;
+  text-align: center;
+}
+tk-extra-sessions-card .xs-import > button {
+  justify-self: start;
+}
+tk-extra-sessions-card .xs-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--tk-space-2);
+}
+tk-extra-sessions-card .xs-form .tk-label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+tk-extra-sessions-card .xs-form input,
+tk-extra-sessions-card .xs-form select {
+  width: 100%;
+  min-height: 44px;
+}
+tk-extra-sessions-card .xs-minutes {
+  max-width: 260px;
+}
+tk-extra-sessions-card .xs-actions,
+tk-extra-sessions-card .xs-entry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tk-space-2);
+}
+tk-extra-sessions-card .xs-actions button {
+  min-height: 44px;
+}
+tk-extra-sessions-card .xs-list,
+tk-extra-sessions-card .xs-candidates {
+  display: grid;
+  gap: var(--tk-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+tk-extra-sessions-card .xs-list li,
+tk-extra-sessions-card .xs-candidates li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tk-space-2);
+  padding: var(--tk-space-2) var(--tk-space-3);
+  border-radius: var(--tk-radius-md);
+  background: var(--tk-surface-2);
+  min-width: 0;
+}
+tk-extra-sessions-card .xs-list li[data-counted='false'] {
+  opacity: 0.75;
+}
+tk-extra-sessions-card .xs-entry {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+tk-extra-sessions-card .xs-candidates span {
+  min-width: 0;
+  flex: 1 1 240px;
+  overflow-wrap: anywhere;
+  font-size: var(--tk-text-sm);
+}
+tk-extra-sessions-card .xs-entry .xs-duplicate {
+  color: var(--tk-ink);
+  font-weight: 600;
+}
+tk-extra-sessions-card .xs-done {
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+}
+tk-extra-sessions-card .xs-empty {
+  color: var(--tk-muted);
+}
+tk-extra-sessions-card .xs-more {
+  justify-self: start;
+}
+@media (max-width: 640px) {
+  tk-extra-sessions-card .xs-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  tk-extra-sessions-card .xs-minutes {
+    max-width: none;
+  }
+  tk-extra-sessions-card .xs-entry-actions {
+    width: 100%;
+  }
+  /* .tk-button: gewinnt wie bisher gegen die Knopf-Höhe (SCRUM-459). */
+  tk-extra-sessions-card .xs-entry-actions button.tk-button {
+    flex: 1 1 0;
+    min-height: 44px;
+  }
+}

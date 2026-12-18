@@ -5,7 +5,7 @@ tk-grade-release-panel {
 }
 tk-grade-release-panel .release {
   display: grid;
-  gap: var(--tk-space-3);
+  gap: var(--tk-space-2);
   justify-items: start;
   min-width: 0;
 }
@@ -15,7 +15,7 @@ tk-grade-release-panel .release > * {
 }
 /* Lange Beschriftungen umbrechen statt über den Rand zu ragen (Handy, 360 px). .tk-button: gewinnt wie bisher gegen
    die Knopf-Größe (SCRUM-459). */
-tk-grade-release-panel .release button.tk-button {
+tk-grade-release-panel .release button.tk-button:not(:where(tk-info > tk-dialog > dialog > .panel > .done)) {
   max-width: 100%;
   white-space: normal;
   line-height: 1.25;
@@ -64,4 +64,9 @@ tk-grade-release-panel .confirm-actions {
   justify-content: flex-end;
   gap: var(--tk-space-2);
   margin-top: var(--tk-space-3);
+}
+
+/* Erklärung hinter „?“ (SCRUM-450): Absätze im Dialog mit Abstand. */
+tk-grade-release-panel tk-info p + p {
+  margin-top: var(--tk-space-2);
 }

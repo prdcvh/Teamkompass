@@ -52,23 +52,23 @@ tk-grade-trend-card .development p {
 tk-grade-trend-card .result {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: var(--tk-space-2);
 }
 
-tk-grade-trend-card .development > p:first-child span {
+tk-grade-trend-card .result > span {
   color: var(--tk-muted);
 }
 
-tk-grade-trend-card .development > p:first-child strong {
+tk-grade-trend-card .result > strong {
   font-size: var(--tk-text-md);
 }
 
-tk-grade-trend-card .development[data-state='better'] > p:first-child strong {
+tk-grade-trend-card .development[data-state='better'] .result > strong {
   color: var(--tk-green);
 }
 
-tk-grade-trend-card .development[data-state='worse'] > p:first-child strong {
+tk-grade-trend-card .development[data-state='worse'] .result > strong {
   color: var(--tk-red-dark);
 }
 
@@ -78,18 +78,6 @@ tk-grade-trend-card .hints {
   color: var(--tk-muted);
 }
 
-tk-grade-trend-card details {
-  color: var(--tk-muted);
-}
-
-tk-grade-trend-card details summary {
-  cursor: pointer;
-  padding: var(--tk-space-2) 0;
-}
-
-tk-grade-trend-card details p {
-  margin: 0;
-}
 
 /* Handy: das Diagramm wird auf gut ein Drittel verkleinert – Beschriftungen in Diagrammeinheiten größer setzen. */
 @media (max-width: 600px) {

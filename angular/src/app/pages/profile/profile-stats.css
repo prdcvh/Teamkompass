@@ -25,7 +25,7 @@
   font-size: var(--tk-text-sm);
 }
 
-:is(tk-competence-card, app-profile) .bar:not(:where(tk-dialog > dialog > .panel > header, tk-competence-observation-dialog, tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras) *) {
+:is(tk-competence-card, app-profile) .bar:not(:where(tk-dialog > dialog > .panel > header, tk-competence-observation-dialog, tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras, tk-extra-sessions-card, tk-load-explanation, tk-info > .trigger) *) {
   height: 8px;
   overflow: hidden;
   background: var(--tk-field);
@@ -66,7 +66,7 @@
   font-size: var(--tk-text-lg);
 }
 
-:is(tk-competence-card, app-profile) .history:not(:where(tk-dialog > dialog > .panel > header, tk-competence-observation-dialog, tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras) *),
+:is(tk-competence-card, app-profile) .history:not(:where(tk-dialog > dialog > .panel > header, tk-competence-observation-dialog, tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras, tk-extra-sessions-card, tk-load-explanation, tk-info > .trigger) *),
 :is(tk-competence-card, app-profile) .points-history {
   display: grid;
   margin: 0;
@@ -74,7 +74,7 @@
   list-style: none;
 }
 
-:is(tk-competence-card, app-profile) .history li:not(:where(tk-dialog > dialog > .panel > header, tk-competence-observation-dialog, tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras) *),
+:is(tk-competence-card, app-profile) .history li:not(:where(tk-dialog > dialog > .panel > header, tk-competence-observation-dialog, tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras, tk-extra-sessions-card, tk-load-explanation, tk-info > .trigger) *),
 :is(tk-competence-card, app-profile) .points-history li {
   display: flex;
   justify-content: space-between;
@@ -82,12 +82,12 @@
   padding: var(--tk-space-3) 0;
 }
 
-:is(tk-competence-card, app-profile) .history li + li:not(:where(tk-dialog > dialog > .panel > header, tk-competence-observation-dialog, tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras) *),
+:is(tk-competence-card, app-profile) .history li + li:not(:where(tk-dialog > dialog > .panel > header, tk-competence-observation-dialog, tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras, tk-extra-sessions-card, tk-load-explanation, tk-info > .trigger) *),
 :is(tk-competence-card, app-profile) .points-history li + li {
   border-top: 1px solid var(--tk-line);
 }
 
-:is(tk-competence-card, app-profile) .history small:not(:where(tk-dialog > dialog > .panel > header, tk-competence-observation-dialog, tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras) *),
+:is(tk-competence-card, app-profile) .history small:not(:where(tk-dialog > dialog > .panel > header, tk-competence-observation-dialog, tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras, tk-extra-sessions-card, tk-load-explanation, tk-info > .trigger) *),
 :is(tk-competence-card, app-profile) .points-history small {
   display: block;
   color: var(--tk-muted);

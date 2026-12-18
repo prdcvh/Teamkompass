@@ -23,3 +23,24 @@ h2 {
   align-items: center;
   margin-bottom: var(--tk-space-3);
 }
+
+.stack {
+  display: grid;
+  gap: var(--tk-space-2);
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--tk-space-2);
+}
+
+h3 {
+  margin: 0;
+  font-size: var(--tk-text-md);
+}
+
+.muted {
+  margin: 0;
+  color: var(--tk-muted);
+}

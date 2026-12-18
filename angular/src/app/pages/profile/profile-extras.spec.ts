@@ -59,6 +59,39 @@ describe('Profile: Zusatzdaten', () => {
     expect(q(fixture, '.risk')?.getAttribute('data-status')).toBe('insufficient');
   });
 
+  it('Einheiten außerhalb des Teams (SCRUM-274): Gesamtbelastung +480, Teambelastung getrennt, keine Vollständigkeit', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-02T12:00:00') });
+    const fixture = await renderExtras('trainer', (f) =>
+      f.extraSessions.set('p1', 'x1', {
+        playerId: 'p1', date: '2026-10-01', kind: 'match', minutes: 60, exertion: 8, setting: 'selection',
+        originTeamId: null, originEventId: null, by: 'player', byUid: 'u1', createdAt: new Date(), updatedAt: new Date(),
+      }),
+    );
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(text(q(fixture, '[data-test="risk-load-scope"]'))).toContain('außerhalb des Teams 480');
+    });
+    const risk = text(q(fixture, '.risk'));
+    expect(risk).toContain('Belastung letzte 7 Tage (alles Bekannte)480');
+    expect(risk).toContain('Termine dieses Teams 0');
+    expect(risk).toContain('Was nicht eingetragen ist, fehlt');
+    expect(text(q(fixture, 'tk-extra-sessions-card'))).toContain('60 Min. × Anstrengung 8 = 480');
+    // Gelöscht: die Rechnung aktualisiert sich sofort.
+    void firebase.extraSessions.deleteExtraSession('p1', 'x1');
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(text(q(fixture, '[data-test="risk-load-scope"]'))).toContain('außerhalb des Teams 0');
+    });
+  });
+
+  it('ohne lesbare Einheiten außerhalb des Teams: „nur dieses Team“ (SCRUM-274)', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const fixture = await renderExtras('trainer', (f) => f.extraSessions.watchErrors.set('p1', { code: 'permission-denied' }));
+    const risk = text(q(fixture, '.risk'));
+    expect(risk).toContain('Belastung letzte 7 Tage (nur dieses Team)');
+    expect(risk).toContain('Nur Termine dieses Teams');
+  });
+
   it('Belastungsampel: markierte Messung, die den Wachstumshinweis ändern würde, ist gekennzeichnet (SCRUM-306)', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-10-02T12:00:00') });
     const flaggedNewest = (fb: FakeFirebase) => {

@@ -19,6 +19,9 @@ import type { EventRating } from '../../core/profile/profile';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { Chip, type Tone } from '../../ui/chip/chip';
+import { Disclosure } from '../../ui/disclosure/disclosure';
+import { EmptyState } from '../../ui/empty-state/empty-state';
+import { InfoButton } from '../../ui/info-button/info-button';
 import { BehaviorObservationDialog } from './behavior-observation-dialog';
 
 const QUALITY_TONES: Readonly<Record<Quality, Tone>> = { none: 'neutral', limited: 'amber', sufficient: 'green', conflicting: 'blue' };
@@ -30,22 +33,33 @@ const QUALITY_TONES: Readonly<Record<Quality, Tone>> = { none: 'neutral', limite
  */
 @Component({
   selector: 'tk-behavior-observations-card',
-  imports: [Card, Button, Chip, BehaviorObservationDialog],
+  imports: [Card, Button, Chip, Disclosure, EmptyState, InfoButton, BehaviorObservationDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (service.visible()) {
       <tk-card>
         <section class="panel" data-testid="behavior-observations" aria-labelledby="behavior-title">
           <div class="head">
-            <h2 id="behavior-title">Beobachtungen mit Verhaltensankern</h2>
+            <div class="title-row">
+              <h2 id="behavior-title">Beobachtungen mit Verhaltensankern</h2>
+              <!-- Erklärung auf Abruf (SCRUM-450); die Kurzfassung und „Nur für Trainer sichtbar“ bleiben darunter sichtbar. -->
+              <tk-info topic="Wie sind die Beobachtungen zu lesen?" data-testid="behavior-intro">
+                <p>
+                  Jede Einschätzung beschreibt beobachtetes Verhalten in einem Zeitraum – keine feste Eigenschaft, keine Diagnose, kein Talenturteil.
+                  Einschätzungen mehrerer Trainer stehen nebeneinander und werden nicht gemittelt. Nur für Trainer sichtbar.
+                </p>
+                <p data-testid="legacy-grades-note">
+                  Die bisherigen Eventnoten (Kompetenzprofil, Eventhistorie) haben keinen Verhaltensanker und keine Zahl der Beobachtungen. Sie bleiben
+                  unverändert lesbar und gelten als historisch/unkalibriert. „Ausreichend beobachtet“ heißt hier: mindestens {{ minOpportunities }} konkrete
+                  Gelegenheiten – das ist eine Faustregel, keine statistische Sicherheit.
+                </p>
+              </tk-info>
+            </div>
             @if (canAdd()) {
               <button tkButton size="sm" type="button" (click)="openDialog('')">+ Beobachtung</button>
             }
           </div>
-          <p class="muted">
-            Jede Einschätzung beschreibt beobachtetes Verhalten in einem Zeitraum – keine feste Eigenschaft, keine Diagnose, kein Talenturteil.
-            Einschätzungen mehrerer Trainer stehen nebeneinander und werden nicht gemittelt. Nur für Trainer sichtbar.
-          </p>
+          <p class="muted" data-testid="behavior-short">Beobachtetes Verhalten, keine Diagnose, kein Mittelwert über Trainer. Nur für Trainer sichtbar.</p>
           @if (revoked()) {
             <p class="notice" role="status">Die Datennutzung wurde widerrufen: keine neuen Beobachtungen. Vorhandene bleiben lesbar, bis du sie löschst.</p>
           }
@@ -56,7 +70,7 @@ const QUALITY_TONES: Readonly<Record<Quality, Tone>> = { none: 'neutral', limite
             }
             @case ('ready') {
               <ul class="criteria">
-                @for (summary of service.summaries(); track summary.criterion.id) {
+                @for (summary of observed(); track summary.criterion.id) {
                   <li class="criterion" [attr.data-testid]="'criterion-' + summary.criterion.id" [attr.data-quality]="summary.quality">
                     <div class="criterion-head">
                       <strong>{{ summary.criterion.label }}</strong>
@@ -85,11 +99,28 @@ const QUALITY_TONES: Readonly<Record<Quality, Tone>> = { none: 'neutral', limite
                     }
                   </li>
                 }
+                <!-- Ein kompakter Leerzustand statt eines Kastens je unbeobachtetem Kriterium (SCRUM-450). -->
+                @if (unobserved().length > 0) {
+                  <li class="unobserved" data-testid="behavior-unobserved">
+                    <tk-empty [text]="unobservedText()">
+                      <tk-info topic="Noch nicht beobachtet"><p>{{ unobserved()[0].message }}</p></tk-info>
+                    </tk-empty>
+                    <ul class="unobserved-list">
+                      @for (summary of unobserved(); track summary.criterion.id) {
+                        <li [attr.data-testid]="'criterion-' + summary.criterion.id" [attr.data-quality]="summary.quality">
+                          <span>{{ summary.criterion.label }}</span>
+                          @if (canAdd()) {
+                            <button tkButton size="sm" variant="neutral" type="button" class="add" [attr.aria-label]="'Einschätzung zu ' + summary.criterion.label + ' eintragen'" (click)="openDialog(summary.criterion.id)">+ Einschätzung</button>
+                          }
+                        </li>
+                      }
+                    </ul>
+                  </li>
+                }
               </ul>
 
               @if (service.history().length > 0) {
-                <details class="fold">
-                  <summary>Alle Einträge · {{ service.history().length }}</summary>
+                <tk-disclosure class="fold" summary="Alle Einträge" [count]="service.history().length" data-testid="behavior-history">
                   <ul class="history">
                     @for (entry of service.history(); track entry.id) {
                       <li>
@@ -108,13 +139,12 @@ const QUALITY_TONES: Readonly<Record<Quality, Tone>> = { none: 'neutral', limite
                       </li>
                     }
                   </ul>
-                </details>
+                </tk-disclosure>
               }
 
               @if (service.legacy().length > 0) {
-                <details class="fold" data-testid="behavior-legacy">
-                  <summary>Historisch / unkalibriert · {{ service.legacy().length }}</summary>
-                  <p class="muted">Diese Einträge sind ohne vollständigen Beleg (Anker, Zeitraum, Gelegenheiten) gespeichert. Sie bleiben lesbar, zählen aber nicht zur Einschätzung oben.</p>
+                <tk-disclosure class="fold" summary="Historisch / unkalibriert" [count]="service.legacy().length" data-testid="behavior-legacy">
+                  <p class="muted legacy-hint">Diese Einträge sind ohne vollständigen Beleg (Anker, Zeitraum, Gelegenheiten) gespeichert. Sie bleiben lesbar, zählen aber nicht zur Einschätzung oben.</p>
                   <ul class="history">
                     @for (entry of service.legacy(); track entry.id) {
                       <li>
@@ -133,7 +163,7 @@ const QUALITY_TONES: Readonly<Record<Quality, Tone>> = { none: 'neutral', limite
                       </li>
                     }
                   </ul>
-                </details>
+                </tk-disclosure>
               }
             }
             @default {
@@ -141,11 +171,6 @@ const QUALITY_TONES: Readonly<Record<Quality, Tone>> = { none: 'neutral', limite
             }
           }
 
-          <p class="muted legacy-note" data-testid="legacy-grades-note">
-            Die bisherigen Eventnoten (Kompetenzprofil, Eventhistorie) haben keinen Verhaltensanker und keine Zahl der Beobachtungen. Sie bleiben unverändert
-            lesbar und gelten als historisch/unkalibriert. „Ausreichend beobachtet“ heißt hier: mindestens {{ minOpportunities }} konkrete Gelegenheiten – das ist
-            eine Faustregel, keine statistische Sicherheit.
-          </p>
         </section>
       </tk-card>
       <tk-behavior-observation-dialog [open]="dialogOpen()" [criterionId]="dialogCriterion()" [events]="evidenceEvents()" (closed)="dialogOpen.set(false)" />
@@ -165,6 +190,15 @@ export class BehaviorObservationsCard {
   protected readonly pendingDelete = signal<string | null>(null);
   protected readonly revoked = computed(() => isConsentRevoked(this.player()));
   protected readonly canAdd = computed(() => this.service.state() === 'ready' && !this.revoked());
+  /** Kriterien mit mindestens einer Einschätzung: je eine Karte. */
+  protected readonly observed = computed(() => this.service.summaries().filter((summary) => summary.quality !== 'none'));
+  /** Kriterien ohne Einschätzung: zusammen in einem kompakten Leerzustand (SCRUM-450). */
+  protected readonly unobserved = computed(() => this.service.summaries().filter((summary) => summary.quality === 'none'));
+  protected readonly unobservedText = computed(() => {
+    const count = this.unobserved().length;
+    const total = this.service.summaries().length;
+    return count === total ? `${QUALITY_LABELS.none}: alle ${total} Kriterien` : `${QUALITY_LABELS.none}: ${count} von ${total} Kriterien`;
+  });
   /** Termine, bei denen der Spieler nicht als „Fehlt“ oder „Nicht im Kader“ eingetragen ist. */
   protected readonly evidenceEvents = computed<EvidenceEvent[]>(() =>
     this.items()

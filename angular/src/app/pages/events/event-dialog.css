@@ -1,52 +1,53 @@
-form {
+/* Globale Styles von <tk-event-dialog> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-event-dialog form {
   display: grid;
   gap: var(--tk-space-4);
   max-height: 70vh;
   overflow-y: auto;
 }
 
-.field {
+tk-event-dialog .field {
   display: grid;
   gap: 6px;
   align-content: start;
 }
 
-.grid {
+tk-event-dialog .grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--tk-space-3);
 }
 
-.full {
+tk-event-dialog .full {
   grid-column: 1 / -1;
 }
 
-textarea {
+tk-event-dialog textarea {
   resize: vertical;
 }
 
-.place {
+tk-event-dialog .place {
   display: grid;
   gap: var(--tk-space-2);
 }
 
-.place p {
+tk-event-dialog .place p {
   margin: 0;
 }
 
-.hint,
-.muted {
+tk-event-dialog .hint,
+tk-event-dialog .muted {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-.place-actions {
+tk-event-dialog .place-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--tk-space-2);
 }
 
-.places {
+tk-event-dialog .places {
   display: grid;
   gap: var(--tk-space-2);
   margin: 0;
@@ -54,7 +55,7 @@ textarea {
   list-style: none;
 }
 
-.place-option {
+tk-event-dialog .place-option {
   display: grid;
   gap: 2px;
   width: 100%;
@@ -69,22 +70,22 @@ textarea {
   cursor: pointer;
 }
 
-.place-option:focus-visible {
+tk-event-dialog .place-option:focus-visible {
   outline: none;
   box-shadow: var(--tk-focus-ring);
 }
 
-.error {
+tk-event-dialog .error {
   color: var(--tk-red);
   font-size: var(--tk-text-sm);
   font-weight: 400;
 }
 
-[aria-invalid='true'] {
+tk-event-dialog [aria-invalid='true'] {
   border-color: var(--tk-red);
 }
 
-menu {
+tk-event-dialog menu {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -93,33 +94,33 @@ menu {
   padding: 0;
 }
 
-.delete {
+tk-event-dialog .delete {
   margin-right: auto;
   color: var(--tk-red);
 }
 
-button,
-input,
-select,
-textarea {
+tk-event-dialog button:not(:where(tk-dialog > dialog > .panel > header > .tools > .close)),
+tk-event-dialog input:not(:where(tk-scale *)),
+tk-event-dialog select,
+tk-event-dialog textarea {
   touch-action: manipulation;
 }
 
 @media (max-width: 720px) {
-  .grid {
+  tk-event-dialog .grid {
     grid-template-columns: 1fr;
   }
 
-  menu button {
+  tk-event-dialog menu button.tk-button {
     min-height: var(--tk-touch);
   }
 
-  form {
+  tk-event-dialog form {
     max-height: 78vh;
   }
 
   /* Schaltflächen bleiben beim Scrollen des langen Formulars sichtbar */
-  menu {
+  tk-event-dialog menu {
     position: sticky;
     bottom: 0;
     padding-top: var(--tk-space-2);

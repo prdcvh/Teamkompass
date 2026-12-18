@@ -9,6 +9,7 @@ import { PlayerViewMode } from '../../core/ratings/player-view-mode';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { Dialog } from '../../ui/dialog/dialog';
+import { InfoButton } from '../../ui/info-button/info-button';
 
 type Pending = 'publish' | 'revoke';
 
@@ -20,17 +21,23 @@ type Pending = 'publish' | 'revoke';
  */
 @Component({
   selector: 'tk-grade-release-panel',
-  imports: [Button, Card, Dialog],
+  imports: [Button, Card, Dialog, InfoButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <tk-card>
       <section class="release" aria-labelledby="release-title">
         <div class="head">
           <h2 id="release-title">Noten für {{ player().name }}</h2>
+          <tk-info topic="Was sehen Spieler und Eltern?">
+            <p>Werte (Einsatzzeit, Tore, Vorlagen, Anwesenheit) sieht der Spieler immer. Kommentare zur Bewertung sieht er nie.</p>
+            <p>Noten sieht er erst nach einer Veröffentlichung: freigegeben werden alle Noten, die bis zum Klick vergeben wurden. Spätere Noten erst nach der nächsten Veröffentlichung.</p>
+            <p>Die Freigabe kann befristet werden (in Tagen, leer = unbefristet) und lässt sich jederzeit zurücknehmen.</p>
+          </tk-info>
           <span class="pill" [attr.data-state]="active() ? 'on' : 'off'">{{ active() ? 'Veröffentlicht' : 'Nicht veröffentlicht' }}</span>
         </div>
         <p role="status">{{ statusText() }}</p>
-        <p class="muted">Werte (Einsatzzeit, Tore, Vorlagen, Anwesenheit) sieht der Spieler immer. Kommentare zur Bewertung sieht er nie.</p>
+        <!-- Sichtbarkeitsregel bleibt sichtbar (SCRUM-450); die ausführliche Erklärung steht hinter „?“. -->
+        <p class="muted" data-testid="release-visibility">Werte sieht der Spieler immer, Kommentare nie.</p>
         @if (!copiesReady()) {
           <p class="muted" role="status">Die Bewertungen werden gerade für die Spieleransicht eingerichtet – Veröffentlichen geht gleich.</p>
         }

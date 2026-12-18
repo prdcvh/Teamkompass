@@ -245,9 +245,11 @@ describe('Settings (Einstellungen & Datenschutz)', () => {
         fixture.detectChanges();
         expect(card(fixture)?.textContent).toContain('Noch nicht eingerichtet');
       });
-      const buttons = () => [...card(fixture)!.querySelectorAll('button')].map((entry) => entry.textContent?.trim());
+      // Ohne die Info-Knöpfe („?“ samt Dialog): gezählt werden nur Aktionen.
+      const actions = () => [...card(fixture)!.querySelectorAll('button')].filter((entry) => !entry.closest('tk-info'));
+      const buttons = () => actions().map((entry) => entry.textContent?.trim());
       expect(buttons()).toEqual(['Neu berechnen']);
-      const button = [...card(fixture)!.querySelectorAll('button')].find((entry) => entry.textContent?.includes('Neu berechnen')) as HTMLButtonElement;
+      const button = actions().find((entry) => entry.textContent?.includes('Neu berechnen')) as HTMLButtonElement;
       button.click();
       await vi.waitFor(() => {
         fixture.detectChanges();
@@ -267,7 +269,7 @@ describe('Settings (Einstellungen & Datenschutz)', () => {
         fixture.detectChanges();
         expect(card(fixture)?.textContent).toContain('Die Freigabe in der Cloud fehlt noch');
       });
-      expect(card(fixture)?.querySelector('button')).toBeNull();
+      expect([...card(fixture)!.querySelectorAll('button')].filter((entry) => !entry.closest('tk-info'))).toEqual([]);
     });
   });
 

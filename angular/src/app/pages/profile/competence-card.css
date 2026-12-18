@@ -1,8 +1,10 @@
 /* Globale Styles von <tk-competence-card> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+/* Entwicklungsraster im Spielerprofil (SCRUM-266, kompakt seit SCRUM-450). */
 tk-competence-card {
   display: block;
 }
-tk-competence-card .head {
+/* Kopfzeile der Karte, nicht die des Aufklappers (tk-disclosure, SCRUM-459). */
+tk-competence-card .head:not(:where(tk-disclosure > .toggle) *) {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
@@ -12,13 +14,26 @@ tk-competence-card .head {
 tk-competence-card .head h2 {
   margin: 0;
 }
+tk-competence-card .title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--tk-space-2);
+}
+tk-competence-card tk-info p {
+  margin: 0;
+  color: var(--tk-ink);
+  font-size: var(--tk-text-md);
+}
+tk-competence-card tk-info p + p {
+  margin-top: var(--tk-space-2);
+}
 tk-competence-card .muted {
   margin: 0;
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 tk-competence-card .basis {
-  margin: var(--tk-space-3) 0;
+  margin: var(--tk-space-2) 0 var(--tk-space-3);
 }
 tk-competence-card .snapshot {
   margin: var(--tk-space-3) 0;
@@ -53,11 +68,28 @@ tk-competence-card [data-state='off'] .value {
   color: var(--tk-muted);
   font-style: italic;
 }
-tk-competence-card details summary {
-  cursor: pointer;
-  min-height: 32px;
+tk-competence-card .criteria-fold,
+tk-competence-card .list {
+  margin-top: var(--tk-space-2);
+}
+tk-competence-card .criteria-domain {
+  display: grid;
+  gap: 2px;
+  padding: var(--tk-space-1) 0;
+}
+tk-competence-card .criteria-domain + .criteria-domain {
+  border-top: 1px solid var(--tk-line);
+}
+tk-competence-card .criteria .missing {
   color: var(--tk-muted);
-  font-size: var(--tk-text-sm);
+  font-style: italic;
+}
+tk-competence-card .index.insufficient {
+  padding-block: 0;
+}
+tk-competence-card .index.insufficient ul {
+  margin: 0;
+  padding-left: var(--tk-space-4);
 }
 tk-competence-card .criteria {
   display: grid;
@@ -68,7 +100,7 @@ tk-competence-card .criteria {
   font-size: var(--tk-text-sm);
 }
 tk-competence-card .index {
-  margin-top: var(--tk-space-4);
+  margin-top: var(--tk-space-3);
   padding: var(--tk-space-3);
   background: var(--tk-surface-2);
   border-radius: var(--tk-radius-md);

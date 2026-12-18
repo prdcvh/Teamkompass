@@ -67,7 +67,6 @@ const GRADE_HEADERS: Readonly<Record<GradeField, string>> = {
   selector: 'app-event-rating',
   imports: [RouterLink, Button, Card, Chip, Weather, EventDetails, EventDialog, EventDeleteDialog, MatchCheck, TacticScenesPanel],
   templateUrl: './event-rating.html',
-  styleUrl: './event-rating.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class EventRating implements OnInit {

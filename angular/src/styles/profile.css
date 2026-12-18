@@ -19,12 +19,14 @@
 @import '../app/pages/profile/complaint-consent.css';
 @import '../app/pages/profile/complaint-signal.css';
 @import '../app/pages/profile/consent-panel.css';
+@import '../app/pages/profile/extra-sessions-card.css';
 @import '../app/pages/profile/field-test-card.css';
 @import '../app/pages/profile/grade-release-panel.css';
 @import '../app/pages/profile/grade-trend-card.css';
 @import '../app/pages/profile/health-reasons-task.css';
 @import '../app/pages/profile/learning-summary.css';
 @import '../app/pages/profile/load-curve-card.css';
+@import '../app/pages/profile/load-explanation.css';
 @import '../app/pages/profile/load-report-action.css';
 @import '../app/pages/profile/maturity-card.css';
 @import '../app/pages/profile/measurement-dialog.css';

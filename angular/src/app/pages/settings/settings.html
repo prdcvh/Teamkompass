@@ -54,11 +54,13 @@
             (change)="toggleReminders($event)"
           />
         </label>
-        <p class="muted">
-          Ist der Schalter an, bekommst du eine E-Mail an <strong>{{ notifications.accountEmail() }}</strong> (die Adresse deines Kontos), wenn vergangene Trainings noch nicht bewertet sind.
-          Jede E-Mail enthält einen Abmeldelink. Standard ist aus. Die Adresse wird nicht zusätzlich gespeichert.
-        </p>
-        <p class="muted">Hinweis: Der Versand startet erst, wenn der Erinnerungsdienst eingerichtet ist. Bis dahin wird nur deine Wahl gespeichert.</p>
+        <div class="muted">
+          Ist der Schalter an, bekommst du eine E-Mail an <strong>{{ notifications.accountEmail() }}</strong> (die Adresse deines Kontos), wenn vergangene Trainings noch nicht bewertet sind. Standard ist aus. Die Adresse wird nicht zusätzlich gespeichert.
+          <tk-info topic="Erinnerung per E-Mail">
+            <p>Jede E-Mail enthält einen Abmeldelink.</p>
+          </tk-info>
+        </div>
+        <p class="muted">Der Versand startet erst mit dem Erinnerungsdienst; bis dahin wird nur deine Wahl gespeichert.</p>
         @if (notifications.load() === 'error') {
           <div>
             <button tkButton type="button" (click)="notifications.start()">Erneut laden</button>
@@ -88,7 +90,7 @@
             }
           </select>
         </label>
-        <p class="muted">Danach richtet sich der Schulferien-Hinweis in der Planung. Solange nichts gewählt ist, gilt Hessen. Nur Trainer können das Bundesland ändern.</p>
+        <p class="muted">Bestimmt den Schulferien-Hinweis in der Planung. Solange nichts gewählt ist, gilt Hessen.</p>
         @if (teamSettings.load() === 'error') {
           <div>
             <button tkButton type="button" (click)="teamSettings.start()">Erneut laden</button>
@@ -105,24 +107,36 @@
     <tk-card>
       <div class="panel" id="hinweise" data-testid="alert-rules">
         <h2>Automatische Hinweise (Cloud, für das Team)</h2>
-        <p class="muted">Wenn-dann-Regeln: Schlägt eine eingeschaltete Regel an, erscheint auf der Startseite ein Hinweis mit Protokoll. Die Medizin-Rolle bekommt die Hinweise zu Beschwerden, Schmerz und Befinden in ihrer Ansicht.</p>
+        <div class="muted">
+          Schlägt eine eingeschaltete Regel an, erscheint auf der Startseite ein Hinweis mit Protokoll.
+          <tk-info topic="Automatische Hinweise">
+            <p>Das sind Wenn-dann-Regeln. Bei jeder Regel steht hinter dem „?“, wann sie anschlägt.</p>
+            <p>Die Medizin-Rolle bekommt die Hinweise zu Beschwerden, Schmerz und Befinden in ihrer Ansicht.</p>
+            <p>Eine E-Mail dazu kommt erst mit dem Erinnerungsdienst. Sie enthält dann keine Gesundheitsdaten, nur: „{{ alertEmailText }}“</p>
+          </tk-info>
+        </div>
         @for (rule of alertRules; track rule.id) {
-          <label class="row rule-row">
-            <span>
-              <strong>{{ rule.title }}</strong>
-              <small class="muted">Wenn: {{ rule.when }}@if (rule.audience.includes('physio')) { Hinweis an Trainer und Medizin.} @else { Hinweis an Trainer.}</small>
-            </span>
+          <div class="row rule-row">
+            <div>
+              <label [attr.for]="'alert-rule-' + rule.id"><strong>{{ rule.title }}</strong></label>
+              <div class="muted">
+                @if (rule.audience.includes('physio')) { Hinweis an Trainer und Medizin.} @else { Hinweis an Trainer.}
+                {{ ' ' }}<tk-info [topic]="rule.title + ': wann schlägt die Regel an?'">
+                  <p>Wenn: {{ rule.when }}</p>
+                </tk-info>
+              </div>
+            </div>
             <input
               type="checkbox"
               role="switch"
+              [id]="'alert-rule-' + rule.id"
               [attr.data-testid]="'alert-rule-' + rule.id"
               [checked]="teamSettings.alertSwitches()[rule.id]"
               [disabled]="teamSettings.load() !== 'ready'"
               (change)="toggleAlertRule(rule.id, $event)"
             />
-          </label>
+          </div>
         }
-        <p class="muted">Eine E-Mail dazu kommt erst mit dem Erinnerungsdienst. Sie enthält dann keine Gesundheitsdaten, nur: „{{ alertEmailText }}“</p>
       </div>
     </tk-card>
   }
@@ -147,7 +161,7 @@
             (change)="setCheckInGoal($event)"
           />
         </label>
-        <p class="muted">Das Ziel zählt die Check-ins der ganzen Mannschaft, nie einzelne Spieler. Es erscheint in der Teamanalyse. Leer lassen, wenn es kein Ziel geben soll.</p>
+        <p class="muted">Zählt die Check-ins der ganzen Mannschaft, nie einzelner Spieler, und erscheint in der Teamanalyse. Leer = kein Ziel.</p>
       </div>
     </tk-card>
   }
@@ -164,7 +178,13 @@
             }
           </select>
         </label>
-        <p class="muted">Danach richtet sich die Aufstellung: Formationen, Anzahl der Spieler auf dem Feld und der Vorschlag. 3:3 wird ohne Torwart gespielt. Bei einzelnen Spielen lässt sich die Spielform in der Aufstellung ändern. Solange nichts gewählt ist, gilt 11:11.</p>
+        <div class="muted">
+          Bestimmt Formationen und Spielerzahl in der Aufstellung. Solange nichts gewählt ist, gilt 11:11.
+          <tk-info topic="Spielform">
+            <p>Danach richtet sich auch der Aufstellungsvorschlag. 3:3 wird ohne Torwart gespielt.</p>
+            <p>Bei einzelnen Spielen lässt sich die Spielform in der Aufstellung ändern.</p>
+          </tk-info>
+        </div>
       </div>
     </tk-card>
   }
@@ -207,10 +227,13 @@
     <tk-card>
       <div class="panel" id="kennzahlen-zusammenfassung">
         <h2>Kennzahlen-Zusammenfassung (Cloud, für das Team)</h2>
-        <p class="muted">
-          Start, Aufstellung und Teamanalyse können ihre Zahlen aus einer kleinen Zusammenfassung je Spieler lesen statt aus
-          allen Einzelbewertungen. Das spart Ladezeit und Kosten; die Zahlen bleiben gleich.
-        </p>
+        <div class="muted">
+          Schnellere Übersichten, die Zahlen bleiben gleich.
+          <tk-info topic="Kennzahlen-Zusammenfassung">
+            <p>Start, Aufstellung und Teamanalyse können ihre Zahlen aus einer kleinen Zusammenfassung je Spieler lesen statt aus allen Einzelbewertungen. Das spart Ladezeit und Kosten.</p>
+            <p>„Neu berechnen“ liest einmal alle Bewertungen und baut die Zusammenfassung neu auf. „Prüfen“ vergleicht die Zusammenfassung mit einer Neuberechnung und ändert nichts.</p>
+          </tk-info>
+        </div>
         <p role="status" data-testid="stats-state">
           @switch (stats.state()) {
             @case ('on') {
@@ -228,10 +251,7 @@
           }
         </p>
         @if (stats.state() !== 'denied' && stats.state() !== 'loading') {
-          <p class="muted">
-            „Neu berechnen“ liest einmal alle Bewertungen und baut die Zusammenfassung neu auf. Bitte währenddessen nicht bewerten.
-            „Prüfen“ vergleicht die Zusammenfassung mit einer Neuberechnung und ändert nichts.
-          </p>
+          <p class="muted">Beim Neuberechnen bitte nicht bewerten.</p>
           <div class="actions">
             <button tkButton variant="primary" type="button" [disabled]="stats.busy() !== 'idle'" (click)="stats.rebuild()">
               {{ stats.busy() === 'rebuilding' ? 'Wird berechnet …' : 'Neu berechnen' }}

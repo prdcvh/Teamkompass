@@ -169,11 +169,13 @@ Seiten; Teil 5 stellt die CSP um. Neue Komponenten bekommen **keine** eigenen St
      einen `<header>` im Dialog-Inhalt. Dort mit Kindkombinator entlang des Templates eingrenzen:
      `tk-dialog > dialog > .panel > header`.
    - **Kind-Komponenten**: `tk-more-sheet a` trifft auch Links *in* Kind-Komponenten. Prüfen,
-     ob die Kinder passende Elemente/Klassen haben; sonst `>` nutzen. Wo `>` nicht passt (Seite mit
-     vielen Bausteinen, Regeln wie `h2`, `.muted`, `.head`), das Ziel-Element mit
-     `:not(:where(<Kind-Komponenten der Vorlage>) *)` begrenzen – `:where` hält die Spezifität gleich.
-     Interne Kopfzeile von `tk-dialog` dabei als `tk-dialog > dialog > .panel > header` nennen
-     (der Dialog-Inhalt gehört der Seite). Beispiel Spielerprofil (SCRUM-459):
+     ob die Kinder passende Elemente/Klassen haben; sonst `>` nutzen.
+   - Wo `>` nicht reicht (Seiten mit vielen Kind-Komponenten, SCRUM-460): das Innere der Kinder
+     ohne Spezifitätsänderung ausnehmen, z. B.
+     `app-events .muted:not(:where(tk-event-dialog *, tk-weather *))`; bei Bausteinen mit
+     `<ng-content>` nur deren eigene Elemente (`tk-dialog > dialog > .panel > header > h2`).
+     Interne Kopfzeile von `tk-dialog` dabei als `tk-dialog > dialog > .panel > header` nennen (der
+     Dialog-Inhalt gehört der Seite). Beispiel Spielerprofil (SCRUM-459):
      `app-profile .muted:not(:where(tk-status, tk-consent-panel, …) *)`.
 4. **Spezifität**: Angular hing an *jeden* Teil eines Selektors ein Attribut, global kommt das
    Element nur einmal davor. Regeln mit mehreren Teilen verlieren dadurch mehr Gewicht als Regeln

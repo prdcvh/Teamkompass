@@ -10,7 +10,7 @@ app-profile .page {
   padding: var(--tk-space-5);
 }
 
-app-profile .head:not(:where(tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-competence-card, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras) *) {
+app-profile .head:not(:where(tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-competence-card, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras, tk-extra-sessions-card, tk-load-explanation, tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
@@ -22,17 +22,17 @@ app-profile h1 {
   font-size: var(--tk-text-title);
 }
 
-app-profile h2:not(:where(tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-competence-card, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras) *) {
+app-profile h2:not(:where(tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-competence-card, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras, tk-extra-sessions-card, tk-load-explanation, tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   margin: 0 0 var(--tk-space-3);
   font-size: var(--tk-text-lg);
 }
 
-app-profile .section-title:not(:where(tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-competence-card, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras) *) {
+app-profile .section-title:not(:where(tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-competence-card, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras, tk-extra-sessions-card, tk-load-explanation, tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   margin: var(--tk-space-2) 0 calc(var(--tk-space-2) * -1);
 }
 
 /* Einklappbare Listen (SCRUM-226): Überschrift ist die Tippfläche (>= 44 px), Pfeil zeigt den Zustand. */
-app-profile .fold > summary:not(:where(tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-competence-card, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras) *) {
+app-profile .fold > summary:not(:where(tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-competence-card, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras, tk-extra-sessions-card, tk-load-explanation, tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   display: flex;
   align-items: center;
   gap: var(--tk-space-2);
@@ -41,11 +41,11 @@ app-profile .fold > summary:not(:where(tk-status, tk-complaint-signal, tk-load-r
   list-style: none;
 }
 
-app-profile .fold > summary:not(:where(tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-competence-card, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras) *)::-webkit-details-marker {
+app-profile .fold > summary:not(:where(tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-competence-card, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras, tk-extra-sessions-card, tk-load-explanation, tk-info > .trigger, tk-dialog > dialog > .panel > header) *)::-webkit-details-marker {
   display: none;
 }
 
-app-profile .fold > summary:not(:where(tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-competence-card, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras) *)::before {
+app-profile .fold > summary:not(:where(tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-competence-card, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras, tk-extra-sessions-card, tk-load-explanation, tk-info > .trigger, tk-dialog > dialog > .panel > header) *)::before {
   content: '▸';
   color: var(--tk-muted);
 }
@@ -63,7 +63,7 @@ app-profile .fold > summary:focus-visible {
   outline-offset: 2px;
 }
 
-app-profile .muted:not(:where(tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-competence-card, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras) *),
+app-profile .muted:not(:where(tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-competence-card, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras, tk-extra-sessions-card, tk-load-explanation, tk-info > .trigger, tk-dialog > dialog > .panel > header) *),
 app-profile .sync {
   margin: 0;
   color: var(--tk-muted);
@@ -129,7 +129,7 @@ app-profile .who strong {
   font-size: var(--tk-text-lg);
 }
 
-app-profile .who span:not(:where(tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-competence-card, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras) *),
+app-profile .who span:not(:where(tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-competence-card, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras, tk-extra-sessions-card, tk-load-explanation, tk-info > .trigger, tk-dialog > dialog > .panel > header) *),
 app-profile .who small {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);

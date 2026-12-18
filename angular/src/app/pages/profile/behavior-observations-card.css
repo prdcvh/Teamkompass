@@ -4,7 +4,7 @@ tk-behavior-observations-card {
   display: block;
 }
 
-tk-behavior-observations-card .panel:not(:where(tk-behavior-observation-dialog) *) {
+tk-behavior-observations-card .panel:not(:where(tk-behavior-observation-dialog) *):not(:where(tk-disclosure > .panel)) {
   display: grid;
   gap: var(--tk-space-3);
   min-width: 0;
@@ -19,12 +19,68 @@ tk-behavior-observations-card h2:not(:where(tk-behavior-observation-dialog) *) {
   font-size: var(--tk-text-lg);
 }
 
-tk-behavior-observations-card .head {
+/* Kopfzeile der Karte, nicht die des Aufklappers (tk-disclosure, SCRUM-459). */
+tk-behavior-observations-card .head:not(:where(tk-disclosure > .toggle) *) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--tk-space-2);
+}
+
+tk-behavior-observations-card .title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--tk-space-2);
+  min-width: 0;
+}
+
+/* Erklärung im Info-Dialog (SCRUM-450). */
+tk-behavior-observations-card tk-info p {
+  color: var(--tk-ink);
+  font-size: var(--tk-text-md);
+}
+
+tk-behavior-observations-card tk-info p + p {
+  margin-top: var(--tk-space-2);
+}
+
+/* Kompakter Leerzustand (SCRUM-450): eine Zelle im Raster mit einer Statuszeile, darunter je Kriterium eine
+   schlanke Zeile statt eines eigenen Kastens. */
+tk-behavior-observations-card .unobserved {
+  display: grid;
+  /* Spalte darf schmaler werden als das längste Wort (sonst schiebt „Verantwortungsübernahme“ die Zelle über den Rand). */
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--tk-space-1);
+  min-width: 0;
+  padding: var(--tk-space-2) var(--tk-space-3);
+  border: 1px dashed var(--tk-line);
+  border-radius: var(--tk-radius-md);
+}
+
+tk-behavior-observations-card .unobserved-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tk-space-2);
+  min-height: 40px;
+  font-size: var(--tk-text-sm);
+}
+
+tk-behavior-observations-card .unobserved-list li > span {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
+tk-behavior-observations-card .unobserved-list .add {
+  flex: none;
+}
+
+tk-behavior-observations-card .unobserved-list li + li {
+  border-top: 1px solid var(--tk-line);
 }
 
 tk-behavior-observations-card .muted,
@@ -102,12 +158,7 @@ tk-behavior-observations-card .add {
   white-space: normal;
 }
 
-tk-behavior-observations-card .fold summary {
-  cursor: pointer;
-  font-weight: 600;
-}
-
-tk-behavior-observations-card .fold[open] summary {
+tk-behavior-observations-card .legacy-hint {
   margin-bottom: var(--tk-space-2);
 }
 

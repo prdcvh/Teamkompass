@@ -1,0 +1,43 @@
+/* Globale Styles von <tk-empty> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“.
+   Durchgehend Kindkombinator „>“ entlang des Templates: Der Baustein reicht fremde Inhalte durch (ng-content);
+   die sollen von den Klassen hier nicht getroffen werden – wie bisher mit der Emulated-Encapsulation. */
+tk-empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tk-space-1) var(--tk-space-2);
+  min-height: 32px;
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+  line-height: 1.35;
+}
+
+/* Leerer Kreis = „nichts da“; bewusst weder grün noch Häkchen, damit es nicht wie eine Entwarnung aussieht. */
+tk-empty > .text > .marker {
+  display: inline-block;
+  margin-right: var(--tk-space-2);
+  vertical-align: 1px;
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+
+tk-empty > .text {
+  flex: 1 1 8rem;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+tk-empty[data-tone='missing'] {
+  color: var(--tk-ink);
+}
+
+tk-empty[data-tone='missing'] > .text > .marker {
+  background: var(--tk-amber);
+  border-color: var(--tk-amber);
+}
+
+tk-empty > .action {
+  flex: none;
+}

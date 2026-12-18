@@ -44,7 +44,6 @@ function readFile(file: File): Promise<ArrayBuffer> {
   selector: 'tk-schedule-import-dialog',
   imports: [Dialog, Button],
   templateUrl: './schedule-import-dialog.html',
-  styleUrl: './schedule-import-dialog.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ScheduleImportDialog {

@@ -1,0 +1,5 @@
+/* Bereich „events“: globale Komponenten-Styles (SCRUM-236), eingebunden über angular.json → styles. */
+@import '../app/pages/events/event-delete-dialog.css';
+@import '../app/pages/events/event-dialog.css';
+@import '../app/pages/events/events.css';
+@import '../app/pages/events/schedule-import-dialog.css';

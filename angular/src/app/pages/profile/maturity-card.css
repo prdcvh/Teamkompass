@@ -33,10 +33,6 @@
   font-size: var(--tk-text-sm);
 }
 
-:is(tk-maturity-card, tk-maturity-explanation) .maturity-source {
-  margin-top: var(--tk-space-3);
-}
-
 :is(tk-maturity-card, tk-maturity-explanation) .maturity-form {
   display: grid;
   gap: var(--tk-space-3);
@@ -114,19 +110,63 @@
   overflow-wrap: anywhere;
 }
 
-:is(tk-maturity-card, tk-maturity-explanation) .maturity-help {
-  margin-top: var(--tk-space-3);
+:is(tk-maturity-card, tk-maturity-explanation) .maturity-help-list {
+  margin: var(--tk-space-2) 0 0;
+  padding-left: 1.2em;
   font-size: var(--tk-text-sm);
 }
 
-:is(tk-maturity-card, tk-maturity-explanation) .maturity-help summary {
-  cursor: pointer;
-  font-weight: 600;
+:is(tk-maturity-card, tk-maturity-explanation) .maturity-help-list li + li {
+  margin-top: var(--tk-space-1);
 }
 
-:is(tk-maturity-card, tk-maturity-explanation) .maturity-help ul {
-  margin: var(--tk-space-2) 0 0;
-  padding-left: 1.2em;
+/* Kompakt seit SCRUM-451: Methodik hinter „?“, Datengrundlage und Verlauf zum Aufklappen. */
+:is(tk-maturity-card, tk-maturity-explanation) .block-head {
+  flex-wrap: wrap;
+  row-gap: var(--tk-space-1);
+}
+
+:is(tk-maturity-card, tk-maturity-explanation) .title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--tk-space-2);
+  min-width: 0;
+}
+
+:is(tk-maturity-card, tk-maturity-explanation) .title-row h2:not(:where(tk-dialog > dialog > .panel > header) *) {
+  white-space: nowrap;
+}
+
+:is(tk-maturity-card, tk-maturity-explanation) tk-info p {
+  margin: 0;
+  color: var(--tk-ink);
+  font-size: var(--tk-text-md);
+}
+
+:is(tk-maturity-card, tk-maturity-explanation) tk-info p + p {
+  margin-top: var(--tk-space-2);
+}
+
+:is(tk-maturity-card, tk-maturity-explanation) .maturity-range,
+:is(tk-maturity-card, tk-maturity-explanation) .maturity-phv {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--tk-space-2);
+  margin-top: var(--tk-space-2);
+}
+
+:is(tk-maturity-card, tk-maturity-explanation) .maturity-range > span,
+:is(tk-maturity-card, tk-maturity-explanation) .maturity-phv > span {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+:is(tk-maturity-card, tk-maturity-explanation) .maturity-missing {
+  margin-top: var(--tk-space-2);
+}
+
+:is(tk-maturity-card, tk-maturity-explanation) .maturity-fold {
+  margin-top: var(--tk-space-2);
 }
 
 @media (max-width: 480px) {

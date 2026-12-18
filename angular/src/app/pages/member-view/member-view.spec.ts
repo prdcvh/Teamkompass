@@ -196,8 +196,10 @@ describe('MemberView (Ansicht für Spieler, Eltern und Medizin)', () => {
     it('hat keine Schaltflächen zum Ändern von Plänen, Abwesenheiten oder Messwerten', async () => {
       const fixture = await render('player');
       await settled(fixture, () => expect(text(fixture)).toContain('Orientierung'));
-      const labels = [...root(fixture).querySelectorAll('button')].map((button) => button.textContent?.trim());
+      // Ausnahme (SCRUM-274, PO 15.12.2026): Einheiten außerhalb des Teams tragen Spieler und Eltern selbst ein.
+      const labels = [...root(fixture).querySelectorAll('button')].filter((button) => !button.closest('tk-extra-sessions-card')).map((button) => button.textContent?.trim());
       expect(labels.some((label) => /Bearbeiten|Löschen|\+ /.test(label ?? ''))).toBe(false);
+      await settled(fixture, () => expect(root(fixture).querySelector('[data-testid="xs-add"]')).not.toBeNull());
     });
 
     it('bietet Abmelden an und verlinkt nicht in Trainer-Bereiche', async () => {

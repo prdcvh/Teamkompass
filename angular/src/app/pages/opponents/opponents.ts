@@ -18,7 +18,6 @@ import { OpponentDialog } from './opponent-dialog';
   selector: 'app-opponents',
   imports: [Button, Card, Dialog, Icon, OpponentDialog],
   templateUrl: './opponents.html',
-  styleUrl: './opponents.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Opponents implements OnInit {

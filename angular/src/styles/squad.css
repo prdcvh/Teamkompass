@@ -1,0 +1,3 @@
+/* Bereich „squad“: globale Komponenten-Styles (SCRUM-236), eingebunden über angular.json → styles. */
+@import '../app/pages/squad/player-dialog.css';
+@import '../app/pages/squad/squad.css';

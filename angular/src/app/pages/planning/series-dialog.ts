@@ -15,7 +15,6 @@ import { Scale } from '../../ui/scale/scale';
   selector: 'tk-series-dialog',
   imports: [Dialog, Button, Scale],
   templateUrl: './series-dialog.html',
-  styleUrl: './series-dialog.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SeriesDialog {
