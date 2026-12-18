@@ -84,7 +84,6 @@ describe('Register (Seite)', () => {
     expect(root(fixture).querySelector('input[name="repeat"]')).not.toBeNull();
   });
 
-<<<<<<< ours
   it('SCRUM-423: Wahl „bestehendes Konto“ bleibt beim Neuaufbau (Browser-Zurück) erhalten', async () => {
     const first = await render({ code: 'ABCDEFGHJKLMNPQR' });
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate');
@@ -109,8 +108,6 @@ describe('Register (Seite)', () => {
     expect(root(fixture).querySelector('input[name="repeat"]')).not.toBeNull();
   });
 
-=======
->>>>>>> theirs
   it('zeigt Fehler direkt am Feld', async () => {
     const fixture = await render();
     (root(fixture).querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
