@@ -49,7 +49,6 @@ import { InfoButton } from '../../ui/info-button/info-button';
       </section>
     </tk-card>
   `,
-  styleUrls: ['../../ui/chart/chart.css', './load-curve-card.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LoadCurveCard {

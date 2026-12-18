@@ -31,7 +31,6 @@ import { InfoButton } from '../../ui/info-button/info-button';
   selector: 'tk-tactic-diagnostics-card',
   imports: [Button, Card, Disclosure, EmptyState, InfoButton, RouterLink],
   templateUrl: './tactic-diagnostics-card.html',
-  styleUrl: './tactic-diagnostics-card.css',
   providers: [TacticScenesStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

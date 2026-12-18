@@ -53,6 +53,20 @@ const SHOTS = [
     { name: 'dialog-lernpfad-bearbeiten', path: '/wissen', click: { role: 'button', name: 'Lernpfad bearbeiten:' } },
     { name: 'dialog-raetsel-bearbeiten', path: '/wissen', click: { role: 'button', name: 'Rätsel bearbeiten:' } },
     { name: 'mehr-blatt', path: '/start', only: 'mobile', click: { role: 'button', name: 'Mehr', exact: true } },
+    // SCRUM-459: Dialoge und Rückfragen im Spielerprofil.
+    { name: 'profil-foerderplan', path: '/profile/p1', click: { role: 'button', name: '+ Förderplan' } },
+    { name: 'profil-foerderplan-loeschen', path: '/profile/p1', click: { role: 'button', name: 'Förderplan löschen:' } },
+    { name: 'profil-abwesenheit', path: '/profile/p1', click: { role: 'button', name: '+ Eintrag' } },
+    { name: 'profil-messung', path: '/profile/p1', click: { role: 'button', name: '+ Messung' } },
+    { name: 'profil-kompetenz', path: '/profile/p1', click: { role: 'button', name: '+ Beobachtung' } },
+    { name: 'profil-verhalten', path: '/profile/p1', click: { role: 'button', name: 'Einschätzung zu Kommunikation eintragen' } },
+    { name: 'profil-feldtest-loeschen', path: '/profile/p1', click: { role: 'button', name: 'Feldtest löschen:' } },
+    { name: 'profil-beschwerden-zusatz', path: '/profile/p1', click: { role: 'button', name: 'Zusatz liegt vor' } },
+    { name: 'profil-noten-freigabe', path: '/profile/p1', click: { role: 'button', name: 'Bewertung veröffentlichen' } },
+    // Zustände aus SCRUM-449–453: alle Aufklapper offen, Info-Dialog offen (Profil und Spieleransicht).
+    { name: 'profil-aufgeklappt', path: '/profile/p1', clickAll: 'tk-disclosure > .toggle' },
+    { name: 'profil-info', path: '/profile/p1', click: { css: 'tk-info > .trigger' } },
+    { name: 'ansicht-aufgeklappt', path: '/ansicht?as=player', clickAll: 'tk-disclosure > .toggle' },
   ]);
 
 const VIEWPORTS = {
@@ -151,7 +165,18 @@ async function shoot(label, args) {
           await page.evaluate(() => document.getElementById('tk-splash')?.remove());
           if (shot.click) {
             // Sichtbaren Knopf nehmen: auf dem Handy ist es oft der runde „+“-Knopf statt des Textknopfs.
-            await page.getByRole(shot.click.role, { name: shot.click.name, exact: shot.click.exact ?? false }).filter({ visible: true }).first().click();
+            const target = shot.click.css
+              ? page.locator(shot.click.css)
+              : page.getByRole(shot.click.role, { name: shot.click.name, exact: shot.click.exact ?? false });
+            await target.filter({ visible: true }).first().click();
+            await page.waitForTimeout(300);
+          }
+          if (shot.clickAll) {
+            // Alle sichtbaren Treffer nacheinander anklicken (z. B. jeden Aufklapper öffnen).
+            const targets = page.locator(shot.clickAll).filter({ visible: true });
+            for (let i = 0, n = await targets.count(); i < n; i++) await targets.nth(i).click();
+            // Zurück nach oben: sonst hängt die Lage der mitlaufenden Seitenleiste im Ganzseitenbild vom letzten Klick ab.
+            await page.evaluate(() => window.scrollTo(0, 0));
             await page.waitForTimeout(300);
           }
           await page.mouse.move(0, 0);

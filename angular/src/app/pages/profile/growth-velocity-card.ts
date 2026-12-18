@@ -24,7 +24,6 @@ import { Card } from '../../ui/card/card';
   selector: 'tk-growth-velocity-card',
   imports: [Card],
   templateUrl: './growth-velocity-card.html',
-  styleUrls: ['./growth-velocity-card.css', '../../ui/chart/chart.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GrowthVelocityCard {

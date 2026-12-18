@@ -89,7 +89,6 @@ type Pending = 'publish' | 'revoke';
       }
     </tk-dialog>
   `,
-  styleUrl: './grade-release-panel.css',
 })
 export class GradeReleasePanel {
   private readonly api = inject(GradeReleasesApi);

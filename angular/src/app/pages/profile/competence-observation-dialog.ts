@@ -16,32 +16,6 @@ const blankDraft = (): ObservationDraft => ({ date: todayIso(), occasion: 'train
 @Component({
   selector: 'tk-competence-observation-dialog',
   imports: [Dialog, Button],
-  styleUrl: './record-dialogs.css',
-  styles: `
-    fieldset {
-      display: grid;
-      gap: var(--tk-space-3);
-      margin: 0;
-      padding: var(--tk-space-3);
-      border: 1px solid var(--tk-line);
-      border-radius: var(--tk-radius-md);
-    }
-    legend {
-      padding: 0 4px;
-      font-weight: 700;
-    }
-    .anchor {
-      display: block;
-      color: var(--tk-muted);
-      font-size: var(--tk-text-sm);
-      font-weight: 400;
-    }
-    @media (max-width: 600px) {
-      .grid {
-        grid-template-columns: 1fr;
-      }
-    }
-  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <tk-dialog [open]="open()" title="Beobachtung eintragen" (closed)="closed.emit()">

@@ -1,0 +1,12 @@
+/* Globale Styles von <tk-cohort-card> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-cohort-card { display: block; }
+tk-cohort-card .panel { display: grid; gap: var(--tk-space-3); min-width: 0; }
+tk-cohort-card h2,
+tk-cohort-card p { margin: 0; }
+tk-cohort-card h2 { font-size: var(--tk-text-lg); }
+tk-cohort-card .muted { color: var(--tk-muted); font-size: var(--tk-text-sm); }
+tk-cohort-card .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: var(--tk-space-3); margin: 0; }
+tk-cohort-card .facts div { display: grid; gap: 4px; min-width: 0; }
+tk-cohort-card dt { color: var(--tk-muted); font-size: var(--tk-text-sm); }
+tk-cohort-card dd { display: grid; gap: 2px; margin: 0; overflow-wrap: anywhere; }
+tk-cohort-card dd span { color: var(--tk-muted); font-size: var(--tk-text-sm); }

@@ -1,73 +1,74 @@
-:host {
+/* Globale Styles von <tk-tactic-diagnostics-card> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-tactic-diagnostics-card {
   display: block;
   min-width: 0;
 }
 
-.block,
-tk-card {
+tk-tactic-diagnostics-card .block,
+tk-tactic-diagnostics-card tk-card {
   min-width: 0;
 }
 
-.block {
+tk-tactic-diagnostics-card .block {
   display: grid;
   gap: var(--tk-space-3);
 }
 
-.title-row {
+tk-tactic-diagnostics-card .title-row {
   display: flex;
   align-items: center;
   gap: var(--tk-space-2);
   margin: var(--tk-space-2) 0 0;
 }
 
-.section-title {
+tk-tactic-diagnostics-card .section-title {
   margin: 0;
   font-size: var(--tk-text-lg);
 }
 
 /* Erklärtexte im Info-Dialog (SCRUM-450). */
-tk-info p {
+tk-tactic-diagnostics-card tk-info p {
   margin: 0;
   color: var(--tk-ink);
   font-size: var(--tk-text-md);
 }
 
-tk-info p + p {
+tk-tactic-diagnostics-card tk-info p + p {
   margin-top: var(--tk-space-2);
 }
 
-.kpi-head {
+tk-tactic-diagnostics-card .kpi-head {
   display: flex;
   align-items: center;
   gap: var(--tk-space-2);
 }
 
-.breakdown,
-.scenes {
+tk-tactic-diagnostics-card .breakdown,
+tk-tactic-diagnostics-card .scenes {
   margin-top: var(--tk-space-2);
 }
 
-.breakdown h3:first-child {
+tk-tactic-diagnostics-card .breakdown h3:first-child {
   margin-top: var(--tk-space-2);
 }
 
-h3 {
+tk-tactic-diagnostics-card h3 {
   margin: var(--tk-space-4) 0 var(--tk-space-2);
   font-size: var(--tk-text-md);
 }
 
-.muted {
+tk-tactic-diagnostics-card .muted {
   margin: 0;
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-.hint {
+tk-tactic-diagnostics-card .hint:not(:where(tk-disclosure > .toggle) *) {
   margin-top: var(--tk-space-3);
   line-height: 1.45;
 }
 
-.notice {
+tk-tactic-diagnostics-card .notice {
   display: grid;
   justify-items: start;
   gap: var(--tk-space-3);
@@ -77,41 +78,41 @@ h3 {
   border-radius: var(--tk-radius-lg);
 }
 
-.notice p {
+tk-tactic-diagnostics-card .notice p {
   margin: 0;
 }
 
-.facts {
+tk-tactic-diagnostics-card .facts {
   display: grid;
   gap: var(--tk-space-2);
   margin: 0 0 var(--tk-space-3);
 }
 
-.facts div {
+tk-tactic-diagnostics-card .facts div {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: var(--tk-space-1) var(--tk-space-3);
 }
 
-.facts dt {
+tk-tactic-diagnostics-card .facts dt {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-.facts dd {
+tk-tactic-diagnostics-card .facts dd {
   margin: 0;
   font-weight: 600;
   text-align: right;
 }
 
-.kpis {
+tk-tactic-diagnostics-card .kpis {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
   gap: var(--tk-space-3);
 }
 
-.kpi {
+tk-tactic-diagnostics-card .kpi {
   display: grid;
   gap: var(--tk-space-1);
   padding: var(--tk-space-3) var(--tk-space-4);
@@ -120,55 +121,55 @@ h3 {
   min-width: 0;
 }
 
-.kpi span {
+tk-tactic-diagnostics-card .kpi span {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
   font-weight: 600;
 }
 
-.kpi strong {
+tk-tactic-diagnostics-card .kpi strong {
   font-size: var(--tk-text-lg);
   overflow-wrap: anywhere;
 }
 
-.kpi[data-reliable='false'] strong {
+tk-tactic-diagnostics-card .kpi[data-reliable='false'] strong {
   font-size: var(--tk-text-md);
   font-weight: 600;
 }
 
 
-table {
+tk-tactic-diagnostics-card table {
   width: 100%;
   border-collapse: collapse;
   font-size: var(--tk-text-sm);
 }
 
-th,
-td {
+tk-tactic-diagnostics-card th,
+tk-tactic-diagnostics-card td {
   padding: var(--tk-space-2) var(--tk-space-3);
   text-align: left;
   vertical-align: top;
   border-top: 1px solid var(--tk-line);
 }
 
-th {
+tk-tactic-diagnostics-card th {
   color: var(--tk-muted);
   font-weight: 600;
   white-space: nowrap;
 }
 
-td[data-reliable='false'] {
+tk-tactic-diagnostics-card td[data-reliable='false'] {
   color: var(--tk-muted);
 }
 
-.list {
+tk-tactic-diagnostics-card .list {
   display: grid;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.list li {
+tk-tactic-diagnostics-card .list li {
   display: grid;
   gap: 2px;
   padding: var(--tk-space-2) 0;
@@ -176,21 +177,21 @@ td[data-reliable='false'] {
   overflow-wrap: anywhere;
 }
 
-.list a {
+tk-tactic-diagnostics-card .list a {
   color: inherit;
 }
 
-.list small {
+tk-tactic-diagnostics-card .list small {
   color: var(--tk-muted);
 }
 
-.url {
+tk-tactic-diagnostics-card .url {
   user-select: all;
 }
 
 /* Schmal: jede Tabellenzeile wird zur Karte mit Beschriftung, damit nichts seitlich scrollt. */
 @media (max-width: 560px) {
-  thead {
+  tk-tactic-diagnostics-card thead {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -198,19 +199,19 @@ td[data-reliable='false'] {
     clip: rect(0 0 0 0);
   }
 
-  table,
-  tbody,
-  tr,
-  td {
+  tk-tactic-diagnostics-card table,
+tk-tactic-diagnostics-card tbody,
+tk-tactic-diagnostics-card tr,
+tk-tactic-diagnostics-card td {
     display: block;
   }
 
-  tr {
+  tk-tactic-diagnostics-card tr {
     padding: var(--tk-space-2) 0;
     border-top: 1px solid var(--tk-line);
   }
 
-  td {
+  tk-tactic-diagnostics-card td {
     display: flex;
     justify-content: space-between;
     gap: var(--tk-space-3);
@@ -219,17 +220,17 @@ td[data-reliable='false'] {
     text-align: right;
   }
 
-  td::before {
+  tk-tactic-diagnostics-card td::before {
     content: attr(data-label);
     color: var(--tk-muted);
     text-align: left;
   }
 
-  td:first-child {
+  tk-tactic-diagnostics-card td:first-child {
     font-weight: 600;
   }
 
-  .facts dd {
+  tk-tactic-diagnostics-card .facts dd {
     text-align: left;
   }
 }

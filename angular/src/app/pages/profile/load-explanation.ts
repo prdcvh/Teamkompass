@@ -48,51 +48,6 @@ import type { InjuryRisk } from '../../core/analysis/risk';
       </div>
     }
   `,
-  styles: `
-    .lx {
-      display: grid;
-      gap: 4px;
-      font-size: var(--tk-text-sm);
-    }
-    h3 {
-      margin: var(--tk-space-2) 0 0;
-      font-size: var(--tk-text-sm);
-      font-weight: 700;
-    }
-    ul,
-    ol {
-      margin: 0;
-      padding-left: var(--tk-space-5, 20px);
-      overflow-wrap: anywhere;
-    }
-    li + li {
-      margin-top: 2px;
-    }
-    p {
-      margin: var(--tk-space-2) 0 0;
-      overflow-wrap: anywhere;
-    }
-    .lx-more,
-    .lx-age {
-      color: var(--tk-muted);
-    }
-    .lx-link {
-      justify-self: start;
-      min-height: 44px;
-      padding: 0;
-      font: inherit;
-      color: var(--tk-blue, #2563eb);
-      text-align: left;
-      text-decoration: underline;
-      background: none;
-      border: 0;
-      cursor: pointer;
-    }
-    .lx-link:focus-visible {
-      outline: 2px solid currentColor;
-      outline-offset: 2px;
-    }
-  `,
 })
 export class LoadExplanationCard {
   readonly risk = input.required<InjuryRisk>();

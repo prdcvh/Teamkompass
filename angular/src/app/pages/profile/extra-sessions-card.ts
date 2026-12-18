@@ -43,7 +43,6 @@ const AUTHOR_LABELS: Readonly<Record<ExtraSession['by'], string>> = { trainer: '
   selector: 'tk-extra-sessions-card',
   imports: [Button, Card, Scale],
   templateUrl: './extra-sessions-card.html',
-  styleUrl: './extra-sessions-card.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ExtraSessionsCard {

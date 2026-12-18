@@ -23,7 +23,6 @@ import { CompetenceObservationDialog } from './competence-observation-dialog';
   selector: 'tk-competence-card',
   imports: [Button, Card, Dialog, Disclosure, EmptyState, InfoButton, CompetenceObservationDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrls: ['./profile-stats.css', './competence-card.css'],
   template: `
     @if (service.visible()) {
       <tk-card>
