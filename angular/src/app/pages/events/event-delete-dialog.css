@@ -1,19 +1,20 @@
-.error {
+/* Globale Styles von <tk-event-delete-dialog> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-event-delete-dialog .error {
   color: var(--tk-red);
 }
 
-.confirm-actions {
+tk-event-delete-dialog .confirm-actions {
   display: flex;
   justify-content: flex-end;
   gap: var(--tk-space-2);
 }
 
-.confirm-actions.stacked {
+tk-event-delete-dialog .confirm-actions.stacked {
   flex-wrap: wrap;
 }
 
-.preview,
-.hint {
+tk-event-delete-dialog .preview,
+tk-event-delete-dialog .hint {
   margin: 0 0 var(--tk-space-3);
   padding: var(--tk-space-3);
   color: var(--tk-ink);
@@ -24,15 +25,15 @@
 }
 
 @media (max-width: 720px) {
-  .confirm-actions.stacked {
+  tk-event-delete-dialog .confirm-actions.stacked {
     flex-direction: column;
   }
 
-  .confirm-actions.stacked button:first-child {
+  tk-event-delete-dialog .confirm-actions.stacked button:first-child {
     order: 3;
   }
 
-  .confirm-actions.stacked button {
+  tk-event-delete-dialog .confirm-actions.stacked button {
     width: 100%;
   }
 }

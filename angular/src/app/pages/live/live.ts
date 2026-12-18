@@ -42,7 +42,6 @@ import { SyncService } from '../../core/shell/sync.service';
   selector: 'app-live',
   imports: [RouterLink],
   templateUrl: './live.html',
-  styleUrl: './live.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Live implements OnInit, OnDestroy {

@@ -42,7 +42,6 @@ import { ScheduleImportDialog } from './schedule-import-dialog';
   selector: 'app-events',
   imports: [NgTemplateOutlet, RouterLink, Button, Card, Icon, EventDialog, EventDeleteDialog, ScheduleImportDialog, Weather, BreakNotice],
   templateUrl: './events.html',
-  styleUrl: './events.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Events implements OnInit {

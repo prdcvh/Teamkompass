@@ -1,0 +1,5 @@
+/* Bereich „planning“: globale Komponenten-Styles (SCRUM-236), eingebunden über angular.json → styles. */
+@import '../app/pages/planning/break-dialog.css';
+@import '../app/pages/planning/planning.css';
+@import '../app/pages/planning/school-holidays-hint.css';
+@import '../app/pages/planning/series-dialog.css';

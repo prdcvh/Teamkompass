@@ -1,21 +1,22 @@
-:host {
+/* Globale Styles von <tk-tactic-scenes-panel> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-tactic-scenes-panel {
   display: block;
   min-width: 0;
 }
 
-tk-card,
-.scenes,
-.form {
+tk-tactic-scenes-panel tk-card,
+tk-tactic-scenes-panel .scenes,
+tk-tactic-scenes-panel .form {
   min-width: 0;
 }
 
-.section-title {
+tk-tactic-scenes-panel .section-title {
   margin: 0;
   font-size: var(--tk-text-lg);
 }
 
 /* Einklappbar wie im Profil (SCRUM-226): Überschrift ist die Tippfläche (>= 44 px). */
-.fold > summary {
+tk-tactic-scenes-panel .fold > summary {
   display: flex;
   align-items: center;
   gap: var(--tk-space-2);
@@ -24,52 +25,52 @@ tk-card,
   list-style: none;
 }
 
-.fold > summary::-webkit-details-marker {
+tk-tactic-scenes-panel .fold > summary::-webkit-details-marker {
   display: none;
 }
 
-.fold > summary::before {
+tk-tactic-scenes-panel .fold > summary::before {
   content: '▸';
   color: var(--tk-muted);
 }
 
-.fold[open] > summary::before {
+tk-tactic-scenes-panel .fold[open] > summary::before {
   content: '▾';
 }
 
-.fold > summary:focus-visible {
+tk-tactic-scenes-panel .fold > summary:focus-visible {
   outline: 2px solid var(--tk-primary, currentColor);
   outline-offset: 2px;
 }
 
-.scenes {
+tk-tactic-scenes-panel .scenes {
   display: grid;
   gap: var(--tk-space-4);
 }
 
-.muted {
+tk-tactic-scenes-panel .muted {
   margin: 0;
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
   font-weight: 400;
 }
 
-.intro {
+tk-tactic-scenes-panel .intro {
   line-height: 1.45;
 }
 
-.form {
+tk-tactic-scenes-panel .form {
   display: grid;
   gap: var(--tk-space-3);
 }
 
-.row {
+tk-tactic-scenes-panel .row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 9rem);
   gap: var(--tk-space-3);
 }
 
-fieldset {
+tk-tactic-scenes-panel fieldset {
   display: grid;
   gap: var(--tk-space-2);
   min-width: 0;
@@ -78,20 +79,20 @@ fieldset {
   border: 0;
 }
 
-legend {
+tk-tactic-scenes-panel legend {
   padding: 0;
   margin-bottom: var(--tk-space-2);
   font-size: var(--tk-text-sm);
   font-weight: 600;
 }
 
-.choices {
+tk-tactic-scenes-panel .choices {
   display: flex;
   flex-wrap: wrap;
   gap: var(--tk-space-2);
 }
 
-.choice {
+tk-tactic-scenes-panel .choice {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -104,40 +105,40 @@ legend {
   cursor: pointer;
 }
 
-.choice[data-checked='true'] {
+tk-tactic-scenes-panel .choice[data-checked='true'] {
   border-color: var(--tk-ink);
   background: var(--tk-field);
   font-weight: 600;
 }
 
-.choice input {
+tk-tactic-scenes-panel .choice input {
   margin: 0;
 }
 
-.criteria {
+tk-tactic-scenes-panel .criteria {
   line-height: 1.4;
 }
 
-.error {
+tk-tactic-scenes-panel .error {
   margin: 0;
   color: var(--tk-red);
   font-size: var(--tk-text-sm);
   font-weight: 500;
 }
 
-.actions {
+tk-tactic-scenes-panel .actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--tk-space-3);
 }
 
-.saved {
+tk-tactic-scenes-panel .saved {
   color: var(--tk-green);
   font-size: var(--tk-text-sm);
 }
 
-.notice {
+tk-tactic-scenes-panel .notice {
   display: grid;
   justify-items: start;
   gap: var(--tk-space-3);
@@ -147,23 +148,23 @@ legend {
   border-radius: var(--tk-radius-lg);
 }
 
-.notice p {
+tk-tactic-scenes-panel .notice p {
   margin: 0;
 }
 
-h3 {
+tk-tactic-scenes-panel h3 {
   margin: 0;
   font-size: var(--tk-text-md);
 }
 
-.list {
+tk-tactic-scenes-panel .list {
   display: grid;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.list li {
+tk-tactic-scenes-panel .list li {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -173,7 +174,7 @@ h3 {
   border-top: 1px solid var(--tk-line);
 }
 
-.what {
+tk-tactic-scenes-panel .what {
   display: grid;
   gap: var(--tk-space-1);
   min-width: 0;
@@ -181,33 +182,33 @@ h3 {
   overflow-wrap: anywhere;
 }
 
-.what a {
+tk-tactic-scenes-panel .what a {
   color: inherit;
 }
 
-.chips {
+tk-tactic-scenes-panel .chips {
   display: flex;
   flex-wrap: wrap;
   gap: var(--tk-space-1);
 }
 
-.video {
+tk-tactic-scenes-panel .video {
   color: var(--tk-muted);
 }
 
-.url {
+tk-tactic-scenes-panel .url {
   user-select: all;
   overflow-wrap: anywhere;
 }
 
-.row-actions {
+tk-tactic-scenes-panel .row-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--tk-space-2);
 }
 
 @media (max-width: 520px) {
-  .row {
+  tk-tactic-scenes-panel .row {
     grid-template-columns: minmax(0, 1fr);
   }
 }
