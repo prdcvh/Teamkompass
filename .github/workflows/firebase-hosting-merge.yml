@@ -11,7 +11,7 @@ on:
       - main
 jobs:
   verify:
-    runs-on: ubuntu-24.04 # SCRUM-391 feste Runner-Version, ubuntu-latest (26.04) kann Playwright-Chromium nicht installieren
+    runs-on: ubuntu-26.04 # SCRUM-398 bewusst feste Runner-Version (kein ubuntu-latest)
     permissions:
       contents: read
     steps:
@@ -60,7 +60,7 @@ jobs:
           retention-days: 1
   build_and_deploy:
     needs: verify
-    runs-on: ubuntu-24.04 # SCRUM-391 feste Runner-Version, ubuntu-latest (26.04) kann Playwright-Chromium nicht installieren
+    runs-on: ubuntu-26.04 # SCRUM-398 bewusst feste Runner-Version (kein ubuntu-latest)
     steps:
       - uses: actions/checkout@v7
         with:
@@ -117,7 +117,7 @@ jobs:
   # Schluessel installiert nur die gelockte Firebase-CLI (tests/rules, SCRUM-90/229) und laedt hoch (wie SCRUM-57).
   build_functions:
     needs: verify
-    runs-on: ubuntu-24.04 # SCRUM-391 feste Runner-Version, ubuntu-latest (26.04) kann Playwright-Chromium nicht installieren
+    runs-on: ubuntu-26.04 # SCRUM-398 bewusst feste Runner-Version (kein ubuntu-latest)
     permissions:
       contents: read
     steps:
@@ -144,7 +144,7 @@ jobs:
   # Einstellungen, die Mindestkosten erhoehen, brechen den Deploy ab (FIREBASE_SETUP.md §14).
   deploy_functions:
     needs: build_functions
-    runs-on: ubuntu-24.04 # SCRUM-391 feste Runner-Version, ubuntu-latest (26.04) kann Playwright-Chromium nicht installieren
+    runs-on: ubuntu-26.04 # SCRUM-398 bewusst feste Runner-Version (kein ubuntu-latest)
     permissions:
       contents: read
     concurrency:
