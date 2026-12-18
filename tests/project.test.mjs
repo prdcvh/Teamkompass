@@ -33,6 +33,17 @@ test("Hosting setzt grundlegende Browser-Sicherheitsheader", async () => {
   }
 });
 
+test("Alle Hosting-Targets liefern Cross-Origin-Resource-Policy: same-origin fuer jede Antwort (SCRUM-409)", async () => {
+  const config = JSON.parse(await read("firebase.json"));
+  assert.deepEqual(config.hosting.map((target) => target.target).sort(), ["main", "u14", "u15", "u17"]);
+  for (const target of config.hosting) {
+    // Die Quelle "**" trifft HTML, JS/CSS, Icons und das Web-App-Manifest.
+    const block = target.headers.find((entry) => entry.source === "**");
+    const values = (block?.headers ?? []).filter((header) => header.key === "Cross-Origin-Resource-Policy").map((header) => header.value);
+    assert.deepEqual(values, ["same-origin"], `${target.target}: Cross-Origin-Resource-Policy fehlt oder ist nicht genau 'same-origin'`);
+  }
+});
+
 test("CSP erlaubt nur eigene Skripte und die benoetigten Google- und Wetter-Dienste (SCRUM-62, SCRUM-96)", async () => {
   const config = JSON.parse(await read("firebase.json"));
   for (const target of config.hosting) {

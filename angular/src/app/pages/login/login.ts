@@ -154,6 +154,22 @@ export class Login {
     await this.leaveIfSignedIn();
   }
 
+  /**
+   * SCRUM-422: Ein nach „Konto anlegen“ angezeigter Hinweis folgt der Eingabe. Nur Felder, die gerade einen Hinweis zeigen,
+   * werden neu bewertet (korrigiert → Hinweis und aria-invalid verschwinden); andere Felder bleiben bis zum nächsten Absenden
+   * ruhig. Löst nie eine Anfrage aus.
+   */
+  protected refreshAccountErrors(): void {
+    const shown = this.accountErrors();
+    if (Object.keys(shown).length === 0) return;
+    const fresh = validateStaffDraft({ email: this.newEmail, password: this.newPassword, repeat: this.newRepeat });
+    const next: StaffErrors = {};
+    if (shown.email && fresh.email) next.email = fresh.email;
+    if (shown.password && fresh.password) next.password = fresh.password;
+    if (shown.repeat && fresh.repeat) next.repeat = fresh.repeat;
+    this.accountErrors.set(next);
+  }
+
   private async leaveIfSignedIn(): Promise<void> {
     if (this.auth.status() === 'ready') await this.router.navigateByUrl(homeFor(this.session.role()));
     // Vereinsadmin ohne eigenes Team (SCRUM-289): direkt in die Vereinsübersicht.
