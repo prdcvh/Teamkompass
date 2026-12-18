@@ -53,6 +53,10 @@
               "value": "same-origin-allow-popups"
             },
             {
+              "key": "Cross-Origin-Resource-Policy",
+              "value": "same-origin"
+            },
+            {
               "key": "Cache-Control",
               "value": "no-cache"
             }
@@ -126,6 +130,10 @@
             {
               "key": "Cross-Origin-Opener-Policy",
               "value": "same-origin-allow-popups"
+            },
+            {
+              "key": "Cross-Origin-Resource-Policy",
+              "value": "same-origin"
             },
             {
               "key": "Cache-Control",
@@ -203,6 +211,10 @@
               "value": "same-origin-allow-popups"
             },
             {
+              "key": "Cross-Origin-Resource-Policy",
+              "value": "same-origin"
+            },
+            {
               "key": "Cache-Control",
               "value": "no-cache"
             }
@@ -276,6 +288,10 @@
             {
               "key": "Cross-Origin-Opener-Policy",
               "value": "same-origin-allow-popups"
+            },
+            {
+              "key": "Cross-Origin-Resource-Policy",
+              "value": "same-origin"
             },
             {
               "key": "Cache-Control",
