@@ -8,7 +8,6 @@ import { Icon } from '../../ui/icon/icon';
   selector: 'tk-tab-bar',
   imports: [RouterLink, RouterLinkActive, Icon],
   templateUrl: './tab-bar.html',
-  styleUrl: './tab-bar.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TabBar {

@@ -12,6 +12,8 @@ import { SyncService } from '../../core/shell/sync.service';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { Chip, type Tone } from '../../ui/chip/chip';
+import { Disclosure } from '../../ui/disclosure/disclosure';
+import { InfoButton } from '../../ui/info-button/info-button';
 import { MeasurementDialog } from '../profile/measurement-dialog';
 
 const TONES: Readonly<Record<PlanStatus, Tone>> = {
@@ -31,9 +33,8 @@ const TONES: Readonly<Record<PlanStatus, Tone>> = {
  */
 @Component({
   selector: 'app-measurement-plan',
-  imports: [Button, Card, Chip, MeasurementDialog, RouterLink],
+  imports: [Button, Card, Chip, Disclosure, InfoButton, MeasurementDialog, RouterLink],
   templateUrl: './measurement-plan.html',
-  styleUrl: './measurement-plan.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MeasurementPlan implements OnInit, OnDestroy {

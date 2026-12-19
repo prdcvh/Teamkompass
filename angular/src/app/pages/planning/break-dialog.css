@@ -1,42 +1,43 @@
-form {
+/* Globale Styles von <tk-break-dialog> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-break-dialog form {
   display: grid;
   gap: var(--tk-space-4);
   max-height: 70vh;
   overflow-y: auto;
 }
 
-.field {
+tk-break-dialog .field {
   display: grid;
   gap: 6px;
   align-content: start;
 }
 
-.grid {
+tk-break-dialog .grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--tk-space-3);
 }
 
-p {
+tk-break-dialog p {
   margin: 0;
 }
 
-.hint {
+tk-break-dialog .hint {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-.error {
+tk-break-dialog .error {
   color: var(--tk-red);
   font-size: var(--tk-text-sm);
   font-weight: 400;
 }
 
-[aria-invalid='true'] {
+tk-break-dialog [aria-invalid='true'] {
   border-color: var(--tk-red);
 }
 
-menu {
+tk-break-dialog menu {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -45,17 +46,18 @@ menu {
   padding: 0;
 }
 
-.delete {
+/* `.tk-button` davor: muss gegen Größe/Variante des Knopf-Bausteins gewinnen (bisher Zufall der Style-Reihenfolge, SCRUM-458). */
+tk-break-dialog .tk-button.delete {
   margin-right: auto;
   color: var(--tk-red);
 }
 
-button,
-input {
+tk-break-dialog button:not(:where(tk-dialog > dialog > .panel > header > .tools > .close)),
+tk-break-dialog input {
   touch-action: manipulation;
 }
 
-.preview {
+tk-break-dialog .preview {
   padding: var(--tk-space-3);
   color: var(--tk-ink);
   background: var(--tk-field);
@@ -65,19 +67,19 @@ input {
 }
 
 @media (max-width: 720px) {
-  .grid {
+  tk-break-dialog .grid {
     grid-template-columns: 1fr;
   }
 
-  menu button {
+  tk-break-dialog menu button.tk-button {
     min-height: var(--tk-touch);
   }
 
-  form {
+  tk-break-dialog form {
     max-height: 78vh;
   }
 
-  menu {
+  tk-break-dialog menu {
     position: sticky;
     bottom: 0;
     padding-top: var(--tk-space-2);

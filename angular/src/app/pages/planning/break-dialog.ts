@@ -11,7 +11,6 @@ import { Dialog } from '../../ui/dialog/dialog';
   selector: 'tk-break-dialog',
   imports: [Dialog, Button],
   templateUrl: './break-dialog.html',
-  styleUrl: './break-dialog.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BreakDialog {

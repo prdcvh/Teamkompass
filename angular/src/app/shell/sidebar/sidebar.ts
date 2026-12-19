@@ -12,7 +12,6 @@ import { Icon } from '../../ui/icon/icon';
   selector: 'tk-sidebar',
   imports: [RouterLink, RouterLinkActive, Icon],
   templateUrl: './sidebar.html',
-  styleUrl: './sidebar.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Sidebar {

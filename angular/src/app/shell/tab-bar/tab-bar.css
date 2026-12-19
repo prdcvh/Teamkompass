@@ -1,4 +1,5 @@
-:host {
+/* Globale Styles von <tk-tab-bar> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-tab-bar {
   position: fixed;
   right: 0;
   bottom: 0;
@@ -9,14 +10,14 @@
   backdrop-filter: blur(10px);
 }
 
-nav {
+tk-tab-bar nav {
   display: flex;
   justify-content: space-between;
   padding: var(--tk-space-2) var(--tk-space-2) calc(var(--tk-space-2) + env(safe-area-inset-bottom));
 }
 
-a,
-button {
+tk-tab-bar a,
+tk-tab-bar button {
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -31,22 +32,22 @@ button {
   text-decoration: none;
 }
 
-.pill {
+tk-tab-bar .pill {
   display: flex;
   padding: 4px 16px;
   border-radius: var(--tk-radius-lg);
 }
 
-.pill tk-icon {
+tk-tab-bar .pill tk-icon {
   width: 24px;
   height: 24px;
 }
 
-.active {
+tk-tab-bar .active {
   color: var(--tk-red);
   font-weight: 700;
 }
 
-.active .pill {
+tk-tab-bar .active .pill {
   background: var(--tk-soft-red);
 }

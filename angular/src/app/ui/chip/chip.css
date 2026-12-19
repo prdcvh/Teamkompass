@@ -1,4 +1,5 @@
-:host {
+/* Globale Styles von <tk-chip> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-chip {
   display: inline-flex;
   align-items: center;
   padding: 4px 10px;
@@ -10,22 +11,22 @@
   white-space: nowrap;
 }
 
-:host([data-tone='red']) {
+tk-chip[data-tone='red'] {
   color: var(--tk-red);
   background: var(--tk-soft-red);
 }
 
-:host([data-tone='green']) {
+tk-chip[data-tone='green'] {
   color: var(--tk-green);
   background: var(--tk-soft-green);
 }
 
-:host([data-tone='amber']) {
+tk-chip[data-tone='amber'] {
   color: var(--tk-amber);
   background: var(--tk-soft-amber);
 }
 
-:host([data-tone='blue']) {
+tk-chip[data-tone='blue'] {
   color: var(--tk-blue);
   background: var(--tk-soft-blue);
 }

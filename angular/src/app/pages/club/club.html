@@ -115,12 +115,15 @@
                 <h3>Vereinsvergleich zwischen den Teams</h3>
                 <span class="state" [class.on]="club.comparisonEnabled">{{ club.comparisonEnabled ? 'Eingeschaltet' : 'Ausgeschaltet' }}</span>
               </div>
-              <p class="muted">
-                Wenn eingeschaltet, sehen die Trainer der Teams deines Vereins die anderen Teams im Vergleich (Teilnahme,
-                Anstrengung, Trainingsfokus, Teamnote, Schlüsselspieler) und jeden Spieler im Vergleich zu seinem Jahrgang im
-                Verein. Spieler, Eltern, Medizin, Scouts und andere Vereine sehen nichts davon. Gesundheitsdaten, Notizen und
+              <div class="muted">
+                Wenn eingeschaltet, sehen die Trainer der Teams deines Vereins die anderen Teams und jeden Spieler im Vergleich.
+                Spieler, Eltern, Medizin, Scouts und andere Vereine sehen nichts davon. Gesundheitsdaten, Notizen und
                 Elternangaben werden nie geteilt. Beim Ausschalten werden die geteilten Werte gelöscht.
-              </p>
+                <tk-info topic="Was wird verglichen?">
+                  <p>Die Teams im Vergleich: Teilnahme, Anstrengung, Trainingsfokus, Teamnote, Schlüsselspieler.</p>
+                  <p>Jeder Spieler wird mit seinem Jahrgang im Verein verglichen.</p>
+                </tk-info>
+              </div>
               <div>
                 <button tkButton [variant]="club.comparisonEnabled ? 'neutral' : 'primary'" type="button" [disabled]="overview.busy()" (click)="overview.setComparison(club.clubId, !club.comparisonEnabled)">
                   {{ club.comparisonEnabled ? 'Vergleich ausschalten' : 'Vergleich einschalten' }}

@@ -1,8 +1,9 @@
-:host {
+/* Globale Styles von <tk-event-details> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-event-details {
   display: block;
 }
 
-.details {
+tk-event-details .details {
   display: grid;
   gap: var(--tk-space-3);
   padding: var(--tk-space-4);
@@ -11,61 +12,61 @@
   border-radius: var(--tk-radius-lg);
 }
 
-.details-head {
+tk-event-details .details-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--tk-space-2);
 }
 
-.details-head h2 {
+tk-event-details .details-head h2 {
   margin: 0;
   font-size: var(--tk-text-lg);
 }
 
 /* Felder nebeneinander, auf dem Handy zweispaltig: die Details sollen das Bewertungsformular nicht weit nach unten schieben. */
-.facts {
+tk-event-details .facts {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
   gap: var(--tk-space-3) var(--tk-space-4);
   margin: 0;
 }
 
-.fact {
+tk-event-details .fact {
   display: grid;
   gap: 2px;
   min-width: 0;
 }
 
-dt,
-.label {
+tk-event-details dt,
+tk-event-details .label {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-dd {
+tk-event-details dd {
   margin: 0;
   overflow-wrap: anywhere;
 }
 
 /* Zeilenumbrüche der Notiz bleiben erhalten; der Text wird nie als HTML ausgewertet. */
-.notes {
+tk-event-details .notes {
   margin: 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
-.hint {
+tk-event-details .hint {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-.error {
+tk-event-details .error {
   color: var(--tk-red);
   font-size: var(--tk-text-sm);
 }
 
-.edit-pen {
+tk-event-details .edit-pen {
   display: inline-grid;
   place-items: center;
   width: 44px;
@@ -79,39 +80,39 @@ dd {
   touch-action: manipulation;
 }
 
-.edit-pen:hover {
+tk-event-details .edit-pen:hover {
   background: var(--tk-line);
 }
 
-.edit-pen:focus-visible {
+tk-event-details .edit-pen:focus-visible {
   outline: none;
   box-shadow: var(--tk-focus-ring);
 }
 
-.opponent-plan {
+tk-event-details .opponent-plan {
   padding-top: var(--tk-space-3);
   border-top: 1px solid var(--tk-line);
 }
 
-.opponent-plan h3 {
+tk-event-details .opponent-plan h3 {
   margin: 0 0 4px;
   font-size: 1rem;
 }
 
-.opponent-plan dl {
+tk-event-details .opponent-plan dl {
   display: grid;
   gap: var(--tk-space-3);
   margin: 0;
 }
 
-.plan-meta {
+tk-event-details .plan-meta {
   margin: 0 0 8px;
   opacity: 0.8;
   font-size: 0.9rem;
 }
 
 /* Aufwärmprogramm (SCRUM-178) */
-.warmup {
+tk-event-details .warmup {
   display: grid;
   gap: var(--tk-space-3);
   padding: var(--tk-space-3);
@@ -119,11 +120,11 @@ dd {
   border-radius: var(--tk-radius-md);
 }
 
-.warmup p {
+tk-event-details .warmup p {
   margin: 0;
 }
 
-.warmup-check {
+tk-event-details .warmup-check {
   display: flex;
   align-items: center;
   gap: var(--tk-space-3);
@@ -131,51 +132,51 @@ dd {
   font-weight: 600;
 }
 
-.warmup-check input {
+tk-event-details .warmup-check input {
   width: 22px;
   height: 22px;
 }
 
-.warmup-program {
+tk-event-details .warmup-program {
   max-width: 320px;
 }
 
-.warmup a {
+tk-event-details .warmup a {
   color: inherit;
   text-decoration: underline;
 }
 
-.warmup a:focus-visible {
+tk-event-details .warmup a:focus-visible {
   outline: 2px solid var(--tk-red);
   outline-offset: 2px;
 }
 
-.bio-banding {
+tk-event-details .bio-banding {
   display: grid;
   gap: var(--tk-space-2);
 }
 
-.bio-banding h3,
-.bio-banding p {
+tk-event-details .bio-banding h3,
+tk-event-details .bio-banding p {
   margin: 0;
 }
 
-.bio-group {
+tk-event-details .bio-group {
   display: grid;
   gap: 2px;
 }
 
-.bio-group ul {
+tk-event-details .bio-group ul {
   margin: 0;
   padding-left: var(--tk-space-4);
 }
 
-button,
-input,
-select {
+tk-event-details button,
+tk-event-details input,
+tk-event-details select {
   touch-action: manipulation;
 }
 
-.bio-cause {
+tk-event-details .bio-cause {
   display: block;
 }

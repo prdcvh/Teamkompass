@@ -1,0 +1,7 @@
+/* Bereich „knowledge“: globale Komponenten-Styles (SCRUM-236), eingebunden über angular.json → styles. */
+@import '../app/pages/knowledge/knowledge.css';
+@import '../app/pages/knowledge/learning-paths.css';
+@import '../app/pages/knowledge/puzzles.css';
+@import '../app/pages/knowledge/entry-dialog.css';
+@import '../app/pages/knowledge/path-dialog.css';
+@import '../app/pages/knowledge/puzzle-dialog.css';

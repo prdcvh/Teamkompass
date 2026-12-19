@@ -1,60 +1,61 @@
-:host {
+/* Globale Styles von <tk-field-test-card> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-field-test-card {
   display: block;
 }
 
-.ft-block {
+tk-field-test-card .ft-block {
   display: grid;
   gap: var(--tk-space-3);
 }
 
-.ft-head {
+tk-field-test-card .ft-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--tk-space-3);
 }
 
-h2,
-h3 {
+tk-field-test-card h2,
+tk-field-test-card h3 {
   margin: 0;
 }
 
-h2 {
+tk-field-test-card h2 {
   font-size: var(--tk-text-lg);
 }
 
-h3 {
+tk-field-test-card h3 {
   font-size: var(--tk-text-md);
 }
 
-.muted {
+tk-field-test-card .muted {
   margin: 0;
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-.pad {
+tk-field-test-card .pad {
   padding: var(--tk-space-3) var(--tk-space-1);
 }
 
-.group {
+tk-field-test-card .group {
   display: grid;
   gap: 2px;
   padding: var(--tk-space-3) 0 0;
 }
 
-.group + .group {
+tk-field-test-card .group + .group {
   border-top: 1px solid var(--tk-line);
 }
 
-.ft-list {
+tk-field-test-card .ft-list {
   display: grid;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.ft-list li {
+tk-field-test-card .ft-list li {
   display: flex;
   justify-content: space-between;
   gap: var(--tk-space-3);
@@ -62,28 +63,28 @@ h3 {
   min-width: 0;
 }
 
-.ft-list li + li {
+tk-field-test-card .ft-list li + li {
   border-top: 1px dashed var(--tk-line);
 }
 
-.ft-list li > div:first-child {
+tk-field-test-card .ft-list li > div:first-child {
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
-.ft-list p {
+tk-field-test-card .ft-list p {
   margin: 4px 0 0;
 }
 
-.small {
+tk-field-test-card .small {
   font-size: var(--tk-text-sm);
 }
 
-.method {
+tk-field-test-card .method {
   color: var(--tk-muted);
 }
 
-.warning {
+tk-field-test-card .warning {
   padding: 2px var(--tk-space-2);
   color: var(--tk-ink);
   background: var(--tk-soft-amber);
@@ -91,7 +92,7 @@ h3 {
   border-radius: var(--tk-radius-sm);
 }
 
-.row-actions {
+tk-field-test-card .row-actions {
   display: flex;
   flex-wrap: wrap;
   align-content: flex-start;
@@ -99,28 +100,30 @@ h3 {
   gap: var(--tk-space-2);
 }
 
-.danger,
-.error {
+/* `.tk-button` davor: muss gegen Größe/Variante des Knopf-Bausteins gewinnen (bisher Zufall der Style-Reihenfolge, SCRUM-458). */
+tk-field-test-card .danger,
+tk-field-test-card .tk-button.danger,
+tk-field-test-card .error {
   color: var(--tk-red);
 }
 
-.confirm-actions {
+tk-field-test-card .confirm-actions {
   display: flex;
   justify-content: flex-end;
   gap: var(--tk-space-2);
 }
 
 @media (max-width: 720px) {
-  .ft-list li {
+  tk-field-test-card .ft-list li {
     flex-direction: column;
   }
 
-  .row-actions {
+  tk-field-test-card .row-actions {
     justify-content: flex-start;
   }
 }
 
-.ref {
+tk-field-test-card .ref {
   display: grid;
   gap: 2px;
   margin: var(--tk-space-2) 0;
@@ -130,31 +133,31 @@ h3 {
   overflow-wrap: anywhere;
 }
 
-.ref-title {
+tk-field-test-card .ref-title {
   margin: 0;
 }
 
-.ref-facts {
+tk-field-test-card .ref-facts {
   display: grid;
   gap: var(--tk-space-1);
   margin: 0 0 var(--tk-space-1);
 }
 
-.ref-facts div {
+tk-field-test-card .ref-facts div {
   display: grid;
   gap: 0;
 }
 
-.ref-facts dt {
+tk-field-test-card .ref-facts dt {
   font-size: var(--tk-text-sm);
   color: var(--tk-muted);
 }
 
-.ref-facts dd {
+tk-field-test-card .ref-facts dd {
   margin: 0;
   font-size: var(--tk-text-sm);
 }
 
-.ref-title span {
+tk-field-test-card .ref-title span {
   margin-left: 0.35em;
 }

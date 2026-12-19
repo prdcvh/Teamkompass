@@ -1,48 +1,49 @@
-.page {
+/* Globale Styles von <app-member-view> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+app-member-view .page {
   max-width: 720px;
   padding: var(--tk-space-4) 0;
 }
 
-.head {
+app-member-view .head:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
   align-items: flex-start;
   flex-wrap: wrap;
 }
 
-.intro {
+app-member-view .intro {
   margin: var(--tk-space-1) 0 0;
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-.sign-out {
+app-member-view .sign-out {
   white-space: nowrap;
 }
 
-.head-actions {
+app-member-view .head-actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--tk-space-2);
 }
 
-.club {
+app-member-view .club {
   display: flex;
   gap: var(--tk-space-2);
   align-items: center;
 }
 
-.club-logo {
+app-member-view .club-logo {
   flex: none;
   width: 24px;
   height: 24px;
   object-fit: contain;
 }
 
-.picker {
+app-member-view .picker {
   flex: 1 1 100%;
 }
 
 /* Hinweis zur Veröffentlichung der Noten (SCRUM-115). */
-.release-note {
+app-member-view .release-note {
   margin: 0 0 var(--tk-space-3);
   padding: var(--tk-space-3);
   border-radius: var(--tk-radius-md);
@@ -50,30 +51,30 @@
   font-size: var(--tk-text-sm);
   overflow-wrap: anywhere;
 }
-.release-note[data-state='on'] {
+app-member-view .release-note[data-state='on'] {
   background: var(--tk-soft-green, #e3f5e8);
 }
 
 /* Vergangene Termine einklappbar (SCRUM-402). */
-.history-toggle {
+app-member-view .history-toggle {
   max-width: 100%;
   white-space: normal;
 }
-#past-events-list {
+app-member-view #past-events-list:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
   margin-top: var(--tk-space-3);
 }
-.history-more {
+app-member-view .history-more {
   margin-top: var(--tk-space-3);
 }
 
 /* Bereiche der Spieleransicht (SCRUM-403): Diese Woche, Entwicklung, Mitmachen, Rückblick. */
-.group {
+app-member-view .group:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
   display: grid;
   gap: var(--tk-space-4);
   min-width: 0;
   scroll-margin-top: var(--tk-space-4);
 }
-.group-title {
+app-member-view .group-title {
   margin: var(--tk-space-3) 0 0;
   padding-bottom: var(--tk-space-2);
   border-bottom: 1px solid var(--tk-line);
@@ -83,49 +84,49 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
-.group-title:focus {
+app-member-view .group-title:focus {
   outline: none;
 }
-.group .release-note {
+app-member-view .group .release-note {
   margin: 0;
 }
 
 /* Sprungleiste: bricht auf dem Handy um, kein seitliches Scrollen. */
-.jump {
+app-member-view .jump {
   display: flex;
   flex-wrap: wrap;
   gap: var(--tk-space-2);
 }
 
 /* Eingeklappte Bereiche im Rückblick: wie eine Karte, Tippfläche >= 44 px (Muster aus SCRUM-226). */
-.group > .fold {
+app-member-view .group > .fold {
   min-width: 0;
   padding: 0 var(--tk-space-4);
   background: var(--tk-surface);
   border: 1px solid var(--tk-line);
   border-radius: var(--tk-radius-lg);
 }
-.group > .fold > summary {
+app-member-view .group > .fold > summary:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
   font-weight: 600;
 }
-.group > .fold[open] {
+app-member-view .group > .fold[open] {
   padding-bottom: var(--tk-space-4);
 }
 
 /* Handy (SCRUM-403): Spielerkarte zweispaltig, Ø Note in eigener Zeile; Notenverlauf und Kompetenzprofil untereinander
    (wie profile-mobile.css der Trainer-Profilseite, ohne deren Seitenabstände für die Navigation). */
 @media (max-width: 720px) {
-  .header {
+  app-member-view .header {
     grid-template-columns: auto 1fr;
   }
-  .grade {
+  app-member-view .grade {
     grid-column: 1 / -1;
     justify-items: start;
   }
-  .grade strong {
+  app-member-view .grade strong:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
     font-size: 24px;
   }
-  .columns {
+  app-member-view .columns {
     grid-template-columns: 1fr;
   }
 }

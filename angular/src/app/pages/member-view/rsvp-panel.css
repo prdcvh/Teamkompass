@@ -1,0 +1,72 @@
+/* Globale Styles von <tk-rsvp-panel> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-rsvp-panel {
+  display: block;
+}
+tk-rsvp-panel .rsvp {
+  display: grid;
+  gap: var(--tk-space-3);
+}
+tk-rsvp-panel h2,
+tk-rsvp-panel p {
+  margin: 0;
+}
+tk-rsvp-panel h2 {
+  font-size: var(--tk-text-lg, 18px);
+}
+tk-rsvp-panel .rsvp-hint,
+tk-rsvp-panel .rsvp-info small,
+tk-rsvp-panel .rsvp-label {
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+}
+tk-rsvp-panel .rsvp-error {
+  padding: var(--tk-space-3);
+  color: var(--tk-red-dark);
+  background: var(--tk-soft-red);
+  border-radius: var(--tk-radius-md);
+  font-size: var(--tk-text-sm);
+  font-weight: 600;
+}
+tk-rsvp-panel .rsvp-item {
+  display: grid;
+  gap: var(--tk-space-2);
+  padding-top: var(--tk-space-3);
+  border-top: 1px solid var(--tk-line);
+}
+tk-rsvp-panel .rsvp-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--tk-space-2);
+}
+tk-rsvp-panel .rsvp-info {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+tk-rsvp-panel .rsvp-form {
+  display: grid;
+  gap: var(--tk-space-2);
+}
+tk-rsvp-panel .rsvp-form .tk-label {
+  display: grid;
+  gap: 4px;
+}
+tk-rsvp-panel .rsvp-more {
+  width: 100%;
+}
+tk-rsvp-panel .rsvp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tk-space-2);
+}
+tk-rsvp-panel .rsvp-actions button {
+  flex: 1 1 140px;
+}
+tk-rsvp-panel .rsvp-actions .danger {
+  color: var(--tk-red);
+}
+tk-rsvp-panel .rsvp-actions button[aria-pressed='true'] {
+  box-shadow: 0 0 0 2px var(--tk-ink) inset;
+}

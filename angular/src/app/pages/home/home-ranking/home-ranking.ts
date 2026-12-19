@@ -16,7 +16,6 @@ const MONTH_NAMES = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli
   selector: 'app-home-ranking',
   imports: [Button, Card],
   templateUrl: './home-ranking.html',
-  styleUrl: './home-ranking.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HomeRanking implements OnInit {

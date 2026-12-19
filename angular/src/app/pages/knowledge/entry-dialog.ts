@@ -21,7 +21,6 @@ import { Dialog } from '../../ui/dialog/dialog';
   selector: 'tk-knowledge-dialog',
   imports: [Dialog, Button],
   templateUrl: './entry-dialog.html',
-  styleUrl: './entry-dialog.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class KnowledgeDialog {

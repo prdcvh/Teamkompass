@@ -9,7 +9,6 @@ export type ButtonSize = 'md' | 'sm';
   // eslint-disable-next-line @angular-eslint/component-selector
   selector: 'button[tkButton], a[tkButton]',
   template: '<ng-content />',
-  styleUrl: './button.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'tk-button',

@@ -16,6 +16,9 @@ import { TeamSettingsService } from '../../core/team-settings/team-settings.serv
 import { teamGoalProgress } from '../../core/streaks/streak';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
+import { EmptyState } from '../../ui/empty-state/empty-state';
+import { InfoButton } from '../../ui/info-button/info-button';
+import { NameList } from '../../ui/name-list/name-list';
 import { PlanService } from '../../core/plan/plan.service';
 import { PremiumHint } from '../../ui/premium-hint/premium-hint';
 import { ClubComparisonCard } from './club-comparison-card';
@@ -46,9 +49,8 @@ export function formatGoals(record: { goalsFor: number; goalsAgainst: number }):
 /** Teamanalyse: Teamform, Kennzahlen, Geburtsquartale, Positionsabdeckung und Trainingsfokus (nur Trainer). */
 @Component({
   selector: 'app-team-analysis',
-  imports: [RouterLink, Button, Card, ClubComparisonCard, DevelopmentViewCard, PremiumHint],
+  imports: [RouterLink, Button, Card, EmptyState, InfoButton, NameList, ClubComparisonCard, DevelopmentViewCard, PremiumHint],
   templateUrl: './team-analysis.html',
-  styleUrls: ['./team-analysis.css', '../../ui/chart/chart.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TeamAnalysis implements OnInit {

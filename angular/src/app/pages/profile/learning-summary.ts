@@ -39,17 +39,6 @@ import type { Player } from '../../core/player/player';
       }
     }
   `,
-  styles: `
-    :host { display: contents; }
-    h2 { margin: var(--tk-space-4) 0 var(--tk-space-3); font-size: var(--tk-text-lg); }
-    p { margin: 0; }
-    .muted, small { color: var(--tk-muted); font-size: var(--tk-text-sm); }
-    .learning { display: grid; gap: var(--tk-space-3); margin: 0; padding: 0; list-style: none; }
-    .learning li { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
-    .line { display: flex; justify-content: space-between; gap: var(--tk-space-2); }
-    .next { color: var(--tk-ink); }
-    progress { width: 100%; height: 8px; accent-color: var(--tk-green); }
-  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LearningSummary {

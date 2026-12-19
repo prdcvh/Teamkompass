@@ -39,6 +39,35 @@
     </tk-card>
   </section>
 
+  <!-- Muster gegen Textlast (SCRUM-449/SCRUM-426): kurze Primäransicht, Erklärungen auf Abruf. -->
+  <section data-testid="sg-compact">
+    <h2>Kompakte Darstellung</h2>
+    <tk-card>
+      <div class="stack">
+        <div class="title-row">
+          <h3>Notenverlauf</h3>
+          <tk-info topic="Wie wird der Notenverlauf berechnet?">
+            <p>Beispieltext: Hier steht die ausführliche Methodenbeschreibung, die vorher dauerhaft unter dem Diagramm stand.</p>
+            <p>Sie öffnet sich mit einem Tipp auf das Fragezeichen und schließt mit „Verstanden“, × oder Esc.</p>
+          </tk-info>
+        </div>
+        <tk-disclosure summary="Wie wird das berechnet?">
+          <p class="muted">Längere Erklärung, standardmäßig eingeklappt.</p>
+        </tk-disclosure>
+        <tk-disclosure summary="Alle Einträge" [count]="3">
+          <p class="muted">Eintrag 1 · Eintrag 2 · Eintrag 3</p>
+        </tk-disclosure>
+        <tk-empty text="Noch nicht beobachtet" actionLabel="Erfassen" [allowAction]="true" (action)="captured.set(captured() + 1)" />
+        <tk-empty text="Keine Daten" />
+        <tk-empty text="Daten fehlen – letzte Angabe älter als 14 Tage" tone="missing">
+          <tk-info topic="Warum fehlen Daten?"><p>Beispieltext: Hintergründe zur fehlenden Datengrundlage.</p></tk-info>
+        </tk-empty>
+        <tk-name-list label="Spieler noch nicht beurteilbar" [names]="sampleNames" />
+        <tk-name-list label="Spieler knapp besetzt" tone="plain" [names]="fewNames" />
+      </div>
+    </tk-card>
+  </section>
+
   <section>
     <h2>Dialog</h2>
     <button tkButton variant="primary" (click)="dialogOpen.set(true)">Dialog öffnen</button>

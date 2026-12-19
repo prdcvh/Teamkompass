@@ -22,6 +22,8 @@ import { SyncService } from '../../core/shell/sync.service';
 import { CurrentTeam } from '../../core/team/current-team.service';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
+import { InfoButton } from '../../ui/info-button/info-button';
+import { NameList } from '../../ui/name-list/name-list';
 
 interface Row {
   readonly values: readonly string[];
@@ -35,9 +37,8 @@ interface Row {
  */
 @Component({
   selector: 'app-field-tests',
-  imports: [Button, Card, RouterLink],
+  imports: [Button, Card, InfoButton, NameList, RouterLink],
   templateUrl: './field-tests.html',
-  styleUrl: './field-tests.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FieldTests implements OnInit {
@@ -72,6 +73,8 @@ export class FieldTests implements OnInit {
   private readonly sorted = computed(() => [...this.squad.players()].sort((a, b) => a.name.localeCompare(b.name, 'de')));
   protected readonly allowed = computed(() => this.sorted().filter((player) => mayRecordFieldTest(player, this.team.id())));
   protected readonly blocked = computed(() => this.sorted().filter((player) => !mayRecordFieldTest(player, this.team.id())));
+  /** Für die Namensliste: „Name (Einwilligungsstatus)“. */
+  protected readonly blockedNames = computed(() => this.blocked().map((player) => `${player.name} (${this.consentLabels[player.consentStatus]})`));
   /** Wie viele Spieler mindestens einen Versuch eingetragen haben. */
   protected readonly filled = computed(() => Object.values(this.rows()).filter((row) => row.values.some((value) => value.trim()) || row.invalid.some(Boolean)).length);
 

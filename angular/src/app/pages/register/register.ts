@@ -6,6 +6,9 @@ import { AGE_GROUPS, formatInviteCode, normalizeInviteCode, suggestTeamName } fr
 import { RegistrationService } from '../../core/registration/registration.service';
 import { Button } from '../../ui/button/button';
 
+const ACCOUNT_PARAM = 'konto';
+const ACCOUNT_EXISTING = 'bestehend';
+
 /**
  * Registrierung nur mit Einladungscode (SCRUM-181): Konto → E-Mail bestätigen → Verein/Team anlegen → Einstieg.
  * Den Code bekommt ein neuer Verein vom PO (Skript), ein neues Team im bestehenden Verein vom Vereinsadmin.
@@ -14,7 +17,6 @@ import { Button } from '../../ui/button/button';
   selector: 'app-register',
   imports: [FormsModule, RouterLink, Button],
   templateUrl: './register.html',
-  styleUrl: './register.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Register implements OnDestroy {
@@ -41,6 +43,8 @@ export class Register implements OnDestroy {
   private teamNameTouched = false;
 
   protected readonly stepNumber = computed(() => ({ account: 1, verify: 2, team: 3, done: 3 })[this.reg.step()]);
+  /** Schrittanzeige je Weg: bestehendes Konto meldet sich an (statt ein Konto anzulegen). */
+  protected readonly stepLabels = computed(() => [this.existing() ? 'Anmelden' : 'Konto', 'E-Mail', 'Team']);
   protected readonly formattedCode = computed(() => formatInviteCode(this.reg.invite()?.code ?? ''));
 
   constructor() {
@@ -48,7 +52,8 @@ export class Register implements OnDestroy {
     const params = inject(ActivatedRoute).snapshot.queryParamMap;
     this.code = formatInviteCode(normalizeInviteCode(params.get('code') ?? '').slice(0, 16));
     // Rücksprung aus der Bestätigungsmail: Konto gibt es schon.
-    if (params.get('weiter') === '1') this.existing.set(true);
+    // SCRUM-423: Die Wahl steht auch in der Adresse (?konto=bestehend) – sonst ginge sie beim Zurück-Schritt verloren.
+    if (params.get('weiter') === '1' || params.get(ACCOUNT_PARAM) === ACCOUNT_EXISTING) this.existing.set(true);
     this.signedIn.set(this.reg.useSignedInAccount());
   }
 
@@ -58,6 +63,12 @@ export class Register implements OnDestroy {
 
   protected toggleExisting(): void {
     this.existing.set(!this.existing());
+    // Adresse ohne neuen Verlaufseintrag anpassen, damit „Zurück“ denselben Weg wieder öffnet.
+    void this.router.navigate([], {
+      queryParams: { [ACCOUNT_PARAM]: this.existing() ? ACCOUNT_EXISTING : null, weiter: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
     this.reg.error.set('');
     this.reg.accountErrors.set({});
   }

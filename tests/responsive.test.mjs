@@ -228,17 +228,18 @@ test('Kaderliste: keine überlappenden Texte, Name höchstens 2 Zeilen (320/360/
   assert.deepEqual(failures, [], `Kaderliste mit überlappenden oder umbrechenden Texten:\n${failures.join('\n')}`);
 });
 
-// SCRUM-119/121: Mit `style-src 'self'` (ohne 'unsafe-inline') darf die App keine Inline-Styles brauchen. Gemessen mit der
-// CSP aus firebase.json, nur ohne 'unsafe-inline'. Gestaltung per CSSOM ([style.x]-Bindungen, konstruierte Stylesheets)
-// ist erlaubt. Einzige verbleibende Ausnahme: Angular legt die Komponenten-Styles als <style>-Elemente in <head> an –
-// solange das so ist, bleibt 'unsafe-inline' in firebase.json (Entscheidung des PO offen, siehe SCRUM-119).
-const ANGULAR_COMPONENT_STYLE_ELEMENTS_ALLOWED = true;
+// SCRUM-119/121, SCRUM-236/462: `style-src 'self'` ohne 'unsafe-inline' ist seit SCRUM-462 die echte CSP aller Targets in
+// firebase.json (die Komponenten-Styles liegen seit SCRUM-458–461 in globalen Stylesheets). Der Test lädt jede Seite mit
+// genau dieser CSP; jede Verletzung – auch ein von Angular eingefügtes <style> – lässt ihn fehlschlagen. Gestaltung per CSSOM
+// ([style.x]-Bindungen, konstruierte Stylesheets) ist von der CSP nicht betroffen und erlaubt.
 
-function strictStyleCsp() {
+function hostingCsp() {
   const config = JSON.parse(readFileSync(join(root, 'firebase.json'), 'utf8'));
   const u14 = config.hosting.find((target) => target.target === 'u14');
   const csp = u14.headers.flatMap((entry) => entry.headers).find((entry) => entry.key === 'Content-Security-Policy').value;
-  return csp.replace(/style-src [^;]*/, "style-src 'self'");
+  assert.match(csp, /style-src 'self'(;|$)/, "style-src muss genau 'self' sein");
+  assert.doesNotMatch(csp, /unsafe-inline/, "die CSP darf kein 'unsafe-inline' enthalten");
+  return csp;
 }
 
 test('Strenge CSP für Styles: keine Inline-Style-Attribute, Berichte per CSSOM (SCRUM-119/121)', { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
@@ -247,7 +248,7 @@ test('Strenge CSP für Styles: keine Inline-Style-Attribute, Berichte per CSSOM 
   assert.doesNotMatch(index, /<style|\sstyle\s*=|\son[a-z]+\s*=/i, 'index.html enthält Inline-Styles oder Inline-Handler');
   const failures = [];
   await withCleanup(async (cleanup) => {
-    const { base, browser } = await startServerAndBrowser(cleanup, { 'content-security-policy': strictStyleCsp() });
+    const { base, browser } = await startServerAndBrowser(cleanup, { 'content-security-policy': hostingCsp() });
     const routes = process.env.RESPONSIVE_ONLY ? ROUTES.filter((r) => r.includes(process.env.RESPONSIVE_ONLY)) : ROUTES;
     for (const viewport of [{ width: 390, height: 844 }, { width: 1365, height: 900 }]) {
       const mobile = viewport.width < 768;
@@ -255,9 +256,7 @@ test('Strenge CSP für Styles: keine Inline-Style-Attribute, Berichte per CSSOM 
       await context.addInitScript(() => {
         window.__cspViolations = [];
         document.addEventListener('securitypolicyviolation', (event) => {
-          const target = event.target;
-          const angularStyle = target instanceof HTMLStyleElement && target.parentNode === document.head;
-          window.__cspViolations.push({ directive: event.violatedDirective, angularStyle, sample: event.sample });
+          window.__cspViolations.push({ directive: event.violatedDirective, sample: event.sample });
         });
       });
       cleanup.add(`Context ${viewport.width}px`, () => context.close());
@@ -267,8 +266,7 @@ test('Strenge CSP für Styles: keine Inline-Style-Attribute, Berichte per CSSOM 
         await page.waitForSelector('main, form, h1', { timeout: 15_000 });
         await page.waitForTimeout(300);
         const violations = await page.evaluate(() => window.__cspViolations);
-        const bad = violations.filter((v) => !(ANGULAR_COMPONENT_STYLE_ELEMENTS_ALLOWED && v.directive === 'style-src-elem' && v.angularStyle));
-        if (bad.length) failures.push(`${viewport.width}px ${route}: ${bad.map((v) => `${v.directive} „${v.sample}“`).join('; ')}`);
+        if (violations.length) failures.push(`${viewport.width}px ${route}: ${violations.map((v) => `${v.directive} „${v.sample}“`).join('; ')}`);
       }
       await context.close();
     }
@@ -290,4 +288,76 @@ test('Strenge CSP für Styles: keine Inline-Style-Attribute, Berichte per CSSOM 
     await context.close();
   });
   assert.deepEqual(failures, [], `CSP-Verstöße bei strengem style-src:\n${failures.join('\n')}`);
+});
+
+// SCRUM-449: Die gemeinsamen Bausteine gegen Textlast im echten Browser – Info-Knopf und aufklappbare Details lassen sich
+// per Tastatur (Enter, Leertaste, Esc) und per Touch bedienen; nach dem Schließen liegt der Fokus wieder am Info-Knopf.
+test('Info-Knopf und aufklappbare Details: Tastatur und Touch (Styleguide, SCRUM-449)', { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
+  buildOnce();
+  const failures = [];
+  const check = (ok, message) => { if (!ok) failures.push(message); };
+  await withCleanup(async (cleanup) => {
+    const { base, browser } = await startServerAndBrowser(cleanup);
+    for (const viewport of [{ width: 390, height: 844 }, { width: 1365, height: 900 }]) {
+      const mobile = viewport.width < 768;
+      const context = await browser.newContext({ viewport, isMobile: mobile, hasTouch: mobile, serviceWorkers: 'block' });
+      cleanup.add(`Context ${viewport.width}px`, () => context.close());
+      const page = await openPage(context);
+      await page.goto(`${base}/styleguide`);
+      const section = page.locator('[data-testid="sg-compact"]');
+      await section.waitFor();
+      const info = section.getByRole('button', { name: 'Erklärung: Wie wird der Notenverlauf berechnet?' });
+      const dialog = section.locator('tk-info dialog').first();
+      const isOpen = () => dialog.evaluate((el) => el.open);
+      const waitOpen = (open) => page.waitForFunction(([el, want]) => el.open === want, [dialogHandle, open]);
+      const dialogHandle = await dialog.elementHandle();
+      const tag = `${viewport.width}px`;
+      // Angular aktualisiert nach dem Ereignis asynchron; deshalb auf den erwarteten Zustand warten (höchstens 2 s).
+      const expanded = (locator, want) => locator.evaluate((el, value) => new Promise((done) => {
+        const started = Date.now();
+        const poll = () => (el.getAttribute('aria-expanded') === value || Date.now() - started > 2000 ? done(el.getAttribute('aria-expanded') === value) : requestAnimationFrame(poll));
+        poll();
+      }), want);
+
+      // Tastatur: Enter öffnet, Esc schließt, Fokus zurück am Knopf; Leertaste öffnet, „Verstanden“ schließt.
+      await info.focus();
+      await page.keyboard.press('Enter');
+      await waitOpen(true);
+      check(await page.evaluate(() => !!document.activeElement?.closest('dialog')), `${tag}: Fokus nicht im Hilfe-Dialog`);
+      await page.keyboard.press('Escape');
+      await waitOpen(false);
+      check(await info.evaluate((el) => el === document.activeElement), `${tag}: Fokus nach Esc nicht am Info-Knopf`);
+      await page.keyboard.press('Space');
+      await waitOpen(true);
+      await section.getByRole('button', { name: 'Verstanden' }).first().click();
+      await waitOpen(false);
+
+      // Touch (bzw. Klick am Desktop): öffnen und über × schließen.
+      if (mobile) await info.tap(); else await info.click();
+      await waitOpen(true);
+      const close = dialog.getByRole('button', { name: 'Schließen' });
+      if (mobile) await close.tap(); else await close.click();
+      await waitOpen(false);
+      check(!(await isOpen()), `${tag}: Hilfe-Dialog lässt sich nicht schließen`);
+      if (mobile) {
+        const box = await info.boundingBox();
+        check(box && box.width >= 44 && box.height >= 44, `${tag}: Info-Knopf kleiner als 44 px (${box?.width}×${box?.height})`);
+      }
+
+      // Aufklappbare Details: standardmäßig zu; Enter, Leertaste und Tippen schalten um.
+      const toggle = section.getByRole('button', { name: 'Wie wird das berechnet?' });
+      check(await expanded(toggle, 'false'), `${tag}: Details nicht standardmäßig zu`);
+      await toggle.focus();
+      await page.keyboard.press('Enter');
+      check(await expanded(toggle, 'true'), `${tag}: Enter klappt Details nicht auf`);
+      await page.keyboard.press('Space');
+      check(await expanded(toggle, 'false'), `${tag}: Leertaste klappt Details nicht zu`);
+      const names = section.getByRole('button', { name: /^7 Spieler noch nicht beurteilbar/ });
+      if (mobile) await names.tap(); else await names.click();
+      check(await expanded(names, 'true'), `${tag}: Namensliste klappt nicht auf`);
+      check((await section.locator('tk-name-list li').first().isVisible()), `${tag}: Namen nach dem Aufklappen nicht sichtbar`);
+      await context.close();
+    }
+  });
+  assert.deepEqual(failures, [], `Bausteine nicht bedienbar:\n${failures.join('\n')}`);
 });

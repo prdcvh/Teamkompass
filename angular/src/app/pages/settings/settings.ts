@@ -15,6 +15,7 @@ import { TeamSettingsService } from '../../core/team-settings/team-settings.serv
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { Dialog } from '../../ui/dialog/dialog';
+import { InfoButton } from '../../ui/info-button/info-button';
 import { ClubAdminCard } from './club-admin-card';
 import { RatingScaleCard } from './rating-scale-card';
 import { CompetenceSettingsCard } from './competence-settings-card';
@@ -22,9 +23,8 @@ import { CompetenceSettingsCard } from './competence-settings-card';
 /** Einstellungen & Datenschutz: Darstellung, lokale Aufbewahrung, lokale Daten löschen, Bundesland des Teams, Aktivitätsverlauf. */
 @Component({
   selector: 'app-settings',
-  imports: [Button, Card, ClubAdminCard, CompetenceSettingsCard, Dialog, FormsModule, RatingScaleCard],
+  imports: [Button, Card, ClubAdminCard, CompetenceSettingsCard, Dialog, FormsModule, InfoButton, RatingScaleCard],
   templateUrl: './settings.html',
-  styleUrl: './settings.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Settings {

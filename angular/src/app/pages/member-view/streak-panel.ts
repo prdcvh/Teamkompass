@@ -21,8 +21,6 @@ import { Card } from '../../ui/card/card';
   selector: 'tk-streak-panel',
   imports: [Card],
   templateUrl: './streak-panel.html',
-  styleUrl: './streak-panel.css',
-  styles: ':host { display: contents; }',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StreakPanel implements OnInit {

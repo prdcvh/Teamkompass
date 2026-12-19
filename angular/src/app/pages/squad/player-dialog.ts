@@ -12,7 +12,6 @@ import { Dialog } from '../../ui/dialog/dialog';
   selector: 'tk-player-dialog',
   imports: [Dialog, Button, RouterLink],
   templateUrl: './player-dialog.html',
-  styleUrl: './player-dialog.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PlayerDialog {

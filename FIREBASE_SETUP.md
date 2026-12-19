@@ -165,6 +165,8 @@ Die Angular-Neuentwicklung (Jira-Epic SCRUM-40) wird als eigene Hosting-Site
   SPA-Rewrite auf `/index.html`, dieselben Security-Header wie die anderen Targets.
   Gehashte Dateien (`main-*.js`, `chunk-*.js`, `styles-*.css`, `media/*`) sind ein Jahr
   cachebar (`immutable`), alles andere inkl. `index.html` wird immer revalidiert.
+- CSP-Header (`firebase.json`, alle Targets gleich): `style-src 'self'` ohne `'unsafe-inline'` (seit SCRUM-462) –
+  alle Styles kommen aus der Datei `styles-*.css`; kein `<style>`-Element, kein `style="…"`-Attribut im Markup.
 - `angular.json`: `inlineCritical: false`, weil Angulars Inline-`onload` fuer kritisches CSS
   unter der CSP (`script-src 'self'`) blockiert wuerde und die Seite sonst ungestylt bliebe.
 - `.github/workflows/firebase-hosting-merge.yml`: Der Angular-Build laeuft bereits in

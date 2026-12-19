@@ -5,6 +5,7 @@ import { CurrentTeam } from '../../core/team/current-team.service';
 import { TeamSettingsService } from '../../core/team-settings/team-settings.service';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
+import { InfoButton } from '../../ui/info-button/info-button';
 
 /**
  * Einstellungen → „Bewertungsskala“ (nur Trainer, SCRUM-188): Schulnoten 1–6 oder drei Kompetenzstufen. Ohne Wahl gilt
@@ -12,7 +13,7 @@ import { Card } from '../../ui/card/card';
  */
 @Component({
   selector: 'tk-rating-scale-card',
-  imports: [Button, Card],
+  imports: [Button, Card, InfoButton],
   template: `
     @if (settings.canWrite()) {
       <tk-card>
@@ -27,14 +28,14 @@ import { Card } from '../../ui/card/card';
               </label>
             }
           </fieldset>
-          <p class="muted">
+          <div class="muted">
             Standard für {{ team.label() || 'dieses Team' }} ohne eigene Wahl: {{ labels[scale.defaultScale()] }}.
-            Für Kinder bis U11 sind Stufen der Standard, ab U12 Schulnoten. Nur Trainer können die Skala ändern.
-          </p>
-          <p class="muted">
-            Bereits vergebene Bewertungen bleiben unverändert und werden weiter so angezeigt, wie sie vergeben wurden. Schnitte und
-            Verläufe rechnen beide Skalen gemeinsam (lernt es noch = 4,5 · kann es = 3 · kann es sicher = 1,5).
-          </p>
+            Bereits vergebene Bewertungen bleiben unverändert.
+            <tk-info topic="Bewertungsskala">
+              <p>Für Kinder bis U11 sind Stufen der Standard, ab U12 Schulnoten. Nur Trainer können die Skala ändern.</p>
+              <p>Bereits vergebene Bewertungen werden weiter so angezeigt, wie sie vergeben wurden. Schnitte und Verläufe rechnen beide Skalen gemeinsam (lernt es noch = 4,5 · kann es = 3 · kann es sicher = 1,5).</p>
+            </tk-info>
+          </div>
           @if (settings.load() === 'error') {
             <div>
               <button tkButton type="button" (click)="settings.start()">Erneut laden</button>
@@ -45,16 +46,6 @@ import { Card } from '../../ui/card/card';
           }
         </div>
       </tk-card>
-    }
-  `,
-  styleUrl: './settings.css',
-  styles: `
-    .scale-options {
-      display: grid;
-      gap: var(--tk-space-2);
-      margin: 0;
-      padding: 0;
-      border: 0;
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

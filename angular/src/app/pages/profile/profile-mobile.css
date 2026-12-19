@@ -1,28 +1,29 @@
+/* Globale Styles von <app-profile> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
 /* ---------- Handy ---------- */
 @media (max-width: 720px) {
-  .page {
+  app-profile .page {
     padding: var(--tk-space-4) var(--tk-space-4) 140px;
   }
 
-  .head {
+  app-profile .head:not(:where(tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-competence-card, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras, tk-extra-sessions-card, tk-load-explanation, tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
     flex-direction: column;
     align-items: stretch;
   }
 
-  .header {
+  app-profile .header {
     grid-template-columns: auto 1fr;
   }
 
-  .grade {
+  app-profile .grade {
     grid-column: 1 / -1;
     justify-items: start;
   }
 
-  .columns {
+  app-profile .columns {
     grid-template-columns: 1fr;
   }
 
-  .tk-input {
+  app-profile .tk-input:not(:where(tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-competence-card, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras, tk-extra-sessions-card, tk-load-explanation, tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
     min-height: var(--tk-touch);
   }
 }

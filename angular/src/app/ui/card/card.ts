@@ -4,7 +4,6 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 @Component({
   selector: 'tk-card',
   template: '<ng-content />',
-  styleUrl: './card.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Card {}

@@ -1,22 +1,24 @@
-:host {
+/* Globale Styles von <tk-load-report-action> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-load-report-action {
   display: contents;
 }
 
-.check {
+tk-load-report-action .check {
   display: flex;
   align-items: center;
   gap: var(--tk-space-2);
   font-weight: 600;
 }
 
-.check input {
+tk-load-report-action .check input {
   width: 20px;
   height: 20px;
   margin: 0;
 }
 
 @media (max-width: 720px) {
-  .open {
+  /* `.tk-button` davor: muss gegen Größe/Variante des Knopf-Bausteins gewinnen (bisher Zufall der Style-Reihenfolge, SCRUM-458). */
+  tk-load-report-action .tk-button.open {
     width: 100%;
     min-height: var(--tk-touch);
   }

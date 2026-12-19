@@ -1,36 +1,37 @@
-form {
+/* Globale Styles von <tk-knowledge-dialog>, <tk-path-dialog>, <tk-puzzle-dialog> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+:is(tk-knowledge-dialog, tk-path-dialog, tk-puzzle-dialog) form {
   display: grid;
   gap: var(--tk-space-4);
   max-height: 70vh;
   overflow-y: auto;
 }
 
-.field {
+:is(tk-knowledge-dialog, tk-path-dialog, tk-puzzle-dialog) .field {
   display: grid;
   gap: 6px;
   align-content: start;
 }
 
-.hint {
+:is(tk-knowledge-dialog, tk-path-dialog, tk-puzzle-dialog) .hint {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-.error {
+:is(tk-knowledge-dialog, tk-path-dialog, tk-puzzle-dialog) .error {
   color: var(--tk-red);
   font-size: var(--tk-text-sm);
   font-weight: 400;
 }
 
-[aria-invalid='true'] {
+:is(tk-knowledge-dialog, tk-path-dialog, tk-puzzle-dialog) [aria-invalid='true']:not(:where(tk-dialog > dialog > .panel > header) *) {
   border-color: var(--tk-red);
 }
 
-textarea {
+:is(tk-knowledge-dialog, tk-path-dialog, tk-puzzle-dialog) textarea {
   resize: vertical;
 }
 
-menu {
+:is(tk-knowledge-dialog, tk-path-dialog, tk-puzzle-dialog) menu {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
@@ -39,28 +40,28 @@ menu {
   padding: 0;
 }
 
-.delete {
+:is(tk-knowledge-dialog, tk-path-dialog, tk-puzzle-dialog) .delete {
   margin-right: auto;
   color: var(--tk-red);
 }
 
-button,
-input,
-select,
-textarea {
+:is(tk-knowledge-dialog, tk-path-dialog, tk-puzzle-dialog) button:not(:where(tk-dialog > dialog > .panel > header) *),
+:is(tk-knowledge-dialog, tk-path-dialog, tk-puzzle-dialog) input,
+:is(tk-knowledge-dialog, tk-path-dialog, tk-puzzle-dialog) select,
+:is(tk-knowledge-dialog, tk-path-dialog, tk-puzzle-dialog) textarea {
   touch-action: manipulation;
 }
 
 @media (max-width: 720px) {
-  menu button {
+  :is(tk-knowledge-dialog, tk-path-dialog, tk-puzzle-dialog) menu button.tk-button:not(:where(tk-dialog > dialog > .panel > header) *) {
     min-height: var(--tk-touch);
   }
 
-  form {
+  :is(tk-knowledge-dialog, tk-path-dialog, tk-puzzle-dialog) form {
     max-height: 78vh;
   }
 
-  menu {
+  :is(tk-knowledge-dialog, tk-path-dialog, tk-puzzle-dialog) menu {
     position: sticky;
     bottom: 0;
     padding-top: var(--tk-space-2);

@@ -19,7 +19,6 @@ import { Dialog } from '../../ui/dialog/dialog';
 @Component({
   selector: 'tk-load-report-action',
   imports: [Button, Dialog],
-  styleUrls: ['./record-dialogs.css', './load-report-action.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (allowed()) {

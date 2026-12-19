@@ -67,15 +67,15 @@
               E-Mail
               <input class="tk-input" type="email" name="email" autocomplete="username" required [(ngModel)]="email" />
             </label>
-            <label class="tk-label">
-              Passwort
+            <div class="tk-label">
+              <label for="login-password">Passwort</label>
               <span class="password">
-                <input class="tk-input" [type]="showPassword() ? 'text' : 'password'" name="password" autocomplete="current-password" required [(ngModel)]="password" />
+                <input id="login-password" class="tk-input" [type]="showPassword() ? 'text' : 'password'" name="password" autocomplete="current-password" required [(ngModel)]="password" />
                 <button type="button" class="reveal" [attr.aria-pressed]="showPassword()" [attr.aria-label]="showPassword() ? 'Passwort verbergen' : 'Passwort anzeigen'" (click)="showPassword.set(!showPassword())">
                   {{ showPassword() ? 'Verbergen' : 'Anzeigen' }}
                 </button>
               </span>
-            </label>
+            </div>
             <button tkButton variant="primary" type="submit" [disabled]="auth.busy()" [attr.aria-busy]="auth.busy()">
               @if (auth.busy()) {
                 <span class="spinner" aria-hidden="true"></span> Anmelden …
@@ -102,30 +102,30 @@
             }
             <label class="tk-label">
               E-Mail
-              <input class="tk-input" type="email" name="newEmail" autocomplete="email" required [attr.aria-invalid]="accountErrors().email ? 'true' : null" [attr.aria-describedby]="accountErrors().email ? 'new-email-error' : null" [(ngModel)]="newEmail" />
+              <input class="tk-input" type="email" name="newEmail" autocomplete="email" required [attr.aria-invalid]="accountErrors().email ? 'true' : null" [attr.aria-describedby]="accountErrors().email ? 'new-email-error' : null" [(ngModel)]="newEmail" (ngModelChange)="refreshAccountErrors()" />
             </label>
             @if (accountErrors().email) {
               <span class="field-error" id="new-email-error" role="alert">{{ accountErrors().email }}</span>
             }
-            <label class="tk-label">
-              Passwort festlegen
+            <div class="tk-label">
+              <label for="login-new-password">Passwort festlegen</label>
               <span class="password">
-                <input class="tk-input" [type]="showPassword() ? 'text' : 'password'" name="newPassword" autocomplete="new-password" required aria-describedby="new-password-hint" [attr.aria-invalid]="accountErrors().password ? 'true' : null" [(ngModel)]="newPassword" />
+                <input id="login-new-password" class="tk-input" [type]="showPassword() ? 'text' : 'password'" name="newPassword" autocomplete="new-password" required [attr.aria-describedby]="accountErrors().password ? 'new-password-error new-password-hint' : 'new-password-hint'" [attr.aria-invalid]="accountErrors().password ? 'true' : null" [(ngModel)]="newPassword" (ngModelChange)="refreshAccountErrors()" />
                 <button type="button" class="reveal" [attr.aria-pressed]="showPassword()" [attr.aria-label]="showPassword() ? 'Passwort verbergen' : 'Passwort anzeigen'" (click)="showPassword.set(!showPassword())">
                   {{ showPassword() ? 'Verbergen' : 'Anzeigen' }}
                 </button>
               </span>
-            </label>
+            </div>
             <span class="field-hint" id="new-password-hint">Mindestens {{ minPassword }} Zeichen, mit Groß- und Kleinbuchstaben und einer Ziffer.</span>
             @if (accountErrors().password) {
-              <span class="field-error" role="alert">{{ accountErrors().password }}</span>
+              <span class="field-error" id="new-password-error" role="alert">{{ accountErrors().password }}</span>
             }
             <label class="tk-label">
               Passwort wiederholen
-              <input class="tk-input" [type]="showPassword() ? 'text' : 'password'" name="newRepeat" autocomplete="new-password" required [attr.aria-invalid]="accountErrors().repeat ? 'true' : null" [(ngModel)]="newRepeat" />
+              <input class="tk-input" [type]="showPassword() ? 'text' : 'password'" name="newRepeat" autocomplete="new-password" required [attr.aria-invalid]="accountErrors().repeat ? 'true' : null" [attr.aria-describedby]="accountErrors().repeat ? 'new-repeat-error' : null" [(ngModel)]="newRepeat" (ngModelChange)="refreshAccountErrors()" />
             </label>
             @if (accountErrors().repeat) {
-              <span class="field-error" role="alert">{{ accountErrors().repeat }}</span>
+              <span class="field-error" id="new-repeat-error" role="alert">{{ accountErrors().repeat }}</span>
             }
             <button tkButton variant="primary" type="submit" [disabled]="auth.busy()" [attr.aria-busy]="auth.busy()">
               @if (auth.busy()) {

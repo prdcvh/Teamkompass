@@ -5,7 +5,7 @@
       <h1>
         @switch (reg.step()) {
           @case ('account') {
-            {{ signedIn() ? 'Mit deinem Konto beitreten' : 'Konto anlegen' }}
+            {{ signedIn() ? 'Mit deinem Konto beitreten' : existing() ? 'Mit bestehendem Konto anmelden' : 'Konto anlegen' }}
           }
           @case ('verify') {
             E-Mail bestätigen
@@ -17,7 +17,7 @@
       </h1>
       @if (!signedIn()) {
       <ol class="steps" aria-label="Schritte">
-        @for (label of ['Konto', 'E-Mail', 'Team']; track label; let index = $index) {
+        @for (label of stepLabels(); track label; let index = $index) {
           <li [class.done]="index + 1 < stepNumber()" [class.current]="index + 1 === stepNumber()" [attr.aria-current]="index + 1 === stepNumber() ? 'step' : null">
             <span class="dot" aria-hidden="true">{{ index + 1 }}</span>{{ label }}
           </li>
@@ -53,6 +53,11 @@
             <p class="hint">
               TeamKompass ist im Moment nur mit Einladung nutzbar. Den Code hast du per Mail oder Link bekommen.
             </p>
+            @if (existing()) {
+              <p class="hint" data-testid="existing-hint">
+                Melde dich mit E-Mail und Passwort deines bestehenden Kontos an. Es wird kein neues Konto angelegt.
+              </p>
+            }
             <div class="field">
               <label class="tk-label">
                 Einladungscode

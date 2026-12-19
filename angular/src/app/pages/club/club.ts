@@ -8,6 +8,7 @@ import { formatInviteCode } from '../../core/registration/registration';
 import { formatDate } from '../../core/shared/dates';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
+import { InfoButton } from '../../ui/info-button/info-button';
 import { ClubAdmins } from './club-admins';
 
 /**
@@ -16,9 +17,8 @@ import { ClubAdmins } from './club-admins';
  */
 @Component({
   selector: 'tk-club',
-  imports: [Button, Card, ClubAdmins, RouterLink],
+  imports: [Button, Card, ClubAdmins, InfoButton, RouterLink],
   templateUrl: './club.html',
-  styleUrl: './club.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Club {

@@ -20,7 +20,6 @@ import { SeriesDialog } from './series-dialog';
   selector: 'app-planning',
   imports: [BreakDialog, Button, Card, Dialog, SchoolHolidaysHint, SeriesDialog],
   templateUrl: './planning.html',
-  styleUrl: './planning.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Planning implements OnInit {

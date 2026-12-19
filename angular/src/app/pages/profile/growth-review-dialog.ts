@@ -13,7 +13,6 @@ import { Dialog } from '../../ui/dialog/dialog';
 @Component({
   selector: 'tk-growth-review-dialog',
   imports: [Dialog, Button],
-  styleUrl: './record-dialogs.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <tk-dialog [open]="open()" title="Prüfung dokumentieren" (closed)="closed.emit()">

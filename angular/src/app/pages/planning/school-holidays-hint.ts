@@ -18,7 +18,6 @@ import {
 @Component({
   selector: 'tk-school-holidays-hint',
   templateUrl: './school-holidays-hint.html',
-  styleUrl: './school-holidays-hint.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SchoolHolidaysHint {

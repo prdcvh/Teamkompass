@@ -92,10 +92,15 @@ describe('TeamAnalysis (Teamanalyse)', () => {
     });
     expect(root(fixture).querySelector('svg.chart')?.getAttribute('aria-label')).toContain('Teamnoten nach Event (1 ist die beste Note): ');
     expect(root(fixture).querySelectorAll('svg.chart .dot')).toHaveLength(2);
-    const headings = [...root(fixture).querySelectorAll('h2')].map((h) => h.textContent);
+    // Überschriften der Seite; die Info-Fenster (SCRUM-452) bringen eigene Überschriften mit und zählen nicht.
+    const headings = [...root(fixture).querySelectorAll('h2')].filter((h) => !h.closest('dialog')).map((h) => h.textContent);
     expect(headings.filter((heading) => !heading?.startsWith('Teamziel'))).toEqual(['Teamform', 'Nützliche Kennzahlen', 'Geburtsquartale', 'Positionsabdeckung', 'Trainingsfokus', 'Entwicklungsansicht: Geburtsquartal und Reifegruppe', 'Vereinsvergleich']);
     expect(text(fixture)).toContain('Umschalten (Einheiten)');
-    expect(text(fixture)).toContain('Knapp besetztIV, LA, ST');
+    // Knapp besetzte Positionen (SCRUM-452): Anzahl sichtbar, alle Positionen aufklappbar, neutral markiert.
+    const thin = root(fixture).querySelector('[data-insight="kaderstruktur"] tk-name-list');
+    expect(thin?.querySelector('.toggle')?.textContent?.replace(/\s+/g, ' ')).toContain('3 Positionen knapp besetzt');
+    expect([...(thin?.querySelectorAll('li') ?? [])].map((li) => li.textContent)).toEqual(['IV', 'LA', 'ST']);
+    expect(thin?.querySelector('tk-disclosure')?.getAttribute('data-tone')).toBe('plain');
     expect(root(fixture).querySelector('[aria-label="Q1: 1 Spieler"]')).not.toBeNull();
     expect(root(fixture).querySelector('[aria-label="ST: 1 Spieler"]')).not.toBeNull();
   });
@@ -145,7 +150,8 @@ describe('TeamAnalysis (Teamanalyse)', () => {
     expect(text(fixture)).toContain('Noch keine Bewertungen.');
     expect(text(fixture)).toContain('Noch keine Spieler im Kader.');
     expect(text(fixture)).toContain('keine auffälligen Lücken');
-    expect(text(fixture)).toContain('Kein Warnhinweis in den erfassten Daten (keine Garantie');
+    expect(text(fixture)).toContain('Kein Warnhinweis in den erfassten Daten – keine Garantie');
+    expect(text(fixture)).toContain('Knapp besetzt: keine auffälligen Lücken');
     expect(root(fixture).querySelector('[data-test="load-unknown"]')).toBeNull();
     expect(root(fixture).querySelectorAll('.insight-empty')).toHaveLength(2);
   });
@@ -155,12 +161,47 @@ describe('TeamAnalysis (Teamanalyse)', () => {
     await ready(fixture);
     const box = root(fixture).querySelector('[data-insight="belastung"]');
     const unknown = box?.querySelector('[data-test="load-unknown"]');
-    expect(unknown?.textContent?.replace(/\s+/g, ' ')).toContain('Noch nicht beurteilbar: 2 Spieler');
-    expect(unknown?.textContent).toContain('Angaben ergänzen');
-    expect(unknown?.textContent).toContain('Ali Adler');
+    // SCRUM-452: Anzahl und Handlungsbedarf sofort sichtbar, Namen erst nach Antippen – vollständig.
+    const toggle = unknown?.querySelector<HTMLButtonElement>('.toggle');
+    expect(toggle?.textContent?.replace(/\s+/g, ' ')).toContain('2 Spieler noch nicht beurteilbar – Angaben ergänzen');
+    expect(toggle?.getAttribute('aria-expanded')).toBe('false');
+    expect(unknown?.querySelector<HTMLElement>('.panel')?.hidden).toBe(true);
+    toggle?.click();
+    fixture.detectChanges();
+    expect(toggle?.getAttribute('aria-expanded')).toBe('true');
+    expect(unknown?.querySelector<HTMLElement>('.panel')?.hidden).toBe(false);
+    expect([...(unknown?.querySelectorAll('li') ?? [])].map((li) => li.textContent)).toEqual(['Ali Adler', '<b>Ben</b>']);
+    // Fehlende Datengrundlage ist bernsteinfarben markiert, nie neutral oder grün.
+    expect(unknown?.querySelector('tk-disclosure')?.getAttribute('data-tone')).toBe('warn');
+    expect(box?.querySelector('tk-empty')?.getAttribute('data-tone')).toBe('missing');
     expect(box?.textContent).not.toContain('Weiter wie geplant');
     expect(box?.textContent?.replace(/\s+/g, ' ')).toContain('Für keinen Spieler genug Angaben');
     expect(box?.textContent).not.toContain('kein Warnhinweis');
+  });
+
+  it('Belastung: Erklärung und Hinweis auf gemeldete Beschwerden stehen hinter dem Info-Knopf an der Kachel (SCRUM-452)', async () => {
+    const fixture = await render();
+    await ready(fixture);
+    const box = root(fixture).querySelector('[data-insight="belastung"]')!;
+    const info = box.querySelector('tk-info button');
+    expect(info?.getAttribute('aria-label')).toBe('Erklärung: So liest du „Belastung im Blick“');
+    const dialog = box.querySelector('tk-info dialog');
+    expect(dialog?.textContent).toContain('Automatische Hinweise');
+    expect(dialog?.textContent).toContain('keine Garantie');
+    expect(dialog?.textContent).toContain('keine Entwarnung');
+  });
+
+  it('Kennzahlen-Kacheln bleiben vollständig: Trainingsschwerpunkte als Zeilen, Bilanz und Tore nebeneinander (SCRUM-452)', async () => {
+    const fixture = await render();
+    await ready(fixture);
+    const rows = [...root(fixture).querySelectorAll('[data-insight="trainingssteuerung"] .figure-row')].map((el) => [el.querySelector('span')?.textContent, el.querySelector('strong')?.textContent]);
+    expect(rows).toEqual([
+      ['Eigener Ballbesitz (Einheiten)', '0'],
+      ['Gegnerischer Ballbesitz (Einheiten)', '0'],
+      ['Umschalten (Einheiten)', '1'],
+    ]);
+    const labels = [...root(fixture).querySelectorAll('[data-insight="spielauswertung"] .figure span')].map((el) => el.textContent);
+    expect(labels).toEqual(['Siege · Unentschieden · Niederlagen', 'Tore erzielt : Gegentore']);
   });
 
   it('zeigt am Handy eine Spalte', async () => {

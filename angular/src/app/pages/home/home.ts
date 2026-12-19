@@ -45,7 +45,6 @@ const TREND_TEXT: Record<Exclude<FormTrend, null>, string> = { besser: 'Form ste
   selector: 'app-home',
   imports: [RouterLink, Button, Card, InstallHint, Weather, BreakNotice, HomeLineup, HomeBoard, HomeRanking, AlertsPanel],
   templateUrl: './home.html',
-  styleUrl: './home.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Home implements OnInit {

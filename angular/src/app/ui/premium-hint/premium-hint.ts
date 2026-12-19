@@ -14,7 +14,6 @@ import { FEATURE_LABELS, type PlanFeature } from '../../core/plan/plan';
       Gespeicherte Daten bleiben erhalten und sind mit Premium sofort wieder da.
     </p>
   </aside>`,
-  styleUrl: './premium-hint.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PremiumHint {

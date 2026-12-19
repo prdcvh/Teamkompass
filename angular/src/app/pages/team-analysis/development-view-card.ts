@@ -27,7 +27,6 @@ import { Card } from '../../ui/card/card';
   selector: 'tk-development-view-card',
   imports: [RouterLink, Button, Card],
   templateUrl: './development-view-card.html',
-  styleUrl: './development-view-card.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DevelopmentViewCard {

@@ -58,17 +58,6 @@ type Pending = 'grant' | 'withdraw' | 'delete';
       </div>
     </tk-dialog>
   `,
-  styles: `
-    :host { display: block; }
-    .addon { display: grid; gap: var(--tk-space-2, 8px); padding-top: var(--tk-space-3, 12px); border-top: 1px solid var(--tk-line); }
-    h3 { margin: 0; font-size: var(--tk-text-md); }
-    p { margin: 0; }
-    .muted { color: var(--tk-muted); font-size: var(--tk-text-sm); }
-    .actions { display: flex; flex-wrap: wrap; gap: var(--tk-space-2, 8px); }
-    .danger { color: var(--tk-red); }
-    .error { color: var(--tk-red); }
-    .confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--tk-space-2, 8px); }
-  `,
 })
 export class ComplaintConsent {
   private readonly squad = inject(SquadService);

@@ -13,7 +13,6 @@ import { Card } from '../../ui/card/card';
   selector: 'tk-club-admins',
   imports: [Button, Card],
   templateUrl: './club-admins.html',
-  styleUrl: './club.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ClubAdmins {

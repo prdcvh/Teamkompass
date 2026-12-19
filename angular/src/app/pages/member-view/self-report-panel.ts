@@ -45,10 +45,6 @@ import { Scale } from '../../ui/scale/scale';
   selector: 'tk-self-report-panel',
   imports: [Button, Card, Scale],
   templateUrl: './self-report-panel.html',
-  styleUrl: './self-report.css',
-  // Die Karten sollen wie die übrigen Karten der Seite im Abstand der Seite stehen (sonst kleben sie aneinander).
-  // Als Stylesheet, nicht als style-Attribut (strenge CSP, SCRUM-119).
-  styles: ':host { display: contents; }',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SelfReportPanel {

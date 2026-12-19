@@ -14,7 +14,6 @@ import { Dialog } from '../../ui/dialog/dialog';
   selector: 'tk-invite-dialog',
   imports: [Dialog, Button],
   templateUrl: './invite-dialog.html',
-  styleUrl: './invite-dialog.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class InviteDialog {

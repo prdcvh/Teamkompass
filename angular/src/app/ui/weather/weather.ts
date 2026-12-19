@@ -44,7 +44,6 @@ type State =
       <a class="source" [href]="source.url" target="_blank" rel="noopener noreferrer">{{ source.text }}</a>
     }
   `,
-  styleUrl: './weather.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[attr.data-state]': 'state().kind', '[hidden]': "state().kind === 'hidden'" },
 })

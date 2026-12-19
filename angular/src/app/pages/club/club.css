@@ -1,35 +1,36 @@
-:host {
+/* Globale Styles von <tk-club-admins>, <tk-club> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+:is(tk-club-admins, tk-club) {
   display: block;
 }
 
-.page {
+:is(tk-club-admins, tk-club) .page {
   display: grid;
   gap: var(--tk-space-4);
   max-width: 960px;
   padding: var(--tk-space-5);
 }
 
-h1,
-h2,
-h3,
-h4,
-p {
+:is(tk-club-admins, tk-club) h1,
+:is(tk-club-admins, tk-club) h2:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *),
+:is(tk-club-admins, tk-club) h3:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *),
+:is(tk-club-admins, tk-club) h4,
+:is(tk-club-admins, tk-club) p:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   margin: 0;
 }
 
-h1 {
+:is(tk-club-admins, tk-club) h1 {
   font-size: var(--tk-text-title);
 }
 
-h2 {
+:is(tk-club-admins, tk-club) h2:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   font-size: var(--tk-text-lg);
 }
 
-h3 {
+:is(tk-club-admins, tk-club) h3:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   font-size: var(--tk-text-md);
 }
 
-h4 {
+:is(tk-club-admins, tk-club) h4 {
   margin-top: var(--tk-space-2);
   font-size: var(--tk-text-sm);
   text-transform: uppercase;
@@ -37,39 +38,39 @@ h4 {
   color: var(--tk-muted);
 }
 
-.head {
+:is(tk-club-admins, tk-club) .head {
   display: grid;
   gap: var(--tk-space-2);
 }
 
-.muted {
+:is(tk-club-admins, tk-club) .muted:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-.error {
+:is(tk-club-admins, tk-club) .error:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   color: var(--tk-red-dark);
   font-size: var(--tk-text-sm);
 }
 
-.club-name {
+:is(tk-club-admins, tk-club) .club-name {
   margin-top: var(--tk-space-2);
 }
 
-.teams {
+:is(tk-club-admins, tk-club) .teams {
   display: grid;
   gap: var(--tk-space-4);
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
 }
 
-.panel {
+:is(tk-club-admins, tk-club) .panel:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *):not(:where(tk-dialog > dialog > .panel)) {
   display: grid;
   gap: var(--tk-space-3);
   padding: var(--tk-space-4);
   min-width: 0;
 }
 
-.row {
+:is(tk-club-admins, tk-club) .row {
   display: flex;
   flex-wrap: wrap;
   gap: var(--tk-space-3);
@@ -77,29 +78,29 @@ h4 {
   justify-content: space-between;
 }
 
-.facts {
+:is(tk-club-admins, tk-club) .facts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--tk-space-3);
   margin: 0;
 }
 
-.facts dt {
+:is(tk-club-admins, tk-club) .facts dt {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-.facts dd {
+:is(tk-club-admins, tk-club) .facts dd {
   margin: 0;
   font-weight: 600;
   overflow-wrap: anywhere;
 }
 
-.facts dd.warn {
+:is(tk-club-admins, tk-club) .facts dd.warn {
   color: var(--tk-red-dark);
 }
 
-.people {
+:is(tk-club-admins, tk-club) .people:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   display: grid;
   gap: var(--tk-space-2);
   margin: 0;
@@ -107,8 +108,8 @@ h4 {
   list-style: none;
 }
 
-.people li,
-.invite {
+:is(tk-club-admins, tk-club) .people li:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *),
+:is(tk-club-admins, tk-club) .invite:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   display: flex;
   flex-wrap: wrap;
   gap: var(--tk-space-2);
@@ -116,38 +117,38 @@ h4 {
   justify-content: space-between;
 }
 
-.email {
+:is(tk-club-admins, tk-club) .email:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   overflow-wrap: anywhere;
 }
 
-.confirm {
+:is(tk-club-admins, tk-club) .confirm:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   display: flex;
   flex-wrap: wrap;
   gap: var(--tk-space-2);
   align-items: center;
 }
 
-.invite {
+:is(tk-club-admins, tk-club) .invite:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   font-size: var(--tk-text-sm);
 }
 
-.invite-form {
+:is(tk-club-admins, tk-club) .invite-form:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   display: grid;
   gap: var(--tk-space-3);
 }
 
-.field {
+:is(tk-club-admins, tk-club) .field:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   display: grid;
   gap: var(--tk-space-2);
 }
 
-.actions {
+:is(tk-club-admins, tk-club) .actions:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   display: flex;
   flex-wrap: wrap;
   gap: var(--tk-space-3);
 }
 
-.invite-result {
+:is(tk-club-admins, tk-club) .invite-result:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   display: grid;
   gap: var(--tk-space-2);
   padding: var(--tk-space-3);
@@ -156,39 +157,39 @@ h4 {
   justify-items: start;
 }
 
-.invite-result .link {
+:is(tk-club-admins, tk-club) .invite-result .link:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   overflow-wrap: anywhere;
   font-size: var(--tk-text-sm);
 }
 
-.table-wrap {
+:is(tk-club-admins, tk-club) .table-wrap {
   overflow-x: auto;
 }
 
-.table {
+:is(tk-club-admins, tk-club) .table {
   width: 100%;
   border-collapse: collapse;
   font-size: var(--tk-text-sm);
 }
 
-.table th,
-.table td {
+:is(tk-club-admins, tk-club) .table th,
+:is(tk-club-admins, tk-club) .table td {
   padding: var(--tk-space-2);
   border-bottom: 1px solid var(--tk-line);
   text-align: left;
   white-space: nowrap;
 }
 
-.table td:nth-child(2) {
+:is(tk-club-admins, tk-club) .table td:nth-child(2) {
   white-space: normal;
 }
 
-.table .num {
+:is(tk-club-admins, tk-club) .table .num {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-.events {
+:is(tk-club-admins, tk-club) .events {
   display: grid;
   gap: var(--tk-space-2);
   margin: 0;
@@ -196,7 +197,7 @@ h4 {
   list-style: none;
 }
 
-.events li {
+:is(tk-club-admins, tk-club) .events li:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   display: flex;
   flex-wrap: wrap;
   gap: var(--tk-space-2) var(--tk-space-3);
@@ -205,29 +206,29 @@ h4 {
   border-bottom: 1px solid var(--tk-line);
 }
 
-.events .date {
+:is(tk-club-admins, tk-club) .events .date {
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
 
-.events .type {
+:is(tk-club-admins, tk-club) .events .type {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-.events .event-title {
+:is(tk-club-admins, tk-club) .events .event-title {
   flex: 1 1 140px;
   overflow-wrap: anywhere;
 }
 
 @media (max-width: 599px) {
-  .page {
+  :is(tk-club-admins, tk-club) .page {
     padding: var(--tk-space-4);
   }
 }
 
 /* Vereinsvergleich (SCRUM-197) */
-.comparison .state {
+:is(tk-club-admins, tk-club) .comparison .state {
   flex: none;
   padding: 2px var(--tk-space-2);
   color: var(--tk-muted);
@@ -237,7 +238,7 @@ h4 {
   border-radius: 999px;
 }
 
-.comparison .state.on {
+:is(tk-club-admins, tk-club) .comparison .state.on {
   color: var(--tk-green);
   border-color: var(--tk-green);
 }

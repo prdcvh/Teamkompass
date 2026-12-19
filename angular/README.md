@@ -107,6 +107,19 @@ danach im Repo-Root `npm run verify` und PR wie gewohnt; die Dateien liegen nich
 von Hand zu kopieren und keine Versionsnummer in einer CDN-URL. Ein Test in `tests/project.test.mjs` stellt sicher,
 dass `script-src` überall nur `'self'` ist und kein `gstatic`-Import im Angular-Code steht.
 
+## Cross-Origin-Resource-Policy (SCRUM-409)
+
+`firebase.json` setzt für alle Hosting-Ziele (`u14`, `main`, `u15`, `u17`) auf jede Antwort (Quelle `**`)
+`Cross-Origin-Resource-Policy: same-origin`, als Defense-in-Depth: Fremde Seiten können Seiten, Skripte, Bilder
+und das Manifest der App nicht per `<img>`/`<script>`/`fetch(no-cors)` einbetten. Bewusst `same-origin` und nicht
+`same-site`, weil nichts von dieser Origin absichtlich fremd geladen wird: Manifest, Icons und Skripte kommen von
+derselben Origin, die Anmeldung läuft über E-Mail/Passwort per `fetch` (kein Popup/iframe) gegen
+`identitytoolkit.googleapis.com`, und der Auth-Handler liegt auf `teamkompass-b8aac.firebaseapp.com`, also
+nicht auf diesen Hosting-Seiten. CORP betrifft nur Browser-Einbettungen, keine Link-Vorschau-Crawler und kein
+Teilen per Link. Ein Test in `tests/project.test.mjs` schlägt fehl, wenn bei einem Ziel der Header fehlt oder
+ein anderer Wert steht. Sollte später etwas bewusst fremd eingebettet werden müssen (z. B. Icons für ein
+anderes Team-Subdomain-Setup), wäre `same-site` die nächste Stufe; nie `cross-origin`.
+
 ## Abhängigkeiten und `npm audit` (SCRUM-56)
 
 Stand 2026-10-06: `piscina` (kritisch, Build-Tooling über `@angular/build`) und `http-cache-semantics`
@@ -134,10 +147,140 @@ Seiten mit vielen Zuständen und Mobil-/Desktop-Varianten; das CSS ließ sich oh
 für das Erscheinungsbild nicht ohne Weiteres kürzen. Wächst eine Komponente über 7 kB,
 zuerst gemeinsame Regeln in Tokens/Basis-Komponenten verschieben, bevor das Budget erneut steigt.
 
+## Styles: global statt in der Komponente (SCRUM-236)
+
+**Stand (SCRUM-462, Teil 5): erledigt.** `firebase.json` setzt für alle Targets `style-src 'self'` – ohne
+`'unsafe-inline'`. Die Regel unten gilt weiter: Wer eine Komponente mit `styleUrl`/`styles` oder ein
+`style="…"`-Attribut einführt, bricht die App unter dieser CSP (ungestaltet); `tests/component-styles.test.mjs`,
+`tests/project.test.mjs` und der CSP-Test in `tests/responsive.test.mjs` fangen das ab. Gestaltung zur Laufzeit
+geht nur per CSSOM (`[style.x]`-Bindung, `element.style.x`, konstruierte Stylesheets).
+
+Ziel war: Die CSP soll ohne `style-src 'unsafe-inline'` auskommen. Angular legt Komponenten-Styles
+(`styleUrl`/`styleUrls`/`styles`) zur Laufzeit als `<style>`-Elemente in `<head>` – die bräuchten
+`'unsafe-inline'`. Deshalb ziehen alle Komponenten-Styles in globale Stylesheets um, die als Datei
+(`'self'`) geladen werden. Teil 1 (SCRUM-458): Shell (`shell/`) und Bausteine (`ui/`); Teil 2–4 die
+Seiten; Teil 5 (SCRUM-462) hat die CSP umgestellt. Neue Komponenten bekommen **keine** eigenen Styles mehr.
+
+**Ablage und Einbindung**
+
+- Die CSS-Datei bleibt neben ihrer Komponente (`ui/card/card.css`), wird aber nicht mehr von der
+  Komponente geladen, sondern per `@import` aus einer **Bereichsdatei** `src/styles/<bereich>.css`
+  (`ui.css`, `shell.css`, später je Seitenbereich eine).
+- Die Bereichsdateien stehen in `angular.json` → `build.options.styles`. Die Team-Builds
+  (`mein-team`, `u15`, `u17`) überschreiben `styles` nicht und bekommen sie dadurch automatisch;
+  alles landet in einer Datei `styles-*.css`.
+- Reihenfolge in `styles`: `src/styles.css` (Grundstil) zuerst, dann Bausteine (`ui`), dann
+  Bereiche, die Bausteine enthalten (`shell`, Seiten). Bei gleicher Spezifität gewinnt die spätere
+  Datei – so können Seiten Bausteine anpassen.
+- Grundstil (`tokens.css`, `base.css`) liegt in der Kaskaden-Ebene `@layer base`. Ebenenlose Regeln
+  (alle Komponenten-Styles) gewinnen damit immer gegen ihn – wie früher, als Angular an jede
+  Komponenten-Regel ein Attribut hängte.
+
+**Umzugsregel**
+
+1. `:host` → Element der Komponente (`tk-card`); `:host(.x)` / `:host([a])` → `tk-card.x` /
+   `tk-card[a]`. Ist der Selektor kein Element (z. B. `button[tkButton]`), eine feste Host-Klasse
+   nehmen (`.tk-button`).
+2. Jede andere Regel bekommt das Element davor: `ul a` → `tk-sidebar ul a`. Nichts darf ohne
+   dieses Präfix global wirken (prüft der Wächtertest).
+3. Was die Emulated-Encapsulation abgeschirmt hat, ist jetzt offen:
+   - **Durchgereichte Inhalte** (`<ng-content>`, `<router-outlet>`): `tk-dialog header` träfe auch
+     einen `<header>` im Dialog-Inhalt. Dort mit Kindkombinator entlang des Templates eingrenzen:
+     `tk-dialog > dialog > .panel > header`.
+   - **Kind-Komponenten**: `tk-more-sheet a` trifft auch Links *in* Kind-Komponenten. Prüfen,
+     ob die Kinder passende Elemente/Klassen haben; sonst `>` nutzen.
+   - Wo `>` nicht reicht (Seiten mit vielen Kind-Komponenten, SCRUM-460): das Innere der Kinder
+     ohne Spezifitätsänderung ausnehmen, z. B.
+     `app-events .muted:not(:where(tk-event-dialog *, tk-weather *))`; bei Bausteinen mit
+     `<ng-content>` nur deren eigene Elemente (`tk-dialog > dialog > .panel > header > h2`).
+     Interne Kopfzeile von `tk-dialog` dabei als `tk-dialog > dialog > .panel > header` nennen (der
+     Dialog-Inhalt gehört der Seite). Beispiel Spielerprofil (SCRUM-459):
+     `app-profile .muted:not(:where(tk-status, tk-consent-panel, …) *)`.
+4. **Spezifität**: Angular hing an *jeden* Teil eines Selektors ein Attribut, global kommt das
+   Element nur einmal davor. Regeln mit mehreren Teilen verlieren dadurch mehr Gewicht als Regeln
+   mit einem; innerhalb einer Datei kann eine andere Regel gewinnen. Beispiel Seitenleiste:
+   `ul a` war stärker als `.danger`, global wäre es umgekehrt. Das Werkzeug meldet solche Paare.
+5. **Seiten, die Bausteine anpassen** (z. B. `.danger { color: … }` auf einem `tkButton`): Die
+   Variante des Knopfs (`:is(button, a).tk-button[data-variant=…]`) ist absichtlich eine Stufe
+   stärker als eine einzelne Klasse der Seite (so war es bisher meist, weil der Knopf-Style
+   später im `<head>` stand). Soll die Seite gewinnen, `.tk-button.danger` schreiben.
+   Wer bisher gewann, hing davon ab, ob das `<style>` des Knopfs vor oder nach dem der Seite in `<head>`
+   eingefügt wurde – je Komponente fest, aber nicht am CSS ablesbar (Beispiel: „Pause löschen“ war rot,
+   „Serie löschen“ grau, obwohl beide Dialoge `.delete { color: var(--tk-red); }` haben). Deshalb jede
+   Seitenregel auf einem Baustein (`.danger`, `.delete`, `.remove`, `.open` …) im Vorher-Bild prüfen
+   und nur dort `.tk-button.` davor schreiben, wo die Seite bisher gewann (SCRUM-458: Pause-, Spieler-,
+   Gegner-, Lernpfad-, Rätsel-Dialog, Feldtests, Beschwerden-Zusatz, Belastungsprotokoll).
+6. `::ng-deep` entfällt (global ist alles „deep“), `:host-context(X)` → `tk-x:is(X *)` (Vorfahr X, z. B.
+   `[data-theme]` an `<html>`; das Element muss vorn stehen, sonst schlägt der Wächtertest an – so schreibt es auch das
+   Werkzeug, SCRUM-461. Trägt der Host selbst X, von Hand ergänzen).
+   `@keyframes` bekommen ein Präfix (`tk-x--name`), weil Namen jetzt global sind.
+   Media-/Container-Queries und dunkles Design (`[data-theme]`, `prefers-color-scheme`) bleiben
+   wie sie sind, nur mit dem Element davor.
+   Hat eine Komponente `styleUrl(s)` **und** `styles`, hängte Angular die Inline-`styles` hinten an: deren Datei im
+   Bereich nach der `styleUrl`-Datei importieren (SCRUM-461, Einstellungen).
+7. `styleUrl`/`styleUrls`/`styles` in der Komponente entfernen, die Komponente aus der Liste
+   `NOT_YET_MOVED` in `tests/component-styles.test.mjs` streichen; leere CSS-Dateien löschen.
+   `anyComponentStyle` (siehe oben) gilt für umgezogene Dateien nicht mehr.
+8. **Geteilte Dateien** (eine CSS-Datei in mehreren `styleUrls`): gehen nur gemeinsam um, das Werkzeug setzt
+   `:is(tk-a, tk-b)` davor. Eine geteilte Datei ohne gleichnamige Komponente gehört den Komponenten ihres
+   Ordners (Wächtertest). Teilt sie sich eine Komponente aus einem *noch nicht* umgezogenen Bereich, bekommt
+   der umziehende Bereich eine eigene Kopie und der andere behält die alte Fassung, bis er umzieht
+   (SCRUM-459: `profile-chart.css` aus `ui/chart/chart.css`, `profile/self-report.css` aus
+   `member-view/self-report.css`; die Spieleransicht nutzt `member-view-profile*.css` statt der Profil-Dateien).
+   SCRUM-461 (Teil 4): Spieleransicht und Teamanalyse haben ebenfalls je eine Kopie des Diagramm-Stils
+   (`member-view-chart.css`, `team-analysis-chart.css`); `ui/chart/chart.css` gibt es nicht mehr. Die Kopien bleiben
+   getrennt: Jede steht in ihrem Bereich an der Stelle der früheren `styleUrls`-Reihenfolge, und die Seitenregeln
+   sind je Seite auf deren eigene Kind-Bausteine begrenzt – eine gemeinsame Datei würde beides verschieben.
+   Neue Diagramme nutzen den Stil ihrer Seite.
+9. **Reihenfolge im Bereich**: Die `@import`-Reihenfolge in `src/styles/<bereich>.css` ersetzt die Reihenfolge
+   der `styleUrls` (spätere Datei gewinnt bei gleicher Spezifität). Seite zuerst, dann geteilte Dateien in
+   ihrer bisherigen `styleUrls`-Reihenfolge, dann die Bausteine der Seite.
+
+**Werkzeuge (Repo-Root)**
+
+```bash
+# Umziehen: schreibt CSS um, entfernt styleUrl, trägt den Bereich ein, meldet Prüfstellen
+node scripts/style-move.mjs <bereich> angular/src/app/pages/<ordner> [--dry]
+
+# Vorher/Nachher-Bildvergleich (Build -c e2e mit Beispieldaten, Handy 390 px und Desktop 1280 px,
+# hell und dunkel, dazu Dialoge und das „Mehr“-Blatt). Bilder unter angular/dist/style-snapshots/
+# (nicht committen). Vorher-Aufnahme auf dem Stand vor dem Umzug machen (oder mit --dist einen
+# kopierten alten e2e-Build fotografieren).
+node scripts/style-snapshots.mjs shoot vorher
+node scripts/style-snapshots.mjs shoot nachher
+node scripts/style-snapshots.mjs compare vorher nachher
+```
+
+`compare` meldet je abweichendem Bild die Pixelzahl, legt Unterschiedsbilder ab und nennt aus der
+mitgespeicherten Elementliste die vermutliche Ursache (Element mit anderer Größe oder anderen
+Stilwerten, auch in geschlossenen Dialogen). Einzelne Pixel an Kanten von Auswahlfeldern oder
+hinter dem Dialog-Hintergrund sind Zeichenrauschen (kommt auch zwischen zwei Vorher-Läufen vor);
+`--tolerance 8` blendet dieses Kantenrauschen (Farbabstand je Kanal bis 8) aus. Hinweis: Während der
+ganzseitigen Aufnahme meldet Chromium auf der Handy-Breite `pointer: fine`, die Touch-Regeln
+(`@media (pointer: coarse)`) erscheinen in den Bildern also nicht – die Handy-Bilder entsprechen einem
+schmalen Fenster mit Maus.
+
 ## Wetter, Kleidung, Erinnerung
 
 Architektur, Blaze-/Budget-Hinweis, geplantes Function-Deployment und die Schwellenwerte der Kleidungsempfehlung:
 [`docs/wetter-kleidung-erinnerung.md`](../docs/wetter-kleidung-erinnerung.md).
+
+## Node-Versionen und Browser-Speicher in Tests (SCRUM-420)
+
+`package.json` (`engines`) erlaubt Node `^22.22.3 || ^24.15.0 || >=26.0.0`; die
+CI nutzt Node 22. Geprüft (`ng test --watch=false`, alle Tests): Node 22 (CI-Laufzeit)
+und Node 26.15.1 (lokal z. B. mit `npx -y node@26`, dessen `node` vorn in den
+`PATH` legen). Beide bestehen vollständig.
+
+Ursache des früheren Fehlers unter Node 26: Node bringt ein eigenes globales
+`localStorage`/`sessionStorage` mit; ohne `--localstorage-file` ist es ein Getter,
+der `undefined` liefert. Vitests jsdom-Umgebung übernimmt Fenster-Eigenschaften
+nur, wenn es global noch keine gleichnamige gibt – das kaputte Node-Objekt
+blieb stehen (`clear`/`setItem`/`removeItem` → „Cannot read properties of
+undefined“). Fix: `src/testing/test-setup.ts` (als `setupFiles` in
+`angular.json`) legt beide Namen vor jeder Testdatei ausdrücklich auf die
+jsdom-Instanzen (rein im Arbeitsspeicher, je Testdatei neu, keine echten
+Daten). Test dazu: `src/testing/web-storage-setup.spec.ts`.
 
 ## Tests in langsamer Umgebung (SCRUM-384)
 

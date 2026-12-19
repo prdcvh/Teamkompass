@@ -10,7 +10,6 @@ import { PremiumHint } from './premium-hint';
 @Component({
   selector: 'tk-premium-gate',
   imports: [PremiumHint],
-  styles: ':host { display: contents; }',
   template: `@if (plan.allows(feature())) {
     <ng-content />
   } @else {

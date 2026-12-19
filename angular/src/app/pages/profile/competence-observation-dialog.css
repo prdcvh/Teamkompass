@@ -1,0 +1,24 @@
+/* Globale Styles von <tk-competence-observation-dialog> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-competence-observation-dialog fieldset {
+  display: grid;
+  gap: var(--tk-space-3);
+  margin: 0;
+  padding: var(--tk-space-3);
+  border: 1px solid var(--tk-line);
+  border-radius: var(--tk-radius-md);
+}
+tk-competence-observation-dialog legend {
+  padding: 0 4px;
+  font-weight: 700;
+}
+tk-competence-observation-dialog .anchor {
+  display: block;
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+  font-weight: 400;
+}
+@media (max-width: 600px) {
+  tk-competence-observation-dialog .grid {
+    grid-template-columns: 1fr;
+  }
+}

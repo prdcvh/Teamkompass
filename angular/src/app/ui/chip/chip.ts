@@ -6,7 +6,6 @@ export type Tone = 'neutral' | 'red' | 'green' | 'amber' | 'blue';
 @Component({
   selector: 'tk-chip',
   template: '<ng-content />',
-  styleUrl: './chip.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[attr.data-tone]': 'tone()' },
 })

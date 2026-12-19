@@ -33,6 +33,7 @@ import { WorkspaceService } from '../../core/device/workspace.service';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { Dialog } from '../../ui/dialog/dialog';
+import { InfoButton } from '../../ui/info-button/info-button';
 import { SeasonReportPanel } from './season-report-panel';
 import { PremiumGate } from '../../ui/premium-hint/premium-gate';
 
@@ -49,9 +50,8 @@ interface PendingImport {
 /** Daten exportieren: Sicherung aller Teamdaten (JSON) und Spielerprofil als PDF (nur Trainer). */
 @Component({
   selector: 'app-export',
-  imports: [Button, Card, Dialog, SeasonReportPanel, PremiumGate],
+  imports: [Button, Card, Dialog, InfoButton, SeasonReportPanel, PremiumGate],
   templateUrl: './export.html',
-  styleUrl: './export.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Export implements OnInit, OnDestroy {

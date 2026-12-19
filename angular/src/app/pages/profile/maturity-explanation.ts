@@ -1,4 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { Disclosure } from '../../ui/disclosure/disclosure';
+import { EmptyState } from '../../ui/empty-state/empty-state';
+import { InfoButton } from '../../ui/info-button/info-button';
 import { formatDate } from '../../core/shared/dates';
 import { MATURITY_BAND_NOTE } from '../../core/records/maturity-note';
 import { MATURITY_BAND_LABELS, type MaturityBand, percentText } from '../../core/records/maturity';
@@ -29,7 +32,7 @@ export const MATURITY_HELP_LINES: readonly string[] = [
  */
 @Component({
   selector: 'tk-maturity-explanation',
-  styleUrls: ['./profile-extras.css', './maturity-card.css'],
+  imports: [Disclosure, EmptyState, InfoButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (assessment().latest; as last) {
@@ -58,19 +61,20 @@ export const MATURITY_HELP_LINES: readonly string[] = [
         </div>
       }
       @if (assessment().range; as range) {
-        <p class="muted" data-test="maturity-range">
-          Fehlerbreite: Bei 9 von 10 Kindern der Studiengruppe lag die geschätzte Erwachsenengröße höchstens etwa {{ decimal(range.errorCm) }} cm daneben. Für diesen Wert hieße das ungefähr {{ percent(range.lowPercent) }} bis {{ percent(range.highPercent) }}. Das ist keine Sicherheitsangabe für diesen Spieler.
-          @if (range.boundaries.length) {
-            Die Grenze {{ boundariesText(range.boundaries) }} liegt in diesem Bereich – die Einordnung könnte auch anders ausfallen.
-          }
-        </p>
+        <!-- Kurzfassung sichtbar, Herleitung hinter „?“ (SCRUM-451). -->
+        <div class="muted maturity-range" data-test="maturity-range">
+          <span>Fehlerbreite: ungefähr {{ percent(range.lowPercent) }} bis {{ percent(range.highPercent) }} – keine Sicherheitsangabe für diesen Spieler.@if (range.boundaries.length) { Die Grenze {{ boundariesText(range.boundaries) }} liegt in diesem Bereich – die Einordnung könnte auch anders ausfallen.}</span>
+          <tk-info topic="Wie entsteht die Fehlerbreite?">
+            <p>Bei 9 von 10 Kindern der Studiengruppe lag die geschätzte Erwachsenengröße höchstens etwa {{ decimal(range.errorCm) }} cm daneben. Für diesen Wert hieße das ungefähr {{ percent(range.lowPercent) }} bis {{ percent(range.highPercent) }}. Das ist keine Sicherheitsangabe für diesen Spieler.</p>
+          </tk-info>
+        </div>
       }
       @if (assessment().recalculation) {
         <p class="muted" data-test="maturity-recalculation">{{ assessment().recalculation }}</p>
       }
       <p class="maturity-hint">{{ gradesHint }}</p>
       @if (assessment().history.length > 1) {
-        <h3>Verlauf</h3>
+        <tk-disclosure class="maturity-fold" summary="Verlauf" [count]="assessment().history.length" data-test="maturity-history">
         <ul class="items" aria-label="Verlauf des Reifestands">
           @for (entry of historyNewestFirst(); track entry.point.date) {
             <li>
@@ -81,17 +85,26 @@ export const MATURITY_HELP_LINES: readonly string[] = [
             </li>
           }
         </ul>
+        </tk-disclosure>
       }
     } @else {
       <div class="maturity-now">
         <span class="pill maturity-status" data-tone="warning" data-test="maturity-status">nicht eingeordnet</span>
       </div>
-      <p class="muted pad" data-test="maturity-missing">
-        Anteil an der geschätzten Erwachsenengröße nicht berechnet. Für einen Wert fehlt noch: {{ assessment().causes.join(', ') }}. Die Wachstumskurve oben ist davon unabhängig nutzbar.
-      </p>
+      <!-- Fehlende Angaben bleiben sichtbar (SCRUM-451), als kurzer Status in Bernstein statt Absatz. -->
+      <tk-empty class="maturity-missing" tone="missing" data-test="maturity-missing" [text]="'Kein Wert berechnet – es fehlt: ' + assessment().causes.join(', ')">
+        <tk-info topic="Warum gibt es keinen Wert?">
+          <p>Der Anteil an der geschätzten Erwachsenengröße wird erst berechnet, wenn alle Angaben vorliegen. Für einen Wert fehlt noch: {{ assessment().causes.join(', ') }}.</p>
+          <p>Die Wachstumskurve oben ist davon unabhängig nutzbar.</p>
+        </tk-info>
+      </tk-empty>
+    }
+    @if (assessment().latest && assessment().basis.missing.length) {
+      <p class="muted" data-test="maturity-basis-missing"><strong>Fehlende Angaben:</strong> {{ assessment().basis.missing.join(', ') }}</p>
     }
 
-    <h3>Datengrundlage</h3>
+    <!-- Datengrundlage auf Abruf (SCRUM-451); fehlende Angaben, Aktualität und Widersprüche stehen oben sichtbar. -->
+    <tk-disclosure class="maturity-fold" summary="Datengrundlage" [hint]="basisHint()" [tone]="basisWarn() ? 'warn' : 'plain'" data-test="maturity-basis-toggle">
     <dl class="maturity-facts" data-test="maturity-basis">
       <div>
         <dt>Messungen</dt>
@@ -123,19 +136,32 @@ export const MATURITY_HELP_LINES: readonly string[] = [
         <dt>Methode</dt>
         <dd data-test="maturity-method">Khamis &amp; Roche, Methodenversion {{ assessment().basis.methodVersion }}</dd>
       </div>
+      @if (parentBasis()) {
+        <div>
+          <dt>Größe der Eltern</dt>
+          <dd data-test="maturity-parent-basis">{{ parentBasis() }}</dd>
+        </div>
+      }
     </dl>
     <p class="muted">Der Wert wird bei jeder Anzeige aus den aktuellen Messungen und Angaben neu berechnet und nirgends gespeichert.</p>
+    </tk-disclosure>
 
-    <h3>Wachstumsspitze (vor / um / nach)</h3>
-    <p class="muted" data-test="maturity-phv">
-      Ob ein Spieler vor, um oder nach seiner Wachstumsspitze steht, ordnet die App nicht automatisch ein – dafür gibt es keine geprüfte Regel. Anhaltspunkt ist die Wachstumskurve oben. Das ist eine andere Frage als die Einordnung oben, die nur den Anteil an der geschätzten Erwachsenengröße beschreibt. Ein Zusatzmodell mit Sitzhöhe (Moore) ist nicht freigegeben.
-    </p>
+    <!-- Grenze sichtbar, Begründung hinter „?“ (SCRUM-451). -->
+    <div class="muted maturity-phv" data-test="maturity-phv">
+      <span><strong>Wachstumsspitze (vor / um / nach):</strong> ordnet die App nicht automatisch ein – Anhaltspunkt ist die Wachstumskurve oben.</span>
+      <tk-info topic="Warum keine Einordnung zur Wachstumsspitze?">
+        <p>Ob ein Spieler vor, um oder nach seiner Wachstumsspitze steht, ordnet die App nicht automatisch ein – dafür gibt es keine geprüfte Regel. Anhaltspunkt ist die Wachstumskurve oben.</p>
+        <p>Das ist eine andere Frage als die Einordnung oben, die nur den Anteil an der geschätzten Erwachsenengröße beschreibt. Ein Zusatzmodell mit Sitzhöhe (Moore) ist nicht freigegeben.</p>
+      </tk-info>
+    </div>
   `,
 })
 export class MaturityExplanation {
   readonly assessment = input.required<MaturityAssessment>();
   /** Sind Angaben für die Berechnung gespeichert (auch ohne Datum)? */
   readonly hasInputs = input(false);
+  /** Herkunft der Elterngrößen (SCRUM-303), als Zeile der Datengrundlage; leer = keine Zeile. */
+  readonly parentBasis = input('');
 
   protected readonly gradesHint = MATURITY_GRADES_HINT;
   protected readonly formatDate = formatDate;
@@ -157,6 +183,21 @@ export class MaturityExplanation {
     if (!latest) return 'kein Reifewert';
     const days = basis.latestAgeDays ?? 0;
     return `jüngster Wert vom ${formatDate(latest.date)} (vor ${days} ${days === 1 ? 'Tag' : 'Tagen'})${days > MATURITY_STALE_DAYS ? ', veraltet' : ''}`;
+  });
+  /** Kurzstand in der Kopfzeile der Datengrundlage, damit man auch zugeklappt Umfang und Alter sieht. */
+  protected readonly basisHint = computed(() => {
+    const { heightCount, latestAgeDays } = this.assessment().basis;
+    if (!heightCount) return 'keine Messung';
+    const parts = [`${heightCount} ${heightCount === 1 ? 'Messung' : 'Messungen'}`];
+    if (this.assessment().latest && latestAgeDays !== null) {
+      parts.push(latestAgeDays > MATURITY_STALE_DAYS ? 'veraltet' : `vor ${latestAgeDays} ${latestAgeDays === 1 ? 'Tag' : 'Tagen'}`);
+    }
+    return parts.join(' · ');
+  });
+  /** Bernstein-Punkt, wenn etwas fehlt, veraltet oder zur Prüfung markiert ist – nie wie eine Entwarnung. */
+  protected readonly basisWarn = computed(() => {
+    const { basis, latest } = this.assessment();
+    return basis.missing.length > 0 || basis.quality.flagged > 0 || !latest || (basis.latestAgeDays ?? 0) > MATURITY_STALE_DAYS;
   });
   protected readonly inputsText = computed(() => {
     const date = this.assessment().basis.inputsDate;

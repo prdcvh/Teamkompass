@@ -36,7 +36,6 @@ import { Chip, type Tone } from '../../ui/chip/chip';
   selector: 'tk-tactic-scenes-panel',
   imports: [RouterLink, Button, Card, Chip],
   templateUrl: './tactic-scenes-panel.html',
-  styleUrl: './tactic-scenes-panel.css',
   providers: [TacticScenesStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

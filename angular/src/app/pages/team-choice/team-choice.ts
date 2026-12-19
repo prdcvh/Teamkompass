@@ -16,7 +16,6 @@ import { CurrentTeam, type TeamChoice as Choice } from '../../core/team/current-
   selector: 'app-team-choice',
   imports: [RouterLink],
   templateUrl: './team-choice.html',
-  styleUrl: './team-choice.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TeamChoice {

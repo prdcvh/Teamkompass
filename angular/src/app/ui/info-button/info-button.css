@@ -1,0 +1,69 @@
+/* Globale Styles von <tk-info> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“.
+   Durchgehend Kindkombinator „>“ entlang des Templates: Der Baustein reicht fremde Inhalte durch (ng-content);
+   die sollen von den Klassen hier nicht getroffen werden – wie bisher mit der Emulated-Encapsulation. */
+tk-info {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+/* Trefferfläche größer als der sichtbare Punkt; negative Ränder halten die Zeilenhöhe der Umgebung klein. */
+tk-info > .trigger {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: -6px;
+  padding: 0;
+  color: var(--tk-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+tk-info > .trigger > .dot {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+tk-info > .trigger:hover,
+tk-info > .trigger[aria-expanded='true'] {
+  color: var(--tk-ink);
+}
+
+/* Touch: mindestens 44 px Trefferfläche (WCAG 2.5.5), sichtbar bleibt der kleine Punkt. */
+@media (pointer: coarse) {
+  tk-info > .trigger {
+    width: var(--tk-touch);
+    height: var(--tk-touch);
+    min-height: var(--tk-touch);
+    margin: -12px;
+  }
+}
+
+/* Der Knopf steht oft neben Überschriften oder Eyebrows: der Dialog übernimmt deren Schrift nicht. */
+tk-info > tk-dialog {
+  font-size: var(--tk-text-md);
+  font-weight: 400;
+  font-style: normal;
+  line-height: 1.5;
+  letter-spacing: normal;
+  text-align: start;
+  text-transform: none;
+  white-space: normal;
+}
+
+tk-info > tk-dialog > dialog > .panel > .body {
+  overflow-wrap: anywhere;
+}
+
+tk-info > tk-dialog > dialog > .panel > .done {
+  justify-self: end;
+}

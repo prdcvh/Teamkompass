@@ -56,18 +56,6 @@ import { Card } from '../../ui/card/card';
       </tk-card>
     }
   `,
-  styles: `
-    :host { display: block; }
-    .panel { display: grid; gap: var(--tk-space-3); min-width: 0; }
-    h2, p { margin: 0; }
-    h2 { font-size: var(--tk-text-lg); }
-    .muted { color: var(--tk-muted); font-size: var(--tk-text-sm); }
-    .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: var(--tk-space-3); margin: 0; }
-    .facts div { display: grid; gap: 4px; min-width: 0; }
-    dt { color: var(--tk-muted); font-size: var(--tk-text-sm); }
-    dd { display: grid; gap: 2px; margin: 0; overflow-wrap: anywhere; }
-    dd span { color: var(--tk-muted); font-size: var(--tk-text-sm); }
-  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CohortCard {

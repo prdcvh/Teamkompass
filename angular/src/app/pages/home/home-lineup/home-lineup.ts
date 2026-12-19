@@ -23,7 +23,6 @@ export interface HomeLineupSummary {
   selector: 'app-home-lineup',
   imports: [RouterLink],
   templateUrl: './home-lineup.html',
-  styleUrl: './home-lineup.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HomeLineup {

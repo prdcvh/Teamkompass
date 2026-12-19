@@ -1,40 +1,41 @@
-:host {
+/* Globale Styles von <tk-learning-paths> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-learning-paths {
   display: block;
 }
 
-.paths {
+tk-learning-paths .paths {
   display: grid;
   gap: var(--tk-space-4);
 }
 
-h2,
-p {
+tk-learning-paths h2:not(:where(tk-path-dialog, tk-dialog > dialog > .panel > header, tk-info > .trigger) *),
+tk-learning-paths p {
   margin: 0;
 }
 
-h2 {
+tk-learning-paths h2:not(:where(tk-path-dialog, tk-dialog > dialog > .panel > header, tk-info > .trigger) *) {
   font-size: var(--tk-text-lg);
 }
 
-.block-head {
+tk-learning-paths .block-head {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: var(--tk-space-4);
 }
 
-.block-head > div {
+tk-learning-paths .block-head > div:not(:where(tk-path-dialog, tk-dialog > dialog > .panel > header, tk-info > .trigger) *):not(:where(tk-info .body, tk-dialog > dialog > .panel)) {
   display: grid;
   gap: var(--tk-space-1);
 }
 
-.muted,
-.hint {
+tk-learning-paths .muted,
+tk-learning-paths .hint:not(:where(tk-path-dialog, tk-dialog > dialog > .panel > header, tk-info > .trigger) *) {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-.notice {
+tk-learning-paths .notice {
   display: grid;
   justify-items: start;
   gap: var(--tk-space-3);
@@ -43,12 +44,12 @@ h2 {
   border-radius: var(--tk-radius-lg);
 }
 
-.notice.error {
+tk-learning-paths .notice.error {
   color: var(--tk-red);
   background: var(--tk-soft-red);
 }
 
-.empty {
+tk-learning-paths .empty {
   display: grid;
   justify-items: center;
   gap: var(--tk-space-3);
@@ -56,73 +57,73 @@ h2 {
   color: var(--tk-muted);
 }
 
-.path-list,
-.level-list,
-.player-list {
+tk-learning-paths .path-list,
+tk-learning-paths .level-list,
+tk-learning-paths .player-list {
   display: grid;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.path-list {
+tk-learning-paths .path-list {
   gap: var(--tk-space-3);
 }
 
-.path {
+tk-learning-paths .path {
   display: grid;
   gap: var(--tk-space-3);
   min-width: 0;
 }
 
-.path-head {
+tk-learning-paths .path-head {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--tk-space-3);
   align-items: start;
 }
 
-.what {
+tk-learning-paths .what {
   display: grid;
   gap: var(--tk-space-2);
   min-width: 0;
 }
 
-.chips {
+tk-learning-paths .chips {
   display: flex;
   flex-wrap: wrap;
   gap: var(--tk-space-2);
 }
 
-.path-title {
+tk-learning-paths .path-title {
   font-size: var(--tk-text-lg);
   overflow-wrap: anywhere;
 }
 
-.level-list {
+tk-learning-paths .level-list {
   gap: var(--tk-space-1);
   font-size: var(--tk-text-md);
   overflow-wrap: anywhere;
 }
 
-.step {
+tk-learning-paths .step {
   font-weight: 700;
 }
 
-.toggle {
+tk-learning-paths .toggle {
   justify-self: start;
 }
 
-.players {
+tk-learning-paths .players {
   padding-top: var(--tk-space-2);
   border-top: 1px solid var(--tk-line);
 }
 
-.player-list li + li {
+tk-learning-paths .player-list li + li:not(:where(tk-path-dialog, tk-dialog > dialog > .panel > header, tk-info > .trigger) *) {
   border-top: 1px solid var(--tk-line);
 }
 
-.player-row {
+tk-learning-paths .player-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--tk-space-3);
@@ -130,28 +131,28 @@ h2 {
   padding: var(--tk-space-3) 0;
 }
 
-.who {
+tk-learning-paths .who {
   display: grid;
   gap: 4px;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
-progress {
+tk-learning-paths progress {
   width: 100%;
   max-width: 260px;
   height: 8px;
   accent-color: var(--tk-green);
 }
 
-.row-actions {
+tk-learning-paths .row-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--tk-space-2);
 }
 
-.confirm-actions {
+tk-learning-paths .confirm-actions {
   display: flex;
   justify-content: flex-end;
   gap: var(--tk-space-2);
@@ -159,20 +160,20 @@ progress {
 }
 
 @media (max-width: 720px) {
-  .block-head {
+  tk-learning-paths .block-head {
     flex-direction: column;
     align-items: stretch;
   }
 
-  .player-row {
+  tk-learning-paths .player-row {
     grid-template-columns: 1fr;
   }
 
-  .row-actions {
+  tk-learning-paths .row-actions {
     justify-content: flex-start;
   }
 
-  .row-actions button {
+  tk-learning-paths .row-actions button:not(:where(tk-path-dialog, tk-dialog > dialog > .panel > header, tk-info > .trigger) *):not(:where(tk-info .done, tk-info > .trigger)) {
     min-height: var(--tk-touch);
   }
 }
