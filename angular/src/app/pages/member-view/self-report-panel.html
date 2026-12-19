@@ -70,7 +70,8 @@
     </tk-card>
   }
 
-  @if (week(); as w) {
+  <!-- Gratis-Plan (SCRUM-431): Belastung ohne Hinweis ausgeblendet – Spieler und Eltern können den Plan nicht ändern. -->
+  @if (plan.allows('load') && week(); as w) {
     <tk-card>
       <section class="sr" aria-labelledby="sr-week">
         <h2 id="sr-week">{{ parent() ? 'Belastung diese Woche' : 'Deine Belastung diese Woche' }}</h2>

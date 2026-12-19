@@ -55,6 +55,39 @@ describe('Profile (Spielerprofil)', () => {
     expect(text(q(fixture, '.risk'))).toContain('keine Verletzungswahrscheinlichkeit und keine Einsatzfreigabe');
   });
 
+  it('Gratis-Plan: Belastung, Belastungsprotokoll und Reife-Kompass ausgeblendet, mit Hinweis; Premium unverändert (SCRUM-431)', async () => {
+    const premium = await render();
+    await vi.waitFor(() => {
+      premium.detectChanges();
+      expect(q(premium, '#maturity-title')).not.toBeNull();
+    });
+    expect(q(premium, '.risk')).not.toBeNull();
+    expect(q(premium, 'tk-load-curve-card')).not.toBeNull();
+    expect(q(premium, 'tk-load-explanation')).not.toBeNull();
+    expect(q(premium, 'tk-extra-sessions-card')).not.toBeNull();
+    expect(q(premium, '[data-testid="premium-hint"]')).toBeNull();
+    TestBed.resetTestingModule();
+
+    const fixture = await render({ plan: { id: 'free', until: null } });
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(q(fixture, '[data-testid="premium-hint"][data-feature="maturityCompass"]')).not.toBeNull();
+    });
+    expect(q(fixture, '.risk')).toBeNull();
+    expect(q(fixture, 'tk-load-curve-card')).toBeNull();
+    expect(q(fixture, 'tk-growth-load-card')).toBeNull();
+    // SCRUM-274/276 (aus main): Erklärung und Einheiten außerhalb des Teams gehören ebenfalls zur Belastung.
+    expect(q(fixture, 'tk-load-explanation')).toBeNull();
+    expect(q(fixture, 'tk-extra-sessions-card')).toBeNull();
+    expect(q(fixture, 'tk-load-report-action')).toBeNull();
+    expect(q(fixture, '#maturity-title')).toBeNull();
+    expect(text(q(fixture, '[data-feature="load"]'))).toContain('Belastung gehört zu Premium');
+    expect(text(q(fixture, '[data-feature="load"]'))).toContain('Daten bleiben erhalten');
+    // Gratis-Funktionen bleiben: Kopfbereich, Verfügbarkeit, Eventhistorie.
+    expect(text(q(fixture, '.who strong'))).toBe('Jonas Keller');
+    expect(qa(fixture, '.bars')).toHaveLength(2);
+  });
+
   it('Belastung nennt Regelwerk-Version und Datenlücken bei Befinden und Messwerten (SCRUM-272)', async () => {
     const fixture = await render();
     expect(text(q(fixture, '.risk'))).toContain('Regelwerk Version 2.0');

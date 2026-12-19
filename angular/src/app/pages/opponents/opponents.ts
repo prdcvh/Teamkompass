@@ -11,12 +11,14 @@ import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { Dialog } from '../../ui/dialog/dialog';
 import { Icon } from '../../ui/icon/icon';
+import { PlanService } from '../../core/plan/plan.service';
+import { PremiumHint } from '../../ui/premium-hint/premium-hint';
 import { OpponentDialog } from './opponent-dialog';
 
 /** Gegneranalyse: Gegnerprofile erfassen, ansehen, bearbeiten und löschen (nur Trainer). */
 @Component({
   selector: 'app-opponents',
-  imports: [Button, Card, Dialog, Icon, OpponentDialog],
+  imports: [Button, Card, Dialog, Icon, OpponentDialog, PremiumHint],
   templateUrl: './opponents.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -28,6 +30,8 @@ export class Opponents implements OnInit {
   private readonly session = inject(SessionService);
   private readonly route = inject(ActivatedRoute);
   protected readonly isTrainer = computed(() => this.session.role() === 'trainer');
+  /** Gegneranalyse gehört zu Premium (SCRUM-431, Zuordnung in core/plan/plan.ts). */
+  protected readonly plan = inject(PlanService);
 
   // Die Suche liegt im ListFilters-Dienst und übersteht den Seitenwechsel (SCRUM-310).
   protected readonly query = inject(ListFilters).opponentsQuery;

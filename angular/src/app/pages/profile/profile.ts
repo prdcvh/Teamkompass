@@ -55,12 +55,14 @@ import { TacticDiagnosticsCard } from './tactic-diagnostics-card';
 import { CompetenceCard } from './competence-card';
 import { LEGACY_MODEL_LABEL } from '../../core/competence/competence-catalog';
 import { CurrentTeam } from '../../core/team/current-team.service';
+import { PlanService } from '../../core/plan/plan.service';
+import { PremiumHint } from '../../ui/premium-hint/premium-hint';
 import { healthLockedMessage, mayStoreHealth } from '../../core/player/consent';
 
 /** Spielerprofil (Figma: Profil Desktop/Handy): Kopfbereich, Notenverlauf, Kompetenzprofil, Verfügbarkeit, Statistik, Eventhistorie. */
 @Component({
   selector: 'app-profile',
-  imports: [Button, Card, Status, ProfileExtras, LoadReportAction, LoadCurveCard, GrowthLoadCard, ConsentPanel, GradeReleasePanel, SelfReportHistory, LearningSummary, CohortCard, GradeTrendCard, CompetenceCard, TacticDiagnosticsCard, BehaviorObservationsCard, ComplaintSignal, InfoButton, LoadExplanationCard, ExtraSessionsCard],
+  imports: [Button, Card, Status, ProfileExtras, LoadReportAction, LoadCurveCard, GrowthLoadCard, ConsentPanel, GradeReleasePanel, SelfReportHistory, LearningSummary, CohortCard, GradeTrendCard, CompetenceCard, TacticDiagnosticsCard, BehaviorObservationsCard, ComplaintSignal, InfoButton, LoadExplanationCard, ExtraSessionsCard, PremiumHint],
   templateUrl: './profile.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -84,6 +86,8 @@ export class Profile implements OnInit {
 
   /** Einwilligung (SCRUM-245): Abschnitt nur für Trainer; Links mit #einwilligung springen dorthin. */
   protected readonly trainer = computed(() => this.session.role() === 'trainer');
+  /** Belastung und Berichte gehören zu Premium (SCRUM-431, Zuordnung in core/plan/plan.ts). */
+  protected readonly plan = inject(PlanService);
   private readonly fragment = toSignal(this.route.fragment ?? of(null), { initialValue: null });
   private scrolledToConsent = false;
   /** Fremder Verein ohne dokumentierte Einwilligung: Hinweis statt „+ Eintrag“/„+ Messung“. */

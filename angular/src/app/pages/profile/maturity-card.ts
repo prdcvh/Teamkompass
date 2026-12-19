@@ -25,6 +25,8 @@ import { Button } from '../../ui/button/button';
 import { InfoButton } from '../../ui/info-button/info-button';
 import { Card } from '../../ui/card/card';
 import { MATURITY_HELP_LINES, MaturityExplanation } from './maturity-explanation';
+import { PlanService } from '../../core/plan/plan.service';
+import { PremiumHint } from '../../ui/premium-hint/premium-hint';
 
 interface Draft {
   readonly sex: MaturitySex | '';
@@ -44,10 +46,13 @@ interface Draft {
  */
 @Component({
   selector: 'tk-maturity-card',
-  imports: [Button, Card, InfoButton, MaturityExplanation],
+  imports: [Button, Card, InfoButton, MaturityExplanation, PremiumHint],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    @if (service.visible() && player(); as p) {
+    @if (service.visible() && player() && !plan.allows('maturityCompass')) {
+      <!-- Gratis-Plan (SCRUM-431): Reife-Kompass ausgeblendet, Angaben bleiben gespeichert. -->
+      <tk-premium-hint class="premium-block" feature="maturityCompass" />
+    } @else if (service.visible() && player(); as p) {
       <section class="block" aria-labelledby="maturity-title">
         <div class="block-head">
           <div class="title-row">
@@ -189,6 +194,8 @@ export class MaturityCard {
     return `Einverständnis der Eltern eingetragen am ${formatDate(parentsConsentDate)}${parentsConsentBy ? ` von ${parentsConsentBy}` : ''}.`;
   });
   protected readonly canEdit = computed(() => this.editable() && this.service.canWrite());
+  /** Reife-Kompass gehört zu Premium (SCRUM-431, Zuordnung in core/plan/plan.ts). */
+  protected readonly plan = inject(PlanService);
   protected readonly locked = computed(() => !!this.healthLocked());
 
   protected readonly draft = signal<Draft>({ sex: '', parentsConsent: false, motherHeight: '', fatherHeight: '', motherSource: '', fatherSource: '' });

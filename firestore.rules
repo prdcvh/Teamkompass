@@ -32,7 +32,7 @@ service cloud.firestore {
     // Vereine (SCRUM-180, Architektur-Notiz docs/architektur-verein-teams.md, vom PO freigegeben).
     // clubs/{clubId}               name, logoUrl, createdAt   - nur oeffentliche Angaben
     // clubs/{clubId}/admins/{uid}  uid (= Dokument-ID), role "admin", createdAt
-    // teams/{teamId}               clubId, name, label, hasTrainer, firstTrainerUid, createdAt
+    // teams/{teamId}               clubId, name, label, hasTrainer, firstTrainerUid, createdAt, plan, planUntil
     // Wer was in einem Team sehen darf, entscheidet teams/{teamId}/members/{uid} - und seit SCRUM-183 zusaetzlich
     // der Vereinsadmin des Vereins, dem das Team gehoert (teams/{teamId}.clubId): er liest wie ein Trainer mit, aber
     // nur lesend und ohne Gesundheitsdaten (Einzelheiten bei isClubAdminOfTeam()). Teams fremder Vereine sieht er nie.
@@ -479,6 +479,12 @@ service cloud.firestore {
               getAfter(/databases/$(database)/documents/teams/$(teamId)/members/$(request.auth.uid)).data.get('claimedInviteCode', null),
               request.resource.data.get('clubId', null), teamId))
         );
+      // Plan (SCRUM-431): plan ('free' | 'premium' | 'trial') und planUntil (Timestamp) schreibt NUR das Backend
+      // (scripts/set-team-plan.mjs mit Admin-Zugang, spaeter der Stripe-Abgleich - beide umgehen die Regeln). Darum stehen
+      // beide Felder bewusst in keiner hasOnly-Liste: kein Konto der App (Trainer, Vereinsadmin, Spieler, Eltern, Medizin,
+      // Scout) kann einen Plan setzen, aendern, verlaengern oder entfernen - auch nicht beim Anlegen eines Teams. Lesen darf
+      // ihn jeder, der das Team-Dokument liest. Fehlt der Plan (Altteams, Teams vor SCRUM-431), gilt in der App Premium.
+      // Gratis blendet Premium-Funktionen nur in der App aus; die Daten bleiben unveraendert (tests/rules/team-plan.test.mjs).
       // Aendern: Trainer des Teams oder Admin des Vereins, nur Name/Bezeichnung. clubId ist unveraenderlich
       // (kein Team wandert in einen fremden Verein). hasTrainer kann nur einmal von false auf true wechseln - im
       // selben Schreibvorgang, in dem der Vereinsadmin den ersten Trainer (firstTrainerUid) anlegt.

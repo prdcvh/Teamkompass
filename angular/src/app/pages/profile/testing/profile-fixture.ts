@@ -5,6 +5,7 @@ import { BehaviorSubject } from 'rxjs';
 import { LayoutService } from '../../../core/shell/layout.service';
 import { SessionService } from '../../../core/auth/session.service';
 import { CurrentTeam } from '../../../core/team/current-team.service';
+import type { TeamPlan } from '../../../core/plan/plan';
 import { FakeFirebase, provideFakeFirebase } from '../../../core/testing/fake-firebase';
 import { Profile } from '../profile';
 
@@ -19,7 +20,7 @@ export const qa = <T extends Element>(fixture: { nativeElement: unknown }, selec
 export const text = (element: Element | null | undefined) => element?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
 
 export async function renderProfile(
-  options: { mobile?: boolean; id?: string; withData?: boolean; consent?: string; team?: string; fragment?: string; setup?: (firebase: FakeFirebase) => void } = {},
+  options: { mobile?: boolean; id?: string; withData?: boolean; consent?: string; team?: string; fragment?: string; plan?: TeamPlan; setup?: (firebase: FakeFirebase) => void } = {},
 ) {
   const { mobile = false, id = '', withData = true, consent } = options;
   isMobile.set(mobile);
@@ -45,6 +46,7 @@ export async function renderProfile(
     ],
   });
   if (options.team) TestBed.inject(CurrentTeam).id.set(options.team);
+  if (options.plan) TestBed.inject(CurrentTeam).plan.set(options.plan);
   TestBed.inject(SessionService).role.set('trainer');
   TestBed.inject(SessionService).uid.set('uid-trainer');
   TestBed.inject(SessionService).email.set('trainer@example.test');

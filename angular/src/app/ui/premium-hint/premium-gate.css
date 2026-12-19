@@ -1,0 +1,4 @@
+/* Globale Styles von <tk-premium-gate> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-premium-gate {
+  display: contents;
+}

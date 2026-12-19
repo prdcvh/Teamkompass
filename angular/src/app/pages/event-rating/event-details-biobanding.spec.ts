@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { SessionService } from '../../core/auth/session.service';
+import { CurrentTeam } from '../../core/team/current-team.service';
 import type { TeamEvent } from '../../core/events/event';
 import { EventsService } from '../../core/events/events.service';
 import { SquadService } from '../../core/player/squad.service';
@@ -16,7 +17,7 @@ describe('EventDetails: Bio-Banding-Vorschlag (SCRUM-191)', () => {
 
   const parents = { playerId: 'p1', sex: 'm', parentsConsent: true, motherHeight: 168, fatherHeight: 182, updatedAt: '2026-11-01T10:00:00.000Z' };
 
-  async function render(role: 'trainer' | 'physio' | 'player' | 'scout', type: 'Training' | 'Spiel' = 'Training', staleElias = false) {
+  async function render(role: 'trainer' | 'physio' | 'player' | 'scout', type: 'Training' | 'Spiel' = 'Training', staleElias = false, free = false) {
     const firebase = new FakeFirebase();
     firebase.players.players.set('p1', { name: 'Jonas Keller', positions: ['TW'], number: 1, birthdate: '2012-05-05', status: 'Fit', consentStatus: 'granted' });
     firebase.players.players.set('p2', { name: 'Elias Wagner', positions: ['RV'], number: 2, birthdate: '2012-06-06', status: 'Fit', consentStatus: 'granted' });
@@ -31,6 +32,7 @@ describe('EventDetails: Bio-Banding-Vorschlag (SCRUM-191)', () => {
     }
     TestBed.configureTestingModule({ providers: [...provideFakeFirebase(firebase)] });
     TestBed.inject(SessionService).role.set(role);
+    if (free) TestBed.inject(CurrentTeam).plan.set({ id: 'free', until: null });
     const events = TestBed.inject(EventsService);
     events.start();
     TestBed.inject(SquadService).start();
@@ -56,6 +58,13 @@ describe('EventDetails: Bio-Banding-Vorschlag (SCRUM-191)', () => {
   };
   const section = (fixture: { nativeElement: unknown }) => (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('[data-test="bio-banding"]');
   const text = (element: Element | null) => element?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+
+  it('Gratis-Plan: kein Bio-Banding (nutzt den Reife-Kompass, Premium – SCRUM-431)', async () => {
+    const { fixture, firebase } = await render('trainer', 'Training', false, true);
+    expect(toggle(fixture)).toBeNull();
+    expect(section(fixture)).toBeNull();
+    expect(firebase.maturity.calls.filter((call) => call.startsWith('readMaturity'))).toEqual([]);
+  });
 
   it('zeigt dem Trainer bei einem Training den Vorschlag mit Hinweistext; nur Spieler mit Reifestand stehen in einer Gruppe', async () => {
     const { fixture, firebase } = await render('trainer');
