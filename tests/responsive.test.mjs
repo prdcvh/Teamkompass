@@ -27,6 +27,11 @@ function loadPlaywright() {
 }
 
 export const WIDTHS = [320, 360, 390, 768, 1024, 1280, 1440, 1920];
+/**
+ * Seiten, die auch bei 320 px (kleinste Handys) geprüft werden. Weitere Seiten kommen hier einfach dazu.
+ * Export und Einstellungen laufen bei 320 px noch über den Rand – das gehört zu SCRUM-410 und bleibt vorerst draußen.
+ */
+export const ROUTES_320 = ['/start', '/profile/p1', '/ansicht?as=player', '/ansicht?as=player-email'];
 export const ROUTES = [
   '/start', '/kader', '/events', '/events/e1', '/events/e1/live', '/events/e2', '/events/e3', '/events/e4', '/planung', '/wissen', '/profile', '/profile/p1', '/teamanalyse',
   '/gegneranalyse', '/aufstellung', '/suche', '/zugaenge', '/trainer-konto', '/scout-zugang', '/medizin-zugang', '/export', '/einstellungen', '/styleguide',
@@ -145,8 +150,8 @@ test('Keine Seite scrollt seitlich (alle Breiten, alle Seiten)', { skip: playwri
       const context = await browser.newContext({ viewport: { width, height: 900 }, hasTouch: width < 768, isMobile: width < 768 });
       cleanup.add(`Context ${width}px`, () => context.close());
       const page = await openPage(context);
-      // 320 px prüft vorerst nur die Startseite (SCRUM-308); auf /export und /einstellungen läuft es dort noch über den Rand (eigenes Ticket).
-      for (const route of width < 360 ? routes.filter((r) => r === '/start') : routes) {
+      // Bei 320 px nur die Seiten aus ROUTES_320 (SCRUM-308, SCRUM-455); die übrigen (z. B. /export, /einstellungen) folgen in SCRUM-410.
+      for (const route of width < 360 ? routes.filter((r) => ROUTES_320.includes(r)) : routes) {
         await withTimeout(async () => {
           await page.goto(base + route);
           await page.waitForSelector('main, form, h1', { timeout: 15_000 });
