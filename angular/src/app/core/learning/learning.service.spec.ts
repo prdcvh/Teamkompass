@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { SessionService } from '../auth/session.service';
 import type { Role } from '../auth/role';
+import { SyncService } from '../shell/sync.service';
 import { FakeFirebase, provideFakeFirebase } from '../testing/fake-firebase';
 import { emptyLevelDraft, emptyPathDraft } from './learning-path';
 import { LearningService } from './learning.service';
@@ -93,6 +94,29 @@ describe('LearningService (SCRUM-192)', () => {
     expect(firebase.calls).toContain('deletePath:lp1:p1,p2');
     await vi.waitFor(() => expect(service.paths().map((path) => path.title)).toEqual(['Neu']));
     expect(service.progressOf('p1')).toEqual({});
+  });
+
+  it('zeigt dem Trainer bei fehlendem Zugriff den technischen Hinweis (SCRUM-419)', async () => {
+    const service = await setup('trainer');
+    await vi.waitFor(() => expect(service.load()).toBe('ready'));
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    firebase.learning.saveError = { code: 'permission-denied' };
+    expect(service.confirmNext('p1', 'lp1')).toBe(true);
+    await vi.waitFor(() => expect(TestBed.inject(SyncService).state()).toBe('error'));
+    expect(TestBed.inject(SyncService).detail()).toContain('firestore.rules');
+    expect(TestBed.inject(SyncService).detail()).not.toContain('Bitte melde dich bei deinem Trainer');
+  });
+
+  it('Spieler bekommen bei fehlendem Zugriff den Text ohne Technik (SCRUM-419)', async () => {
+    const service = await setup('player', 'p1');
+    await vi.waitFor(() => expect(service.load()).toBe('ready'));
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    // Schreiben ist für Spieler über die öffentliche Schnittstelle gesperrt; der gemeinsame Fehlerweg wird direkt geprüft.
+    const run = (service as unknown as { run(write: Promise<void>, failure: string): void }).run.bind(service);
+    run(Promise.reject({ code: 'permission-denied' }), 'Test.');
+    await vi.waitFor(() => expect(TestBed.inject(SyncService).state()).toBe('error'));
+    expect(TestBed.inject(SyncService).detail()).toContain('Bitte melde dich bei deinem Trainer');
+    expect(TestBed.inject(SyncService).detail()).not.toContain('firestore.rules');
   });
 
   it('Regeln kennen die Lernpfade noch nicht: Zustand „denied“ statt Fehler', async () => {

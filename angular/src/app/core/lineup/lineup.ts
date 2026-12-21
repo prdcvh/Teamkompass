@@ -201,6 +201,21 @@ export function lineupSummary(assignments: Assignments, players: readonly Player
   return { name: formationName(assignments), rows, bench };
 }
 
+/** Name auf einer Spielfeldkarte: Vorname, bei doppeltem Vornamen im Kader zusätzlich die Initiale („Ida“ + „M.“). */
+export interface PitchName {
+  readonly first: string;
+  readonly initial: string;
+}
+
+export function pitchNames(players: readonly Player[]): ReadonlyMap<string, PitchName> {
+  const parts = players.map((player) => ({ id: player.id, words: player.name.trim().split(/\s+/) }));
+  const count = new Map<string, number>();
+  for (const { words } of parts) count.set(words[0], (count.get(words[0]) ?? 0) + 1);
+  return new Map(
+    parts.map(({ id, words }) => [id, { first: words[0], initial: (count.get(words[0]) ?? 0) > 1 && words.length > 1 ? `${words[words.length - 1].charAt(0)}.` : '' }]),
+  );
+}
+
 /** Ein Spieler als Punkt auf dem Mini-Spielfeld des Start-Dashboards (Prozent, Tor unten wie im Taktikboard). */
 export interface PitchMarker {
   readonly id: string;

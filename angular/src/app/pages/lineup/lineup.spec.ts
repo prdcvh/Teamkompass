@@ -104,10 +104,30 @@ describe('Lineup (Aufstellung)', () => {
     expect(qa(fixture, '.pitch .chip')).toHaveLength(11);
   });
 
+  it('zeigt auf den Spielfeldkarten nur Position und Name, ohne Rückennummer und Note (SCRUM-429)', async () => {
+    const fixture = await render('trainer', false, full);
+    const cards = qa<HTMLElement>(fixture, '.pitch .chip').map((chip) => text(chip));
+    expect(cards).toContain('TWTom');
+    expect(cards.join(' ')).not.toMatch(/\d|Note/);
+    expect(text(q(fixture, '.bench'))).toContain('12'); // Bank behält Nummer und Note
+  });
+
+  it('unterscheidet gleiche Vornamen durch die Initiale und nennt im Dialog den vollen Namen (SCRUM-429)', async () => {
+    const fixture = await render('trainer', false, { assignments: { ZM: ['zm1'], LA: ['la'], RA: ['ra'] } });
+    firebase.players.players.set('zm2', { name: 'Zoe Zander', positions: ['ZM'], number: 7, birthdate: '2012-01-01', status: 'Fit' });
+    firebase.players.emitPlayers();
+    await flush(fixture);
+    const chip = qa<HTMLButtonElement>(fixture, '.chip').find((button) => button.getAttribute('aria-label')?.startsWith('Zoe'))!;
+    expect(text(chip)).toBe('ZMZoe M.');
+    chip.click();
+    await flush(fixture);
+    expect(text(q(fixture, '[data-testid="current-player"]'))).toBe('Auf dieser Position: Zoe Mitte');
+  });
+
   it('gibt Spielernamen nie als HTML aus', async () => {
     const fixture = await render('trainer', false, full);
     expect(root(fixture).querySelector('b')).toBeNull();
-    expect(text(q(fixture, '.pitch'))).toContain('10 <b>Stu</b>');
+    expect(text(q(fixture, '.pitch'))).toContain('ST<b>Stu</b>');
   });
 
   it('wechselt die Formation per Vorlage und speichert die Startelf', async () => {
@@ -231,11 +251,11 @@ describe('Lineup (Aufstellung)', () => {
     it('zeigt die Aufstellung des gewählten Spiels und wechselt das Ziel', async () => {
       const other = { assignments: { ...full.assignments, ST: ['bank'] }, savedAt: '2026-10-01T10:00:00.000Z' };
       const fixture = await render('trainer', false, { assignments: full.assignments, byEvent: { alt: other } }, [['alt', -7], ['bald', 3]]);
-      expect(text(q(fixture, '.pitch'))).toContain('10 <b>Stu</b>'); // bald: nichts gespeichert → allgemeine Startelf
+      expect(text(q(fixture, '.pitch'))).toContain('ST<b>Stu</b>'); // bald: nichts gespeichert → allgemeine Startelf
       select(fixture).value = 'alt';
       select(fixture).dispatchEvent(new Event('change'));
       await flush(fixture);
-      expect(text(q(fixture, '.pitch'))).toContain('12 Ben');
+      expect(text(q(fixture, '.pitch'))).toContain('STBen');
       expect(text(q(fixture, '.pitch'))).not.toContain('<b>Stu</b>');
       select(fixture).value = '';
       select(fixture).dispatchEvent(new Event('change'));
@@ -257,7 +277,7 @@ describe('Lineup (Aufstellung)', () => {
       expect(byEvent()!['bald'].assignments['ST']).toEqual(['bank']);
       expect(byEvent()!['vorletzt']).toEqual(old); // Quelle bleibt unverändert
       await flush(fixture);
-      expect(text(q(fixture, '.pitch'))).toContain('12 Ben');
+      expect(text(q(fixture, '.pitch'))).toContain('STBen');
     });
 
     it('bietet „übernehmen“ nicht an, wenn kein früheres Spiel eine Aufstellung hat', async () => {
