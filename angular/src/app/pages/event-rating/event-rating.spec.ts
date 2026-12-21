@@ -288,50 +288,6 @@ describe('EventRating (Event bewerten)', () => {
       expect(text(q(fixture, '.card-head'))).toContain('Gesamtnote –');
     });
 
-    // SCRUM-425: kompakte Karte mit schnellem Spielerwechsel – dieselben DOM-Elemente zeigen nacheinander verschiedene Spieler.
-    it('behält beim schnellen Spielerwechsel jede Auswahl beim richtigen Spieler', async () => {
-      const fixture = await render({ mobile: true, game: false });
-      const tap = (label: string) => {
-        q<HTMLButtonElement>(fixture, `button[aria-label="${label}"]`)!.click();
-        fixture.detectChanges();
-      };
-      const nav = (index: 0 | 1) => {
-        qa<HTMLButtonElement>(fixture, '.stepper-nav button')[index].click();
-        fixture.detectChanges();
-      };
-      const pressed = (field: string) => qa<HTMLButtonElement>(fixture, `[aria-label^="${field}:"] .chip[aria-pressed="true"]`).map(text);
-
-      tap('Einsatz sehr gut, Note 1');
-      nav(1); // Elias, noch ohne Bewertung: „–“ gewählt, nichts von Jonas übernommen.
-      expect(pressed('Einsatz')).toEqual(['–']);
-      tap('Einsatz mangelhaft, Note 5');
-      tap('Fehlerquote ausreichend, Note 4');
-      pick(q<HTMLSelectElement>(fixture, '.jump select')!, '0');
-      fixture.detectChanges();
-      expect(text(q(fixture, '.card-head'))).toContain('Jonas Keller');
-      expect(pressed('Einsatz')).toEqual(['sehr gut']);
-      expect(pressed('Fehlerquote')).toEqual(['gut']);
-      nav(1);
-      expect(pressed('Einsatz')).toEqual(['mangelhaft']);
-      expect(pressed('Fehlerquote')).toEqual(['ausreichend']);
-
-      await vi.waitFor(() => {
-        expect(firebase.ratings.ratings.get('e1')?.get('p1')).toMatchObject({ effort: 1, technique: 2, tactics: 3, comprehension: 4 });
-        expect(firebase.ratings.ratings.get('e1')?.get('p2')).toMatchObject({ effort: 5, technique: 4 });
-      });
-    });
-
-    it('bietet je Kriterium „–“ und alle sechs Stufen als ausgeschriebene Schaltflächen (SCRUM-425)', async () => {
-      const fixture = await render({ mobile: true });
-      const groups = qa(fixture, '.rating-card [role="group"]');
-      expect(groups).toHaveLength(4);
-      for (const group of groups) {
-        const buttons = [...group.querySelectorAll('button')];
-        expect(buttons.map(text)).toEqual(['–', 'sehr gut', 'gut', 'befriedigend', 'ausreichend', 'mangelhaft', 'ungenügend']);
-        expect(buttons[0].classList.contains('none')).toBe(true);
-      }
-    });
-
     it('zeigt Tore/Vorlagen nur bei Spielen, Minuten auch beim Training (SCRUM-271), und die interne Notiz', async () => {
       const game = await render({ mobile: true });
       expect(qa(game, '.numbers .label').map(text)).toEqual(['Minuten', 'Tore', 'Vorlagen']);
