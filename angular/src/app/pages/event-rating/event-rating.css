@@ -253,6 +253,7 @@ app-event-rating .card-head {
 }
 
 app-event-rating .card-head .number {
+  flex: none;
   width: 44px;
   height: 44px;
 }
