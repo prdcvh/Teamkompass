@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import {
   DEVELOPMENT_METHOD,
   DEVELOPMENT_PERIODS,
@@ -6,11 +6,15 @@ import {
   developmentPeriod,
   developmentSummary,
 } from '../../core/profile/development';
+import { LEVEL_LABEL_LEFT } from '../../core/profile/grade-chart';
 import { type GradedEvent, trendChart } from '../../core/profile/profile';
 import type { RatingScale } from '../../core/ratings/rating-scale';
 import { formatDate } from '../../core/shared/dates';
 import { Card } from '../../ui/card/card';
 import { InfoButton } from '../../ui/info-button/info-button';
+
+/** Gleicher Umbruch wie die Handy-Regeln in grade-trend-card.css (SCRUM-399). */
+const NARROW_QUERY = '(max-width: 600px)';
 
 /**
  * Notenverlauf mit echter Zeitachse und Entwicklung im gewählten Beobachtungszeitraum (SCRUM-265). Profil (Trainer) und
@@ -36,7 +40,7 @@ import { InfoButton } from '../../ui/info-button/info-button';
         <p class="range" data-testid="trend-range">{{ period().label }}: {{ formatDate(period().from) }} – {{ formatDate(period().to) }}</p>
         <svg class="chart" [attr.viewBox]="'0 0 ' + chart().width + ' ' + chart().height" role="img" [attr.aria-label]="ariaLabel()">
           @for (line of chart().grid; track line.grade) {
-            <line x1="54" [attr.y1]="line.y" [attr.x2]="chart().width - 24" [attr.y2]="line.y" class="grid" />
+            <line [attr.x1]="chart().plotLeft" [attr.y1]="line.y" [attr.x2]="chart().width - 24" [attr.y2]="line.y" class="grid" />
             <text [attr.x]="line.x" [attr.y]="line.y + 4" class="axis">{{ line.label }}</text>
           }
           @for (tick of chart().ticks; track $index) {
@@ -61,7 +65,7 @@ import { InfoButton } from '../../ui/info-button/info-button';
               }
             }
           } @else {
-            <text x="54" y="138" class="axis">Keine benoteten Events in diesem Zeitraum.</text>
+            <text [attr.x]="chart().plotLeft" y="138" class="axis">Keine benoteten Events in diesem Zeitraum.</text>
           }
         </svg>
         <div class="development" [attr.data-state]="development().state" data-testid="trend-development">
@@ -94,13 +98,27 @@ export class GradeTrendCard {
   protected readonly formatDate = formatDate;
   protected readonly periodKey = signal<DevelopmentPeriodKey>('season');
   protected readonly period = computed(() => developmentPeriod(this.periodKey(), this.today(), this.graded()));
-  protected readonly chart = computed(() => trendChart(this.graded(), this.scale(), this.period()));
+  /** Schmales Gerät: Stufenbeschriftung braucht mehr Platz links (SCRUM-399). */
+  protected readonly narrow = signal(typeof matchMedia === 'function' && matchMedia(NARROW_QUERY).matches);
+  protected readonly chart = computed(() =>
+    trendChart(this.graded(), this.scale(), this.period(), {
+      leftMargin: this.narrow() && this.scale() === 'levels' ? LEVEL_LABEL_LEFT : undefined,
+    }),
+  );
   protected readonly development = computed(() => developmentSummary(this.graded(), this.period(), this.today()));
   protected readonly ariaLabel = computed(() =>
     this.chart().points.length
       ? `${this.scale() === 'levels' ? 'Verlauf der Kompetenzstufen' : 'Notenverlauf (1 ist die beste Note)'}, ${this.period().label}: ${this.chart().summary}`
       : 'Keine benoteten Events in diesem Zeitraum',
   );
+
+  constructor() {
+    if (typeof matchMedia !== 'function') return;
+    const query = matchMedia(NARROW_QUERY);
+    const update = () => this.narrow.set(query.matches);
+    query.addEventListener('change', update);
+    inject(DestroyRef).onDestroy(() => query.removeEventListener('change', update));
+  }
 
   protected setPeriod(value: string): void {
     if (DEVELOPMENT_PERIODS.some((option) => option.value === value)) this.periodKey.set(value as DevelopmentPeriodKey);
