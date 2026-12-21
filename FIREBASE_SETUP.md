@@ -572,7 +572,13 @@ Unit-Tests (`functions/test/*.test.mjs`) und ein Test im **Functions-Emulator** 
 
 ### Deploy
 
-Jeder Merge nach `main` deployt die Funktionen automatisch: `.github/workflows/firebase-hosting-merge.yml`, Jobs
+**Stand 2026-12-21: abgeschaltet (SCRUM-413).** In Google Cloud fehlen noch Schnittstellen und Rollen, deshalb ist noch
+nie eine Funktion live gegangen. Die Jobs `build_functions` und `deploy_functions` werden beim Merge uebersprungen;
+gebaut und getestet wird `functions/` weiterhin in `npm run verify`. **Einschalten:** zuerst die einmaligen Schritte
+unten erledigen, dann in GitHub → Settings → Secrets and variables → Actions → Tab „Variables“ die
+Repository-Variable `FUNCTIONS_DEPLOY_ENABLED` mit dem Wert `true` anlegen. Ausschalten: Variable loeschen.
+
+Ist der Schalter an, deployt jeder Merge nach `main` die Funktionen automatisch: `.github/workflows/firebase-hosting-merge.yml`, Jobs
 `build_functions` (ohne Schluessel: `lib/` bauen und mit `npm run manifest` die Funktionsliste `functions.yaml`
 schreiben) und `deploy_functions` (`firebase deploy --only functions`, gepinnte CLI aus `tests/rules`). Weil
 `functions.yaml` vorliegt, fuehrt die CLI im Job mit dem Schluessel keinen Projektcode aus (wie bei Hosting,
@@ -592,7 +598,7 @@ firebase deploy --only functions --project teamkompass-b8aac`.
 Das Dienstkonto, mit dem GitHub deployt (GitHub-Secret `FIREBASE_SERVICE_ACCOUNT_TEAMKOMPASS_B8AAC`; die Adresse
 steht im Feld `client_email` des Schluessels, meist `github-action-…@teamkompass-b8aac.iam.gserviceaccount.com`;
 zu finden unter IAM und Verwaltung → Dienstkonten), braucht fuer Functions zusaetzliche Rollen. Ohne sie ist der Job
-`deploy_functions` bei jedem Merge rot (die Hosting-Deploys laufen weiter).
+`deploy_functions` bei eingeschaltetem Deploy jedes Mal rot (die Hosting-Deploys laufen weiter).
 
 1. **APIs aktivieren** (APIs und Dienste → Bibliothek, je „Aktivieren“): Cloud Functions API, Cloud Build API,
    Artifact Registry API, Cloud Run Admin API, Eventarc API, Cloud Pub/Sub API, Cloud Storage API (meist schon an).
@@ -615,7 +621,7 @@ zu finden unter IAM und Verwaltung → Dienstkonten), braucht fuer Functions zus
 5. Spaeter, sobald eine Funktion Geheimnisse nutzt: zusaetzlich **Secret Manager-Betrachter**
    (`roles/secretmanager.viewer`) und, damit die CLI dem Laufzeit-Konto Lesezugriff auf das Geheimnis geben kann,
    **Secret Manager-Administrator** (`roles/secretmanager.admin`) – oder diesen Zugriff einmal von Hand vergeben.
-6. Danach mergen; im Actions-Lauf muss der Job `deploy_functions` gruen sein. Pruefen:
+6. Danach `FUNCTIONS_DEPLOY_ENABLED` auf `true` setzen (oben, „Deploy“) und mergen; im Actions-Lauf muss der Job `deploy_functions` gruen sein. Pruefen:
    `https://europe-west3-teamkompass-b8aac.cloudfunctions.net/healthCheck` im Browser → `{"status":"ok"}`.
    Ist der Job rot, steht im Log, welche Berechtigung oder API fehlt; nachtragen und den Lauf in GitHub → Actions
    mit „Re-run failed jobs“ wiederholen.
@@ -629,4 +635,4 @@ zu finden unter IAM und Verwaltung → Dienstkonten), braucht fuer Functions zus
 4. Tests: Unit-Test in `functions/test/`, bei Bedarf Emulator-Test in `functions/test/emulator/` (fuer Firestore-
    Trigger: `--only functions,firestore` im Skript `test:emulator`, dann braucht der Emulator Java 21 wie die
    Regel-Tests).
-5. `npm run verify`, PR, Merge → der Job `deploy_functions` deployt sie.
+5. `npm run verify`, PR, Merge → der Job `deploy_functions` deployt sie (nur bei `FUNCTIONS_DEPLOY_ENABLED` = `true`).

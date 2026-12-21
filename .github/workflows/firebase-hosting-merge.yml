@@ -115,8 +115,12 @@ jobs:
   # build_functions (ohne Secret) baut lib/ und schreibt die Funktionsliste functions.yaml. Mit ihr liest
   # `firebase deploy` die Funktionen aus der Datei, statt Projektcode auszufuehren - deploy_functions mit dem
   # Schluessel installiert nur die gelockte Firebase-CLI (tests/rules, SCRUM-90/229) und laedt hoch (wie SCRUM-57).
+  # SCRUM-413: vorerst abgeschaltet (PO, 2026-12-21), weil in Google Cloud noch Schnittstellen und Rollen fehlen. Beide
+  # Jobs werden uebersprungen (deploy_functions haengt an build_functions). Einschalten ohne Code-Aenderung:
+  # Repository-Variable FUNCTIONS_DEPLOY_ENABLED = true (FIREBASE_SETUP.md §14).
   build_functions:
     needs: verify
+    if: vars.FUNCTIONS_DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-26.04 # SCRUM-398 bewusst feste Runner-Version (kein ubuntu-latest)
     permissions:
       contents: read
