@@ -70,7 +70,23 @@ app-lineup [data-variant='mobile'] .layout {
 
 app-lineup .side {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--tk-space-4);
+}
+
+/* Schmale Handys (320 px): Auswahlfeld, Knopf und Banknamen dürfen die Karte nicht über den Rand drücken (SCRUM-429). */
+app-lineup .side .panel,
+app-lineup .side label {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+app-lineup .side .tk-input {
+  min-width: 0;
+  width: 100%;
+}
+
+app-lineup .suggest {
+  white-space: normal;
 }
 
 app-lineup .panel:not(:where(tk-dialog > dialog > .panel)) {
@@ -79,9 +95,21 @@ app-lineup .panel:not(:where(tk-dialog > dialog > .panel)) {
   padding: var(--tk-space-4);
 }
 
+/*
+ * Spielfeld (SCRUM-429): Reihen untereinander, alle Felder gleich groß. Höchstens fünf Felder stehen nebeneinander, daraus
+ * ergibt sich die Breite; mehr Spieler in einer Zone brechen um und machen das Feld höher, statt sich zu überlappen.
+ */
 app-lineup .pitch {
-  position: relative;
+  min-width: 0;
+  box-sizing: border-box;
+  width: 100%;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
   aspect-ratio: 3 / 4;
+  padding-block: 8px;
   background:
     linear-gradient(var(--tk-line), var(--tk-line)) center / 100% 2px no-repeat,
     var(--tk-soft-green);
@@ -89,46 +117,86 @@ app-lineup .pitch {
   border-radius: var(--tk-radius-lg);
 }
 
+app-lineup .row {
+  --card-width: min(6.5rem, calc((100cqw - 16px) / 5));
+  display: grid;
+  grid-template-columns: var(--card-width) minmax(0, 1fr) var(--card-width);
+  gap: 3px;
+  align-items: center;
+  padding-inline: 2px;
+}
+
 app-lineup .zone {
-  position: absolute;
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  grid-row: 1;
+  grid-column: 2;
+  gap: 3px;
   align-items: center;
   justify-content: center;
-  transform: translate(-50%, -50%);
+}
+
+app-lineup .row:not(.sided) .zone {
+  grid-column: 1 / -1;
+}
+
+app-lineup .zone.left {
+  grid-column: 1;
+}
+
+app-lineup .zone.right {
+  grid-column: 3;
+}
+
+app-lineup .slot,
+app-lineup .chip {
+  flex: none;
+  box-sizing: border-box;
+  width: var(--card-width);
+  height: 2.75rem;
+  padding: 2px;
+  border-radius: var(--tk-radius-md);
+  font-size: var(--tk-text-xs);
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
 }
 
 app-lineup .slot {
-  min-width: 44px;
-  min-height: 32px;
   color: var(--tk-muted);
   background: transparent;
   border: 1px dashed var(--tk-muted);
-  border-radius: var(--tk-radius-pill);
-  font-size: var(--tk-text-xs);
   font-weight: 600;
-  cursor: pointer;
 }
 
 app-lineup .chip {
   display: grid;
-  gap: 1px;
-  min-width: 56px;
-  padding: 4px 6px;
+  grid-template-columns: minmax(0, 1fr);
+  place-content: center;
   color: var(--tk-ink);
   background: var(--tk-surface);
   border: 1px solid var(--tk-line);
-  border-radius: var(--tk-radius-md);
-  font-size: var(--tk-text-xs);
-  line-height: 1.2;
-  text-align: center;
-  cursor: pointer;
 }
 
 app-lineup .chip em {
   color: var(--tk-muted);
   font-style: normal;
+}
+
+app-lineup .chip strong {
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+app-lineup .chip .first {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+app-lineup .chip .initial {
+  flex: none;
 }
 
 app-lineup .chip.off {
@@ -238,6 +306,10 @@ app-lineup .who {
   min-width: 0;
 }
 
+app-lineup .who strong {
+  overflow-wrap: anywhere;
+}
+
 app-lineup .who small {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
@@ -251,6 +323,11 @@ app-lineup .zone-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
   gap: var(--tk-space-2);
+}
+
+app-lineup .current-player {
+  margin-bottom: var(--tk-space-3);
+  overflow-wrap: anywhere;
 }
 
 app-lineup .actions {
@@ -275,9 +352,13 @@ app-lineup .error {
     padding: var(--tk-space-4) var(--tk-space-4) 140px;
   }
 
-  app-lineup .chip {
-    min-width: 48px;
-    padding: 2px 4px;
+  /* Das Spielfeld bekommt auf dem Handy die ganze Breite der Karte, damit fünf Felder nebeneinander lesbar bleiben. */
+  app-lineup tk-card.pitch-card {
+    padding: var(--tk-space-2);
+  }
+
+  app-lineup .panel.pitch-panel {
+    padding: 0;
   }
 
   app-lineup .tk-input {
@@ -329,10 +410,6 @@ app-lineup .grip {
   color: var(--tk-muted);
   font-size: 18px;
   cursor: grab;
-}
-
-app-lineup .pitch.dragging .zone {
-  min-height: 36px;
 }
 
 app-lineup .zone.over,
