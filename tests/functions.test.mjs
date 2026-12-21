@@ -98,6 +98,14 @@ test("Merge deployt Functions in eigenem Job: Fehler dort blockiert die Hosting-
   assert.equal(firebase.functions[0].predeploy, undefined, "kein predeploy: der Deploy-Job fuehrt keinen Build aus");
 });
 
+test("Functions-Deploy laeuft nur mit FUNCTIONS_DEPLOY_ENABLED=true, Hosting und verify immer (SCRUM-413)", async () => {
+  const { verify, build_functions: build, deploy_functions: deploy, build_and_deploy: hosting } = splitJobs(await read(".github/workflows/firebase-hosting-merge.yml"));
+  assert.match(build, /^ {4}if: vars\.FUNCTIONS_DEPLOY_ENABLED == 'true'\s*$/m);
+  // Ohne eigenes if wird deploy_functions mit build_functions uebersprungen; ein if mit always() wuerde das aushebeln.
+  assert.doesNotMatch(deploy, /^ {4}if:/m);
+  for (const job of [verify, hosting]) assert.doesNotMatch(job, /^ {4}if:/m, "App-Deploy haengt nicht am Schalter");
+});
+
 test("Funktionsliste functions.yaml entsteht nur im CI und wird beim Build entfernt (SCRUM-198)", async () => {
   const pkg = JSON.parse(await read("functions/package.json"));
   assert.match(pkg.scripts.build, /rmSync\('functions\.yaml'/);
