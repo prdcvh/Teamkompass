@@ -13,6 +13,7 @@ tk-tab-bar {
 tk-tab-bar nav {
   display: flex;
   justify-content: space-between;
+  gap: 0;
   padding: var(--tk-space-2) var(--tk-space-2) calc(var(--tk-space-2) + env(safe-area-inset-bottom));
 }
 
@@ -23,6 +24,7 @@ tk-tab-bar button {
   gap: 3px;
   align-items: center;
   width: 72px;
+  min-width: 0;
   padding: 0;
   color: var(--tk-placeholder);
   background: none;

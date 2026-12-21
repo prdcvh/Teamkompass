@@ -10,6 +10,10 @@ tk-competence-settings-card legend {
   margin-bottom: var(--tk-space-2);
   font-weight: 700;
 }
+/* Gewicht-Zeile: Name und Zahlenfeld brechen bei 320 px um, statt die Seite zu verbreitern (SCRUM-410). */
+tk-competence-settings-card .weight {
+  flex-wrap: wrap;
+}
 tk-competence-settings-card .weight input {
   width: 5.5rem;
 }
