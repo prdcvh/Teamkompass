@@ -359,3 +359,55 @@ test('Info-Knopf und aufklappbare Details: Tastatur und Touch (Styleguide, SCRUM
   });
   assert.deepEqual(failures, [], `Bausteine nicht bedienbar:\n${failures.join('\n')}`);
 });
+
+/** Läuft im Browser: misst die Spielerbewertung einer Person (SCRUM-425). */
+function measureRatingCard() {
+  const problems = [];
+  const rect = (el) => el.getBoundingClientRect();
+  const stepper = document.querySelector('.stepper-nav');
+  const groups = [...document.querySelectorAll('.rating-card [role="group"]')];
+  if (!stepper || groups.length !== 4) return { problems: ['Bewertungskarte nicht gefunden'] };
+  for (const group of groups) {
+    const chips = [...group.querySelectorAll('.chip')];
+    const words = chips.map((chip) => chip.textContent.trim()).join('|');
+    if (words !== '–|sehr gut|gut|befriedigend|ausreichend|mangelhaft|ungenügend') problems.push(`Auswahl falsch: ${words}`);
+    for (const chip of chips) {
+      const box = rect(chip);
+      if (box.width < 43.5 || box.height < 43.5) problems.push(`„${chip.textContent.trim()}“ kleiner als 44 px (${Math.round(box.width)}×${Math.round(box.height)})`);
+      const range = document.createRange();
+      range.selectNodeContents(chip);
+      const lines = [...range.getClientRects()];
+      if (lines.length > 1 || lines.some((line) => line.left < box.left - 0.5 || line.right > box.right + 0.5)) problems.push(`„${chip.textContent.trim()}“ passt nicht in eine Zeile (${Math.round(box.width)} px)`);
+    }
+  }
+  return {
+    problems: problems.slice(0, 8),
+    three: Math.round(rect(groups[2]).bottom - rect(groups[0]).top),
+    fromStepper: Math.round(rect(groups[2]).bottom - rect(stepper).top),
+    visible: Math.round(window.innerHeight - rect(document.querySelector('tk-tab-bar')).height),
+  };
+}
+
+test('Spielerbewertung am Handy: Einsatz, Fehlerquote und Spielwirkung auf einem Bildschirm (SCRUM-425)', { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
+  buildOnce();
+  const failures = [];
+  await withCleanup(async (cleanup) => {
+    const { base, browser } = await startServerAndBrowser(cleanup);
+    // 390 × 664: iPhone mit sichtbaren Safari-Leisten; 320 × 568: kleinstes Gerät.
+    for (const [width, height] of [[320, 568], [360, 740], [390, 664], [430, 932]]) {
+      const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true });
+      cleanup.add(`Context ${width}px`, () => context.close());
+      const page = await openPage(context);
+      await page.goto(`${base}/events/e1`);
+      await page.waitForSelector('.rating-card', { timeout: 15_000 });
+      await page.evaluate(() => document.fonts.ready);
+      const { problems, three, fromStepper, visible } = await page.evaluate(measureRatingCard);
+      if (three > visible) problems.push(`drei Kriterien ${three} px hoch, sichtbar sind ${visible} px`);
+      // Ab 390 px passt auch der Spielerwechsel darüber noch mit auf den Bildschirm.
+      if (width >= 390 && fromStepper > visible) problems.push(`Spielerwechsel bis Spielwirkung ${fromStepper} px, sichtbar sind ${visible} px`);
+      if (problems.length) failures.push(`${width}×${height}: ${problems.join('; ')}`);
+      await context.close();
+    }
+  });
+  assert.deepEqual(failures, [], `Spielerbewertung nicht kompakt genug:\n${failures.join('\n')}`);
+});
