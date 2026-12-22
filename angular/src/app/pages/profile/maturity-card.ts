@@ -220,21 +220,6 @@ export class MaturityCard {
         else this.service.stop();
       });
     });
-    // Vergleichswerte erst lesen, wenn es etwas zu vergleichen gibt (SCRUM-386); Geladenes wird nicht erneut gelesen.
-    effect(() => {
-      const needed = this.comparing();
-      this.squad.players();
-      if (needed) untracked(() => void this.comparisons.ensure());
-    });
-    // Der live geladene Stand dieses Spielers ersetzt ein früheres Lesen für die Vergleiche der anderen.
-    effect(() => {
-      const id = this.records.playerId();
-      const inputs = this.service.inputs();
-      const measurements = this.measurements.measurements();
-      if (id && this.service.state() === 'ready' && this.service.playerId() === id && this.records.ready()) {
-        untracked(() => this.comparisons.put(id, { inputs, measurements }));
-      }
-    });
     // Formular mit den gespeicherten Angaben füllen (neu bei jedem Laden/Spielerwechsel).
     effect(() => {
       const inputs = this.service.inputs();
@@ -249,6 +234,21 @@ export class MaturityCard {
         });
         this.formError.set('');
       });
+    });
+    // Vergleichswerte erst lesen, wenn es etwas zu vergleichen gibt (SCRUM-386); Geladenes wird nicht erneut gelesen.
+    effect(() => {
+      const needed = this.comparing();
+      this.squad.players();
+      if (needed) untracked(() => void this.comparisons.ensure());
+    });
+    // Der live geladene Stand dieses Spielers ersetzt ein früheres Lesen für die Vergleiche der anderen.
+    effect(() => {
+      const id = this.records.playerId();
+      const inputs = this.service.inputs();
+      const measurements = this.measurements.measurements();
+      if (id && this.service.state() === 'ready' && this.service.playerId() === id && this.records.ready()) {
+        untracked(() => this.comparisons.put(id, { inputs, measurements }));
+      }
     });
   }
 

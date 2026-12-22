@@ -25,7 +25,7 @@ async function sourceFiles(dir) {
   return out;
 }
 
-const MATURITY_IMPORT = /from '[^']*\/(maturity|maturity\.api|maturity\.service|maturity-data|maturity-comparison|maturity-comparison\.service|bio-banding|bio-banding\.service|maturity-card)'/;
+const MATURITY_IMPORT = /from '[^']*\/(maturity|maturity\.api|maturity\.service|bio-banding|bio-banding\.service|maturity-card)'/;
 const MATURITY_PATH = /'maturity'/;
 
 // Erlaubte Stellen und warum (das Rechen-Modul core/records/maturity.ts selbst bindet sich nicht ein).
@@ -60,7 +60,9 @@ test("Reifedaten werden nur an den bekannten Stellen verwendet (Datensicherung n
   const found = [];
   for (const file of await sourceFiles(root)) {
     const text = await readFile(file, "utf8");
-    if (MATURITY_IMPORT.test(text) || MATURITY_PATH.test(text)) found.push(relative(root, file).split("\\").join("/"));
+    // Team-Vergleich (SCRUM-386): seine Module zählen mit.
+    const comparison = /from '[^']*\/(maturity-data|maturity-comparison|maturity-comparison\.service)'/.test(text);
+    if (comparison || MATURITY_IMPORT.test(text) || MATURITY_PATH.test(text)) found.push(relative(root, file).split("\\").join("/"));
   }
   assert.deepEqual(found.sort(), Object.keys(ALLOWED).sort());
 });
