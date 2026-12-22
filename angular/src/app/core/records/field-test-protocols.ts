@@ -89,6 +89,7 @@ const COD_SETUP = (side: string): string[] => [
 /**
  * Alle Protokolle in allen Versionen. Neue Version = neuer Eintrag mit gleicher `id` und höherer `version`; alte
  * Einträge bleiben stehen, damit bestehende Ergebnisse ihre Regel und Einheit behalten.
+ * Dieselbe Liste steht in firestore.rules (fieldTestProtocol, SCRUM-404); tests/field-test-rules.test.mjs hält beide gleich.
  */
 export const FIELD_TEST_PROTOCOLS: readonly FieldTestProtocol[] = [
   {
