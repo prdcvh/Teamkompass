@@ -25,7 +25,7 @@ async function sourceFiles(dir) {
   return out;
 }
 
-const MATURITY_IMPORT = /from '[^']*\/(maturity|maturity\.api|maturity\.service|bio-banding|bio-banding\.service|maturity-card)'/;
+const MATURITY_IMPORT = /from '[^']*\/(maturity|maturity\.api|maturity\.service|bio-banding|bio-banding\.service|maturity-card|growth-spurt|growth-spurt-entry)'/;
 const MATURITY_PATH = /'maturity'/;
 
 // Erlaubte Stellen und warum (das Rechen-Modul core/records/maturity.ts selbst bindet sich nicht ein).
@@ -36,6 +36,7 @@ const ALLOWED = {
   "core/analysis/development-view.ts": "Entwicklungsansicht (SCRUM-258), rechnet ueber maturityInputsForCalculation, nur Zaehlungen, keine Namen",
   "core/analysis/development-view.service.ts": "nur Trainer, ohne widerrufene Spieler",
   "core/firebase/players.api.ts": "Spieler loeschen loescht maturity mit",
+  "core/records/maturity.ts": "Angaben aus maturity/parents, liest auch die Wachstumsspitze (SCRUM-388)",
   "core/records/maturity.service.ts": "nur Trainer/Medizin",
   "core/records/maturity-assessment.ts": "Erklaerung der Einordnung (SCRUM-256), rechnet nur mit den Angaben aus maturityInputsForCalculation",
   "core/records/bio-banding.ts":"Vorschlag, rechnet ueber maturityInputsForCalculation",
@@ -47,6 +48,7 @@ const ALLOWED = {
   "pages/export/export.ts": "liest die Reife-Angaben fuer Sicherung und Einspielen (nur Trainer)",
   "pages/event-rating/event-details.ts": "Bio-Banding bei Trainings, nur Trainer/Medizin",
   "pages/profile/maturity-card.ts": "Karte im Profil, nur Trainer/Medizin",
+  "pages/profile/growth-spurt-entry.ts": "Wachstumsspitze von Hand (SCRUM-388) in der Karte, nur Trainer/Medizin",
   "pages/profile/maturity-explanation.ts": "Erklaerung in der Karte (SCRUM-256), bekommt die fertige Einschaetzung von der Karte",
   "pages/profile/profile-extras.ts":"bindet die Karte ein",
   "pages/profile/consent-panel.ts": "Aufgabe Gesundheitsdaten pruefen und loeschen (nur Trainer)"
@@ -68,7 +70,7 @@ test("Profil-PDF, Suche und Spielerkarte kennen keine Reifedaten (die Datensiche
     "angular/src/app/core/player/consent-card.service.ts"
   ]) {
     const text = await read(path);
-    for (const word of ["maturity", "motherHeight", "fatherHeight", "parentsConsent", "bioBand"]) {
+    for (const word of ["maturity", "motherHeight", "fatherHeight", "parentsConsent", "bioBand", "growthSpurt"]) {
       assert.ok(!text.includes(word), `${path} enthaelt ${word}`);
     }
   }
@@ -97,4 +99,14 @@ test("Entwicklungsansicht (SCRUM-258): nur Trainer, Widerruf und Rechenweg ueber
 test("Hinweise (SCRUM-304): Reife-Angaben nur fuer Trainer und nur bei widerrufener Einwilligung laden", async () => {
   const service = await read("angular/src/app/core/alerts/alerts.service.ts");
   assert.match(service, /this\.audience\(\) === 'trainer' \? this\.squad\.players\(\)\.filter\(\(player\) => player\.consentStatus === 'revoked'\)/);
+});
+
+test("Wachstumsspitze (SCRUM-388): das Speichern der Angaben schreibt genau die Angaben-Felder der Regeln, nie growthSpurt", async () => {
+  const code = await read("angular/src/app/core/records/maturity.ts");
+  const rules = await read("firestore.rules");
+  const list = (text) => [...text.matchAll(/'([A-Za-z]+)'/g)].map((match) => match[1]).sort();
+  const fields = list(code.slice(code.indexOf("MATURITY_PARENT_FIELDS = ["), code.indexOf("] as const", code.indexOf("MATURITY_PARENT_FIELDS = ["))));
+  const block = rules.slice(rules.indexOf("function parentsWrite()"), rules.indexOf("growthSpurtKept()\n", rules.indexOf("function parentsWrite()")));
+  const allowed = list(block.slice(block.indexOf("hasOnly([")));
+  assert.deepEqual([...fields, "growthSpurt"].sort(), allowed);
 });

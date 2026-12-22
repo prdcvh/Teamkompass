@@ -17,7 +17,7 @@ import { type Player, draftFromPlayer } from '../../core/player/player';
 import { SelfReportsService } from '../../core/self-report/self-reports.service';
 import { SquadService } from '../../core/player/squad.service';
 import { AbsencesService } from '../../core/records/absences.service';
-import { hasMaturityData } from '../../core/records/maturity';
+import { hasStoredMaturityData } from '../../core/records/maturity';
 import { MaturityService } from '../../core/records/maturity.service';
 import { GrowthReviewsService } from '../../core/records/growth-reviews.service';
 import { FieldTestsService } from '../../core/records/field-tests.service';
@@ -83,7 +83,7 @@ type Pending = 'grant' | 'status' | 'absences' | 'measurements' | 'maturity' | '
                 }
                 @if (maturityStored()) {
                   <li data-test="consent-task-maturity">
-                    <span>Angaben für den Reife-Kompass (Größe der Eltern, Geschlecht für die Formel)</span>
+                    <span>Angaben für den Reife-Kompass (Größe der Eltern, Geschlecht für die Formel, Wachstumsspitze)</span>
                     <button tkButton size="sm" type="button" class="danger" (click)="ask('maturity')">Angaben löschen</button>
                   </li>
                 }
@@ -176,7 +176,7 @@ export class ConsentPanel {
   protected readonly statusStored = computed(() => hasHealthFields(this.player()));
   /** Angaben für den Reife-Kompass (SCRUM-252) dieses Spielers geladen (oder nicht ladbar – dann Fehlermeldung)? */
   protected readonly maturityLoaded = computed(() => this.maturity.playerId() === this.player().id && ['ready', 'error'].includes(this.maturity.state()));
-  protected readonly maturityStored = computed(() => this.maturityLoaded() && hasMaturityData(this.maturity.inputs()));
+  protected readonly maturityStored = computed(() => this.maturityLoaded() && hasStoredMaturityData(this.maturity.inputs()));
   /** Prüfungen „Wachstum und Belastung“ (SCRUM-257) dieses Spielers geladen (oder nicht ladbar)? */
   protected readonly reviewsLoaded = computed(() => this.reviews.playerId() === this.player().id && ['ready', 'error'].includes(this.reviews.state()));
   /** Befinden (SCRUM-281) dieses Spielers geladen? Nicht lesbar zählt als geladen, dann steht eine Fehlermeldung da. */
@@ -247,7 +247,7 @@ export class ConsentPanel {
       case 'extraSessions':
         return `Alle ${this.extraCount()} Einheiten außerhalb des Teams von ${name} werden gelöscht. Das lässt sich nicht rückgängig machen.`;
       case 'maturity':
-        return `Die Angaben für den Reife-Kompass von ${name} (Größe der Eltern, Einverständnis der Eltern, Geschlecht für die Formel) werden gelöscht. Ein Reifestand lässt sich danach nicht mehr berechnen. Das lässt sich nicht rückgängig machen.`;
+        return `Die Angaben für den Reife-Kompass von ${name} (Größe der Eltern, Einverständnis der Eltern, Geschlecht für die Formel, Einordnung zur Wachstumsspitze) werden gelöscht. Ein Reifestand lässt sich danach nicht mehr berechnen. Das lässt sich nicht rückgängig machen.`;
       default:
         return '';
     }

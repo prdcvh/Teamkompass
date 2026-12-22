@@ -974,7 +974,7 @@ service cloud.firestore {
         // - Lesen: nur Trainer und Medizin (Medizin nicht bei widerrufener Einwilligung, wie Messwerte). Spieler,
         //   Eltern, Scouts, Vereinsadmin und andere Teams nie - ohne die Groesse der Eltern laesst sich der Reifestand
         //   nicht berechnen. Kein collectionGroup-Zugriff (es gibt keine Regel dafuer).
-        // - Schreiben: nur Trainer, nur genau diese Felder, Groessen 100-250 cm. Ohne Haekchen "Eltern sind
+        // - Schreiben der Angaben: nur Trainer, nur genau diese Felder, Groessen 100-250 cm. Ohne Haekchen "Eltern sind
         //   einverstanden" (parentsConsent) duerfen keine Groessen und kein Nachweis gespeichert sein. Fremde Vereine
         //   wie bei Gesundheitsdaten nur mit dokumentierter Einwilligung (mayStoreHealth). Loeschen: Trainer.
         // - Nachweis (SCRUM-252): Wer das Haekchen neu setzt, traegt sich mit Konto (parentsConsentByUid), Anzeige
@@ -985,6 +985,13 @@ service cloud.firestore {
         //   ist, bleibt bis der Trainer es loescht - geloescht wird nie automatisch.
         // - Herkunft der Elterngroesse (SCRUM-303): motherHeightSource / fatherHeightSource = 'measured' | 'reported';
         //   fehlt = nicht angegeben. Gleiche Rollen und gleiche Loesch-/Widerrufslogik wie die Groessen.
+        // - Wachstumsspitze von Hand (SCRUM-388, PO-Antwort: "Trainer und Medizin tragen ein. Es gilt der letzte Eintrag,
+        //   mit Name und Datum."): Feld growthSpurt = {status 'pre'|'mid'|'post', reason (Pflicht, 1-300), by, byUid, at}.
+        //   Trainer und Medizin schreiben nur dieses Feld (Medizin sonst nichts in diesem Dokument). Name = E-Mail vor
+        //   dem "@" und Konto des Schreibenden, Zeitpunkt vom Server. Neu eintragen nur fuer bestehende Spieler, nicht bei
+        //   widerrufener Einwilligung, in fremden Vereinen nur mit dokumentierter Einwilligung. Entfernen = null
+        //   (Trainer immer, Medizin nicht bei Widerruf). Ist das Feld einmal da, darf es nicht einfach fehlen - so
+        //   loescht auch eine alte App-Version beim Speichern der Elternangaben nichts.
         // Neue Felder (z. B. SCRUM-253): Rohmesswerte wie Sitzhoehe gehoeren in measurements (dort gelten Lesen/
         // Schreiben/Widerruf schon fuer jedes Feld). Weitere Reife-Angaben in DIESEM Dokument muessen unten in hasOnly
         // aufgenommen werden; gespeicherte Ableitungen sind nicht vorgesehen.
@@ -1023,22 +1030,53 @@ service cloud.firestore {
                   && data.get('parentsConsentBy', '') is string
                   && data.get('parentsConsentBy', '').size() <= 200));
           }
+          // SCRUM-388: Beim Speichern der Angaben bleibt growthSpurt genau wie vorher (auch "nicht vorhanden").
+          function growthSpurtKept() {
+            return request.resource.data.get('growthSpurt', 'none') == (resource == null ? 'none' : resource.data.get('growthSpurt', 'none'));
+          }
+          function growthSpurtEntryOk(entry) {
+            return entry is map
+              && entry.keys().hasOnly(['status', 'reason', 'by', 'byUid', 'at'])
+              && entry.keys().hasAll(['status', 'reason', 'by', 'byUid', 'at'])
+              && entry.status in ['pre', 'mid', 'post']
+              && entry.reason is string && entry.reason.size() <= 300 && entry.reason.trim().size() > 0
+              && entry.by == request.auth.token.get('email', 'Trainer').split('@')[0]
+              && entry.byUid == request.auth.uid
+              && entry.at == request.time;
+          }
+          function growthSpurtWrite() {
+            let data = request.resource.data;
+            return (isTrainer() || (isPhysio() && !consentRevoked(playerId)))
+              && 'growthSpurt' in data
+              && (resource == null
+                ? data.keys().hasOnly(['playerId', 'growthSpurt']) && data.playerId == playerId && data.growthSpurt != null
+                : data.diff(resource.data).affectedKeys().hasOnly(['growthSpurt']))
+              && (data.growthSpurt == null
+                || (growthSpurtEntryOk(data.growthSpurt)
+                  && exists(playerPath(playerId))
+                  && !consentRevoked(playerId)
+                  && !revokedAfterWrite()
+                  && mayStoreHealth(playerId)));
+          }
+          function parentsWrite() {
+            return isTrainer()
+              && mayStoreHealth(playerId)
+              && request.resource.data.keys().hasOnly(['playerId', 'sex', 'parentsConsent', 'motherHeight', 'fatherHeight', 'motherHeightSource', 'fatherHeightSource', 'parentsConsentDate', 'parentsConsentBy', 'parentsConsentByUid', 'updatedAt', 'growthSpurt'])
+              && growthSpurtKept()
+              && request.resource.data.playerId == playerId
+              && request.resource.data.get('sex', '') in ['', 'm', 'f']
+              && request.resource.data.parentsConsent is bool
+              && request.resource.data.get('updatedAt', '') is string
+              && parentHeightOk(request.resource.data.get('motherHeight', null))
+              && parentHeightOk(request.resource.data.get('fatherHeight', null))
+              && parentSourceOk(request.resource.data.get('motherHeightSource', null), request.resource.data.get('motherHeight', null))
+              && parentSourceOk(request.resource.data.get('fatherHeightSource', null), request.resource.data.get('fatherHeight', null))
+              && (request.resource.data.parentsConsent == true || noParentHeights(request.resource.data))
+              && parentsConsentRecordOk(request.resource.data)
+              && (!revokedAfterWrite() || noParentHeights(request.resource.data));
+          }
           allow read: if isTrainer() || (isPhysio() && !consentRevoked(playerId));
-          allow create, update: if isTrainer()
-            && docId == 'parents'
-            && mayStoreHealth(playerId)
-            && request.resource.data.keys().hasOnly(['playerId', 'sex', 'parentsConsent', 'motherHeight', 'fatherHeight', 'motherHeightSource', 'fatherHeightSource', 'parentsConsentDate', 'parentsConsentBy', 'parentsConsentByUid', 'updatedAt'])
-            && request.resource.data.playerId == playerId
-            && request.resource.data.get('sex', '') in ['', 'm', 'f']
-            && request.resource.data.parentsConsent is bool
-            && request.resource.data.get('updatedAt', '') is string
-            && parentHeightOk(request.resource.data.get('motherHeight', null))
-            && parentHeightOk(request.resource.data.get('fatherHeight', null))
-            && parentSourceOk(request.resource.data.get('motherHeightSource', null), request.resource.data.get('motherHeight', null))
-            && parentSourceOk(request.resource.data.get('fatherHeightSource', null), request.resource.data.get('fatherHeight', null))
-            && (request.resource.data.parentsConsent == true || noParentHeights(request.resource.data))
-            && parentsConsentRecordOk(request.resource.data)
-            && (!revokedAfterWrite() || noParentHeights(request.resource.data));
+          allow create, update: if docId == 'parents' && (parentsWrite() || growthSpurtWrite());
           allow delete: if isTrainer();
         }
 

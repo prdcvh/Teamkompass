@@ -36,7 +36,7 @@
  * E-Mail (später über den Erinnerungsdienst, SCRUM-101): {@link ALERT_EMAIL_TEXT} ist der einzige Text, den eine E-Mail
  * je enthalten darf – ohne Namen, Regel oder Werte, nur „bitte in die App schauen“.
  */
-import { type MaturityInputs, hasMaturityData } from '../records/maturity';
+import { type MaturityInputs, hasStoredMaturityData } from '../records/maturity';
 import type { TeamEvent } from '../events/event';
 import { loadWeekText } from '../analysis/extra-sessions';
 import { type InjuryRisk, injuryRisk } from '../analysis/risk';
@@ -225,7 +225,7 @@ export function consentRevokedMatch(data: AlertPlayerData): boolean {
     data.measurements.length > 0 ||
     (data.wellness ?? []).some(hasAnyWellnessAnswer) ||
     (data.growthReviews ?? []).length > 0 ||
-    (!!data.maturity && hasMaturityData(data.maturity)) ||
+    (!!data.maturity && hasStoredMaturityData(data.maturity)) ||
     data.storedExtraSessions === null ||
     (data.storedExtraSessions ?? 0) > 0
   );
