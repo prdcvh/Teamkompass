@@ -53,7 +53,7 @@ import { formatDate } from '../shared/dates';
 import { ageContext, ageInYears, growthDataNote, recoverySignals } from './load-context';
 import { type Rating, roundGrade } from '../ratings/rating';
 import { type DatedLoad, type LoadCurvePoint, loadCurve, workloadRatio } from './load-curve';
-import { EXTRA_SESSIONS_INCOMPLETE_TEXT, EXTRA_SESSIONS_NOT_INCLUDED_TEXT, EXTRA_SESSIONS_REVOKED_TEXT, type ExtraSession, extraLoads } from './extra-sessions';
+import { EXTRA_SESSIONS_INCOMPLETE_TEXT, EXTRA_SESSIONS_NOT_INCLUDED_TEXT, EXTRA_SESSIONS_REVOKED_TEXT, type ExtraSession, type LoadScope, extraHardEvents, extraLoads } from './extra-sessions';
 import { hardSessionsReason, recentHardSessionPairs } from './hard-sessions';
 import {
   LOAD_RULES_VERSION,
@@ -146,7 +146,7 @@ export interface InjuryRisk {
    * nicht lesbar), `revoked` nur Team, weil die Einwilligung widerrufen ist, `known-total` Team plus eingetragene Einheiten
    * außerhalb – nie „vollständig“, nur „bekannt“.
    */
-  readonly loadScope: 'team' | 'revoked' | 'known-total';
+  readonly loadScope: LoadScope;
   /** Satz zu {@link loadScope} für die Anzeige (behauptet keine Vollständigkeit). */
   readonly loadScopeText: string;
   /** Schnitt der 3 Wochen davor (Tage 8–28). */
@@ -398,7 +398,7 @@ export function injuryRisk(
 
   // Zwei sehr harte Einheiten (Anstrengung ≥ 7) innerhalb von 48 Stunden in den letzten 7 Tagen (SCRUM-275: echte Stunden
   // aus Startzeit und Dauer; ohne Uhrzeit nur „höchstens zwei Kalendertage“, siehe hard-sessions.ts). Kurzfristige Häufung.
-  const extraHard = extra.map((item) => ({ id: `extra:${item.id}`, type: item.kind === 'match' ? ('Spiel' as const) : ('Training' as const), date: item.date, exertion: item.exertion }));
+  const extraHard = extraHardEvents(extra);
   const hardReason = hardSessionsReason(recentHardSessionPairs([...items.filter(({ rating }) => tookPart(rating)).map(({ event }) => event), ...extraHard], todayStr));
   if (hardReason) hints.push({ key: 'hard-sessions', label: hardReason, role: 'hint', basis: 'Termine der letzten 7 Tage mit Anstrengung ab 7' });
 

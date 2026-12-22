@@ -6,6 +6,7 @@ import { FileOutput } from '../../core/export/file-output';
 import type { Player } from '../../core/player/player';
 import { BLANK_RATING } from '../../core/ratings/rating';
 import { todayIso } from '../../core/shared/dates';
+import { type ExtraSession, extraSessionFromDoc } from '../../core/analysis/extra-sessions';
 import { LoadReportAction } from './load-report-action';
 
 const player: Player = {
@@ -25,7 +26,7 @@ const event = { id: 'e1', title: 'Training', type: 'Training', date: todayIso(),
 describe('LoadReportAction (Belastungsprotokoll)', () => {
   let printed: string[];
 
-  async function render(role: Role, ownPlayerId: string | null = null) {
+  async function render(role: Role, ownPlayerId: string | null = null, extraSessions: readonly ExtraSession[] | null = []) {
     printed = [];
     TestBed.configureTestingModule({ providers: [{ provide: FileOutput, useValue: { print: (html: string) => printed.push(html) } }] });
     const session = TestBed.inject(SessionService);
@@ -36,6 +37,7 @@ describe('LoadReportAction (Belastungsprotokoll)', () => {
     fixture.componentRef.setInput('items', [{ event, rating: { ...BLANK_RATING, attendance: 'present' } }]);
     fixture.componentRef.setInput('absences', [{ id: 'a1', kind: 'injury', label: 'Verletzung', detail: 'Zerrung', from: '2020-01-01', to: '' }]);
     fixture.componentRef.setInput('measurements', []);
+    fixture.componentRef.setInput('extraSessions', extraSessions);
     fixture.detectChanges();
     await fixture.whenStable();
     return fixture;
@@ -70,6 +72,23 @@ describe('LoadReportAction (Belastungsprotokoll)', () => {
     expect(printed[0]).toContain('480');
     expect(printed[0]).not.toContain('Zerrung');
     expect(printed[0]).not.toContain('Verfügbarkeit</span>');
+  });
+
+  it('zählt Einheiten außerhalb des Teams mit; sind sie nicht geladen, sagt es der Dialog (SCRUM-463)', async () => {
+    const extra = extraSessionFromDoc('x1', { playerId: 'p1', date: todayIso(), kind: 'match', minutes: 60, exertion: 8, setting: 'school', originTeamId: null, originEventId: null, by: 'player', byUid: 'u1' })!;
+    const create = async (sessions: readonly ExtraSession[] | null) => {
+      TestBed.resetTestingModule();
+      const fixture = await render('trainer', null, sessions);
+      openButton(fixture)!.click();
+      fixture.detectChanges();
+      const note = root(fixture).querySelector('[data-testid="report-extra-missing"]');
+      root(fixture).querySelector('form')!.dispatchEvent(new Event('submit'));
+      return note;
+    };
+    expect(await create([extra])).toBeNull();
+    expect(printed[0]).toContain('Termine dieses Teams 480 · außerhalb des Teams 480');
+    expect((await create(null))?.textContent).toContain('nur Termine dieses Teams');
+    expect(printed[0]).toContain('Belastung letzte 7 Tage (nur dieses Team)');
   });
 
   it('der Trainer erstellt es mit Gesundheitsdaten; ein falscher Zeitraum wird gemeldet', async () => {

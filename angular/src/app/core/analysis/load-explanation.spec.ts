@@ -236,7 +236,7 @@ describe('Belastung erklären (SCRUM-276)', () => {
     it('Spielerbericht und Belastungsprotokoll enthalten dieselben Gründe und Prüfschritte wie die Teamsicht', () => {
       const x = loadExplanation(injuryRisk(player(), items, [], [], new Date(`${TODAY}T12:00:00`)));
       const profileHtml = profileReportHtml({ teamName: 'T', player: player(), items, absences: [], measurements: [], today: TODAY });
-      const report = buildLoadReport({ teamName: 'T', player: player(), items, absences: [], measurements: [], from: '2026-09-01', to: TODAY, today: TODAY, createdBy: 'X', includeHealth: true });
+      const report = buildLoadReport({ teamName: 'T', player: player(), items, absences: [], measurements: [], extraSessions: null, from: '2026-09-01', to: TODAY, today: TODAY, createdBy: 'X', includeHealth: true });
       const protocolHtml = loadReportHtml(report);
       const escape = (value: unknown) => String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;' })[char] ?? char);
       expect(report.assessment.explanation).toEqual(x);

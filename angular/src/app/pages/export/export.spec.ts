@@ -5,6 +5,7 @@ import { SessionService } from '../../core/auth/session.service';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
 import { WorkspaceService } from '../../core/device/workspace.service';
 import { PLAYER_STATS_VERSION } from '../../core/team/player-stats';
+import { todayIso } from '../../core/shared/dates';
 import { Export } from './export';
 
 describe('Export (Daten exportieren)', () => {
@@ -175,6 +176,40 @@ describe('Export (Daten exportieren)', () => {
     await settle(fixture);
     expect(select.value).toBe('p2');
     expect(byText(fixture, 'Bericht erstellen')!.disabled).toBe(false);
+  });
+
+  it('das PDF rechnet mit den Einheiten außerhalb des Teams; nicht lesbar → nur dieses Team, Widerruf → nichts gelesen (SCRUM-463)', async () => {
+    let fixture = await render();
+    const today = todayIso();
+    firebase.extraSessions.set('p1', 'x1', { playerId: 'p1', date: today, kind: 'match', minutes: 60, exertion: 8, setting: 'school', originTeamId: null, originEventId: null, by: 'player', byUid: 'u1' });
+    byText(fixture, 'Bericht erstellen')!.click();
+    await settle(fixture);
+    await vi.waitFor(() => expect(printed).toHaveLength(1));
+    expect(printed[0]).toContain('Belastung letzte 7 Tage (alles Bekannte)');
+    expect(printed[0]).toContain('außerhalb des Teams 480');
+
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    vi.spyOn(firebase.extraSessions, 'readExtraSessions').mockRejectedValue({ code: 'unavailable' });
+    byText(fixture, 'Bericht erstellen')!.click();
+    await settle(fixture);
+    await vi.waitFor(() => expect(printed).toHaveLength(2));
+    expect(printed[1]).toContain('Belastung letzte 7 Tage (nur dieses Team)');
+    expect(printed[1]).toContain('hier nicht einbezogen');
+
+    TestBed.resetTestingModule();
+    fixture = await render('trainer', 'revoked');
+    const read = vi.spyOn(firebase.extraSessions, 'readExtraSessions');
+    const select = root(fixture).querySelector('select') as HTMLSelectElement;
+    select.value = 'p2';
+    select.dispatchEvent(new Event('change'));
+    await settle(fixture);
+    byText(fixture, 'Bericht erstellen')!.click();
+    await settle(fixture);
+    byText(fixture, 'Trotzdem exportieren')!.click();
+    await settle(fixture);
+    await vi.waitFor(() => expect(printed).toHaveLength(1));
+    expect(read).not.toHaveBeenCalled();
+    expect(printed[0]).toContain('die Einwilligung ist widerrufen');
   });
 
   it('warnt auch beim PDF nur für den gewählten Spieler', async () => {

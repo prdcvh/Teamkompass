@@ -5,6 +5,9 @@
  *
  * - Ohne „Verletzungs- und Befindensdaten einschließen“ enthält der Bericht keine Verletzungen, keine
  *   Abwesenheitsgründe und keine Verfügbarkeit; die Stufe wird dann ohne diese Daten gerechnet.
+ * - Einheiten außerhalb des Teams (SCRUM-463) zählen wie im Profil mit und stehen in einer eigenen Tabelle. Für sie gilt
+ *   dieselbe Einwilligung wie für Gesundheitsdaten (SCRUM-274, PO-Antwort 4): Ohne Häkchen oder bei Widerruf bleiben sie
+ *   draußen, und der Bericht nennt die Belastung dann „nur dieses Team“.
  * - Spielerangaben und Befindensfragen (SCRUM-138) gibt es in dieser Version noch nicht: die Abschnitte entfallen.
  * - Den druckbaren Bericht baut `loadReportHtml` (load-report-html.ts); jeder Nutzertext wird maskiert (SCRUM-13).
  */
@@ -16,6 +19,7 @@ import { type Absence, absenceTitle, activeAbsenceOn, isInjuryAbsence } from '..
 import type { Measurement } from '../records/measurement';
 import { type GrowthHintLevel, STATUS_LABELS, growthHintLevel, growthPoints, hintRateAt, perMonth } from '../records/growth-velocity';
 import { addDays, formatDate, isIsoDate } from '../shared/dates';
+import { EXTRA_SESSION_KIND_LABELS, EXTRA_SESSION_SETTING_LABELS, type ExtraSession, type LoadShare, extraHardEvents, extraLoads } from './extra-sessions';
 import { HARD_SESSIONS_CALENDAR_REASON, HARD_SESSIONS_REASON, hardSessionPairs } from './hard-sessions';
 import { type EstimateReason, type InjuryRisk, type LoadAvailability, injuryRisk, loadSpike, sessionExposure, sessionLoad } from './risk';
 import { type LoadExplanation, loadExplanation } from './load-explanation';
@@ -77,8 +81,21 @@ export interface LoadReportRow {
 export interface LoadReportWeek {
   readonly from: string;
   readonly to: string;
+  /** Gesamte bekannte Belastung (Termine dieses Teams plus {@link extraLoad}). */
   readonly load: number;
+  /** Davon Einheiten außerhalb des Teams (SCRUM-463). */
+  readonly extraLoad: number;
   readonly sessions: number;
+}
+
+/** Eine Einheit außerhalb des Teams im Zeitraum (SCRUM-463), ohne Doppelerfassungen. */
+export interface LoadReportExtra {
+  readonly date: string;
+  readonly kind: string;
+  readonly setting: string;
+  readonly minutes: number;
+  readonly exertion: number;
+  readonly load: number;
 }
 
 /**
@@ -116,10 +133,9 @@ export interface LoadReport {
   readonly created: string;
   readonly createdBy: string;
   readonly includeHealth: boolean;
-  readonly assessment: Pick<InjuryRisk, 'level' | 'status' | 'meaning' | 'action' | 'reasons' | 'reason' | 'coverage' | 'trigger' | 'dataNotes' | 'rulesVersion' | 'signals'> & {
+  readonly assessment: Pick<InjuryRisk, 'level' | 'status' | 'meaning' | 'action' | 'reasons' | 'reason' | 'coverage' | 'trigger' | 'dataNotes' | 'rulesVersion' | 'signals' | 'loadScopeText'> & LoadShare & {
     /** Kurzfassung in Alltagssprache wie im Profil (SCRUM-276). */
     readonly explanation: LoadExplanation;
-    readonly load: number;
     readonly baseline: number;
     readonly fatigue: number;
     readonly fitness: number;
@@ -128,7 +144,8 @@ export interface LoadReport {
   };
   readonly weeks: readonly LoadReportWeek[];
   readonly rows: readonly LoadReportRow[];
-  /** `estimated`: Einheiten mit geschätzten Minuten (SCRUM-271). */
+  readonly extras: readonly LoadReportExtra[];
+  /** Nur Termine dieses Teams (Einheiten außerhalb: {@link extras}). `estimated`: Einheiten mit geschätzten Minuten (SCRUM-271). */
   readonly totals: { readonly sessions: number; readonly minutes: number; readonly load: number; readonly missed: number; readonly estimated: number };
   readonly markers: { readonly growth: readonly LoadReportGrowth[]; readonly returns: readonly LoadReportReturn[]; readonly recovery: readonly string[] };
 }
@@ -139,6 +156,8 @@ export interface LoadReportInput {
   readonly items: readonly EventRating[];
   readonly absences: readonly Absence[];
   readonly measurements: readonly Measurement[];
+  /** Einheiten außerhalb des Teams, wie sie die Ansicht geladen hat; `null` = nicht geladen (der Bericht sagt es). */
+  readonly extraSessions: readonly ExtraSession[] | null;
   readonly includeHealth: boolean;
   readonly from: string;
   readonly to: string;
@@ -174,10 +193,13 @@ export function buildLoadReport(input: LoadReportInput): LoadReport {
   const asOf = input.to < today ? input.to : today;
   const past = input.items.filter((item) => isIsoDate(item.event.date) && item.event.date <= asOf);
   const absences = includeHealth ? input.absences : [];
+  const extraSessions = includeHealth ? input.extraSessions : null;
+  const extra = extraLoads(player, extraSessions).filter((item) => item.date <= asOf);
+  const extraInRange = extra.filter((item) => item.date >= from).sort((a, b) => a.date.localeCompare(b.date));
 
   // Stufe zum Ende des Zeitraums; ohne Häkchen ohne Status, Verletzungen und Abwesenheiten gerechnet.
   const riskPlayer: Player = includeHealth ? player : { ...player, status: 'Fit', injuryUntil: '' };
-  const risk = injuryRisk(riskPlayer, past, absences, input.measurements.filter((item) => item.date <= asOf), new Date(`${asOf}T12:00:00`));
+  const risk = injuryRisk(riskPlayer, past, absences, input.measurements.filter((item) => item.date <= asOf), new Date(`${asOf}T12:00:00`), null, extraSessions);
 
   const rows: LoadReportRow[] = past
     .filter((item) => item.event.date >= from && item.rating && ATTENDANCE_TEXT[item.rating.attendance])
@@ -217,13 +239,15 @@ export function buildLoadReport(input: LoadReportInput): LoadReport {
   for (let end = asOf; end >= from; end = addDays(end, -7)) {
     const start = addDays(end, -6) < from ? from : addDays(end, -6);
     const inWeek = rows.filter((row) => row.load !== null && row.date >= start && row.date <= end);
-    weeks.unshift({ from: start, to: end, load: inWeek.reduce((sum, row) => sum + (row.load ?? 0), 0), sessions: inWeek.length });
+    const extraWeek = extraInRange.filter((item) => item.date >= start && item.date <= end);
+    const extraLoad = extraWeek.reduce((sum, item) => sum + item.load, 0);
+    weeks.unshift({ from: start, to: end, load: inWeek.reduce((sum, row) => sum + (row.load ?? 0), 0) + extraLoad, extraLoad, sessions: inWeek.length + extraWeek.length });
   }
 
   // Erholungs-Hinweise: zwei sehr harte Einheiten (≥ 7) innerhalb von 48 Stunden; Belastungsspitze je Woche wie die Ampel.
   const recovery: string[] = [];
   const hardEvents = past.filter((item) => item.event.date >= from && item.rating && ATTENDANCE_TEXT[item.rating.attendance] && (item.rating.attendance === 'present' || item.rating.attendance === 'limited')).map((item) => item.event);
-  for (const pair of hardSessionPairs(hardEvents)) {
+  for (const pair of hardSessionPairs([...hardEvents, ...extraHardEvents(extraInRange)])) {
     const dates = `${formatDate(pair.first.date)} und ${formatDate(pair.second.date)}`;
     recovery.push(pair.basis === 'hours' ? `${HARD_SESSIONS_REASON} (${dates})` : `${HARD_SESSIONS_CALENDAR_REASON} (${dates})`);
   }
@@ -232,7 +256,7 @@ export function buildLoadReport(input: LoadReportInput): LoadReport {
   for (const week of weeks) {
     let peak: { ratio: number; date: string } | null = null;
     for (let day = week.from; day <= week.to; day = addDays(day, 1)) {
-      const spike = loadSpike(past, day);
+      const spike = loadSpike(past, day, extra);
       if (spike.spikeHint && spike.ratio !== null && (!peak || spike.ratio > peak.ratio)) peak = { ratio: spike.ratio, date: day };
     }
     if (peak) {
@@ -302,7 +326,11 @@ export function buildLoadReport(input: LoadReportInput): LoadReport {
       rulesVersion: risk.rulesVersion,
       signals: risk.signals,
       explanation: loadExplanation(risk),
-      load: Math.round(risk.load),
+      load: risk.load,
+      teamLoad: risk.teamLoad,
+      extraLoad: risk.extraLoad,
+      loadScope: risk.loadScope,
+      loadScopeText: risk.loadScopeText,
       baseline: Math.round(risk.baseline),
       fatigue: risk.fatigue,
       fitness: risk.fitness,
@@ -311,6 +339,14 @@ export function buildLoadReport(input: LoadReportInput): LoadReport {
     },
     weeks,
     rows,
+    extras: extraInRange.map((item) => ({
+      date: item.date,
+      kind: EXTRA_SESSION_KIND_LABELS[item.kind],
+      setting: EXTRA_SESSION_SETTING_LABELS[item.setting],
+      minutes: item.minutes,
+      exertion: item.exertion,
+      load: item.load,
+    })),
     totals: {
       sessions: rows.filter((row) => row.load !== null).length,
       minutes: rows.reduce((sum, row) => sum + (row.minutes ?? 0), 0),

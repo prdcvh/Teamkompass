@@ -9,6 +9,7 @@ import {
   overviewChart,
   overviewRows,
 } from '../../core/analysis/growth-load-overview';
+import type { ExtraSession } from '../../core/analysis/extra-sessions';
 import type { LoadCurvePoint } from '../../core/analysis/load-curve';
 import { formatDate } from '../../core/events/event';
 import type { Player } from '../../core/player/player';
@@ -54,6 +55,8 @@ export class GrowthLoadCard {
   readonly player = input.required<Player>();
   /** Termine mit der Bewertung dieses Spielers (für die Belastungshinweise der Ampel). */
   readonly items = input.required<readonly EventRating[]>();
+  /** Einheiten außerhalb des Teams (SCRUM-463); null = nicht geladen, dann zählen nur die Termine dieses Teams. */
+  readonly extraSessions = input.required<readonly ExtraSession[] | null>();
 
   private readonly today = todayIso();
   protected readonly days = OVERVIEW_DAYS;
@@ -77,6 +80,7 @@ export class GrowthLoadCard {
         absences: this.records.absences(),
         measurements: this.measurements.measurements(),
         wellness: this.reports.wellnessReadable() ? [...this.reports.wellness().values()] : null,
+        extraSessions: this.extraSessions(),
         growthReviews: this.reviews.reviews(),
       },
       this.today,

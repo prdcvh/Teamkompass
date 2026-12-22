@@ -242,6 +242,23 @@ das Ergebnis von `injuryRisk` (Regelwerk 2.0); das Regelwerk und die Szenario-Ma
 - Keine Prozentzahl, keine Wahrscheinlichkeit und kein Vergleich zwischen Spielern. Die Teamübersicht zeigt je Spieler
   die zwei wichtigsten Gründe und die erste Prüfung.
 
+## Einheiten außerhalb des Teams (SCRUM-274, SCRUM-463)
+
+Auswahl, Stützpunkt, Schule, zweites Team: eingetragene Einheiten zählen mit echten Minuten × Anstrengung zur
+**bekannten Gesamtlast**. Eine Rechnung (`injuryRisk` mit `extraSessions`) und ein Wortlaut (`loadWeekLabel`,
+`loadSplitText` in `extra-sessions.ts`) für Profil, Teamübersicht, Belastungsprotokoll, Spielerprofil-PDF und die
+automatischen Hinweise „Belastungsspitze“ und „Wachstum und Belastung“:
+
+- geladen: „Belastung letzte 7 Tage (alles Bekannte)“, davon Termine dieses Teams / außerhalb des Teams;
+- nicht geladen oder nicht lesbar: „(nur dieses Team)“ mit dem Satz, dass Einheiten außerhalb fehlen. Die Startseite sagt
+  unter den Hinweisen, wenn sie bei einzelnen Spielern nicht lesbar waren;
+- widerrufene Einwilligung: Zusätzliche Einheiten zählen nirgends mit;
+- Belastungsprotokoll ohne Häkchen „Verletzungs- und Befindensdaten“: ohne Einheiten außerhalb des Teams, weil für sie
+  dieselbe Einwilligung gilt wie für Gesundheitsdaten.
+
+Die Teamübersicht (und damit die Hinweise) lädt je Spieler ein Abo über `EXTRA_SESSIONS_WINDOW_DAYS` (209 Tage): Ein
+kürzeres Fenster ließe die Zusatzlast mittendrin beginnen und wie einen Belastungssprung aussehen.
+
 ## Datendeckung (letzte 4 Wochen, nur vergangene Termine)
 
 - **Erfasster Termin**: Für den Spieler ist eine Anwesenheit eingetragen (anwesend, eingeschränkt, gefehlt, nicht im

@@ -20,6 +20,7 @@
  */
 import { type Player, isConsentRevoked } from '../player/player';
 import { addDays, isIsoDate } from '../shared/dates';
+import type { HardSessionEvent } from './hard-sessions';
 import type { DatedLoad } from './load-curve';
 
 export const EXTRA_SESSION_KINDS = ['training', 'match'] as const;
@@ -43,8 +44,13 @@ export type ExtraSessionAuthor = (typeof EXTRA_SESSION_AUTHORS)[number];
 
 /** Echte Minuten je Einheit: 1 bis 300 (wie die längste Trainingsdauer). Gleiche Grenze in firestore.rules. */
 export const EXTRA_MINUTES_MAX = 300;
-/** So weit zurück zeigt die Liste Einheiten und lädt die Teamübersicht sie (wie die Spielerangaben, 90 Tage). */
-export const EXTRA_SESSIONS_WINDOW_DAYS = 90;
+/**
+ * So weit zurück lädt die Teamübersicht Einheiten (SCRUM-463), für alle Spieler mit je einem Abo. Die automatischen
+ * Hinweise werten 28 Protokolltage aus, „Wachstum und Belastung“ davor bis zur jüngsten Messung (90 Tage), und jeder Tag
+ * braucht seine 13 Wochen Vorlauf (letzte 7 Tage + 12 Wochen persönliche Baseline): 28 + 90 + 91. Mit einem kürzeren
+ * Fenster begänne die Last außerhalb des Teams mittendrin und sähe wie ein Belastungssprung aus.
+ */
+export const EXTRA_SESSIONS_WINDOW_DAYS = 209;
 /** Ein Datum darf höchstens so viele Tage in der Zukunft liegen (Zeitzonen-Spielraum; geplant wird hier nichts). */
 export const EXTRA_FUTURE_DAYS = 0;
 
@@ -223,6 +229,7 @@ export function countedExtraSessions(sessions: readonly ExtraSession[]): ExtraSe
 export interface ExtraLoad extends DatedLoad {
   readonly id: string;
   readonly kind: ExtraSessionKind;
+  readonly setting: ExtraSessionSetting;
   readonly exertion: number;
   readonly minutes: number;
 }
@@ -238,9 +245,44 @@ export function extraLoads(player: Pick<Player, 'consentStatus'>, sessions: read
     date: session.date,
     load: extraSessionLoad(session),
     kind: session.kind,
+    setting: session.setting,
     exertion: session.exertion,
     minutes: session.minutes,
   }));
+}
+
+/** Einheiten außerhalb des Teams für die Regel „zwei sehr harte Einheiten“ (ohne Uhrzeit: nur Kalendertage). */
+export function extraHardEvents(extra: readonly ExtraLoad[]): HardSessionEvent[] {
+  return extra.map((item) => ({ id: `extra:${item.id}`, type: item.kind === 'match' ? 'Spiel' : 'Training', date: item.date, exertion: item.exertion }));
+}
+
+/** Was in der Belastung steckt (`InjuryRisk.loadScope`): nur dieses Team, Einwilligung widerrufen oder alles Bekannte. */
+export type LoadScope = 'team' | 'revoked' | 'known-total';
+
+/** Wochenlast mit Aufteilung, wie sie die Belastungsampel liefert (`InjuryRisk`). */
+export interface LoadShare {
+  readonly load: number;
+  readonly teamLoad: number;
+  readonly extraLoad: number;
+  readonly loadScope: LoadScope;
+}
+
+const amount = (value: number) => String(value).replace('.', ',');
+
+/** Beschriftung der Wochenlast – ein Wortlaut für Profil, Belastungsprotokoll, Spielerprofil-PDF und Hinweise (SCRUM-463). */
+export function loadWeekLabel(scope: LoadScope): string {
+  return scope === 'known-total' ? 'Belastung letzte 7 Tage (alles Bekannte)' : 'Belastung letzte 7 Tage (nur dieses Team)';
+}
+
+/** „Termine dieses Teams 450 · außerhalb des Teams 480“; leer, wenn nur die Termine dieses Teams zählen. */
+export function loadSplitText(share: Omit<LoadShare, 'load'>): string {
+  return share.loadScope === 'known-total' ? `Termine dieses Teams ${amount(share.teamLoad)} · außerhalb des Teams ${amount(share.extraLoad)}` : '';
+}
+
+/** Alles in einer Zeile (Hinweise): „Belastung letzte 7 Tage (alles Bekannte): 930, davon Termine dieses Teams 450 · …“. */
+export function loadWeekText(share: LoadShare): string {
+  const split = loadSplitText(share);
+  return `${loadWeekLabel(share.loadScope)}: ${amount(share.load)}${split ? `, davon ${split}` : ''}`;
 }
 
 /** Text zu einer Doppelerfassung, z. B. für die Liste. */

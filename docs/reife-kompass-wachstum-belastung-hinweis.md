@@ -33,6 +33,8 @@ Für einen Spieler an einem Tag T schlägt die Regel an, wenn **alle** Bedingung
    **Belastungshinweis**: „Belastungsspitze“ (mit beiden Schutzregeln gegen Fehlalarme) oder „Zwei sehr harte
    Einheiten innerhalb von 48 Stunden“. Andere Gründe der Ampel (Wiedereinstieg, Rückkehr nach Verletzung,
    Wachstum selbst) lösen nicht aus – sonst würde ein einzelner Formelwert genügen.
+   Gerechnet wird mit der bekannten Gesamtlast wie im Profil: Termine dieses Teams plus eingetragene Einheiten außerhalb
+   des Teams (SCRUM-463); der Hinweis nennt beide Teile. Sind sie nicht lesbar, steht dort „nur dieses Team“.
 4. Für genau diese Messdaten ist noch **keine Trainerprüfung** mit Datum bis T dokumentiert (Abschnitt 5).
 
 Das Befinden (SCRUM-138) ist **kein Auslöser**. Es steht im Hinweis als Zusatzangabe (Schnitt der letzten 28 Tage);

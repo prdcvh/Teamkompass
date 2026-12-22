@@ -96,7 +96,7 @@ describe('alert-rules (Wenn-dann-Regeln)', () => {
       const spike = items([5, 3, 1, 0].map((days) => ({ ago: days, exertion: 6 })));
       const result = matches([data({ items: spike })], 'loadSpike');
       expect(result).toHaveLength(1);
-      expect(result[0].detail).toBe('Müdigkeit 1,6-fach der Fitness');
+      expect(result[0].detail).toBe('Müdigkeit 1,6-fach der Fitness · Belastung letzte 7 Tage (nur dieses Team): 2160');
     });
 
     it('löst nicht aus bei einer normalen Woche oder ohne lesbare Bewertungen (Medizin)', () => {
