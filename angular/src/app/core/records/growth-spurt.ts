@@ -17,6 +17,13 @@ export const GROWTH_SPURT_LABELS: Readonly<Record<GrowthSpurtStatus, string>> = 
   post: 'eher nach der Wachstumsspitze',
 };
 
+/** Kurz für die Auswahlliste (auf schmalen Handys bliebe der volle Text abgeschnitten). */
+export const GROWTH_SPURT_OPTION_LABELS: Readonly<Record<GrowthSpurtStatus, string>> = {
+  pre: 'eher vor der Spitze',
+  mid: 'eher um die Spitze',
+  post: 'eher nach der Spitze',
+};
+
 /** Höchstlänge der Begründung; gleiche Grenze in firestore.rules (maturity). */
 export const MAX_GROWTH_SPURT_REASON = 300;
 

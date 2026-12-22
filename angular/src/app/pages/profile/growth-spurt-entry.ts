@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, injec
 import { formatDate } from '../../core/events/event';
 import { mayStoreHealth } from '../../core/player/consent';
 import type { Player } from '../../core/player/player';
-import { GROWTH_SPURT_LABELS, GROWTH_SPURT_STATUSES, type GrowthSpurtErrors, type GrowthSpurtStatus, MAX_GROWTH_SPURT_REASON, validateGrowthSpurt } from '../../core/records/growth-spurt';
+import { GROWTH_SPURT_LABELS, GROWTH_SPURT_OPTION_LABELS, GROWTH_SPURT_STATUSES, type GrowthSpurtErrors, type GrowthSpurtStatus, MAX_GROWTH_SPURT_REASON, validateGrowthSpurt } from '../../core/records/growth-spurt';
 import { MaturityService } from '../../core/records/maturity.service';
 import { todayIso } from '../../core/shared/dates';
 import { CurrentTeam } from '../../core/team/current-team.service';
@@ -20,7 +20,7 @@ import { Dialog } from '../../ui/dialog/dialog';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="growth-spurt" aria-labelledby="growth-spurt-title" data-test="growth-spurt">
-      <h3 id="growth-spurt-title">Wachstumsspitze – von Hand eingeordnet</h3>
+      <h3 id="growth-spurt-title">Wachstumsspitze – Einordnung von Hand</h3>
       @if (entry(); as current) {
         <p><strong data-test="growth-spurt-status">{{ labels[current.status] }}</strong></p>
         <p class="muted" data-test="growth-spurt-by">von Hand eingeordnet von {{ current.by }} {{ dayText(current.at) }}</p>
@@ -37,11 +37,11 @@ import { Dialog } from '../../ui/dialog/dialog';
         @if (editing()) {
           <form class="growth-spurt-form" (submit)="submit($event)" novalidate>
             <label class="tk-label">
-              Einordnung
+              Wachstumsspitze
               <select #statusSelect class="tk-input" name="growthSpurtStatus" [value]="status()" [attr.aria-invalid]="errors().status ? 'true' : null" (change)="setStatus($event)">
                 <option value="" [selected]="!status()">– bitte wählen –</option>
                 @for (option of statuses; track option) {
-                  <option [value]="option" [selected]="status() === option">{{ labels[option] }}</option>
+                  <option [value]="option" [selected]="status() === option">{{ optionLabels[option] }}</option>
                 }
               </select>
             </label>
@@ -87,6 +87,7 @@ export class GrowthSpurtEntryBlock {
   readonly player = input.required<Player>();
 
   protected readonly labels = GROWTH_SPURT_LABELS;
+  protected readonly optionLabels = GROWTH_SPURT_OPTION_LABELS;
   protected readonly statuses = GROWTH_SPURT_STATUSES;
   protected readonly maxReason = MAX_GROWTH_SPURT_REASON;
 
