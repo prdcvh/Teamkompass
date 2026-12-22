@@ -73,7 +73,7 @@ export function loadReportHtml(report: LoadReport, logoUrl = ''): string {
   const rows = report.rows
     .map(
       (row) =>
-        `<tr><td>${formatDate(row.date)}</td><td>${e(row.type)}${row.title ? `<br><span class="muted">${e(row.title)}</span>` : ''}</td><td>${e(row.attendance)}${row.reason ? `<br><span class="muted">${e(row.reason)}</span>` : ''}</td><td>${row.minutes ?? '–'}${row.minutesEstimated ? `<br><span class="muted">geschätzt${row.minutesNote && row.minutesNote !== NO_MINUTES_NOTE ? ` (${e(row.minutesNote)})` : ''}</span>` : ''}</td><td>${row.exertion ?? '–'}</td><td>${row.load ?? '–'}</td></tr>`,
+        `<tr><td>${formatDate(row.date)}</td><td>${e(row.type)}${row.title ? `<br><span class="muted">${e(row.title)}</span>` : ''}</td><td>${e(row.attendance)}${row.reason ? `<br><span class="muted">${e(row.reason)}</span>` : ''}</td><td>${row.minutes ?? '–'}${row.minutesEstimated ? `<br><span class="muted">geschätzt${row.minutesNote && row.minutesNote !== NO_MINUTES_NOTE ? ` (${e(row.minutesNote)})` : ''}</span>` : ''}</td><td>${row.exertion ?? '–'}</td><td>${row.load ?? '–'}${row.duplicate ? '<br><span class="muted">doppelt, zählt nicht</span>' : ''}</td></tr>`,
     )
     .join('');
   const growth = report.markers.growth.length
@@ -161,6 +161,7 @@ ${returns}
 <ul>${recovery}</ul>
 <footer>
   <p>Belastung je Termin = Minuten × Anstrengung (0–10, angelehnt an die Borg-CR10-Skala: ${EXERTION_ANCHOR_TEXT}). Die Werte beruhen auf Einschätzungen des Trainers und sind keine medizinische Diagnose.</p>
+  ${report.rows.some((row) => row.duplicate) ? '<p>„Doppelt, zählt nicht“: Mehrere Termine derselben Art mit gleichem Datum und gleicher Uhrzeit (bei Spielen: nicht gegen verschiedene Gegner) zählen nur einmal, und zwar mit der höchsten Belastung.</p>' : ''}
   <p>Minuten „geschätzt“: Für den Spieler wurden keine (oder keine plausiblen) Minuten eingetragen. Angenommen wird die geplante Dauer, bei eingeschränkter Teilnahme 60 % davon; fehlt die Dauer des Termins, 90 Minuten.</p>
   ${
     report.includeHealth

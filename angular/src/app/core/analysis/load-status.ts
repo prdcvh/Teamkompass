@@ -83,8 +83,10 @@ export const LOAD_STATUS_RANK: Readonly<Record<LoadStatusKey, number>> = { revie
  * Vorher/Nachher: docs/belastungsstufen.md.
  * - 1.x (SCRUM-137 bis SCRUM-269): additiver Punktwert, Hinweis 1 Punkt, „stark“ 2 Punkte, ab 2 Punkten „überprüfen“.
  * - 2.0 (SCRUM-272): getrennte Signale mit festen Rollen und benannten Kombinationen (siehe {@link stageFromSignals}).
+ * - 2.1 (SCRUM-454): doppelt eingetragene Termine zählen in der Belastung nur einmal (Info `duplicate-entry`);
+ *   Schwellen und Kombinationen unverändert.
  */
-export const LOAD_RULES_VERSION = '2.0';
+export const LOAD_RULES_VERSION = '2.1';
 
 /**
  * Hinweis oder Info der Belastungseinschätzung, je Bereich ein Schlüssel (SCRUM-272):
@@ -92,7 +94,7 @@ export const LOAD_RULES_VERSION = '2.0';
  *   `recovery` Erholung (Befinden unter dem eigenen Normalwert), `pain` gemeldete Schmerzen, `growth` Wachstumsschub,
  *   `injury-return` Rückkehr nach Verletzung;
  * - Infos ohne Einfluss auf die Stufe: `reentry` (Lastsprung nach Pause), `habituated` (hohe, aber gewohnte Last),
- *   `measurement-check`, `after-absence`.
+ *   `measurement-check`, `after-absence`, `duplicate-entry` (Termin doppelt eingetragen).
  */
 export type LoadSignalKey =
   | 'spike'
@@ -104,7 +106,8 @@ export type LoadSignalKey =
   | 'reentry'
   | 'habituated'
   | 'measurement-check'
-  | 'after-absence';
+  | 'after-absence'
+  | 'duplicate-entry';
 
 /**
  * Rolle eines Signals im Regelwerk:
@@ -137,6 +140,7 @@ export const SIGNAL_NAMES: Readonly<Record<LoadSignalKey, string>> = {
   habituated: 'gewohnte hohe Belastung',
   'measurement-check': 'Messung prüfen',
   'after-absence': 'kurz nach Abwesenheit',
+  'duplicate-entry': 'möglicher Doppeleintrag',
 };
 
 /** Welche Signalkombination die Stufe ausgelöst hat (SCRUM-272); `null` bei „Weiter wie geplant“. */

@@ -15,12 +15,12 @@ Ein gemeinsames Modell: `angular/src/app/core/analysis/load-status.ts`, gerechne
 Die Stufen sind Hinweise zur Trainingssteuerung – keine Verletzungswahrscheinlichkeit (keine Prozentzahl) und keine
 Einsatzfreigabe. Die Verfügbarkeit (Fit / Angeschlagen / Verletzt) und eine ärztliche Freigabe stehen getrennt daneben
 und ändern die Stufe nicht; gemeldete Beschwerden (SCRUM-273) haben ihren eigenen Prüfhinweis und zählen für die Stufe nur
-in Kombination mit einem anderen Hinweis (Regelwerk 2.0). Es gibt keine automatische Einsatzsperre.
+in Kombination mit einem anderen Hinweis (seit Regelwerk 2.0). Es gibt keine automatische Einsatzsperre.
 
-Welche Hinweise zu welcher Stufe führen, regelt das Regelwerk unten (Version 2.0, SCRUM-272). Liegt ein Hinweis vor,
+Welche Hinweise zu welcher Stufe führen, regelt das Regelwerk unten (Version 2.1). Liegt ein Hinweis vor,
 gilt dessen Stufe auch bei lückenhaften Angaben – die Lücken werden dann zusätzlich unter „Datengrundlage“ genannt.
 
-## Regelwerk Version 2.0 (SCRUM-272)
+## Regelwerk Version 2.1 (SCRUM-272, SCRUM-454)
 
 Kein Punktwert mehr, sondern getrennte Signale mit fester Rolle und benannten Kombinationen. Jede Anzeige nennt die
 Version, die auslösende Kombination („Ausgelöst durch: …“) und je Hinweis die Datengrundlage.
@@ -57,6 +57,16 @@ Seniorenbereich (Spiel-/Sprintminuten ergänzt in SCRUM-276, reiner Erklärungst
 
 Es gibt keine automatische Trainings- oder Einsatzsperre; die Verfügbarkeit bleibt getrennt.
 
+### Doppelt eingetragene Termine (seit Version 2.1, SCRUM-454)
+
+Hat ein Spieler mehrere Teilnahmen am selben Tag, zur selben Uhrzeit und bei derselben Art (Training oder Spiel), zählt
+in allen Belastungssummen nur die mit der höchsten Belastung. Nicht zusammengefasst werden Termine ohne Uhrzeit und
+Spiele gegen verschiedene eingetragene Gegner (z. B. Turnier mit gleicher Anfangszeit). In beiden Fällen mit gleicher
+Uhrzeit steht in den letzten 4 Wochen die Info „Möglicher Doppeleintrag“ bzw. „Gleiche Anstoßzeit, verschiedene Gegner“
+bei den Gründen; das Belastungsprotokoll zeigt die nicht gezählte Zeile als „doppelt, zählt nicht“. „Zwei harte
+Einheiten“ sieht weiter alle Einträge (gleichzeitige sind ein Block). Einheiten außerhalb des Teams haben ihre eigene
+Doppelregel (SCRUM-274). Regel: `duplicate-sessions.ts`.
+
 ### Was sich gegenüber Version 1.x geändert hat
 
 Version 1.x (SCRUM-137 bis SCRUM-269) zählte Punkte: Hinweis 1, „stark“ 2 (Spitze ab 2-fach, Wachstum ab 1,2 cm/Monat),
@@ -81,7 +91,7 @@ Die Fälle sind in `angular/src/app/core/analysis/risk-rules.spec.ts` als Tests 
 
 ## Szenario-Matrix und Validierung (SCRUM-277)
 
-**Matrix-Version 1, geprüft gegen Regelwerk 2.0.** Reproduzierbare, erfundene Verläufe – keine echten Spielerdaten.
+**Matrix-Version 2, geprüft gegen Regelwerk 2.1.** Reproduzierbare, erfundene Verläufe – keine echten Spielerdaten.
 Jedes Szenario läuft für U13, U15, U17, U19 und U21 (Alter 12, 14, 16, 18, 20 am Stichtag 16.10.2026) und wird in drei
 Sichten geprüft: Spielerprofil beim Trainer (mit Befinden und Beschwerden), Team/Dashboard/Berichte (ohne Befinden) und
 das frühere Regelwerk 1.x. Tests: `angular/src/app/core/analysis/risk-scenarios.spec.ts` (Tabelle dort gleichlautend).
@@ -89,7 +99,7 @@ das frühere Regelwerk 1.x. Tests: `angular/src/app/core/analysis/risk-scenarios
 Abkürzungen: **WP** Weiter wie geplant · **GH** Genauer hinschauen · **BÜ** Belastung überprüfen · **NB** Noch nicht
 beurteilbar.
 
-| Nr. | Szenario | Profil (2.0) | Team, Dashboard, Berichte (2.0) | 1.x | Einordnung |
+| Nr. | Szenario | Profil (2.1) | Team, Dashboard, Berichte (2.1) | 1.x | Einordnung |
 | --- | --- | --- | --- | --- | --- |
 | S01 | Leere Daten | NB | NB | NB | keine Entwarnung |
 | S02a | Anwesenheit bei 6 von 9 Terminen nicht eingetragen | NB (+ Info „Wiedereinstieg“) | NB | NB | Stufe richtig; Info-Text irreführend (Befund 1) |
@@ -97,7 +107,7 @@ beurteilbar.
 | S03 | 6 Wochen Pause, dann zwei Trainings | NB (+ Info „Wiedereinstieg“) | NB | NB | erwartbar, keine Prognose |
 | S04 | Turnier: vier Spiele an zwei Tagen | BÜ | BÜ | BÜ | starke Spitze (2,2-fach) |
 | S05a | Doppelter Spieltag (Sa + So, je hart) | BÜ | BÜ | BÜ | Spitze + harte Einheiten aus demselben Wochenende (Befund 3) |
-| S05b | Dasselbe Spiel doppelt eingetragen | GH | GH | GH | **falsch-positiv** durch Eingabefehler (Befund 2) |
+| S05b | Dasselbe Spiel doppelt eingetragen | WP (+ Info „Möglicher Doppeleintrag“) | WP | WP | zählt seit 2.1 einmal (Befund 2 behoben) |
 | S06 | Hohe, lange gewohnte Last nach leichterer Phase | WP (+ Info „gewohnte hohe Belastung“) | WP | GH | 1.x **falsch-positiv**, 2.0 behoben |
 | S07 | Plötzlicher Lastsprung ohne Vorgeschichte | GH | GH | GH | unverändert |
 | S08a | Schwaches Befinden allein | WP (Grund sichtbar) | WP | WP | eigener Prüfhinweis „Befinden schlechter als üblich“ |
@@ -133,7 +143,7 @@ Zusätzlich prüfen die Tests für **jedes** Szenario und jede Altersklasse:
 
 | Regel | Rechnung | Datenqualität | Formulierung | Warnhäufigkeit | Scheingenauigkeit |
 | --- | --- | --- | --- | --- | --- |
-| Belastungsspitze (EWMA 7/28 Tage) | Schwellen 1,5 / 2,0 mit drei Schutzregeln; Matrix S04–S07 | Doppeleinträge zählen doppelt (Befund 2) | nennt Verhältnis und Datengrundlage | Normalrhythmus ohne Hinweis | Verhältnis mit einer Nachkommastelle, keine Prozentzahl |
+| Belastungsspitze (EWMA 7/28 Tage) | Schwellen 1,5 / 2,0 mit drei Schutzregeln; Matrix S04–S07 | Doppeleinträge mit gleicher Uhrzeit zählen einmal (seit 2.1) | nennt Verhältnis und Datengrundlage | Normalrhythmus ohne Hinweis | Verhältnis mit einer Nachkommastelle, keine Prozentzahl |
 | Gewohnte hohe Belastung | zweithöchste Woche der 12 Wochen davor; S06 | braucht Verlauf im selben Team (Befund 5) | „Info“, ändert nichts | senkt Fehlalarme | – |
 | Wiedereinstieg | Spitze bei Belastung in < 4 Wochen; S03, S12 | auch bei nicht eingetragener Anwesenheit (Befund 1) | „erwartbar, keine Verletzungsprognose“ | nur Info | – |
 | Zwei harte Einheiten | ≥ 7 innerhalb 48 Stunden, Doppeleintrag = ein Block; S04, S05 | ohne Uhrzeit nur Kalendertage, so benannt | nennt die Zeitbasis | – | „48 Stunden“ nur, wenn gemessen |
@@ -142,7 +152,7 @@ Zusätzlich prüfen die Tests für **jedes** Szenario und jede Altersklasse:
 | Schlechte Erholung / Schmerzen | nur in Kombination; S08, S10, S11 | nur im Profil beim Trainer (Befund 4) | eigener Prüfhinweis | allein keine Stufenänderung | – |
 | Datendeckung | 4 Regeln (keine, veraltet, Vergleich, Lücken); S01–S03, S12 | – | „keine Entwarnung“ | – | – |
 
-### Befunde (nicht geändert, zur Entscheidung durch den PO)
+### Befunde (aus SCRUM-277; 2 ist mit SCRUM-454 behoben, die übrigen sind unverändert)
 
 Die Matrix hat **keinen** Fall gezeigt, in dem fehlende Daten zu einer Entwarnung führen. Die Regeln wurden deshalb in
 SCRUM-277 nicht geändert. Gefunden wurden:
@@ -150,8 +160,8 @@ SCRUM-277 nicht geändert. Gefunden wurden:
 1. **Irreführender Info-Text bei Datenlücken (S02a).** Nicht eingetragene Anwesenheit zählt in der Spitzenrechnung als
    „keine Belastung“; dadurch erscheint „Wiedereinstieg – langsam steigern“, obwohl der Spieler wohl da war. Die Stufe
    bleibt richtig „Noch nicht beurteilbar“.
-2. **Doppeleintrag erzeugt eine Belastungsspitze (S05b).** Die Regel „zwei harte Einheiten“ erkennt zwei gleichzeitige
-   Termine als einen Block, die Belastungssumme zählt sie doppelt → „Genauer hinschauen“ aus einem Eingabefehler.
+2. **Behoben (SCRUM-454): Doppeleintrag erzeugte eine Belastungsspitze (S05b).** Die Belastungssumme zählte den
+   doppelten Termin zweimal → „Genauer hinschauen“ aus einem Eingabefehler. Jetzt zählt er einmal, siehe oben.
 3. **Ein Wochenende zählt zweimal (S05a).** Belastungsspitze und „zwei harte Einheiten“ entstehen aus denselben zwei
    Spielen, gelten aber als zwei Bereiche und ergeben zusammen „Belastung überprüfen“ (wie schon in 1.x). Fachlich
    vertretbar (hohe Woche *und* kurze Erholung), aber eine bewusste Entscheidung wert.
@@ -193,7 +203,7 @@ SCRUM-277 nicht geändert. Gefunden wurden:
 - **Saisonbeobachtung.** Ob die Hinweise im Alltag zu oft oder zu selten kommen und ob gemeldete Beschwerden vorher
   angezeigt wurden, lässt sich nur über mindestens eine Saison beobachten – mit Datensparsamkeit (z. B. nur Anzahl
   Hinweise je Stufe und Woche, ohne Namen). Dafür braucht es eine eigene PO-Entscheidung.
-- **Fachliche Freigabe.** Die Befunde oben sind nicht behoben; jede Regeländerung braucht vorher die Freigabe des PO und
+- **Fachliche Freigabe.** Die Befunde oben sind bis auf Befund 2 nicht behoben; jede Regeländerung braucht vorher die Freigabe des PO und
   einen neuen Eintrag in der Matrix.
 
 ### Änderungshistorie des Regelwerks
@@ -207,6 +217,7 @@ SCRUM-277 nicht geändert. Gefunden wurden:
 | 1.x | SCRUM-271, SCRUM-275 | eingetragene Minuten vor geschätzten; 48 Stunden in echten Stunden |
 | 2.0 | SCRUM-272 | getrennte Signale mit Rollen, persönliche Baseline, Wachstum allein nur Beobachtung, Erholung/Schmerzen in Kombination |
 | 2.0 (Matrix 1) | SCRUM-277 | keine Regeländerung: Szenario-Matrix U13–U21, Vorher/Nachher, Befunde, Gültigkeitsgrenzen; Korrektur einer Zeile im Vergleich 1.x/2.0 |
+| 2.1 (Matrix 2) | SCRUM-454 | doppelt eingetragene Termine zählen in der Belastung einmal (neue Info, S05b: GH → WP); Schwellen und Kombinationen unverändert |
 
 Wer eine Regel ändert, erhöht `LOAD_RULES_VERSION`, trägt die neuen Erwartungen in die Matrix ein (der Test
 „Matrix ist gegen das aktuelle Regelwerk geprüft“ schlägt sonst fehl), ergänzt diese Tabelle und holt die fachliche
@@ -216,7 +227,7 @@ Freigabe des PO vor dem Merge ein.
 
 Profil, Teamübersicht („Belastung im Blick“), Spielerbericht (PDF) und Belastungsprotokoll erklären die Stufe mit
 demselben Wortlaut (`angular/src/app/core/analysis/load-explanation.ts`). Es wird nichts neu gerechnet: Grundlage ist
-das Ergebnis von `injuryRisk` (Regelwerk 2.0); das Regelwerk und die Szenario-Matrix sind unverändert.
+das Ergebnis von `injuryRisk`; die Erklärung selbst ändert weder Regelwerk noch Szenario-Matrix.
 
 - **Was ist aufgefallen?** Höchstens drei Gründe ohne Zahlen und Fachbegriffe: zuerst die auslösenden Signale, dann
   weitere Hinweise (gemeldete Schmerzen vor Rückkehr nach Verletzung, harten Einheiten, Erholung, Wachstum), Infos zuletzt.
