@@ -165,6 +165,10 @@ den Einstellungen legt eine neue Version an; ältere werden nie überschrieben o
 rekonstruierbar, mit welchen Gewichten ein Index an einem Tag gerechnet wurde. Die Einstellungen zeigen die Liste aller
 Versionen.
 
+**Was die Firestore-Regeln beim Anlegen erzwingen** (nicht nur die App): mit Gewichtsprofil – auch bei ausgeschaltetem
+Index – hat genau jeder Bereich aus `domains` ein ganzzahliges Gewicht und die Gewichte ergeben 100; ohne Profil ist
+`weights` leer und `indexEnabled` aus. Die Grenzen von ±10 Prozentpunkten prüft nur die App.
+
 **Gewichtsprofile (Hypothesen, nicht wissenschaftlich validiert):**
 
 | Profil | Technik | Taktik | Physis | Psych. | Sozial |
