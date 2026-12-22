@@ -174,10 +174,10 @@ Die Angular-Neuentwicklung (Jira-Epic SCRUM-40) wird als eigene Hosting-Site
   damit ein Problem dort die Live-Teams nicht aufhaelt).
 - Pull-Request-Vorschau (seit SCRUM-206): jeder PR bekommt eine Vorschau des Angular-Standard-Builds
   (Testteam `U14`) auf `teamkompass-u14--pr<Nr>-<branch>.web.app`. Eine Vorschau darf nie den Build eines
-  Live-Teams (`U17`, `mein-team`, `U15`) ausliefern; `tests/preview-guard.test.mjs` prueft dafuer jeden
+  Live-Teams (`U17`, `mein-team`, `U15`, `U19`) ausliefern; `tests/preview-guard.test.mjs` prueft dafuer jeden
   Deploy-Schritt in `firebase-hosting-pull-request.yml` (Ziel, Build, Team-ID, Projekt-ID), ohne Ausnahme.
 - Alt-App-Vorschau: gibt es seit SCRUM-210 nicht mehr, seit SCRUM-211 ist die Alt-App archiviert (Abschnitt 11).
-  `main`, `u15` und `u17` sind Live-Sites mit echten Daten und bekommen keine Vorschau. Anmeldung in der
+  `main`, `u15`, `u17` und `u19` sind Live-Sites mit echten Daten und bekommen keine Vorschau. Anmeldung in der
   U14-Vorschau mit einem Trainer-Konto, das unter `teams/U14/members` eingetragen ist (beim Kopieren aus
   mein-team mitkopiert). Achtung: U14 liegt im selben Firebase-Projekt und enthaelt von `mein-team` kopierte
   Daten (Abschnitt 7).
@@ -275,7 +275,7 @@ Code sieht nichts.
 
 ## 11. Live-Teams auf Angular und Rückweg (Rollback)
 
-Alle Hosting-Ziele liefern einen Angular-Build aus; jeder Merge nach `main` deployt alle vier
+Alle Hosting-Ziele liefern einen Angular-Build aus; jeder Merge nach `main` deployt alle fuenf
 (`.github/workflows/firebase-hosting-merge.yml`):
 
 | Ziel | Site | Build | Team-ID | seit |
@@ -283,15 +283,16 @@ Alle Hosting-Ziele liefern einen Angular-Build aus; jeder Merge nach `main` depl
 | `main` | `teamkompass-b8aac` (https://teamkompass-b8aac.web.app) | `ng build -c production,mein-team` → `angular/dist/team-mein-team/browser` | `mein-team` (echte Daten) | SCRUM-208 |
 | `u17` | `teamkompass-u17` (https://teamkompass-u17.web.app) | `ng build -c production,u17` → `angular/dist/team-u17/browser` | `U17` (echte Daten) | SCRUM-169 |
 | `u15` | `teamkompass-u15` (https://teamkompass-u15.web.app) | `ng build -c production,u15` → `angular/dist/team-u15/browser` | `U15` (echte Daten) | SCRUM-210 |
+| `u19` | `teamkompass-u19` (https://teamkompass-u19.web.app) | `ng build -c production,u19` → `angular/dist/team-u19/browser` | `U19` (echte Daten) | SCRUM-503 |
 | `u14` | `teamkompass-u14` (https://teamkompass-u14.web.app) | Standard-Build → `angular/dist/teamkompass-angular/browser` | `U14` (Testteam) | SCRUM-40 |
 
 - Daten (`teams/<teamId>/...`), Anmeldungen und Firestore-Regeln sind dieselben wie zu Zeiten der Alt-App.
 - Merge-Workflow: der Verify-Job baut alle Builds (`npm run verify`) und lädt sie als Artefakte hoch
-  (`angular-dist`, `angular-dist-mein-team`, `angular-dist-u17`, `angular-dist-u15`); der Deploy-Job legt sie an
-  genau den `public`-Pfad zurück und deployt `target: main`, `u17`, `u15`, `u14`.
-- PR-Vorschau: nur der Testteam-Build auf `teamkompass-u14` (Abschnitt 8). `main`, `u15` und `u17` haben echte
+  (`angular-dist`, `angular-dist-mein-team`, `angular-dist-u17`, `angular-dist-u15`, `angular-dist-u19`); der Deploy-Job legt sie
+  an genau den `public`-Pfad zurück und deployt `target: main`, `u17`, `u15`, `u19`, `u14`.
+- PR-Vorschau: nur der Testteam-Build auf `teamkompass-u14` (Abschnitt 8). `main`, `u15`, `u17` und `u19` haben echte
   Daten und bekommen keine Vorschau (SCRUM-206); man sieht ihren Stand erst nach dem Merge live. Alte
-  Vorschaukanäle aller vier Sites räumt `firebase-preview-cleanup.yml` auf.
+  Vorschaukanäle aller fünf Sites räumt `firebase-preview-cleanup.yml` auf.
 
 ### Rückweg auf einen früheren Angular-Stand
 

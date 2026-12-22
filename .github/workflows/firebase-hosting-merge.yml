@@ -32,7 +32,8 @@ jobs:
       - name: Verify application
         run: npm run verify
       # Die Angular-Builds (Hosting-Ziel u14 = Testteam, u17 = Live-Team U17 seit SCRUM-169, main = Haupt-Team
-      # mein-team seit SCRUM-208, u15 = Live-Team U15 seit SCRUM-210) entstehen hier ohne Secret und werden als
+      # mein-team seit SCRUM-208, u15 = Live-Team U15 seit SCRUM-210,
+      # u19 = Live-Team U19 seit SCRUM-503) entstehen hier ohne Secret und werden als
       # fertige statische Dateien weitergegeben. Seit SCRUM-210 wird keine Alt-App mehr ausgeliefert, seit SCRUM-211 ist sie archiviert.
       - uses: actions/upload-artifact@v7
         with:
@@ -58,6 +59,12 @@ jobs:
           path: angular/dist/team-u15/browser
           if-no-files-found: error
           retention-days: 1
+      - uses: actions/upload-artifact@v7
+        with:
+          name: angular-dist-u19
+          path: angular/dist/team-u19/browser
+          if-no-files-found: error
+          retention-days: 1
   build_and_deploy:
     needs: verify
     runs-on: ubuntu-26.04 # SCRUM-398 bewusst feste Runner-Version (kein ubuntu-latest)
@@ -81,6 +88,10 @@ jobs:
         with:
           name: angular-dist-u15
           path: angular/dist/team-u15/browser
+      - uses: actions/download-artifact@v8
+        with:
+          name: angular-dist-u19
+          path: angular/dist/team-u19/browser
       - uses: FirebaseExtended/action-hosting-deploy@v0
         with:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
@@ -108,9 +119,16 @@ jobs:
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_TEAMKOMPASS_B8AAC }}
           channelId: live
           projectId: teamkompass-b8aac
+          target: u19
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_TEAMKOMPASS_B8AAC }}
+          channelId: live
+          projectId: teamkompass-b8aac
           target: u14
   # SCRUM-198: Cloud Functions (functions/, Region europe-west3) in zwei eigenen Jobs neben build_and_deploy. Schlaegt
-  # dort etwas fehl (z. B. fehlende Rechte des Dienstkontos), laufen die vier Hosting-Deploys trotzdem; der Job ist
+  # dort etwas fehl (z. B. fehlende Rechte des Dienstkontos), laufen die fuenf Hosting-Deploys trotzdem; der Job ist
   # dann rot und GitHub meldet den fehlgeschlagenen Lauf (nicht still).
   # build_functions (ohne Secret) baut lib/ und schreibt die Funktionsliste functions.yaml. Mit ihr liest
   # `firebase deploy` die Funktionen aus der Datei, statt Projektcode auszufuehren - deploy_functions mit dem

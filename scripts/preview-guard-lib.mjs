@@ -11,7 +11,7 @@
 export const PREVIEW_TEAM_IDS = ["U14"];
 
 /** Live-Teams mit echten Daten – nur fuer klarere Fehlermeldungen; abgelehnt wird alles ausser PREVIEW_TEAM_IDS. */
-export const LIVE_TEAM_IDS = ["mein-team", "U15", "U17"];
+export const LIVE_TEAM_IDS = ["mein-team", "U15", "U17", "U19"];
 
 const DEPLOY_ACTION = /^FirebaseExtended\/action-hosting-deploy@/;
 
