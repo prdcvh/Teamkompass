@@ -3,13 +3,15 @@ import { authErrorMessage, errorCode } from '../auth/auth-errors';
 import { SessionService } from '../auth/session.service';
 import { MaturityApi } from '../firebase/maturity.api';
 import { SyncService } from '../shell/sync.service';
+import { accountName } from '../shared/account-name';
 import { todayIso } from '../shared/dates';
+import type { GrowthSpurtChoice } from './growth-spurt';
 import { EMPTY_MATURITY_INPUTS, type MaturityInputs, docFromMaturityInputs, maturityInputsFromDoc, withParentsConsentRecord } from './maturity';
 
 /**
  * Angaben für den Reife-Kompass (SCRUM-190) EINES Spielers: Geschlecht für die Berechnung, Einverständnis der Eltern
- * und Größe der Eltern. Nur Trainer und Medizin laden sie (die Regeln sperren alle anderen Rollen); schreiben darf nur
- * der Trainer. Der Reifestand selbst wird nie gespeichert, sondern aus Messwerten und diesen Angaben berechnet – so
+ * und Größe der Eltern. Nur Trainer und Medizin laden sie (die Regeln sperren alle anderen Rollen); schreiben darf sie
+ * nur der Trainer, die Wachstumsspitze (SCRUM-388) Trainer und Medizin. Der Reifestand selbst wird nie gespeichert, sondern aus Messwerten und diesen Angaben berechnet – so
  * gelangt er auch nicht in Scout-Sicht, Spielerkarte oder Export.
  */
 @Injectable({ providedIn: 'root' })
@@ -26,6 +28,9 @@ export class MaturityService {
   /** Rollen, die den Reifestand sehen: Trainer und Medizin. */
   readonly visible = computed(() => this.session.role() === 'trainer' || this.session.role() === 'physio');
   readonly canWrite = computed(() => this.session.role() === 'trainer');
+  /** Wachstumsspitze von Hand einordnen (SCRUM-388): Trainer und Medizin. */
+  readonly canClassify = computed(() => this.visible());
+  readonly growthSpurt = computed(() => this.inputs().growthSpurt ?? null);
 
   private unsubscribe: (() => void) | null = null;
   private generation = 0;
@@ -106,7 +111,27 @@ export class MaturityService {
   }
 
   /**
-   * Löscht alle Angaben zum Reife-Kompass dieses Spielers (Geschlecht, Häkchen, Größe der Eltern) – nur Trainer, nur
+   * Speichert bzw. entfernt (null) die Einordnung zur Wachstumsspitze (SCRUM-388, Trainer und Medizin). Name und Konto
+   * trägt die App ein, den Zeitpunkt der Server; die Angaben für die Berechnung bleiben unverändert.
+   */
+  async saveGrowthSpurt(choice: GrowthSpurtChoice | null): Promise<boolean> {
+    const playerId = this.playerId();
+    const uid = this.session.uid();
+    if (!playerId || !uid || !this.canClassify() || this.state() !== 'ready') return false;
+    if (!this.sync.isFailed()) this.sync.state.set('syncing');
+    try {
+      await this.api.saveGrowthSpurt(playerId, choice && { status: choice.status, reason: choice.reason.trim(), by: accountName(this.session.email()), byUid: uid });
+      this.sync.clearError();
+      return true;
+    } catch (error) {
+      console.error(error);
+      this.sync.fail(`Die Einordnung zur Wachstumsspitze konnte nicht gespeichert werden. ${authErrorMessage(errorCode(error), this.session.role())}`);
+      return false;
+    }
+  }
+
+  /**
+   * Löscht alle Angaben zum Reife-Kompass dieses Spielers (Geschlecht, Häkchen, Größe der Eltern, Wachstumsspitze) – nur Trainer, nur
    * nach Rückfrage (Aufgabe „Gesundheitsdaten prüfen und löschen“, SCRUM-252). Ohne die Angaben gibt es keinen
    * Reifestand mehr, auch nicht im Bio-Banding; gespeicherte Reifewerte gibt es nicht.
    */
