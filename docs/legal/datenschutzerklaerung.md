@@ -26,6 +26,7 @@ E-Mail: [KONTAKT-E-MAIL]
 | Spielerprofil: Name, Positionen, Rückennummer, Geburtsdatum, Status (Fit / Angeschlagen / Verletzt / Pause), "verletzt bis/seit", Vermerk über eine erteilte Einwilligung (Status und Datum) | Kaderverwaltung, Planung |
 | **Gesundheitsdaten:** Verletzungen (Verletzungsart als Freitext), Abwesenheiten mit Grund (z. B. Krankheit, Schule, Urlaub), Körpergröße und Gewicht, Belastungswerte je Termin | Verfügbarkeit, Belastungssteuerung, Entwicklung der Spieler |
 | Leistungsdaten: Bewertungen je Termin (Einsatz, Technik, Taktik, Auffassungsgabe, Spielminuten, Tore, Vorlagen, Notizen), Entwicklungspläne, Statistiken, interne Trainer-Notizen | Förderung, Auswertung |
+| Selbsteinschätzung (freiwillig, ab 12 Jahren, nur mit dokumentierter Einwilligung): letzte Antwort des Spielers zu vier Sätzen über das eigene Verhalten, mit Zeitpunkt und Konto; sichtbar für Trainer und den Spieler (wer dessen Zugang mitbenutzt, sieht sie auch) | Gespräch und Förderung, kein Einfluss auf Bewertungen |
 | Termine und Teamdaten: Trainings, Spiele, Ort, Ergebnis, Aufstellungen, Gegneranalysen | Organisation |
 
 Gesundheitsdaten sind besondere Kategorien personenbezogener Daten (Art. 9 DSGVO) und betreffen hier Minderjährige. Sie werden nur auf Grundlage der Einwilligung der Sorgeberechtigten (und, soweit rechtlich erforderlich, des Jugendlichen) verarbeitet, die der Verein einholt (siehe Vorlage `einwilligung-eltern.md`). [Rechtsgrundlagen im Detail vom Verein bzw. Anwalt zu prüfen.]
