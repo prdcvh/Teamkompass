@@ -176,7 +176,8 @@ export function nextConfig(
 ): CompetenceConfig {
   const domains = COMPETENCE_DOMAINS.filter((domain) => draft.domains.includes(domain));
   const weights: Partial<Record<CompetenceDomain, number>> = {};
-  if (draft.weightProfile) for (const domain of domains) if (typeof draft.weights[domain] === 'number') weights[domain] = draft.weights[domain];
+  // „|| 0“: aus der Eingabe „-0“ wird 0. Firestore würde -0 als Kommazahl speichern, die Regeln verlangen ganze Zahlen.
+  if (draft.weightProfile) for (const domain of domains) if (typeof draft.weights[domain] === 'number') weights[domain] = draft.weights[domain] || 0;
   return {
     version: currentConfig(configs).version + 1,
     framework: COMPETENCE_FRAMEWORK_VERSION,

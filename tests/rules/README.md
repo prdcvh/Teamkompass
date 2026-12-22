@@ -30,7 +30,8 @@ Teams und das Einspielen großer Sicherungen. Die Protokollliste kommt aus der A
 
 `competence.test.mjs`: Entwicklungsraster (SCRUM-266, `docs/bewertungsmodell.md`) – Beobachtungen
 `players/{p}/competenceObservations` und Team-Konfiguration `competenceConfigs/v{n}` lesen und anlegen nur Trainer
-(eigenes Konto, nur erlaubte Felder/Werte, Beobachtungen nicht bei widerrufener Einwilligung); Beobachtungen nie ändern,
+(eigenes Konto, nur erlaubte Felder/Werte, Beobachtungen nicht bei widerrufener Einwilligung; seit SCRUM-407 Gewichte mit
+Profil genau für die erhobenen Bereiche und zusammen 100, ohne Profil leer); Beobachtungen nie ändern,
 nur Trainer löschen; Konfigurationsversionen nie ändern oder löschen. Spieler, Eltern, Medizin, Scouts, Vereinsadmin und
 andere Teams: kein Zugriff.
 

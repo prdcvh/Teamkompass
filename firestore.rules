@@ -839,9 +839,15 @@ service cloud.firestore {
         // - Lesen nur Trainer. Spieler, Eltern, Medizin, Scouts und - wie bei den Trainerpruefungen - der Vereinsadmin
         //   nicht. Kein collectionGroup-Zugriff (keine Regel dafuer). Erweiterung nur nach PO-Entscheidung.
         // - Anlegen nur Trainer, mit dem eigenen Konto, fuer einen bestehenden Spieler, nur diese Felder, Quelle
-        //   "trainer" (Selbsteinschaetzung/Peer-Feedback gibt es nicht), Termin als Beleg nur ein bestehender Termin,
-        //   nicht bei widerrufener Einwilligung. Aendern nie (Verlauf bleibt nachvollziehbar), loeschen Trainer.
+        //   "trainer" (Selbsteinschaetzung/Peer-Feedback gibt es nicht), Termin als Beleg nur ein bestehender Termin
+        //   im Beobachtungszeitraum periodFrom..periodTo (SCRUM-408, nur beim Anlegen), nicht bei widerrufener
+        //   Einwilligung. Aendern nie (Verlauf bleibt nachvollziehbar), loeschen Trainer.
         match /behaviorObservations/{observationId} {
+          // Datum des Beleg-Termins innerhalb des Zeitraums (Grenzen eingeschlossen). Fehlt der Termin oder sein Datum: nein.
+          function evidenceEventInPeriod() {
+            let day = get(/databases/$(database)/documents/teams/$(teamId)/events/$(request.resource.data.eventId)).data.date;
+            return day >= request.resource.data.periodFrom && day <= request.resource.data.periodTo;
+          }
           allow read: if isTrainer();
           allow create: if isTrainer()
             && exists(playerPath(playerId))
@@ -861,7 +867,7 @@ service cloud.firestore {
             && request.resource.data.opportunities is int && request.resource.data.opportunities >= 1 && request.resource.data.opportunities <= 50
             && (request.resource.data.eventId == null
               || (request.resource.data.eventId is string && request.resource.data.eventId.size() > 0 && request.resource.data.eventId.size() <= 100
-                && exists(/databases/$(database)/documents/teams/$(teamId)/events/$(request.resource.data.eventId))))
+                && evidenceEventInPeriod()))
             && request.resource.data.evidence is string && request.resource.data.evidence.size() <= 300
             && request.resource.data.source == 'trainer'
             && request.resource.data.by is string && request.resource.data.by.size() <= 80
@@ -1527,9 +1533,20 @@ service cloud.firestore {
       // docs/bewertungsmodell.md §7). Erhobene Bereiche, Gewichtsprofil (Hypothese), Gewichte 0-100 je Bereich und ob ein
       // Gesamtindex gezeigt wird. Lesen nur Trainer. Anlegen nur Trainer, mit dem eigenen Konto, Dokument-ID = "v" +
       // Version. Aendern und loeschen nie: so bleibt rekonstruierbar, mit welchen Gewichten an einem Tag gerechnet wurde.
+      // SCRUM-407: mit Profil (auch bei ausgeschaltetem Index) hat genau jeder erhobene Bereich ein Gewicht und die
+      // Gewichte ergeben 100; ohne Profil ist weights leer und der Index aus.
       match /competenceConfigs/{configId} {
         function weightOk(weights, domain) {
           return !(domain in weights) || (weights[domain] is int && weights[domain] >= 0 && weights[domain] <= 100);
+        }
+        // Regeln kennen keine Schleifen: die Summe laeuft ueber die feste Liste der Bereiche (nicht erhobene zaehlen 0,
+        // weil weights nur Schluessel aus domains haben darf).
+        function weightsMatchDomains(data) {
+          return data.weightProfile == null
+            ? data.weights.size() == 0
+            : data.weights.keys().hasOnly(data.domains) && data.weights.keys().hasAll(data.domains)
+              && data.weights.get('technique', 0) + data.weights.get('tactics', 0) + data.weights.get('physical', 0)
+                + data.weights.get('psychological', 0) + data.weights.get('social', 0) == 100;
         }
         allow read: if isTrainer();
         allow create: if isTrainer()
@@ -1546,6 +1563,7 @@ service cloud.firestore {
           && weightOk(request.resource.data.weights, 'technique') && weightOk(request.resource.data.weights, 'tactics')
           && weightOk(request.resource.data.weights, 'physical') && weightOk(request.resource.data.weights, 'psychological')
           && weightOk(request.resource.data.weights, 'social')
+          && weightsMatchDomains(request.resource.data)
           && request.resource.data.indexEnabled is bool
           && (request.resource.data.indexEnabled == false || request.resource.data.weightProfile != null)
           && request.resource.data.byUid == request.auth.uid
