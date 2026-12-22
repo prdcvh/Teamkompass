@@ -18,7 +18,7 @@ import { type Player, consentRevokedMessage } from '../../core/player/player';
 import { observationMaps, readObservationDocs, readObservationState } from '../../core/export/observation-restore';
 import { readExtraSessionDocs, readExtraSessionState } from '../../core/export/extra-session-restore';
 import { ExtraSessionsApi } from '../../core/firebase/extra-sessions.api';
-import { readReportState } from '../../core/export/report-restore';
+import { skippedReportsText } from '../../core/export/skipped-reports';
 import { RatingScaleService } from '../../core/ratings/rating-scale.service';
 import { PROFILE_REPORT_CSS, profileReportHtml } from '../../core/profile/profile-report';
 import { type Absence, absenceFromDoc } from '../../core/records/absence';
@@ -44,6 +44,8 @@ interface PendingImport {
   readonly backup: Backup;
   readonly lines: string[];
   readonly overwrites: number;
+  /** Hinweis, dass Anstrengung und Befinden nicht zurückgeholt werden (SCRUM-417); leer, wenn die Datei keine enthält. */
+  readonly skippedReports: string;
 }
 
 /** Daten exportieren: Sicherung aller Teamdaten (JSON) und Spielerprofil als PDF (nur Trainer). */
@@ -263,7 +265,7 @@ export class Export implements OnInit, OnDestroy {
     try {
       const backup = parseBackup(raw as Record<string, unknown>, todayIso());
       const summary = summarizeBackup(await this.currentIds(backup), backup);
-      this.pendingImport.set({ fileName: file.name, backup, lines: summaryLines(summary), overwrites: overwriteCount(summary) });
+      this.pendingImport.set({ fileName: file.name, backup, lines: summaryLines(summary), overwrites: overwriteCount(summary), skippedReports: skippedReportsText(backup) });
     } catch {
       this.importError.set('Die Datei konnte nicht geprüft werden. Bitte erneut versuchen. Es wurde nichts geändert.');
     }
@@ -293,8 +295,6 @@ export class Export implements OnInit, OnDestroy {
       measurements: new Map(entries.map((entry) => [entry.player.id, ids([...history.get(entry.player.id)!.measurements, ...history.get(entry.player.id)!.fieldTests])])),
       revoked,
       maturity: await this.existingMaturity(Object.keys(backup.maturity)),
-      // Anstrengung/Befinden, die es schon gibt (SCRUM-280); Widerrufe aus derselben frischen Lesung (SCRUM-416).
-      reports: await readReportState(this.selfReportsApi, backup, revoked.players),
       observations: await readObservationState(this.playerRecordsApi, backup, this.team.events()),
       extraSessions: await readExtraSessionState(this.extraSessionsApi, backup),
     };
@@ -317,19 +317,17 @@ export class Export implements OnInit, OnDestroy {
     this.importError.set('');
     this.importDone.set('');
     try {
-      // Unmittelbar vor dem Schreiben neu gelesen: ein inzwischen eingetragener Widerruf gilt sofort (SCRUM-416),
-      // inzwischen eingetragene Angaben zu Anstrengung/Befinden bleiben (SCRUM-280).
+      // Unmittelbar vor dem Schreiben neu gelesen: ein inzwischen eingetragener Widerruf gilt sofort (SCRUM-416).
       const revoked = await readRevokedConsent(this.playersApi, this.current.id());
       const existingMaturity = await this.existingMaturity(Object.keys(pending.backup.maturity));
-      const reports = await readReportState(this.selfReportsApi, pending.backup, revoked.players);
       const observations = await readObservationState(this.playerRecordsApi, pending.backup, this.team.events());
       await this.backupApi.writeAll(
-        backupOperations(pending.backup, this.session.uid(), { playerCopies: await this.playerView.writesCopies(), revoked, existingMaturity, reports, observations, extraSessions: await readExtraSessionState(this.extraSessionsApi, pending.backup) }),
+        backupOperations(pending.backup, this.session.uid(), { playerCopies: await this.playerView.writesCopies(), revoked, existingMaturity, observations, extraSessions: await readExtraSessionState(this.extraSessionsApi, pending.backup) }),
       );
       // Die Sicherung schreibt Bewertungen direkt: eingerichtete Zusammenfassungen danach neu berechnen (SCRUM-201).
       const statsOk = this.stats.state() !== 'on' || (await this.stats.rebuild())?.differences.length === 0;
       this.workspace.record(`Sicherung eingespielt (${pending.fileName})`);
-      this.importDone.set('Die Sicherung wurde eingespielt. Die Daten erscheinen in wenigen Sekunden.');
+      this.importDone.set(['Die Sicherung wurde eingespielt. Die Daten erscheinen in wenigen Sekunden.', skippedReportsText(pending.backup, true)].filter(Boolean).join(' '));
       if (!statsOk) this.importError.set('Die Kennzahlen-Zusammenfassung konnte nicht neu berechnet werden. Bitte unter Einstellungen „Neu berechnen“ drücken.');
     } catch {
       this.importError.set('Die Sicherung konnte nicht vollständig eingespielt werden. Bitte prüfen und ggf. erneut versuchen – bereits geschriebene Teile bleiben bestehen.');

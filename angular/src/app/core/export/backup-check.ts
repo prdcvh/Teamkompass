@@ -4,7 +4,7 @@
  */
 import { validExtraSessions } from './extra-session-restore';
 import { validObservations } from './observation-restore';
-import { REPORT_GROUPS } from './report-restore';
+import { REPORT_GROUPS } from './skipped-reports';
 
 const BACKUP_ID_PATTERN = /^[A-Za-z0-9_.-]{1,128}$/;
 const GROUPS = ['developmentPlans', 'absences', 'measurements'] as const;
