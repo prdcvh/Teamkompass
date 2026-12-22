@@ -3,6 +3,7 @@ import type { TeamEvent } from '../events/event';
 import type { Player } from '../player/player';
 import { BLANK_RATING, type Rating } from '../ratings/rating';
 import { type DevelopmentPeriod, developmentPeriod, developmentSummary, lastStep, lastStepLabel, spanText } from './development';
+import { LEVEL_LABEL_LEFT } from './grade-chart';
 import { type EventRating, gradedEvents, plotChart, profileFigures, trendChart } from './profile';
 import { profileReportHtml } from './profile-report';
 import { buildSeasonReport } from './season-report';
@@ -182,6 +183,18 @@ describe('Entwicklung über die Zeit (SCRUM-265)', () => {
   });
 
   describe('Zeitachse im Diagramm', () => {
+    it('Kompetenzstufen auf schmalen Geräten: Kurve und Raster beginnen rechts vom längeren Beschriftungsrand (SCRUM-399)', () => {
+      const period = { from: '2026-07-01', to: '2026-10-20' };
+      const levels = gradedEvents(series([['2026-07-01', 3], ['2026-10-20', 2]]), TODAY);
+      // Standard (Desktop) bleibt unverändert: Rand 54.
+      expect(trendChart(levels, 'levels', period).plotLeft).toBe(54);
+      const narrow = trendChart(levels, 'levels', period, { leftMargin: LEVEL_LABEL_LEFT });
+      expect(narrow.plotLeft).toBe(LEVEL_LABEL_LEFT);
+      expect(narrow.points.map((point) => point.x)).toEqual([LEVEL_LABEL_LEFT, 760 - 24]);
+      // Die Stufenbeschriftung („sicher“, 20 Einheiten) passt in den Rand, ohne die erste Markierung zu berühren.
+      expect(LEVEL_LABEL_LEFT).toBeGreaterThanOrEqual(70);
+    });
+
     it('gleiche Kalenderabstände ergeben gleiche X-Abstände', () => {
       const chart = trendChart(gradedEvents(series([['2026-10-01', 3], ['2026-10-08', 2], ['2026-10-15', 2], ['2026-11-12', 1]]), '2026-11-30'));
       const [a, b, c, d] = chart.points.map((point) => point.x);

@@ -25,6 +25,21 @@ export const PITCH_ZONES = {
 export type Zone = keyof typeof PITCH_ZONES;
 export const ZONES = Object.keys(PITCH_ZONES) as Zone[];
 
+/**
+ * Reihen des Spielfelds in der Aufstellung, von vorn (oben) nach hinten: je eine Zone in der Mitte, dazu ggf. links und
+ * rechts außen. Die Ansicht setzt die Reihen untereinander, damit sich gleich große Felder nie überlappen (SCRUM-429).
+ */
+export const PITCH_ROWS: readonly { readonly left?: Zone; readonly mid: Zone; readonly right?: Zone }[] = [
+  { left: 'LA', mid: 'ST', right: 'RA' },
+  { mid: 'HS' },
+  { mid: 'OM' },
+  { left: 'LM', mid: 'ZM', right: 'RM' },
+  { mid: 'DM' },
+  { left: 'LV', mid: 'IV', right: 'RV' },
+  { mid: 'LIB' },
+  { mid: 'TW' },
+];
+
 /** Bänder von hinten nach vorn; die Formationsbezeichnung entsteht immer aus der Summe je Band. */
 export const PITCH_BANDS: readonly (readonly Zone[])[] = [
   ['LV', 'IV', 'LIB', 'RV'],

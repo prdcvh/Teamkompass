@@ -358,3 +358,95 @@ test('Info-Knopf und aufklappbare Details: Tastatur und Touch (Styleguide, SCRUM
   });
   assert.deepEqual(failures, [], `Bausteine nicht bedienbar:\n${failures.join('\n')}`);
 });
+
+// SCRUM-429: Die Felder der Aufstellung sind bei jeder Breite gleich groß, überlappen nicht, bleiben im Spielfeld und
+// zeigen weder Rückennummer noch Note.
+function measurePitch() {
+  const problems = [];
+  const pitch = document.querySelector('.pitch').getBoundingClientRect();
+  if (pitch.right > document.querySelector('.pitch').parentElement.getBoundingClientRect().right + 0.5) problems.push('Spielfeld ragt aus der Karte');
+  const boxes = [...document.querySelectorAll('.pitch .chip, .pitch .slot')].map((el) => ({ text: el.textContent.trim(), chip: el.classList.contains('chip'), rect: el.getBoundingClientRect() }));
+  const sizes = new Set(boxes.map(({ rect }) => `${rect.width.toFixed(1)}×${rect.height.toFixed(1)}`));
+  if (boxes.length < 14 || sizes.size !== 1) problems.push(`Felder nicht gleich groß (${boxes.length}: ${[...sizes].join(', ')})`);
+  boxes.forEach(({ text, chip, rect: a }, i) => {
+    if (chip && /\d|Note/.test(text)) problems.push(`„${text}“ zeigt Nummer oder Note`);
+    if (a.left < pitch.left - 0.5 || a.right > pitch.right + 0.5 || a.top < pitch.top - 0.5 || a.bottom > pitch.bottom + 0.5) problems.push(`„${text}“ ragt aus dem Spielfeld`);
+    for (const other of boxes.slice(i + 1)) {
+      const b = other.rect;
+      if (a.left < b.right - 0.5 && b.left < a.right - 0.5 && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5) problems.push(`„${text}“ und „${other.text}“ überlappen`);
+    }
+  });
+  return problems.slice(0, 8);
+}
+
+test('Aufstellung: gleich große Felder ohne Überlappung (320/390/768/1440 px, SCRUM-429)', { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
+  buildOnce();
+  const failures = [];
+  await withCleanup(async (cleanup) => {
+    const { base, browser } = await startServerAndBrowser(cleanup);
+    for (const width of [320, 390, 768, 1440]) {
+      const context = await browser.newContext({ viewport: { width, height: 900 }, hasTouch: width < 768, isMobile: width < 768 });
+      cleanup.add(`Context ${width}px`, () => context.close());
+      const page = await openPage(context);
+      await page.goto(`${base}/aufstellung`);
+      await page.waitForSelector('.pitch .chip', { timeout: 15_000 });
+      await page.waitForTimeout(400);
+      const problems = await page.evaluate(measurePitch);
+      if (problems.length) failures.push(`${width}px /aufstellung: ${problems.join('; ')}`);
+      await context.close();
+    }
+  });
+  assert.deepEqual(failures, [], `Spielfeld der Aufstellung:\n${failures.join('\n')}`);
+});
+
+/** Läuft im Browser: misst die Spielerbewertung einer Person (SCRUM-425). */
+function measureRatingCard() {
+  const problems = [];
+  const rect = (el) => el.getBoundingClientRect();
+  const stepper = document.querySelector('.stepper-nav');
+  const groups = [...document.querySelectorAll('.rating-card [role="group"]')];
+  if (!stepper || groups.length !== 4) return { problems: ['Bewertungskarte nicht gefunden'] };
+  for (const group of groups) {
+    const chips = [...group.querySelectorAll('.chip')];
+    const words = chips.map((chip) => chip.textContent.trim()).join('|');
+    if (words !== '–|sehr gut|gut|befriedigend|ausreichend|mangelhaft|ungenügend') problems.push(`Auswahl falsch: ${words}`);
+    for (const chip of chips) {
+      const box = rect(chip);
+      if (box.width < 43.5 || box.height < 43.5) problems.push(`„${chip.textContent.trim()}“ kleiner als 44 px (${Math.round(box.width)}×${Math.round(box.height)})`);
+      const range = document.createRange();
+      range.selectNodeContents(chip);
+      const lines = [...range.getClientRects()];
+      if (lines.length > 1 || lines.some((line) => line.left < box.left - 0.5 || line.right > box.right + 0.5)) problems.push(`„${chip.textContent.trim()}“ passt nicht in eine Zeile (${Math.round(box.width)} px)`);
+    }
+  }
+  return {
+    problems: problems.slice(0, 8),
+    three: Math.round(rect(groups[2]).bottom - rect(groups[0]).top),
+    fromStepper: Math.round(rect(groups[2]).bottom - rect(stepper).top),
+    visible: Math.round(window.innerHeight - rect(document.querySelector('tk-tab-bar')).height),
+  };
+}
+
+test('Spielerbewertung am Handy: Einsatz, Fehlerquote und Spielwirkung auf einem Bildschirm (SCRUM-425)', { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
+  buildOnce();
+  const failures = [];
+  await withCleanup(async (cleanup) => {
+    const { base, browser } = await startServerAndBrowser(cleanup);
+    // 390 × 664: iPhone mit sichtbaren Safari-Leisten; 320 × 568: kleinstes Gerät.
+    for (const [width, height] of [[320, 568], [360, 740], [390, 664], [430, 932]]) {
+      const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true });
+      cleanup.add(`Context ${width}px`, () => context.close());
+      const page = await openPage(context);
+      await page.goto(`${base}/events/e1`);
+      await page.waitForSelector('.rating-card', { timeout: 15_000 });
+      await page.evaluate(() => document.fonts.ready);
+      const { problems, three, fromStepper, visible } = await page.evaluate(measureRatingCard);
+      if (three > visible) problems.push(`drei Kriterien ${three} px hoch, sichtbar sind ${visible} px`);
+      // Ab 390 px passt auch der Spielerwechsel darüber noch mit auf den Bildschirm.
+      if (width >= 390 && fromStepper > visible) problems.push(`Spielerwechsel bis Spielwirkung ${fromStepper} px, sichtbar sind ${visible} px`);
+      if (problems.length) failures.push(`${width}×${height}: ${problems.join('; ')}`);
+      await context.close();
+    }
+  });
+  assert.deepEqual(failures, [], `Spielerbewertung nicht kompakt genug:\n${failures.join('\n')}`);
+});
