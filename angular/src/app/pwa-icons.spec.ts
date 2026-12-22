@@ -26,7 +26,7 @@ const teams = readdirSync(resolve(root, 'teams'));
 
 describe('PWA-Symbole', () => {
   it('findet die Team-Manifeste', () => {
-    expect(teams.sort()).toEqual(['mein-team', 'u14', 'u15', 'u17']);
+    expect(teams.sort()).toEqual(['mein-team', 'u14', 'u15', 'u17', 'u19']);
   });
 
   for (const team of teams) {

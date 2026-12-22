@@ -29,6 +29,11 @@ describe('Export: kompakte Darstellung (SCRUM-453)', () => {
     expect(backup.querySelector('tk-info')!.textContent).toContain('Gegnerprofile');
   });
 
+  it('Sicherung: sichtbarer Hinweis, dass Beschwerden absichtlich fehlen (SCRUM-495)', async () => {
+    const backup = card(await render(), 'Sicherung (JSON)');
+    expect(visibleText(backup)).toContain('Beschwerden (Schmerzen mit Körperstelle, krank) fehlen absichtlich');
+  });
+
   it('Sicherung einspielen: „Es wird nichts gelöscht“ bleibt sichtbar, der Ablauf steht hinter dem Info-Knopf', async () => {
     const restore = card(await render(), 'Sicherung einspielen');
     expect(visibleText(restore)).toContain('Es wird nichts gelöscht');

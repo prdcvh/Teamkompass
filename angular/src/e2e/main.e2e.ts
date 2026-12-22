@@ -81,6 +81,14 @@ function seed(): FakeFirebase {
     fake.selfReports.set('p1', 'selfReports', eventId, { playerId: 'p1', eventId, date, exertion, by: 'player', updatedAt: null });
     fake.selfReports.set('p1', 'wellness', eventId, { playerId: 'p1', eventId, date, fatigue: wellness[0], sleep: wellness[1], soreness: wellness[2], stress: wellness[3], by: 'player', updatedAt: null });
   }
+  // Nachvollziehbarkeit (SCRUM-494): e1 vom vorhandenen Spieler-Zugang; e2 mit einem gelöschten Zugang für ein anderes Datum.
+  fake.access.memberDocs.set('e2e-player', { role: 'player', playerId: 'p1', createdAt: { toDate: () => new Date('2026-10-01T18:04:00') } });
+  for (const [eventId, byUid, date] of [['e1', 'e2e-player', '2026-10-13'], ['e2', 'e2e-geloescht', '2026-10-29']] as const) {
+    for (const kind of ['selfReports', 'wellness'] as const) {
+      const saved = fake.selfReports.docs.get(`p1/${kind}`)?.get(eventId);
+      fake.selfReports.set('p1', kind, eventId, { ...saved, byUid, date, updatedAt: new Date(`${date}T20:00:00`) });
+    }
+  }
   // Wenn-dann-Regeln (SCRUM-195): p3 meldet in den letzten Tagen zweimal starken Muskelkater → Hinweis „Schmerz wiederholt“.
   fake.players.players.set('p3', { ...fake.players.players.get('p3'), consentStatus: 'granted' });
   for (const daysAgo of [4, 1]) {

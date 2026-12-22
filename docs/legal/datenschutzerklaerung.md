@@ -36,7 +36,7 @@ Gesundheitsdaten sind besondere Kategorien personenbezogener Daten (Art. 9 DSGVO
 - **Trainer:** E-Mail-Adresse und Passwort (Passwort nur als Hash durch Firebase Authentication).
 - **Spieler und Eltern:** Zugang über einen vom Trainer erzeugten Einladungscode. Es wird eine anonyme Kennung (UID) für das Gerät erzeugt; es werden keine E-Mail-Adresse und kein Passwort erhoben. Der Zugang kann befristet oder vom Trainer gesperrt werden.
 - **Rollen:** Trainer, Spieler, Eltern, Medizin-Zugang, Scout-Zugang. Jede Rolle sieht nur die für sie freigegebenen Daten (z. B. Spieler/Eltern nur das eigene Profil; Scout-Zugang keine Gesundheitsdaten).
-- Gespeichert werden UID, Rolle, ggf. Zuordnung zu einem Spieler, Ablaufdatum des Zugangs.
+- Gespeichert werden UID, Rolle, ggf. Zuordnung zu einem Spieler, Ablaufdatum des Zugangs. Bei Angaben nach einem Termin (Anstrengung, Befinden) wird zusätzlich die UID des Zugangs gespeichert, mit dem sie eingetragen wurden.
 
 ### 2.3 Technische Daten
 

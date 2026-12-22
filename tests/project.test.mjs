@@ -35,7 +35,7 @@ test("Hosting setzt grundlegende Browser-Sicherheitsheader", async () => {
 
 test("Alle Hosting-Targets liefern Cross-Origin-Resource-Policy: same-origin fuer jede Antwort (SCRUM-409)", async () => {
   const config = JSON.parse(await read("firebase.json"));
-  assert.deepEqual(config.hosting.map((target) => target.target).sort(), ["main", "u14", "u15", "u17"]);
+  assert.deepEqual(config.hosting.map((target) => target.target).sort(), ["main", "u14", "u15", "u17", "u19"]);
   for (const target of config.hosting) {
     // Die Quelle "**" trifft HTML, JS/CSS, Icons und das Web-App-Manifest.
     const block = target.headers.find((entry) => entry.source === "**");
@@ -180,7 +180,7 @@ test("Live-Team U17 läuft auf dem Angular-Build mit Team-ID U17, Rückweg über
   // firebase-preview-cleanup.yml auf (SCRUM-132).
   const preview = await read(".github/workflows/firebase-hosting-pull-request.yml");
   assert.doesNotMatch(preview, /target: u17|team-u17/);
-  assert.match(await read(".github/workflows/firebase-preview-cleanup.yml"), /SITES: teamkompass-b8aac teamkompass-u14 teamkompass-u15 teamkompass-u17/);
+  assert.match(await read(".github/workflows/firebase-preview-cleanup.yml"), /SITES: teamkompass-b8aac teamkompass-u14 teamkompass-u15 teamkompass-u17 teamkompass-u19/);
 
 });
 
@@ -590,7 +590,7 @@ test("Alt-App ist archiviert: kein Code, kein Build und kein Hosting-Ziel mehr, 
 
   // Nur Angular wird gebaut und ausgeliefert.
   const config = JSON.parse(await read("firebase.json"));
-  assert.deepEqual(config.hosting.map((entry) => entry.target).sort(), ["main", "u14", "u15", "u17"]);
+  assert.deepEqual(config.hosting.map((entry) => entry.target).sort(), ["main", "u14", "u15", "u17", "u19"]);
   for (const entry of config.hosting) assert.match(entry.public, /^angular\/dist\/[^/]+\/browser$/, `${entry.target}: kein Angular-Build`);
   const pkg = JSON.parse(await read("package.json"));
   assert.doesNotMatch(JSON.stringify(pkg.scripts), /outputs\/|legacy-preview/, "verify prüft noch Alt-App-Dateien");
@@ -665,4 +665,41 @@ test("Firestore-Index: members.uid als Collection-Group-Override, in firebase.js
   assert.doesNotMatch(workflow, /--force/, "--force wuerde Konsolen-Indizes loeschen");
   const api = await read("angular/src/app/core/firebase/teams.api.ts");
   assert.match(api, /collectionGroup\(db, 'members'\), where\('uid'/);
+});
+
+test("Live-Team U19 hat ein eigenes Hosting-Ziel mit dem Angular-Build der Team-ID U19, ohne PR-Vorschau (SCRUM-503)", async () => {
+  const config = JSON.parse(await read("firebase.json"));
+  const u19 = config.hosting.find((entry) => entry.target === "u19");
+  const u14 = config.hosting.find((entry) => entry.target === "u14");
+  assert.ok(u19, "Hosting-Target u19 fehlt");
+  const firebaserc = JSON.parse(await read(".firebaserc"));
+  assert.deepEqual(firebaserc.targets["teamkompass-b8aac"].hosting.u19, ["teamkompass-u19"]);
+
+  // Public = Ausgabe der Build-Konfiguration u19, eigener Ordner, eigene Team-ID und eigenes Manifest.
+  const angular = JSON.parse(await read("angular/angular.json"));
+  const build = angular.projects["teamkompass-angular"].architect.build.configurations.u19;
+  assert.equal(u19.public, `angular/${build.outputPath}/browser`);
+  const others = config.hosting.filter((entry) => entry.target !== "u19").map((entry) => entry.public);
+  assert.ok(!others.includes(u19.public), "U19 braucht einen eigenen Ausgabeordner");
+  assert.deepEqual(build.fileReplacements, [{ replace: "src/environments/environment.ts", with: "src/environments/environment.u19.ts" }]);
+  assert.ok(build.assets.some((asset) => asset.input === "teams/u19"), "eigenes Manifest der U19");
+  assert.match(await read("angular/src/environments/environment.u19.ts"), /teamId: 'U19'/);
+  assert.match(JSON.parse(await read("angular/teams/u19/manifest.webmanifest")).name, /U19/);
+
+  // Gleiche Header (CSP, Caching) und SPA-Rewrite wie das erprobte Angular-Ziel u14.
+  assert.deepEqual(u19.headers, u14.headers);
+  assert.deepEqual(u19.rewrites, [{ source: "**", destination: "/index.html" }]);
+  assert.deepEqual(u19.ignore, u14.ignore);
+
+  // Deploy beim Merge: Build aus dem Verify-Job wird hochgeladen, im Deploy-Job an genau den public-Pfad gelegt.
+  const merge = await read(".github/workflows/firebase-hosting-merge.yml");
+  const [mergeVerify, mergeDeploy] = merge.split(/\n  build_and_deploy:/);
+  assert.match(mergeVerify, /name: angular-dist-u19\n\s+path: angular\/dist\/team-u19\/browser\n\s+if-no-files-found: error/);
+  assert.match(mergeDeploy, /download-artifact[\s\S]*?name: angular-dist-u19\n\s+path: angular\/dist\/team-u19\/browser/);
+  assert.ok(mergeDeploy.indexOf("angular-dist-u19") < mergeDeploy.indexOf("target: u19"), "Build muss vor dem u19-Deploy da sein");
+  assert.match(await read("angular/package.json"), /ng build -c production,u19/, "U19-Build entsteht in verify");
+
+  // Keine PR-Vorschau auf der Live-Site der U19 (echte Daten, SCRUM-206).
+  const preview = (await read(".github/workflows/firebase-hosting-pull-request.yml")).replace(/^\s*#.*$/gm, "");
+  assert.doesNotMatch(preview, /target: u19|team-u19/);
 });

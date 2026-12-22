@@ -145,3 +145,7 @@ löschbar und für Spieler/Eltern in der Frist überschreibbar.
 Spieler selbst schreibt (eigenes Konto, Server-Zeit, feste Kriterien und Antworten), nur mit dokumentierter Einwilligung und ab
 12 Jahren (ohne brauchbares Geburtsdatum nie); lesen er und die Trainer; Eltern, Medizin, Scouts, Vereinsadmin und Fremde nie;
 löschen Trainer und der Spieler, auch nach einem Widerruf.
+
+`self-reports-origin.test.mjs`: Konto an Anstrengung und Befinden (SCRUM-494) – `byUid` nur das eigene Konto, noch keine
+Pflicht (alte App-Fassungen); ganzer Ablauf „Trainer löst einen Spieler-Code mit einem zweiten Konto ein und verschiebt den
+Termin kurz auf heute“: möglich, aber das zweite Konto und das abweichende Datum bleiben an der Angabe stehen.
