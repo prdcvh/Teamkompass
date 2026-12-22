@@ -38,27 +38,12 @@ tk-self-assessment-card li {
   overflow-wrap: anywhere;
 }
 
-tk-self-assessment-removal {
-  display: grid;
-  gap: var(--tk-space-2);
-}
-
-tk-self-assessment-removal:empty {
-  display: none;
-}
-
-tk-self-assessment-removal p {
-  margin: 0;
-}
-
-tk-self-assessment-removal .actions,
 tk-self-assessment-card .actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--tk-space-2);
 }
 
-tk-self-assessment-removal .error,
 tk-self-assessment-card .error {
   color: var(--tk-red);
 }
