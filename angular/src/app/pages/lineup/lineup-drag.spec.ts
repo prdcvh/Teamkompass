@@ -90,7 +90,8 @@ describe('Lineup – Spieler ziehen (SCRUM-286)', () => {
     pointer(source, 'pointermove', 30, 40);
     fixture.detectChanges();
     expect(el(fixture, '[data-testid="remove-drop"]')).not.toBeNull();
-    expect(el(fixture, '.ghost')?.textContent).toContain('10 Stu');
+    expect(el(fixture, '.ghost')?.textContent).toContain('Stu');
+    expect(el(fixture, '.ghost')?.textContent).not.toContain('10');
     under = el(fixture, '[data-drop="zone:IV"]');
     pointer(source, 'pointermove', 40, 50);
     fixture.detectChanges();

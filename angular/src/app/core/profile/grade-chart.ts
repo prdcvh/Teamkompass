@@ -14,6 +14,11 @@ const CHART_LEFT = 54;
 const CHART_RIGHT = 24;
 const CHART_TOP = 46;
 const CHART_BOTTOM = 38;
+/**
+ * Linker Rand für Kompetenzstufen auf schmalen Geräten (SCRUM-399): die Stufenbeschriftung („sicher“) ist dort in
+ * Diagrammeinheiten größer und reicht über den Standardrand (CHART_LEFT) hinaus. Nur die Karte im Profil setzt ihn.
+ */
+export const LEVEL_LABEL_LEFT = 80;
 
 /** Rasterlinie mit Achsenbeschriftung (Schulnote „1“ … „6“ oder Stufe „lernt“/„kann“/„sicher“, SCRUM-188). */
 export interface GridLine {
@@ -68,6 +73,8 @@ export interface PlottedPoint extends PlotPoint {
 export interface PlotChart {
   readonly width: number;
   readonly height: number;
+  /** X-Position, an der die Kurve beginnt (linker Rand des Diagrammbereichs). */
+  readonly plotLeft: number;
   readonly grid: readonly GridLine[];
   readonly points: readonly PlottedPoint[];
   readonly path: string;
@@ -95,6 +102,8 @@ export interface PlotOptions {
   readonly to?: string;
   /** Beschriftung der Markierung bei einem Wechsel von `group`. */
   readonly groupChangeLabel?: string;
+  /** Linker Rand des Diagrammbereichs; ohne Angabe CHART_LEFT (54). */
+  readonly leftMargin?: number;
 }
 
 /** Mindestabstand zweier Wertbeschriftungen in Diagrammeinheiten. */
@@ -149,7 +158,8 @@ function timeTicks(from: string, to: string, xOf: (date: string) => number): Axi
  * Zahlenachse gleich, nur Raster und Beschriftung zeigen die drei Stufen.
  */
 export function plotChart(input: readonly PlotPoint[], scale: RatingScale = 'grades', options: PlotOptions = {}): PlotChart {
-  const plotWidth = CHART_WIDTH - CHART_LEFT - CHART_RIGHT;
+  const left = options.leftMargin ?? CHART_LEFT;
+  const plotWidth = CHART_WIDTH - left - CHART_RIGHT;
   const plotHeight = CHART_HEIGHT - CHART_TOP - CHART_BOTTOM;
   const y = (grade: number) => CHART_TOP + ((grade - 1) / 5) * plotHeight;
   const dates = input.map((entry) => entry.date ?? '');
@@ -158,10 +168,10 @@ export function plotChart(input: readonly PlotPoint[], scale: RatingScale = 'gra
   const from = timeScaled ? (options.from && isIsoDate(options.from) && options.from < sorted[0] ? options.from : sorted[0]) : '';
   const to = timeScaled ? (options.to && isIsoDate(options.to) && options.to > sorted[sorted.length - 1] ? options.to : sorted[sorted.length - 1]) : '';
   const span = timeScaled ? daysBetween(from, to) : 0;
-  const xOfDate = (date: string) => CHART_LEFT + (span > 0 ? (daysBetween(from, date) / span) * plotWidth : 0);
+  const xOfDate = (date: string) => left + (span > 0 ? (daysBetween(from, date) / span) * plotWidth : 0);
   const placed = input.map((entry, index) => ({
     ...entry,
-    x: timeScaled ? xOfDate(entry.date!) : CHART_LEFT + (index * plotWidth) / Math.max(input.length - 1, 1),
+    x: timeScaled ? xOfDate(entry.date!) : left + (index * plotWidth) / Math.max(input.length - 1, 1),
     y: y(entry.grade),
     valueLabel: scoreLabel(entry.grade, scale),
   }));
@@ -206,6 +216,7 @@ export function plotChart(input: readonly PlotPoint[], scale: RatingScale = 'gra
   return {
     width: CHART_WIDTH,
     height: CHART_HEIGHT,
+    plotLeft: left,
     grid,
     points,
     path: segments.map((segment) => smoothPath(segment)).join(' '),
@@ -234,7 +245,12 @@ export function noteWord(scale: RatingScale): string {
  * zeigt es nur Bewertungen im Beobachtungszeitraum und die Achse reicht über den ganzen Zeitraum. Ein Wechsel der
  * Bewertungsskala unterbricht die Linie („Skala gewechselt“).
  */
-export function trendChart(graded: readonly GradedEvent[], scale: RatingScale = 'grades', period?: { readonly from: string; readonly to: string }): TrendChart {
+export function trendChart(
+  graded: readonly GradedEvent[],
+  scale: RatingScale = 'grades',
+  period?: { readonly from: string; readonly to: string },
+  display: { readonly leftMargin?: number } = {},
+): TrendChart {
   const shown = period ? graded.filter((entry) => entry.event.date >= period.from && entry.event.date <= period.to) : graded;
   return plotChart(
     shown.map((entry) => ({
@@ -245,6 +261,6 @@ export function trendChart(graded: readonly GradedEvent[], scale: RatingScale = 
       group: entryScale(entry),
     })),
     scale,
-    { from: period?.from, to: period?.to, groupChangeLabel: 'Skala gewechselt' },
+    { from: period?.from, to: period?.to, groupChangeLabel: 'Skala gewechselt', leftMargin: display.leftMargin },
   );
 }

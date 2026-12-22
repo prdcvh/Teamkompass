@@ -95,7 +95,10 @@
           @for (row of inPlan(); track row.playerId) {
             <li class="row" [attr.data-status]="row.status">
               <div class="who">
-                <a [routerLink]="['/profile', row.playerId]">{{ row.name }}</a>
+                <a class="player-link name-link" [routerLink]="['/profile', row.playerId]">
+                  <span class="name">{{ row.name }}</span>
+                  <tk-icon name="chevron-right" />
+                </a>
                 <tk-chip [tone]="tone(row.status)">{{ label(row.status) }}</tk-chip>
               </div>
               <dl class="facts">
@@ -143,16 +146,22 @@
                 <p>Das ist kein Versäumnis: für diese Spieler gibt es weder Termine noch Erinnerungen.</p>
               </tk-info>
             </div>
-            <tk-disclosure summary="Spieler nicht im Messplan" [count]="outOfPlan().length" tone="warn">
-              <ul class="plain">
-                @for (row of outOfPlan(); track row.playerId) {
-                  <li>
-                    <a [routerLink]="['/profile', row.playerId]">{{ row.name }}</a>
-                    <span class="muted"> – {{ consentLabels[row.consentStatus] }}</span>
-                  </li>
-                }
-              </ul>
-            </tk-disclosure>
+            <!-- SCRUM-427: je Einwilligungsstatus eine Gruppe; Status und Anzahl stehen einmal in der (immer sichtbaren) Kopfzeile. -->
+            @for (group of outOfPlanGroups(); track group.status) {
+              <tk-disclosure [summary]="group.label" [count]="group.players.length" tone="warn" [expanded]="group.players.length <= openGroupLimit">
+                <ul class="players" [attr.aria-label]="group.label">
+                  @for (player of group.players; track player.playerId) {
+                    <li>
+                      <a class="player-link player-row" [routerLink]="['/profile', player.playerId]">
+                        <span class="number" aria-hidden="true">{{ player.number }}</span>
+                        <span class="name">{{ player.name }}</span>
+                        <tk-icon name="chevron-right" />
+                      </a>
+                    </li>
+                  }
+                </ul>
+              </tk-disclosure>
+            }
           </div>
         </tk-card>
       }
