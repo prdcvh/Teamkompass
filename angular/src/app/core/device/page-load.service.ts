@@ -41,7 +41,10 @@ export class PageLoadService {
     } catch {
       // Manche Browser merken sich die gescheiterte Datei, oder es gibt eine neue Version: dann hilft nur volles
       // Laden. Aber nur mit Verbindung – sonst ersetzt die Fehlerseite des Browsers die App.
-      if (await this.reachable()) this.loadFresh(url);
+      const reachable = await this.reachable();
+      // Inzwischen woanders hin: nicht zur alten Seite zurückspringen.
+      if (this.failedUrl() !== url) return;
+      if (reachable) this.loadFresh(url);
       else this.stillOffline.set(true);
     } finally {
       this.retrying.set(false);

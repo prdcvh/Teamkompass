@@ -102,6 +102,19 @@ describe('App – Seite kann nicht nachgeladen werden', () => {
     expect(init.cache).toBe('no-store');
   });
 
+  it('springt nicht zurück, wenn man während der Verbindungsprüfung woandershin geht', async () => {
+    const { router, retry } = await failToOpen();
+    const assign = vi.spyOn(TestBed.inject(PageLoadService), 'loadFresh').mockImplementation(() => undefined);
+    let answer!: () => void;
+    fetchSpy.mockImplementation(() => new Promise((resolve) => (answer = () => resolve({ ok: true }))));
+    await retry();
+    await vi.waitFor(() => expect(fetchSpy).toHaveBeenCalled());
+    await router.navigateByUrl('/anmelden?weiter=1');
+    answer();
+    await vi.waitFor(() => expect(TestBed.inject(PageLoadService).retrying()).toBe(false));
+    expect(assign).not.toHaveBeenCalled();
+  });
+
   it('räumt den Hinweis weg, sobald eine andere Navigation gelingt', async () => {
     const { router, alert, fixture } = await failToOpen();
     online = true;
