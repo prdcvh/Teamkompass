@@ -179,7 +179,13 @@ export class BehaviorObservationDialog {
   protected patch(change: Partial<ObservationDraft>): void {
     this.draft.update((draft) => ({ ...draft, ...change }));
     // Eine Terminmeldung vom letzten Speichern gilt nach neuem Zeitraum oder neuer Wahl nicht mehr.
-    if ('periodFrom' in change || 'periodTo' in change || 'eventId' in change) this.errors.update(({ eventId: _, ...rest }) => rest);
+    if ('periodFrom' in change || 'periodTo' in change || 'eventId' in change) {
+      this.errors.update((errors) => {
+        const rest = { ...errors };
+        delete rest.eventId;
+        return rest;
+      });
+    }
   }
 
   protected value(event: Event): string {
