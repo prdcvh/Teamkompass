@@ -104,26 +104,87 @@ describe('Profil: Beobachtungen mit Verhaltensankern', () => {
     });
   });
 
-  it('Zeitraum nach der Terminwahl geändert: der Termin außerhalb wird nicht gespeichert (SCRUM-408)', async () => {
-    const { fixture, firebase } = await renderProfile();
+  // SCRUM-491 (Vorgänger SCRUM-408): Passt der gewählte Termin nicht mehr zum Zeitraum, muss die Anzeige zum gespeicherten Wert passen.
+  const chooseEventInDialog = async () => {
+    const rendered = await renderProfile();
+    const { fixture } = rendered;
     await card(fixture);
-    qa<HTMLButtonElement>(fixture, '[data-testid="behavior-observations"] button').find((button) => text(button).startsWith('+ Beobachtung'))!.click();
-    await settle(fixture);
+    const open = async () => {
+      qa<HTMLButtonElement>(fixture, '[data-testid="behavior-observations"] button').find((button) => text(button).startsWith('+ Beobachtung'))!.click();
+      await settle(fixture);
+    };
+    await open();
     const dialog = q(fixture, 'tk-behavior-observation-dialog')!;
-    const from = dialog.querySelector<HTMLInputElement>('input[name="periodFrom"]')!;
-    typeInto(from, '2026-09-01');
-    await settle(fixture);
-    const select = dialog.querySelector<HTMLSelectElement>('select[name="eventId"]')!;
-    select.value = 'e2';
-    select.dispatchEvent(new Event('change'));
-    dialog.querySelectorAll<HTMLInputElement>('input[name="value"]')[2].dispatchEvent(new Event('change'));
-    typeInto(dialog.querySelector<HTMLInputElement>('input[name="opportunities"]')!, '3');
-    typeInto(from, '2026-10-01');
-    await settle(fixture);
-    dialog.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'));
-    await settle(fixture);
-    expect(text(dialog)).toContain('Der Termin liegt außerhalb des Beobachtungszeitraums.');
-    expect(firebase.records.playerRecords.get('p1/behaviorObservations')).toBeUndefined();
+    const field = (name: string) => dialog.querySelector<HTMLInputElement>(`input[name="${name}"]`)!;
+    const select = () => dialog.querySelector<HTMLSelectElement>('select[name="eventId"]')!;
+    const notice = () => text(dialog.querySelector('[data-testid="event-removed"]'));
+    const type = async (name: string, value: string) => {
+      typeInto(field(name), value);
+      await settle(fixture);
+    };
+    const choose = async (id: string) => {
+      select().value = id;
+      select().dispatchEvent(new Event('change'));
+      await settle(fixture);
+    };
+    const save = async () => {
+      dialog.querySelectorAll<HTMLInputElement>('input[name="value"]')[2].dispatchEvent(new Event('change'));
+      await type('opportunities', '3');
+      dialog.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'));
+      await settle(fixture);
+    };
+    const saved = () => [...(rendered.firebase.records.playerRecords.get('p1/behaviorObservations')?.values() ?? [])];
+    await type('periodFrom', '2026-09-01');
+    await choose('e2');
+    return { ...rendered, dialog, open, type, choose, select, notice, save, saved };
+  };
+
+  it('Zeitraum nach der Terminwahl geändert: Auswahl und Wert sind leer, ein Hinweis sagt es, Speichern klappt', async () => {
+    const d = await chooseEventInDialog();
+    expect(d.notice()).toBe('');
+    await d.type('periodFrom', '2026-10-01');
+    expect(d.select().value).toBe('');
+    expect(d.notice()).toContain('08.09.2026');
+    expect(d.notice()).toContain('liegt nicht im Beobachtungszeitraum und ist abgewählt');
+    expect(d.dialog.querySelector('[data-testid="event-removed"]')!.closest('[role="status"]')).not.toBeNull();
+    await d.save();
+    expect(d.saved()).toHaveLength(1);
+    expect(d.saved()[0]).toMatchObject({ eventId: null, periodFrom: '2026-10-01' });
+  });
+
+  it('unfertige Datumseingaben verwerfen den Termin nicht; passt der Zeitraum wieder, ist er wieder ausgewählt', async () => {
+    const d = await chooseEventInDialog();
+    // Zwischenstände beim Tippen: leeres Feld und halb getipptes Jahr (Beginn liegt dann nach dem Ende).
+    for (const [name, value] of [['periodFrom', ''], ['periodTo', ''], ['periodTo', '0002-11-24'], ['periodTo', '0202-11-24']]) {
+      await d.type(name, value);
+      expect(d.select().value).toBe('e2');
+      expect(d.notice()).toBe('');
+    }
+    await d.type('periodTo', '2026-11-24');
+    await d.type('periodFrom', '2026-10-01');
+    expect(d.select().value).toBe('');
+    await d.type('periodFrom', '2026-09-01');
+    expect(d.select().value).toBe('e2');
+    expect(d.notice()).toBe('');
+    await d.save();
+    expect(d.saved()[0]).toMatchObject({ eventId: 'e2' });
+  });
+
+  it('der Hinweis verschwindet nach einer neuen Wahl und nach Schließen und erneutem Öffnen', async () => {
+    const d = await chooseEventInDialog();
+    await d.type('periodTo', '2026-09-05');
+    expect(d.notice()).not.toBe('');
+    await d.choose('e1');
+    expect(d.notice()).toBe('');
+    expect(d.select().value).toBe('e1');
+    await d.type('periodFrom', '2026-11-24');
+    await d.type('periodTo', '2026-11-24');
+    expect(d.notice()).not.toBe('');
+    [...d.dialog.querySelectorAll<HTMLButtonElement>('button')].find((button) => text(button) === 'Abbrechen')!.click();
+    await settle(d.fixture);
+    await d.open();
+    expect(d.notice()).toBe('');
+    expect(d.select().value).toBe('');
   });
 
   it('Einträge lassen sich nach Rückfrage löschen', async () => {
