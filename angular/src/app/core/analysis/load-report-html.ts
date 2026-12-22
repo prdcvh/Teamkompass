@@ -71,6 +71,10 @@ export const LOAD_REPORT_CSS = `
   @media print { body { margin: 14mm; } h2 { break-after: avoid; } }
 `;
 
+/** Herkunft der Zusatzeinheiten (SCRUM-463): Anders als bei den Terminen dieses Teams tragen auch Spieler und Eltern sie ein. */
+export const EXTRA_SOURCE_NOTE =
+  'Einheiten außerhalb des Teams: Minuten und Anstrengung wie eingetragen – vom Trainerteam, vom Spieler oder von den Eltern, also nicht immer eine Einschätzung des Trainers.';
+
 export function loadReportHtml(report: LoadReport, logoUrl = ''): string {
   const e = escapeHtml;
   const a = report.assessment;
@@ -189,6 +193,7 @@ ${returns}
 <footer>
   <p>Belastung je Termin = Minuten × Anstrengung (0–10, angelehnt an die Borg-CR10-Skala: ${EXERTION_ANCHOR_TEXT}). Die Werte beruhen auf Einschätzungen des Trainers und sind keine medizinische Diagnose.</p>
   <p>Minuten „geschätzt“: Für den Spieler wurden keine (oder keine plausiblen) Minuten eingetragen. Angenommen wird die geplante Dauer, bei eingeschränkter Teilnahme 60 % davon; fehlt die Dauer des Termins, 90 Minuten.</p>
+  ${a.loadScope === 'known-total' ? `<p>${EXTRA_SOURCE_NOTE}</p>` : ''}
   ${
     report.includeHealth
       ? '<p><strong>Vertraulich:</strong> Dieses Protokoll enthält Gesundheitsdaten eines Minderjährigen. Nur an die vorgesehene Stelle weitergeben, nicht öffentlich teilen und nach Gebrauch löschen.</p>'

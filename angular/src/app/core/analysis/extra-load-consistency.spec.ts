@@ -9,7 +9,7 @@ import type { Measurement } from '../records/measurement';
 import { addDays } from '../shared/dates';
 import { EXTRA_SESSIONS_NOT_INCLUDED_TEXT, EXTRA_SESSIONS_REVOKED_TEXT, EXTRA_SESSIONS_WINDOW_DAYS, type ExtraSession, extraSessionFromDoc } from './extra-sessions';
 import { buildLoadReport } from './load-report';
-import { loadReportHtml } from './load-report-html';
+import { EXTRA_SOURCE_NOTE, loadReportHtml } from './load-report-html';
 import { HABITUAL_WEEKS, injuryRisk } from './risk';
 
 /** SCRUM-463: Profil, Belastungsprotokoll, Spielerprofil-PDF und automatische Hinweise rechnen mit derselben Gesamtlast. */
@@ -119,6 +119,14 @@ describe('Einheiten außerhalb des Teams: gleiche Gesamtlast überall', () => {
     expect(html).toContain(TEAM);
     expect(html).toContain('Einheiten außerhalb des Teams nicht angegeben');
     expect(html).not.toContain('Auswahl / Stützpunkt');
+  });
+
+  it('Fußtext des Protokolls nennt die Herkunft der Zusatzeinheiten nur, wenn sie einbezogen sind', () => {
+    expect(EXTRA_SOURCE_NOTE).toContain('vom Spieler oder von den Eltern');
+    expect(loadReportHtml(report(sessions))).toContain(EXTRA_SOURCE_NOTE);
+    for (const without of [report(null), report(sessions, player(), false), report(sessions, player({ consentStatus: 'revoked' }))]) {
+      expect(loadReportHtml(without)).not.toContain(EXTRA_SOURCE_NOTE);
+    }
   });
 
   it('Ladefenster der Teamübersicht: deckt Protokoll, jüngste Messung und Vorlauf ab; gleichmäßige Zusatzlast ist kein Sprung', () => {
