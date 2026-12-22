@@ -110,6 +110,18 @@ describe('Export (Daten exportieren)', () => {
     expect(data.maturity.p2).toBeUndefined();
   });
 
+  it('SCRUM-495: die Seite sagt sichtbar, dass Beschwerden in der Sicherung absichtlich fehlen', async () => {
+    const fixture = await render();
+    const note = root(fixture).querySelector('.gap-note')!;
+    expect(note.textContent).toContain('Beschwerden (Schmerzen mit Körperstelle, krank) fehlen absichtlich');
+    expect(note.closest('tk-dialog')).toBeNull();
+    firebase.selfReports.set('p1', 'wellness', 'e1', { playerId: 'p1', eventId: 'e1', date: '2026-09-01', fatigue: 3, complaint: 'pain', painArea: 'knee', by: 'player' });
+    byText(fixture, 'Sicherung herunterladen')!.click();
+    await vi.waitFor(() => expect(saved).toHaveLength(1));
+    expect(JSON.parse(saved[0].text).wellness.p1[0].fatigue).toBe(3);
+    expect(saved[0].text).not.toMatch(/complaint|painArea|knee/);
+  });
+
   it('SCRUM-280: kann der Export Anstrengung oder Befinden nicht lesen, bricht er ab statt unvollständig zu speichern', async () => {
     const fixture = await render();
     firebase.selfReports.readError = new Error('permission-denied');
