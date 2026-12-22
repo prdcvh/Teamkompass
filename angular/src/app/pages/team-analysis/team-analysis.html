@@ -28,6 +28,9 @@
           <article class="stat"><span>{{ card.label }}</span><strong>{{ card.value }}</strong></article>
         }
       </div>
+      @if (duplicateHint(); as hint) {
+        <p class="muted" data-testid="stats-duplicate-hint">{{ hint }}</p>
+      }
 
       <tk-card>
         <div class="panel" data-testid="team-goal">
