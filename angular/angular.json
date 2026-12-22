@@ -128,6 +128,25 @@
                   "with": "src/environments/environment.u17.ts"
                 }
               ]
+            },
+            "u19": {
+              "outputPath": "dist/team-u19",
+              "assets": [
+                {
+                  "glob": "**/*",
+                  "input": "public"
+                },
+                {
+                  "glob": "manifest.webmanifest",
+                  "input": "teams/u19"
+                }
+              ],
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.u19.ts"
+                }
+              ]
             }
           },
           "defaultConfiguration": "production"

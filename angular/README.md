@@ -33,6 +33,7 @@ App-Manifest (`teams/<team>/manifest.webmanifest`) austauscht:
 | `mein-team`   | `mein-team` | Ziel `main`, teamkompass-b8aac (seit SCRUM-208) | `dist/team-mein-team/` |
 | `u15`         | `U15`       | Ziel `u15`, teamkompass-u15 (seit SCRUM-210) | `dist/team-u15/`     |
 | `u17`         | `U17`       | Ziel `u17`, teamkompass-u17 (seit SCRUM-169) | `dist/team-u17/`     |
+| `u19`         | `U19`       | Ziel `u19`, teamkompass-u19 (seit SCRUM-503) | `dist/team-u19/`     |
 
 Bauen: `ng build -c production,u17`. Diese Builds sprechen **echte Teamdaten** an; es gibt
 bewusst keine `ng serve`-Konfiguration dafür. Das Hosting-Ziel `u17` zeigt seit SCRUM-169 auf
