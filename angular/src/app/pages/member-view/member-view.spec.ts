@@ -1,4 +1,5 @@
 import { CurrentTeam } from '../../core/team/current-team.service';
+import { LOAD_STATUS } from '../../core/analysis/load-status';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -116,7 +117,7 @@ describe('MemberView (Ansicht für Spieler, Eltern und Medizin)', () => {
       expect(text(fixture)).not.toContain('Belastungsindikator');
       // SCRUM-138: Der Spieler sieht seine eigene Wochenbelastung, aber nicht die Ampel des Trainers (Stufe, Gründe).
       expect(text(fixture, '.sr-week')).toContain('Schnitt der 3 Wochen davor');
-      for (const tier of ['Unauffällig', 'Beobachten', 'Anpassen', 'Keine auffälligen Belastungsfaktoren']) expect(text(fixture)).not.toContain(tier);
+      for (const tier of ['Unauffällig', 'Beobachten', 'Anpassen', 'Keine auffälligen Belastungsfaktoren', ...Object.values(LOAD_STATUS).map((status) => status.label)]) expect(text(fixture)).not.toContain(tier);
     });
 
     it('liest nur die eigenen Kopien und eigene Daten, nie Bewertungen, Kader, Notizen, Gegner oder Aufstellung', async () => {

@@ -48,7 +48,7 @@ describe('SelfReportHistory', () => {
 
   it('Trainer: beide Werte je Termin, Risikohinweis (Stufe und Gründe), Verlauf', async () => {
     const { root } = await render('trainer', true);
-    expect([...root.querySelectorAll('.sr-alert')].map(text)).toEqual(['Befinden: Beobachten – wegen Anstrengung härter als geplant, Müdigkeit, Muskelkater, Stress, Schlaf']);
+    expect([...root.querySelectorAll('.sr-alert')].map(text)).toEqual(['Befinden: Genauer hinschauen – wegen Anstrengung härter als geplant, Müdigkeit, Muskelkater, Stress, Schlaf']);
     const first = root.querySelector('.sr-list li')!;
     expect(text(first)).toContain('Training 4');
     expect(text(first.querySelector('.sr-values'))).toBe('Trainer4Spieler6Befinden12');
@@ -70,15 +70,16 @@ describe('SelfReportHistory', () => {
 
   it('Befinden nicht lesbar (Einwilligung widerrufen): nur die Anstrengung', async () => {
     const { root } = await render('physio', true, (firebase) => firebase.selfReports.watchErrors.set('wellness', { code: 'permission-denied' }));
-    // Ohne lesbares Befinden zählt nur die Abweichung der Anstrengung (≈ 0,7: unauffällig, kein Alarm).
+    // Ohne lesbares Befinden zählt nur die Abweichung der Anstrengung (≈ 0,7: kein Alarm, aber auch keine Entwarnung).
     expect(root.querySelector('.sr-alert')).toBeNull();
-    expect(text(root)).toContain('Befinden: Unauffällig (nur Anstrengung bewertet)');
+    expect(text(root)).toContain('Befinden: Noch nicht beurteilbar (nur Anstrengung bewertet). Zu wenige, veraltete oder fehlende Angaben – das ist keine Entwarnung.');
+    expect(text(root)).not.toContain('Weiter wie geplant');
     expect(root.querySelector('.sr-trend')).toBeNull();
     expect(text(root)).not.toContain('Befinden zuletzt');
     expect([...root.querySelectorAll('dt')].map(text)).not.toContain('Befinden');
   });
 
-  it('keine aktuellen Angaben: keine Stufe, sondern „keine aktuellen Angaben“', async () => {
+  it('keine aktuellen Angaben: „Noch nicht beurteilbar“', async () => {
     const { root } = await render('trainer', true, (firebase) => {
       // Alles älter als 21 Tage vor dem 30.10.: nur ein alter Termin mit Spielerwert.
       firebase.events.events.clear();
@@ -86,8 +87,20 @@ describe('SelfReportHistory', () => {
       firebase.events.events.set('old', { type: 'Training', title: 'Alt', date: '2026-09-01', exertion: 4, startTime: '18:00', durationMinutes: 90 });
       firebase.selfReports.set('p1', 'selfReports', 'old', { exertion: 4, date: '2026-09-01', updatedAt: null });
     });
-    expect(text(root)).toContain('Befinden: keine aktuellen Angaben');
-    expect(text(root)).not.toContain('Unauffällig');
+    expect(text(root)).toContain('Befinden: Noch nicht beurteilbar (keine aktuellen Angaben). Zu wenige, veraltete oder fehlende Angaben – das ist keine Entwarnung.');
+    expect(text(root)).not.toContain('Weiter wie geplant');
+  });
+
+  it('Trainer: unauffällige, aktuelle Antworten ergeben „Weiter wie geplant“, veraltete nicht (SCRUM-418)', async () => {
+    const only = (date: string) => (firebase: FakeFirebase) => {
+      firebase.selfReports.docs.clear();
+      firebase.selfReports.set('p1', 'wellness', 'e0', { date, fatigue: 6, sleep: 5, soreness: 5, stress: 5 });
+    };
+    const fresh = await render('trainer', true, only('2026-10-20'));
+    expect([...fresh.root.querySelectorAll('.sr-hint')].map(text)).toContain('Befinden: Weiter wie geplant');
+    TestBed.resetTestingModule();
+    const stale = await render('trainer', true, only('2026-10-12'));
+    expect(text(stale.root)).toContain('Befinden: Noch nicht beurteilbar (letzte Angaben älter als 14 Tage).');
   });
 
   it('Trainer: „leichter als geplant“ als graue Info, nicht als Alarm', async () => {
