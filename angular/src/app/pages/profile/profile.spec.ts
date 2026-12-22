@@ -57,7 +57,7 @@ describe('Profile (Spielerprofil)', () => {
 
   it('Belastung nennt Regelwerk-Version und Datenlücken bei Befinden und Messwerten (SCRUM-272)', async () => {
     const fixture = await render();
-    expect(text(q(fixture, '.risk'))).toContain('Regelwerk Version 2.0');
+    expect(text(q(fixture, '.risk'))).toContain('Regelwerk Version 2.1');
     expect(text(q(fixture, '[data-test="risk-data-notes"]'))).toMatch(/^Nicht beurteilbar: .*Befinden/);
   });
 

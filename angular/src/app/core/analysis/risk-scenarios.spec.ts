@@ -17,7 +17,7 @@ import { type InjuryRisk, STRONG_SPIKE_RATIO, injuryRisk, loadSpike } from './ri
  * {@link MATRIX_VERSION} steigt mit neuen/geänderten Szenarien; ändert sich eine Regel, schlägt hier ein Szenario fehl –
  * die neue Erwartung wird dann bewusst (mit PO-Freigabe) eingetragen und die Änderungshistorie in der Doku ergänzt.
  */
-const MATRIX_VERSION = '1';
+const MATRIX_VERSION = '2';
 
 const NOW = new Date('2026-10-16T15:30:00');
 const TODAY = '2026-10-16';
@@ -142,9 +142,8 @@ const SCENARIOS: readonly Scenario[] = [
     id: 'S05b',
     name: 'Dasselbe Spiel versehentlich doppelt eingetragen (gleiche Anstoßzeit)',
     build: () => ({ items: [...weeks(3, 7), training(4), match(1, 8, '15:00'), match(1, 8, '15:00')] }),
-    // Befund (Datenqualität): die harten Einheiten erkennen den Doppeleintrag als einen Block, die Belastungssumme zählt
-    // ihn doppelt – Belastungsspitze 1,7-fach aus einem Eingabefehler (falscher Hinweis, aber keine Entwarnung).
-    profile: 'watch', team: 'watch', legacy: 'watch', signals: ['spike'],
+    // SCRUM-454: zählt nur einmal (vorher falsche Belastungsspitze 1,7-fach); der Trainer sieht die Info „Doppeleintrag“.
+    profile: 'continue', team: 'continue', legacy: 'continue', signals: ['duplicate-entry'],
   },
   {
     id: 'S06',
@@ -246,7 +245,7 @@ const NUMERIC_RISK = /\d\s*(%|Prozent)|Wahrscheinlichkeit\s*(von\s*)?\d|Risiko\s
 describe(`Szenario-Matrix der Belastungsregeln (SCRUM-277, Matrix ${MATRIX_VERSION}, Regelwerk ${LOAD_RULES_VERSION})`, () => {
   it('Matrix ist gegen das aktuelle Regelwerk geprüft', () => {
     // Steigt die Regelversion, muss die Matrix bewusst neu geprüft werden (Erwartungen, Doku, PO-Freigabe).
-    expect(LOAD_RULES_VERSION).toBe('2.0');
+    expect(LOAD_RULES_VERSION).toBe('2.1');
     expect(new Set(SCENARIOS.map((scenario) => scenario.id)).size).toBe(SCENARIOS.length);
   });
 

@@ -28,3 +28,15 @@ app-root > .update {
   color: var(--tk-ink);
   box-shadow: var(--tk-shadow-card);
 }
+
+/* Seite nicht geladen (SCRUM-457): gleiche Karte, aber oben, schiebt den Inhalt nach unten und bleibt beim Scrollen
+   sichtbar. */
+app-root > .update.load-error {
+  position: sticky;
+  top: var(--tk-space-2);
+  bottom: auto;
+  inset-inline: auto;
+  box-sizing: border-box;
+  width: calc(100% - 2 * var(--tk-space-4));
+  margin-block: var(--tk-space-2);
+}

@@ -23,7 +23,7 @@ export class AlertsPanel implements OnInit {
   protected readonly trainer = computed(() => this.alerts.audience() === 'trainer');
   protected readonly logDays = ALERT_LOG_DAYS;
 
-  protected readonly hints = computed(() => this.alerts.result().hints.map((hint) => ({ ...hint, sinceText: this.sinceText(hint), link: this.link(hint) })));
+  protected readonly hints = computed(() => this.alerts.result().hints.map((hint) => ({ ...hint, sinceText: this.sinceText(hint), link: this.link(hint), fragment: hint.ruleId === 'consentRevoked' ? 'einwilligung' : undefined })));
   protected readonly log = computed(() => this.alerts.result().log.map((entry) => ({ ...entry, when: this.whenText(entry) })));
 
   ngOnInit(): void {

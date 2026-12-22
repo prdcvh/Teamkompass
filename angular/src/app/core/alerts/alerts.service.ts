@@ -12,6 +12,7 @@ import { WELLNESS_BASELINE_DAYS, WELLNESS_CURRENT_DAYS } from '../self-report/se
 import { addDays, todayIso } from '../shared/dates';
 import { TeamSettingsService } from '../team-settings/team-settings.service';
 import { TeamService } from '../team/team.service';
+import { RevokedExtraSessions } from './revoked-extra-sessions';
 import { ALERT_LOG_DAYS, type AlertAudience, type AlertPlayerData, type AlertResult, DEFAULT_ALERT_SWITCHES, evaluateAlerts } from './alert-rules';
 
 /** So weit zurück wird das Befinden geladen: Protokollfenster + jüngste Antwort + Normalwert davor. */
@@ -42,6 +43,7 @@ export class AlertsService {
   private readonly api = inject(SelfReportsApi);
   private readonly recordsApi = inject(PlayerRecordsApi);
   private readonly maturityApi = inject(MaturityApi);
+  private readonly revokedExtra = inject(RevokedExtraSessions);
 
   readonly active = signal(false);
   readonly audience = computed<AlertAudience | null>(() => {
@@ -70,6 +72,7 @@ export class AlertsService {
     const failed = this.failed();
     const reviews = this.reviews();
     const maturity = this.maturity();
+    const extra = this.revokedExtra.counts();
     return (
       base &&
       this.squad
@@ -77,7 +80,7 @@ export class AlertsService {
         .every(
           (player) =>
             (wellness.has(player.id) || failed.has(player.id)) &&
-            (audience !== 'trainer' || (reviews.has(player.id) && (player.consentStatus !== 'revoked' || maturity.has(player.id)))),
+            (audience !== 'trainer' || (reviews.has(player.id) && (player.consentStatus !== 'revoked' || (maturity.has(player.id) && extra.has(player.id))))),
         )
     );
   });
@@ -111,6 +114,7 @@ export class AlertsService {
         wellness: wellness.get(entry.player.id) ?? null,
         growthReviews: reviews.get(entry.player.id) ?? null,
         maturity: maturity.get(entry.player.id) ?? null,
+        storedExtraSessions: this.revokedExtra.counts().get(entry.player.id),
       }));
       return evaluateAlerts(players, this.team.events(), this.settings.alertSwitches(), 'trainer', today);
     }
@@ -140,7 +144,10 @@ export class AlertsService {
     effect(() => {
       const ids =
         this.active() && this.audience() === 'trainer' ? this.squad.players().filter((player) => player.consentStatus === 'revoked').map((player) => player.id) : [];
-      untracked(() => this.reconcileMaturity(ids));
+      untracked(() => {
+        this.reconcileMaturity(ids);
+        this.revokedExtra.reconcile(ids);
+      });
     });
     // Abmelden oder Rollenwechsel (anderes Team): nichts darf im Speicher bleiben.
     effect(() => {
@@ -181,6 +188,7 @@ export class AlertsService {
     this.failed.set(new Set());
     this.reviews.set(new Map());
     this.maturity.set(new Map());
+    this.revokedExtra.reconcile([]);
   }
 
   /** Reife-Kompass-Angaben der Spieler mit widerrufener Einwilligung abonnieren (nur Trainer). Fehler: als „keine Angaben bekannt“ behandeln. */

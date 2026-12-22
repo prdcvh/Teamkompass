@@ -20,7 +20,7 @@
                 <div class="hint-text">
                   <span class="rule">{{ hint.title }}</span>
                   @if (hint.link) {
-                    <a class="subject" [routerLink]="hint.link">{{ hint.subject }}</a>
+                    <a class="subject" [routerLink]="hint.link" [fragment]="hint.fragment">{{ hint.subject }}</a>
                   } @else {
                     <strong class="subject">{{ hint.subject }}</strong>
                   }

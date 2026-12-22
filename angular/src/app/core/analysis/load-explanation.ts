@@ -118,10 +118,14 @@ export const PLAIN_SIGNALS: Readonly<Record<LoadSignalKey, PlainSignal>> = {
     text: () => 'Kurz nach einer Abwesenheit (z. B. Urlaub) wieder dabei.',
     check: 'Langsam wieder einsteigen lassen.',
   },
+  'duplicate-entry': {
+    text: (signal) => `${signal.label}.`,
+    check: 'Unter „Events“ prüfen, ob ein Termin doppelt angelegt ist, und den überzähligen löschen.',
+  },
 };
 
 /** Reihenfolge der Wichtigkeit innerhalb gleicher Rolle (Schmerzen und Rückkehr vor Wachstum). */
-const PRIORITY: readonly LoadSignalKey[] = ['spike', 'pain', 'injury-return', 'hard-sessions', 'recovery', 'growth', 'reentry', 'measurement-check', 'after-absence', 'habituated'];
+const PRIORITY: readonly LoadSignalKey[] = ['spike', 'pain', 'injury-return', 'hard-sessions', 'recovery', 'growth', 'reentry', 'measurement-check', 'after-absence', 'duplicate-entry', 'habituated'];
 
 /**
  * Signale nach Wichtigkeit: auslösende zuerst, dann übrige Hinweise und Kombinationssignale, Infos zuletzt; innerhalb
