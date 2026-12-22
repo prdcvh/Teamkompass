@@ -63,8 +63,7 @@ app-measurement-plan progress {
   width: 100%;
 }
 
-app-measurement-plan .list,
-app-measurement-plan .plain {
+app-measurement-plan .list {
   display: grid;
   gap: var(--tk-space-3);
   margin: 0;
@@ -85,8 +84,69 @@ app-measurement-plan .row[data-status='overdue'] {
   border-color: var(--tk-red);
 }
 
-app-measurement-plan .who a {
+/* Profil-Links (SCRUM-427): wie die Zeilen im Kader – Textfarbe statt Browser-Blau/-Violett (auch nach Besuch), ohne Unterstreichung. */
+app-measurement-plan .player-link,
+app-measurement-plan .player-link:visited {
+  display: flex;
+  align-items: center;
+  gap: var(--tk-space-3);
+  min-width: 0;
+  min-height: var(--tk-touch);
+  color: var(--tk-ink);
+  border-radius: var(--tk-radius-lg);
   font-weight: 600;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+app-measurement-plan .player-link:hover {
+  background: var(--tk-soft-red);
+}
+
+app-measurement-plan .player-link > .name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+app-measurement-plan .player-link > tk-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--tk-muted);
+}
+
+app-measurement-plan .name-link {
+  padding-inline: var(--tk-space-1);
+}
+
+app-measurement-plan .players {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+app-measurement-plan .players li + li {
+  border-top: 1px solid var(--tk-line);
+}
+
+app-measurement-plan .player-row {
+  padding: var(--tk-space-2) var(--tk-space-1);
+}
+
+app-measurement-plan .player-row > .name {
+  flex: 1;
+}
+
+app-measurement-plan .player-row > .number {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: var(--tk-red);
+  background: var(--tk-soft-red);
+  border-radius: 50%;
+  font-weight: 700;
 }
 
 app-measurement-plan .facts {

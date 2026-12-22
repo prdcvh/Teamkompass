@@ -218,11 +218,17 @@ app-event-rating .grade-total {
   font-weight: 700;
 }
 
+/* Spielerwechsel: die Auswahl hat eine eigene Zeile, damit der Name nicht abgeschnitten wird (SCRUM-425). */
 app-event-rating .stepper-nav {
   display: grid;
-  grid-template-columns: auto 1fr auto;
-  gap: var(--tk-space-2);
+  grid-template-columns: 1fr auto 1fr;
+  gap: var(--tk-space-1) var(--tk-space-2);
   align-items: center;
+}
+
+app-event-rating .stepper-nav .jump {
+  grid-column: 1 / -1;
+  min-width: 0;
 }
 
 app-event-rating .position {
@@ -247,6 +253,7 @@ app-event-rating .card-head {
 }
 
 app-event-rating .card-head .number {
+  flex: none;
   width: 44px;
   height: 44px;
 }
@@ -395,46 +402,98 @@ app-event-rating .rsvp-badge {
   overflow-wrap: anywhere;
 }
 
-/* Notenstufen (SCRUM-393): sechs Wörter statt Zahlen, 3 x 2 Felder, "–" (nicht erfasst) als volle Zeile darunter. */
+/*
+ * Einzelkarte auf Handy und schmalem Tablet (SCRUM-425): wenig Rand und Abstand, damit Einsatz, Fehlerquote und
+ * Spielwirkung zusammen auf einen Bildschirm passen. Die Schaltflächen behalten die Touch-Größe (--tk-touch).
+ */
+app-event-rating .stepper-card {
+  padding: 0;
+}
+
+app-event-rating .rating-card {
+  gap: var(--tk-space-2);
+  padding: var(--tk-space-2);
+  container: rating / inline-size;
+}
+
+app-event-rating .rating-card .field {
+  gap: 4px;
+}
+
+app-event-rating .rating-card .field.attendance {
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--tk-space-3);
+  align-items: center;
+}
+
+app-event-rating .card-head .grade strong {
+  display: inline;
+  color: var(--tk-ink);
+  font-size: var(--tk-text-lg);
+}
+
+/* Notenstufen (SCRUM-393/425): „–“ (nicht erfasst) als schmale Spalte links, daneben die sechs Wörter in 3 x 2 Feldern. */
 app-event-rating .chips.steps {
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: var(--tk-touch) repeat(3, minmax(0, 1fr));
 }
 
 app-event-rating .chips.steps .chip {
-  padding: 2px 4px;
-  font-size: 0.85rem;
+  position: relative;
+  min-width: 0;
+  padding: 2px 1px;
+  font-size: var(--tk-text-sm);
   line-height: 1.15;
   overflow-wrap: anywhere;
 }
 
-app-event-rating .chips.steps .chip:first-child {
-  grid-column: 1 / -1;
-  order: 7;
+app-event-rating .chips.steps .chip.none {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  font-size: var(--tk-text-lg);
 }
 
-/* Auswahl nicht nur an der Farbe erkennbar: Häkchen vor dem Wort. */
-app-event-rating .chips.steps .chip[aria-pressed='true']:not(:first-child)::before {
-  content: '✓ ';
+/* Auswahl nicht nur an der Farbe erkennbar: Häkchen in der Ecke, ohne dem Wort Breite zu nehmen. */
+app-event-rating .chips.steps .chip[aria-pressed='true']:not(.none)::after {
+  content: '✓';
+  position: absolute;
+  top: 1px;
+  right: 4px;
+  font-size: var(--tk-text-xs);
 }
 
-/* Notenstufen (SCRUM-393): sechs Wörter statt Zahlen, 2 x 3 Felder, "–" (nicht erfasst) als volle Zeile darunter. */
-app-event-rating .chips.steps {
-  grid-template-columns: repeat(2, 1fr);
+/* „Nicht erfasst“ gewählt: sichtbar, aber neutral – soll nicht wie eine vergebene Note aussehen (SCRUM-425). */
+app-event-rating .chip.none[aria-pressed='true'] {
+  color: var(--tk-ink);
+  background: var(--tk-soft-neutral);
+  border: 2px solid var(--tk-muted);
 }
 
-app-event-rating .chips.steps .chip {
-  padding: 2px 4px;
-  line-height: 1.15;
+/* Bis 319 px Kartenbreite (z. B. 390 px Bildschirm) etwas kleinere Schrift, damit „befriedigend“ ganz passt. */
+@container rating (max-width: 319px) {
+  app-event-rating .chips.steps .chip:not(.none) {
+    font-size: 12px;
+  }
 }
 
-app-event-rating .chips.steps .chip:first-child {
-  grid-column: 1 / -1;
-  order: 7;
-}
+/* Sehr schmal (320 px Bildschirm): zwei Wortspalten in drei Zeilen. */
+@container rating (max-width: 285px) {
+  app-event-rating .chips.steps {
+    grid-template-columns: var(--tk-touch) repeat(2, minmax(0, 1fr));
+  }
 
-/* Auswahl nicht nur an der Farbe erkennbar: Häkchen vor dem Wort. */
-app-event-rating .chips.steps .chip[aria-pressed='true']:not(:first-child)::before {
-  content: '✓ ';
+  app-event-rating .chips.steps .chip.none {
+    grid-row: 1 / span 3;
+  }
+
+  app-event-rating .chips.steps .chip:not(.none) {
+    font-size: var(--tk-text-sm);
+  }
+
+  /* Stufen: kleinere Schrift, damit „lernt es noch“ in zwei statt drei Zeilen passt. */
+  app-event-rating .chips.levels .chip:not(.none) {
+    padding-inline: 1px;
+    font-size: 12px;
+  }
 }
 
 /* Matrix mit Notenstufen: breitere Notenspalten und kleinere Schrift im Auswahlfeld, damit die Wörter möglichst lesbar bleiben; sie passt weiter ohne seitliches Scrollen in die Breite (volles Wort als Tooltip und Vorlesetext). */
