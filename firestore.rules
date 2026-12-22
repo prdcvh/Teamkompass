@@ -418,13 +418,13 @@ service cloud.firestore {
       // - Einwilligung "offen" in den eigenen Teams: alles wie bisher.
       // - Fremde Vereine (jedes Team ausser den eigenen Teams unten): Gesundheitsdaten werden nur mit
       //   dokumentierter Einwilligung (consentStatus "granted") gespeichert - volle Sperre beim Schreiben.
-      // Eigene Teams = die vier Team-IDs des 1. FC Koenigstein (U14-Test, Hauptteam, U15, U17). Bewusst eine
+      // Eigene Teams = die fuenf Team-IDs des 1. FC Koenigstein (U14-Test, Hauptteam, U15, U17, U19 seit SCRUM-507). Bewusst eine
       // feste Liste in den Regeln: kein Client kann ein Team "zum eigenen" machen, und jedes neue Team (auch im
       // eigenen Verein) ist ab Werk streng. Gleiche Liste in der App: angular/src/app/core/player/consent.ts
       // (tests/consent.test.mjs prueft, dass beide gleich sind).
       // ---------------------------------------------------------------------------------------------
       function isOwnTeam() {
-        return teamId in ['mein-team', 'U14', 'U15', 'U17'];
+        return teamId in ['mein-team', 'U14', 'U15', 'U17', 'U19'];
       }
 
       function playerPath(playerId) {

@@ -1,7 +1,7 @@
 // SCRUM-245: Die eigenen Teams (ohne Einwilligungs-Sperre fremder Vereine) stehen zweimal im Repo - in den Regeln
 // (isOwnTeam) und in der App (OWN_TEAM_IDS). Beide Listen muessen gleich sein und zu den Team-Builds passen.
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import test from "node:test";
 
 const read = (path) => readFile(new URL(`../${path}`, import.meta.url), "utf8");
@@ -20,7 +20,10 @@ test("Eigene Teams sind in Regeln und App gleich", async () => {
 test("Jeder Team-Build gehört zu den eigenen Teams", async () => {
   const app = await read("angular/src/app/core/player/consent.ts");
   const own = ids(app.match(/OWN_TEAM_IDS: readonly string\[\] = \[([^\]]*)\]/)[1]);
-  for (const file of ["environment.ts", "environment.mein-team.ts", "environment.u15.ts", "environment.u17.ts"]) {
+  // Alle Environment-Dateien, nicht eine feste Liste: ein neuer Team-Build (wie U19, SCRUM-507) faellt sonst nicht auf.
+  const files = (await readdir(new URL("../angular/src/environments/", import.meta.url))).filter((name) => /^environment(\..+)?\.ts$/.test(name));
+  assert.ok(files.includes("environment.u19.ts"), "Team-Builds nicht gefunden");
+  for (const file of files) {
     const env = await read(`angular/src/environments/${file}`);
     const teamId = env.match(/teamId: '([^']+)'/)[1];
     assert.ok(own.includes(teamId), `${file}: ${teamId} fehlt in OWN_TEAM_IDS`);

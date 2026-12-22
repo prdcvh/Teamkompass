@@ -9,7 +9,7 @@
 import type { Player } from './player';
 
 /** Die eigenen Teams (1. FC Königstein). Gleiche Liste wie `isOwnTeam()` in firestore.rules (tests/consent.test.mjs). */
-export const OWN_TEAM_IDS: readonly string[] = ['mein-team', 'U14', 'U15', 'U17'];
+export const OWN_TEAM_IDS: readonly string[] = ['mein-team', 'U14', 'U15', 'U17', 'U19'];
 
 /** Gilt für dieses Team die volle Sperre ohne dokumentierte Einwilligung (fremder Verein)? */
 export function requiresDocumentedConsent(teamId: string): boolean {
