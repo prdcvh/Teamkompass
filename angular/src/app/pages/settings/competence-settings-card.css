@@ -1,7 +1,18 @@
 /* Globale Styles von <tk-competence-settings-card> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+/* Große Schrift am Handy (SCRUM-472): lange Wörter trennen bzw. umbrechen und die Blöcke schmaler werden lassen als
+   ihr längstes Wort – ein fieldset tut das von sich aus nicht. */
+tk-competence-settings-card {
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+tk-competence-settings-card input[type='checkbox'] {
+  flex-shrink: 0;
+}
 tk-competence-settings-card fieldset {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--tk-space-2);
+  min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
@@ -16,6 +27,7 @@ tk-competence-settings-card .weight {
 }
 tk-competence-settings-card .weight input {
   width: 5.5rem;
+  max-width: 100%;
 }
 tk-competence-settings-card .weight small {
   color: var(--tk-muted);
