@@ -125,6 +125,8 @@ export class SelfReportHistory implements OnInit {
   }
 
   private async loadAccounts(key: string): Promise<void> {
+    // Bis die Liste da ist, nichts behaupten: Ein eben eingelöster Zugang hieße sonst kurz „gelöscht“.
+    this.accounts.set(null);
     let accounts: Accounts;
     try {
       accounts = new Map((await this.accessApi.readMembers('server')).map((member) => [member.id, member.data]));
