@@ -1,3 +1,4 @@
+import { LOAD_STATUS } from '../analysis/load-status';
 import { type TeamEvent } from '../events/event';
 import type { SelfReport, WellnessEntry } from './self-report';
 import { LIGHTER_HINT, RISK_FACTORS, decayedContribution, deviationStrength, exertionPairs, lighterHint, wellnessRisk, wellnessStatus, wellnessStrength, wellnessTier } from './self-report-hints';
@@ -38,11 +39,11 @@ describe('self-report-hints', () => {
       expect(scores.every((score, i) => i === 0 || score < scores[i - 1])).toBe(true);
     });
 
-    it('Stufe wechselt bei festen Beispielwerten: ein starker Muskelkater erst Beobachten, nach 3 Tagen wieder Unauffällig', () => {
+    it('Stufe wechselt bei festen Beispielwerten: ein starker Muskelkater erst „Genauer hinschauen“, nach 3 Tagen wieder „Weiter wie geplant“', () => {
       const sore = [entry(day(10), [4, 4, 1, 4])];
-      expect(wellnessRisk(sore, [], day(10))).toMatchObject({ score: 1, tier: 'beobachten', level: 'Beobachten' });
-      expect(wellnessRisk(sore, [], day(11)).tier).toBe('unauffaellig');
-      expect(wellnessRisk(sore, [], day(13)).tier).toBe('unauffaellig');
+      expect(wellnessRisk(sore, [], day(10))).toMatchObject({ score: 1, status: 'watch', level: 'Genauer hinschauen' });
+      expect(wellnessRisk(sore, [], day(11)).status).toBe('continue');
+      expect(wellnessRisk(sore, [], day(13)).status).toBe('continue');
     });
 
     it('mehrere Signale addieren sich über Faktoren und über Tage', () => {
@@ -54,23 +55,23 @@ describe('self-report-hints', () => {
       const days = [entry(day(8), [3, 3, 3, 3]), entry(day(9), [3, 3, 3, 3]), entry(day(10), [3, 3, 3, 3])];
       const oneDay = wellnessRisk(days.slice(2), [], day(10));
       const threeDays = wellnessRisk(days, [], day(10));
-      expect(oneDay).toMatchObject({ score: 1.17, tier: 'beobachten' });
+      expect(oneDay).toMatchObject({ score: 1.17, status: 'watch' });
       expect(threeDays.score).toBeGreaterThan(oneDay.score);
-      expect(threeDays).toMatchObject({ score: 2.65, tier: 'anpassen', level: 'Anpassen' });
+      expect(threeDays).toMatchObject({ score: 2.65, status: 'review', level: 'Belastung überprüfen' });
       // Beiträge je Faktor, größter zuerst
       expect(threeDays.contributions.map((item) => item.factor)).toEqual(['fatigue', 'soreness', 'stress', 'sleep']);
     });
 
     it('Abweichung Spieler ↔ Trainer: nur „härter“ ab 2 Stufen zählt und klingt ab', () => {
       const harder = setup([7]); // Trainer 4, Spieler 7: Differenz 3
-      expect(wellnessRisk([], harder, '2026-10-01')).toMatchObject({ score: 0.53, tier: 'unauffaellig' }); // 0,8 · 2/3
+      expect(wellnessRisk([], harder, '2026-10-01')).toMatchObject({ score: 0.53, status: 'insufficient' }); // 0,8 · 2/3, ohne Befinden keine Entwarnung
       expect(wellnessRisk([], harder, '2026-10-06').score).toBe(0.2); // 0,8 · 2/3 · e^(−1)
       expect(wellnessRisk([], setup([5, 3, 2]), '2026-10-03').score).toBe(0);
       expect(wellnessRisk([], setup([6, 6, 6]), '2026-10-03').contributions).toEqual([{ factor: 'deviation', label: RISK_FACTORS.deviation.label, value: 0.66 }]);
     });
 
-    it('Zukunft, sehr alte und fehlende Antworten zählen nicht; ohne Daten Unauffällig', () => {
-      expect(wellnessRisk([], [], day(10))).toEqual({ hasData: false, basis: 'none', score: 0, tier: 'unauffaellig', level: 'Unauffällig', contributions: [] });
+    it('Zukunft, sehr alte und fehlende Antworten zählen nicht; ohne Daten „Noch nicht beurteilbar“', () => {
+      expect(wellnessRisk([], [], day(10))).toEqual({ hasData: false, basis: 'none', score: 0, status: 'insufficient', level: 'Noch nicht beurteilbar', contributions: [] });
       expect(wellnessRisk([entry(day(11), [1, 1, 1, 1])], [], day(10)).score).toBe(0);
       expect(wellnessRisk([entry('2026-09-01', [1, 1, 1, 1])], [], day(10)).score).toBe(0);
       expect(wellnessRisk([{ ...entry(day(10), fine), fatigue: null, soreness: 1 }], [], day(10)).score).toBe(1);
@@ -88,7 +89,26 @@ describe('self-report-hints', () => {
     });
 
     it('Stufen an den Schwellen', () => {
-      expect([0, 0.99, 1, 1.99, 2, 5].map(wellnessTier)).toEqual(['unauffaellig', 'unauffaellig', 'beobachten', 'beobachten', 'anpassen', 'anpassen']);
+      expect([0, 0.99, 1, 1.99, 2, 5].map(wellnessTier)).toEqual(['continue', 'continue', 'watch', 'watch', 'review', 'review']);
+    });
+
+    it('dieselben Begriffe wie die Belastungsanzeige (SCRUM-418)', () => {
+      const risks = [[4, 4, 4, 4], [4, 4, 1, 4], [1, 4, 1, 4]].map((values) => wellnessRisk([entry(day(10), values as typeof fine)], [], day(10)));
+      expect([...risks, wellnessRisk([], [], day(10))].map((risk) => risk.level)).toEqual(['Weiter wie geplant', 'Genauer hinschauen', 'Belastung überprüfen', 'Noch nicht beurteilbar']);
+      for (const risk of risks) expect(risk.level).toBe(LOAD_STATUS[risk.status].label);
+    });
+
+    it('fehlende oder veraltete Angaben zum Befinden sind keine Entwarnung, verdecken aber keinen Hinweis (SCRUM-418)', () => {
+      // Nur Anstrengung bewertet (01.10., wie vom Trainer geplant): kein Hinweis, aber auch kein „Weiter wie geplant“.
+      expect(wellnessRisk([], setup([4]), day(2))).toMatchObject({ basis: 'exertion', status: 'insufficient', level: 'Noch nicht beurteilbar' });
+      // Nur Anstrengung, aber deutlich härter empfunden: der Hinweis bleibt.
+      expect(wellnessRisk([], setup([8, 8]), day(2))).toMatchObject({ basis: 'exertion', status: 'watch' });
+      // Befinden bis 14 Tage alt zählt, danach ist es veraltet.
+      const old = [entry(day(1), fine)];
+      expect(wellnessRisk(old, [], day(15)).status).toBe('continue');
+      expect(wellnessRisk(old, [], day(16))).toMatchObject({ basis: 'wellness', status: 'insufficient' });
+      // Eine Antwort nur mit Beschwerden (keine der 4 Fragen) ist keine Angabe zum Befinden.
+      expect(wellnessRisk([{ ...entry(day(1), fine), fatigue: null, sleep: null, soreness: null, stress: null, complaint: 'none' }], [], day(2)).status).toBe('insufficient');
     });
   });
 
