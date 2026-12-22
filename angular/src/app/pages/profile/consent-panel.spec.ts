@@ -100,6 +100,18 @@ describe('Profil: Einwilligung (SCRUM-245)', () => {
     });
   });
 
+  it('widerrufen: auch nur eine Einordnung zur Wachstumsspitze ist eine Lösch-Aufgabe (SCRUM-388)', async () => {
+    const { fixture } = await renderProfile({
+      id: 'p2',
+      consent: 'revoked',
+      setup: (fb) => fb.maturity.docs.set('p2', { playerId: 'p2', growthSpurt: { status: 'mid', reason: 'Kurve', by: 'coach', byUid: 'u1', at: '2026-10-20T10:00:00.000Z' } }),
+    });
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(text(q(fixture, '[data-test="consent-task-maturity"]'))).toContain('Wachstumsspitze');
+    });
+  });
+
   it('widerrufen: Aufgabe listet die Prüfungen „Wachstum und Belastung“ und löscht sie nach Bestätigung (SCRUM-257)', async () => {
     const { fixture, firebase } = await renderProfile({
       id: 'p2',

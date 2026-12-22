@@ -219,6 +219,15 @@ describe('Sicherung einspielen: Sicherungen der bisherigen App und dieser App', 
         ),
       );
 
+    it('Export enthält die von Hand eingeordnete Wachstumsspitze, auch ohne weitere Angaben (SCRUM-388)', () => {
+      const growthSpurt = { status: 'pre' as const, reason: 'Kurve', by: 'coach', byUid: 'u1', at: '2026-10-02T08:00:00.000Z' };
+      const exported = buildExport({
+        teamId: 'U14', now: new Date('2026-10-15T20:00:00Z'), players: [player('p1', 'Ali')], events: [], ratings: new Map(), plans: new Map(), absences: new Map(), measurements: new Map(), opponents: [],
+        maturity: new Map([['p1', { sex: null, parentsConsent: false, motherHeight: null, fatherHeight: null, growthSpurt }]]),
+      });
+      expect(exported.maturity['p1']['growthSpurt']).toEqual(growthSpurt);
+    });
+
     it('die Datei wird akzeptiert und enthält alle drei Abschnitte', () => {
       const exported = exportWith();
       expect(validateBackup(exported).ok).toBe(true);
@@ -265,6 +274,21 @@ describe('Sicherung einspielen: Sicherungen der bisherigen App und dieser App', 
       expect(maturity['fatherHeight']).toBeNull();
       expect(maturity['motherHeightSource']).toBeUndefined();
       expect(maturity['sex']).toBe('m');
+    });
+
+    it('Wachstumsspitze (SCRUM-388): steht in der Sicherung, wird nicht eingespielt, eine vorhandene bleibt', () => {
+      const exported = exportWith();
+      const growthSpurt = { status: 'mid', reason: 'Kurve', by: 'coach', byUid: 'u1', at: '2026-10-02T08:00:00.000Z' };
+      exported.maturity.p1.growthSpurt = growthSpurt;
+      const backup = parseBackup(exported, TODAY);
+      const data = (existing?: Map<string, Record<string, unknown>>) =>
+        backupOperations(backup, 'uid-trainer', { existingMaturity: existing }).find((entry) => entry.path.join('/') === 'players/p1/maturity/parents')!.data;
+      expect(data()).not.toHaveProperty('growthSpurt');
+      expect(summaryLines(summarizeBackup(noCurrent(), backup)).join('\n')).toContain('Einordnung zur Wachstumsspitze: 1 Spieler werden nicht eingespielt');
+      // Die Regeln lassen das Feld nicht wegfallen: es wird unverändert mitgeschrieben (auch als „entfernt“).
+      const kept = { ...growthSpurt, reason: 'neuer' };
+      expect(data(new Map([['p1', { growthSpurt: kept }]]))['growthSpurt']).toEqual(kept);
+      expect(data(new Map([['p1', { growthSpurt: null }]]))['growthSpurt']).toBeNull();
     });
 
     it('Daten fremder Spieler (nicht in der Datei) werden verworfen', () => {

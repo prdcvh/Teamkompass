@@ -15,7 +15,7 @@ import { type Absence, docFromAbsence } from '../records/absence';
 import { type FieldTestResult, docFromFieldTest } from '../records/field-test';
 import { type Measurement, docFromMeasurement } from '../records/measurement';
 import { type DevelopmentPlan, docFromPlan } from '../records/plan';
-import { type MaturityInputs, docFromMaturityInputs, hasMaturityData } from '../records/maturity';
+import { type MaturityInputs, docFromMaturityInputs, hasStoredMaturityData } from '../records/maturity';
 import { OBSERVATION_GROUPS, observationDoc } from './observation-restore';
 import { extraSessionExportDoc } from './extra-session-restore';
 import { WELLNESS_FIELDS, selfReportFromDoc } from '../self-report/self-report';
@@ -141,7 +141,10 @@ export function buildExport(input: ExportInput): ExportData {
     maturity: Object.fromEntries(
       players.flatMap((player) => {
         const inputs = input.maturity?.get(player.id);
-        return inputs && hasMaturityData(inputs) ? [[player.id, docFromMaturityInputs(player.id, inputs, inputs.updatedAt ?? '')] as const] : [];
+        if (!inputs || !hasStoredMaturityData(inputs)) return [];
+        // Wachstumsspitze von Hand (SCRUM-388) mit Name und Zeitpunkt, als ISO-Text.
+        const growthSpurt = inputs.growthSpurt;
+        return [[player.id, { ...docFromMaturityInputs(player.id, inputs, inputs.updatedAt ?? ''), ...(growthSpurt ? { growthSpurt: { ...growthSpurt } } : {}) }] as const];
       }),
     ),
     opponents: [...input.opponents].sort((a, b) => a.name.localeCompare(b.name, 'de')).map((opponent) => ({ id: opponent.id, ...docFromOpponent(opponent) })),
