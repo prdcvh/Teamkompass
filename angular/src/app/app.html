@@ -14,7 +14,22 @@
     <router-outlet />
   }
 }
-@if (update.ready()) {
+<!-- Seite ließ sich nicht nachladen (SCRUM-457). Ersetzt den Update-Hinweis: beide liegen an derselben Stelle,
+     und „Erneut versuchen“ lädt notfalls auch die neue Version. -->
+@if (pageLoad.failedUrl() !== null) {
+  <div class="update" role="alert">
+    <span>
+      @if (pageLoad.retrying()) {
+        Seite wird erneut geladen …
+      } @else if (pageLoad.stillOffline()) {
+        Noch keine Verbindung. Bitte versuche es erneut, sobald du wieder Netz hast.
+      } @else {
+        Die Seite konnte nicht geladen werden. Bitte prüfe deine Internetverbindung.
+      }
+    </span>
+    <button tkButton variant="primary" size="sm" [attr.aria-busy]="pageLoad.retrying()" (click)="pageLoad.retry()">Erneut versuchen</button>
+  </div>
+} @else if (update.ready()) {
   <div class="update" role="status">
     <span>Neue Version verfügbar.</span>
     <button tkButton variant="primary" size="sm" (click)="update.reload()">Neu laden</button>
