@@ -15,6 +15,8 @@ export class FakeSelfReportsApi implements Pick<SelfReportsApi, keyof SelfReport
   /** Fehler beim Abo je Art (z. B. permission-denied für `wellness`). */
   readonly watchErrors = new Map<SelfReportKind, unknown>();
   saveError: unknown = null;
+  /** Noch die alten Regeln (vor SCRUM-494): Angaben mit Konto (`byUid`) werden abgelehnt. */
+  rejectByUid = false;
   deleteError: unknown = null;
   /** Zeitpunkt, den der „Server“ als `updatedAt` setzt. */
   now: () => Date = () => new Date();
@@ -67,6 +69,7 @@ export class FakeSelfReportsApi implements Pick<SelfReportsApi, keyof SelfReport
   async saveSelfReport(playerId: string, kind: SelfReportKind, eventId: string, data: Readonly<Record<string, unknown>>): Promise<void> {
     this.calls.push(`saveSelfReport:${playerId}:${kind}:${eventId}`);
     if (this.saveError) throw this.saveError;
+    if (this.rejectByUid && 'byUid' in data) throw { code: 'permission-denied' };
     this.set(playerId, kind, eventId, { ...data, updatedAt: this.now() });
   }
 

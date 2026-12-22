@@ -72,7 +72,7 @@ describe('buildExport: alle Unterdaten eines Spielers (SCRUM-280)', () => {
     measurements: new Map([['p1', [{ id: 'm1', date: '2026-09-01', height: 151, weight: 40 } as unknown as Measurement]]]),
     opponents: [],
     selfReports: new Map([['p1', [{ id: 'e1', data: { playerId: 'p1', eventId: 'e1', date: '2026-09-01', exertion: 6, by: 'player', updatedAt: new Date('2026-09-01T20:00:00Z'), fremd: 'x' } }, { id: 'kaputt', data: { exertion: 99 } }]]]),
-    wellness: new Map([['p1', [{ id: 'e1', data: { playerId: 'p1', eventId: 'e1', date: '2026-09-01', fatigue: 2, sleep: 3, soreness: 4, stress: 5, by: 'player' } }]]]),
+    wellness: new Map([['p1', [{ id: 'e1', data: { playerId: 'p1', eventId: 'e1', date: '2026-09-01', fatigue: 2, sleep: 3, soreness: 4, stress: 5, by: 'player', byUid: 'geheim' } }]]]),
     growthReviews: new Map([['p1', [{ id: 'g1', data: { playerId: 'p1', planId: 'f1', hintKey: 'k', date: '2026-09-02', by: 'Tom', byUid: 'u1', action: 'Pause', createdAt: '2026-09-02T10:00:00Z', fremd: 'x' } }]]]),
     behaviorObservations: new Map([['p1', [{ id: 'b1', data: { playerId: 'p1', framework: 'anker-1', criterionId: 'communication', value: 3, date: '2026-09-02', periodFrom: '2026-08-01', periodTo: '2026-09-01', opportunities: 6, eventId: null, evidence: '', source: 'trainer', by: 'Tom', byUid: 'u1', createdAt: '2026-09-02T10:00:00Z' } }]]]),
     competenceObservations: new Map([['p1', [{ id: 'c1', data: { playerId: 'p1', framework: 'raster-1', criterionId: 'tech.passing', value: 2, date: '2026-09-02', occasion: 'training', eventId: null, position: null, source: 'trainer', note: '', by: 'Tom', byUid: 'u1', createdAt: '2026-09-02T10:00:00Z' } }]]]),
@@ -85,6 +85,8 @@ describe('buildExport: alle Unterdaten eines Spielers (SCRUM-280)', () => {
     expect(data.absences['p1']).toHaveLength(1);
     expect(data.measurements['p1']).toHaveLength(1);
     expect(data.selfReports['p1']).toEqual([{ id: 'e1', playerId: 'p1', eventId: 'e1', date: '2026-09-01', exertion: 6, by: 'player', updatedAt: '2026-09-01T20:00:00.000Z' }]);
+    // Das Konto an der Angabe (SCRUM-494) gehört nicht in die Datei.
+    expect(JSON.stringify(data)).not.toContain('geheim');
     expect(data.wellness['p1'][0]).toMatchObject({ id: 'e1', fatigue: 2, sleep: 3, soreness: 4, stress: 5 });
     expect(data.growthReviews['p1']).toEqual([{ id: 'g1', playerId: 'p1', planId: 'f1', hintKey: 'k', date: '2026-09-02', by: 'Tom', byUid: 'u1', action: 'Pause', createdAt: '2026-09-02T10:00:00Z' }]);
     expect(data.behaviorObservations['p1'][0]).toMatchObject({ id: 'b1', criterionId: 'communication', value: 3, opportunities: 6 });
@@ -101,6 +103,12 @@ describe('buildExport: alle Unterdaten eines Spielers (SCRUM-280)', () => {
     ]]]) });
     expect(data.growthReviews['p1'].map((entry) => entry['createdAt'])).toEqual(['2026-10-01T08:00:00.000Z', '2026-09-02T10:00:00Z']);
     expect(data.growthReviews['p1'][1]).not.toHaveProperty('originalCreatedAt');
+  });
+
+  it('SCRUM-495: gemeldete Beschwerden (complaint/painArea) landen absichtlich nicht in der Sicherung', () => {
+    const data = buildExport({ ...full, wellness: new Map([['p1', [{ id: 'e1', data: { playerId: 'p1', eventId: 'e1', date: '2026-09-01', fatigue: 2, complaint: 'pain', painArea: 'knee', by: 'player' } }]]]) });
+    expect(data.wellness['p1'][0]).toMatchObject({ id: 'e1', fatigue: 2 });
+    expect(JSON.stringify(data)).not.toMatch(/complaint|painArea|knee/);
   });
 
   it('lässt Spieler ohne solche Angaben weg und exportiert nichts Fremdes', () => {

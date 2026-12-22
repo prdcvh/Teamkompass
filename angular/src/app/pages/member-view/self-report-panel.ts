@@ -8,6 +8,7 @@ import { ProfileService } from '../../core/profile/profile.service';
 import { MeasurementsService } from '../../core/records/measurements.service';
 import { RecordsStateService } from '../../core/records/records-state.service';
 import {
+  ORIGIN_NOTICE,
   SELF_REPORT_NOTICE,
   WELLNESS_FIELDS,
   WELLNESS_DIRECTION,
@@ -78,7 +79,7 @@ export class SelfReportPanel {
   /** Im Formular gewählte Antwort je Termin – die Stärke wird nur bei „Schmerzen“ gefragt (SCRUM-296). */
   private readonly chosenComplaint = signal<ReadonlyMap<string, string>>(new Map());
   protected readonly complaintNote = 'Freiwillig. Bei Schmerzen oder wenn du dich krank fühlst, sag es bitte auch direkt deinem Trainerteam. Die App stellt keine Diagnose.';
-  protected readonly notice = computed(() => (this.showWellness() ? `${SELF_REPORT_NOTICE} ${WELLNESS_NOTICE}` : SELF_REPORT_NOTICE));
+  protected readonly notice = computed(() => (this.showWellness() ? `${SELF_REPORT_NOTICE} ${WELLNESS_NOTICE} ${ORIGIN_NOTICE}` : `${SELF_REPORT_NOTICE} ${ORIGIN_NOTICE}`));
   protected readonly open = computed(() => (this.reports.loaded() ? openReportItems(this.profile.items(), this.now()) : []));
   protected readonly exertions = EXERTIONS;
   protected readonly fields = WELLNESS_FIELDS;
