@@ -1438,9 +1438,20 @@ service cloud.firestore {
       // docs/bewertungsmodell.md §7). Erhobene Bereiche, Gewichtsprofil (Hypothese), Gewichte 0-100 je Bereich und ob ein
       // Gesamtindex gezeigt wird. Lesen nur Trainer. Anlegen nur Trainer, mit dem eigenen Konto, Dokument-ID = "v" +
       // Version. Aendern und loeschen nie: so bleibt rekonstruierbar, mit welchen Gewichten an einem Tag gerechnet wurde.
+      // SCRUM-407: mit Profil (auch bei ausgeschaltetem Index) hat genau jeder erhobene Bereich ein Gewicht und die
+      // Gewichte ergeben 100; ohne Profil ist weights leer und der Index aus.
       match /competenceConfigs/{configId} {
         function weightOk(weights, domain) {
           return !(domain in weights) || (weights[domain] is int && weights[domain] >= 0 && weights[domain] <= 100);
+        }
+        // Regeln kennen keine Schleifen: die Summe laeuft ueber die feste Liste der Bereiche (nicht erhobene zaehlen 0,
+        // weil weights nur Schluessel aus domains haben darf).
+        function weightsMatchDomains(data) {
+          return data.weightProfile == null
+            ? data.weights.size() == 0
+            : data.weights.keys().hasOnly(data.domains) && data.weights.keys().hasAll(data.domains)
+              && data.weights.get('technique', 0) + data.weights.get('tactics', 0) + data.weights.get('physical', 0)
+                + data.weights.get('psychological', 0) + data.weights.get('social', 0) == 100;
         }
         allow read: if isTrainer();
         allow create: if isTrainer()
@@ -1457,6 +1468,7 @@ service cloud.firestore {
           && weightOk(request.resource.data.weights, 'technique') && weightOk(request.resource.data.weights, 'tactics')
           && weightOk(request.resource.data.weights, 'physical') && weightOk(request.resource.data.weights, 'psychological')
           && weightOk(request.resource.data.weights, 'social')
+          && weightsMatchDomains(request.resource.data)
           && request.resource.data.indexEnabled is bool
           && (request.resource.data.indexEnabled == false || request.resource.data.weightProfile != null)
           && request.resource.data.byUid == request.auth.uid
