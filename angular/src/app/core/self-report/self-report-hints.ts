@@ -12,7 +12,10 @@
  * Spieler härter als der Trainer einstuft) zählt am Tag t_i voll (Stärke s_i von 0 bis 1 mal Gewicht w_i) und verliert
  * danach täglich an Gewicht (Abklingzeit τ_i in Tagen; Halbwertszeit = 0,69 · τ). Mehrere Signale addieren sich: ein
  * schlechter Tag fällt schnell wieder weg, mehrere schlechte Tage hintereinander ergeben zusammen einen hohen Wert.
- * Drei Stufen statt Prozent (wie bei der Belastungsampel): Unauffällig / Beobachten / Anpassen.
+ * Stufen statt Prozent, mit denselben Namen wie die Belastungsanzeige ({@link LOAD_STATUS}, SCRUM-418): „Weiter wie
+ * geplant“ / „Genauer hinschauen“ / „Belastung überprüfen“ plus „Noch nicht beurteilbar“. Fehlende Angaben sind keine
+ * Entwarnung: Ohne Hinweis gibt es „Weiter wie geplant“ nur mit einer Befindensantwort, die höchstens
+ * {@link STALE_AFTER_DAYS} Tage alt ist (nicht bei „nur Anstrengung bewertet“). Ein Hinweis wird nie dadurch verdeckt.
  *
  * Stärke s: Befindensfragen (1–7, 7 = bestes): 4 („normal“) und besser = 0, danach linear bis 1 bei Wert 1:
  * s = (4 − Wert) / 3. Anstrengung: Spieler minus Trainer, ab 2 Stufen darüber zählt es (wie bisher beim Hinweis
@@ -29,13 +32,14 @@
  *   Belastung zusammen und ist stark von der Tagesform der Spieler (Schule, Privates) abhängig.
  * - Abweichung Anstrengung: Gewicht 0,8 · τ 5 Tage. Wer Einheiten wiederholt härter empfindet als geplant (Brink et al.
  *   2014, U17/U19), ist ein Hinweis auf zu hohe Belastung; ein einzelner Termin zählt aber wenig.
- * Schwellen: ab 1,0 „Beobachten“ (z. B. ein einzelnes „sehr starker Muskelkater“ heute), ab 2,0 „Anpassen“ (z. B. mehrere
+ * Schwellen: ab 1,0 „Genauer hinschauen“ (z. B. einmal „sehr starker Muskelkater“ heute), ab 2,0 „Belastung überprüfen“ (z. B. mehrere
  * Signale oder mehrere schlechte Tage in Folge). Die Werte sind eine fachlich begründete Schätzung, keine Messung; es
  * ist keine Verletzungswahrscheinlichkeit (Impellizzeri et al. 2020).
  *
  * Außerdem: Das Befinden einer Woche als Anzeige (Summe der 4 Fragen, 4–28) mit dem eigenen Normalwert
  * (Schnitt der Antworten der 28 Tage davor, frühestens ab 6 Antworten) – nur zur Info, ohne eigenen Hinweis.
  */
+import { LOAD_STATUS, type LoadStage, type LoadStatusKey, STALE_AFTER_DAYS } from '../analysis/load-status';
 import type { TeamEvent } from '../events/event';
 import { addDays } from '../shared/dates';
 import { type SelfReport, WELLNESS_FIELDS, type WellnessEntry, type WellnessField, countsReport, hasWellnessAnswer, wellnessSum } from './self-report';
@@ -87,7 +91,7 @@ export const RISK_FACTORS = {
 } as const satisfies Record<WellnessField | 'deviation', { label: string; weight: number; tau: number }>;
 export type RiskFactor = keyof typeof RISK_FACTORS;
 
-/** Ab diesem Wert „Beobachten“, ab {@link WELLNESS_RISK_ADJUST} „Anpassen“. */
+/** Ab diesem Wert „Genauer hinschauen“, ab {@link WELLNESS_RISK_ADJUST} „Belastung überprüfen“. */
 export const WELLNESS_RISK_WATCH = 1.0;
 export const WELLNESS_RISK_ADJUST = 2.0;
 /** Ältere Signale tragen (bei τ ≤ 5) weniger als 1 % bei und werden nicht mehr gerechnet. */
@@ -95,30 +99,25 @@ export const RISK_MAX_AGE_DAYS = 21;
 /** Ab so vielen Stufen Spieler über Trainer zählt die Abweichung. */
 export const DEVIATION_FROM = 2;
 
-export type WellnessTier = 'unauffaellig' | 'beobachten' | 'anpassen';
-export const WELLNESS_TIERS: Readonly<Record<WellnessTier, string>> = {
-  unauffaellig: 'Unauffällig',
-  beobachten: 'Beobachten',
-  anpassen: 'Anpassen',
-};
-
 /** Worauf der Risikowert beruht: Befindensantworten, vergleichbare Termine (Spieler und Trainer) oder beides; sonst keine Daten. */
 export type RiskBasis = 'none' | 'exertion' | 'wellness' | 'both';
 
 export interface WellnessRisk {
-  /** Gibt es im Auswertungsfenster überhaupt Angaben? Ohne sagt die Stufe nichts (kein „Unauffällig“ als Entwarnung). */
+  /** Gibt es im Auswertungsfenster überhaupt Angaben? */
   readonly hasData: boolean;
   readonly basis: RiskBasis;
   /** Summe R_t aller Signale (zwei Nachkommastellen gerundet). */
   readonly score: number;
-  readonly tier: WellnessTier;
+  /** Was angezeigt wird: Handlungsstufe oder „Noch nicht beurteilbar“ (dieselben Schlüssel wie die Belastungsanzeige). */
+  readonly status: LoadStatusKey;
   readonly level: string;
   /** Beitrag je Faktor, größter zuerst (nur Faktoren mit Beitrag ≥ 0,05). */
   readonly contributions: readonly { readonly factor: RiskFactor; readonly label: string; readonly value: number }[];
 }
 
-export function wellnessTier(score: number): WellnessTier {
-  return score >= WELLNESS_RISK_ADJUST ? 'anpassen' : score >= WELLNESS_RISK_WATCH ? 'beobachten' : 'unauffaellig';
+/** Handlungsstufe allein aus dem Risikowert; angezeigt wird der Status mit Datenstand ({@link wellnessRisk}). */
+export function wellnessTier(score: number): LoadStage {
+  return score >= WELLNESS_RISK_ADJUST ? 'review' : score >= WELLNESS_RISK_WATCH ? 'watch' : 'continue';
 }
 
 const dayNumber = (iso: string) => Date.parse(`${iso}T00:00:00Z`) / 86_400_000;
@@ -154,15 +153,18 @@ export function wellnessRisk(entries: readonly WellnessEntry[], pairs: readonly 
     return age >= 0 && age <= RISK_MAX_AGE_DAYS;
   };
   const hasWellness = entries.some((entry) => hasWellnessAnswer(entry) && inWindow(entry.date));
+  const hasCurrentWellness = entries.some((entry) => hasWellnessAnswer(entry) && inWindow(entry.date) && dayNumber(today) - dayNumber(entry.date) <= STALE_AFTER_DAYS);
   const hasExertion = pairs.some((pair) => inWindow(pair.event.date));
   const basis: RiskBasis = hasWellness ? (hasExertion ? 'both' : 'wellness') : hasExertion ? 'exertion' : 'none';
   const score = Math.round(Object.values(sums).reduce((sum, value) => sum + value, 0) * 100) / 100;
-  const tier = wellnessTier(score);
+  const stage = wellnessTier(score);
+  // Wie `loadStatusOf`: ohne Hinweis und ohne aktuelles Befinden keine Entwarnung.
+  const status: LoadStatusKey = stage === 'continue' && !hasCurrentWellness ? 'insufficient' : stage;
   const contributions = (Object.keys(sums) as RiskFactor[])
     .map((factor) => ({ factor, label: RISK_FACTORS[factor].label, value: Math.round(sums[factor] * 100) / 100 }))
     .filter((item) => item.value >= 0.05)
     .sort((a, b) => b.value - a.value);
-  return { hasData: basis !== 'none', basis, score, tier, level: WELLNESS_TIERS[tier], contributions };
+  return { hasData: basis !== 'none', basis, score, status, level: LOAD_STATUS[status].label, contributions };
 }
 
 export interface WellnessStatus {
