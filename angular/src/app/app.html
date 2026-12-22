@@ -14,6 +14,13 @@
     <button tkButton variant="primary" size="sm" [attr.aria-busy]="pageLoad.retrying()" (click)="pageLoad.retry()">Erneut versuchen</button>
   </div>
 }
+<!-- Auf der mobilen Anmeldung liegt der Hinweis im Seitenfluss, damit alle Links erreichbar bleiben. -->
+@if (update.ready()) {
+  <div class="update" [class.signed-out]="auth.status() === 'signedOut'" role="status">
+    <span>Neue Version verfügbar.</span>
+    <button tkButton variant="primary" size="sm" (click)="update.reload()">Neu laden</button>
+  </div>
+}
 <!-- Bis der Anmeldezustand feststeht (und wenn Firebase nicht erreichbar ist) werden keine Teamdaten gezeigt. -->
 @switch (auth.status()) {
   @case ('loading') {
@@ -29,10 +36,4 @@
   @default {
     <router-outlet />
   }
-}
-@if (update.ready()) {
-  <div class="update" role="status">
-    <span>Neue Version verfügbar.</span>
-    <button tkButton variant="primary" size="sm" (click)="update.reload()">Neu laden</button>
-  </div>
 }

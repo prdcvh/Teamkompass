@@ -3,6 +3,7 @@ import { bootstrapApplication } from '@angular/platform-browser';
 import { App } from '../app/app';
 import { appConfig } from '../app/app.config';
 import { eventFromDoc } from '../app/core/events/event';
+import { AppUpdateService } from '../app/core/device/app-update.service';
 import { AuthApi } from '../app/core/firebase/auth.api';
 import { playerFromDoc } from '../app/core/player/player';
 import { ratingFromDoc } from '../app/core/ratings/rating';
@@ -309,6 +310,8 @@ bootstrapApplication(App, {
     // Meldet nach dem Start der Anmeldeprüfung einen angemeldeten Trainer.
     provideAppInitializer(() => {
       inject(AuthApi);
+      // Einen fertig geladenen Versionshinweis für Layouttests simulieren.
+      if (new URLSearchParams(location.search).get('update') === 'ready') inject(AppUpdateService).ready.set(true);
       // ?as=player | player-email | physio | scout | none wählt eine andere Rolle bzw. „nicht angemeldet“ (Anmeldeseite).
       const as = new URLSearchParams(location.search).get('as');
       const user =

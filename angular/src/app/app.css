@@ -40,3 +40,13 @@ app-root > .update.load-error {
   width: calc(100% - 2 * var(--tk-space-4));
   margin-block: var(--tk-space-2);
 }
+
+/* Anmeldung (SCRUM-498): kein schwebender Hinweis über den Anmelde- und Registrierungslinks. */
+@media (max-width: 720px) {
+  app-root > .update.signed-out {
+    position: static;
+    box-sizing: border-box;
+    width: calc(100% - 2 * var(--tk-space-4));
+    margin-block: var(--tk-space-2);
+  }
+}
