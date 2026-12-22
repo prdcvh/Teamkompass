@@ -103,6 +103,12 @@ describe('buildExport: alle Unterdaten eines Spielers (SCRUM-280)', () => {
     expect(data.growthReviews['p1'][1]).not.toHaveProperty('originalCreatedAt');
   });
 
+  it('SCRUM-495: gemeldete Beschwerden (complaint/painArea) landen absichtlich nicht in der Sicherung', () => {
+    const data = buildExport({ ...full, wellness: new Map([['p1', [{ id: 'e1', data: { playerId: 'p1', eventId: 'e1', date: '2026-09-01', fatigue: 2, complaint: 'pain', painArea: 'knee', by: 'player' } }]]]) });
+    expect(data.wellness['p1'][0]).toMatchObject({ id: 'e1', fatigue: 2 });
+    expect(JSON.stringify(data)).not.toMatch(/complaint|painArea|knee/);
+  });
+
   it('lässt Spieler ohne solche Angaben weg und exportiert nichts Fremdes', () => {
     const data = buildExport(full);
     expect(data.selfReports['p2']).toBeUndefined();
