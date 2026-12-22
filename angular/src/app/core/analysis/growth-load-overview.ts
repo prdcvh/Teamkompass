@@ -171,7 +171,9 @@ export interface Overview {
 const LEFT = 12;
 const RIGHT = 12;
 const GAP = 34;
-const TOP = 8;
+/** Platz über jedem Teildiagramm für seine Titelzeile (Grundlinie 6 px darüber, Schrift reicht rund 12 px nach oben). */
+const TITLE_ROOM = 18;
+const TOP = TITLE_ROOM + 6;
 const AXIS = 28;
 
 const path = (points: readonly { x: number; y: number }[]): string =>
