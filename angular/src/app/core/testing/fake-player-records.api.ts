@@ -105,6 +105,11 @@ export class FakePlayerRecordsApi implements Pick<PlayerRecordsApi, keyof Player
     this.emitRecords(key);
   }
 
+  /** Wie im Original ergänzt die „Server-Seite“ den Zeitpunkt. */
+  async saveGrowthReview(playerId: string, id: string, data: Readonly<Record<string, unknown>>): Promise<void> {
+    await this.savePlayerRecord(playerId, 'growthReviews', id, { ...data, createdAt: { toDate: () => new Date() } });
+  }
+
   saveMeasurementReviewError: unknown = null;
 
   async saveMeasurementReview(playerId: string, id: string, review: Readonly<Record<string, unknown>> | null): Promise<void> {

@@ -3,12 +3,14 @@
 // - lesen nur Trainer (nie Spieler, Eltern, Medizin, Scouts, Vereinsadmin);
 // - anlegen nur Trainer, nur erlaubte Felder, nur zu einem bestehenden Foerderplan, mit dem eigenen Konto,
 //   nicht bei widerrufener Einwilligung, fremde Vereine nur mit dokumentierter Einwilligung;
-// - aendern nie, loeschen Trainer.
+// - aendern nie, loeschen Trainer;
+// - Nachweis (SCRUM-397): createdAt nur Serverzeit, Datum nie in der Zukunft, `by` = Name des eigenen Kontos (nur beim
+//   Wiederherstellen aus einer Sicherung, Feld originalCreatedAt, darf es ein anderer Name sein), massgeblich ist byUid.
 // Starten: siehe tests/rules/README.md. Es werden nur erfundene Testdaten im Emulator verwendet.
 import { test, before, after, beforeEach } from "node:test";
 import { readFileSync } from "node:fs";
 import { initializeTestEnvironment, assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
-import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc } from "firebase/firestore";
+import { Timestamp, collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
 
 const OWN = "U17";
 const OTHER_OWN = "U15";
@@ -38,12 +40,16 @@ const review = (playerId, change = {}) => ({
   planId: "plan1",
   hintKey: `growthLoad:${playerId}:m1@2026-07-01@160>m2@2026-10-01@163`,
   date: "2026-10-10",
-  by: "Trainer Test",
+  by: "trainer.test",
   byUid: "coach",
   action: "Sprungumfang zwei Wochen reduziert, im Gespräch erklärt.",
-  createdAt: "2026-10-10T19:00:00.000Z",
+  createdAt: serverTimestamp(),
   ...change
 });
+// Bereits gespeicherte Prüfungen von früher: createdAt als Text vom Handy, Name ohne Abgleich.
+const stored = (playerId) => review(playerId, { by: "Trainer Test", createdAt: "2026-10-10T19:00:00.000Z" });
+/** Tag (ISO) heute plus `days` Tage in UTC. */
+const day = (days) => new Date(Date.now() + days * 86400000).toISOString().slice(0, 10);
 
 beforeEach(async () => {
   await env.clearFirestore();
@@ -57,13 +63,14 @@ beforeEach(async () => {
       for (const [id, consentStatus] of Object.entries(consents)) {
         await setDoc(doc(db, `teams/${team}/players/${id}`), { name: id, number: 1, status: "Fit", consentStatus });
         await setDoc(doc(db, `teams/${team}/players/${id}/developmentPlans/plan1`), { playerId: id, focus: "Athletik", goal: "Ziel", status: "Offen" });
-        await setDoc(doc(db, `teams/${team}/players/${id}/growthReviews/old`), review(id));
+        await setDoc(doc(db, `teams/${team}/players/${id}/growthReviews/old`), stored(id));
       }
     }
   });
 });
 
-const as = (uid) => env.authenticatedContext(uid).firestore();
+// Konto mit E-Mail wie in der App (Testadressen); "coach" heißt in der App "trainer.test".
+const as = (uid) => env.authenticatedContext(uid, { email: uid === "coach" ? "trainer.test@example.com" : `${uid}@example.com` }).firestore();
 const path = (team, playerId, id = "r1") => `teams/${team}/players/${playerId}/growthReviews/${id}`;
 
 test("Lesen: nur Trainer; Spieler, Eltern, Medizin, Scouts, Vereinsadmin und Fremde nie", async () => {
@@ -113,4 +120,55 @@ test("Ändern nie, Löschen nur Trainer (auch bei Widerruf)", async () => {
   for (const uid of ["pl1", "parent1", "medic", "clubadmin"]) await assertFails(deleteDoc(doc(as(uid), path(OWN, "p1", "old"))));
   await assertSucceeds(deleteDoc(doc(as("coach"), path(OWN, "p1", "old"))));
   await assertSucceeds(deleteDoc(doc(as("coach"), path(OWN, "p2", "old"))));
+});
+
+test("createdAt: nur die Serverzeit, kein vom Handy gesetzter Zeitpunkt (SCRUM-397)", async () => {
+  const coach = as("coach");
+  for (const createdAt of [new Date().toISOString(), "2026-10-10T19:00:00.000Z", Timestamp.now(), Timestamp.fromDate(new Date("2020-01-01")), Date.now(), "", null]) {
+    await assertFails(setDoc(doc(coach, path(OWN, "p1")), review("p1", { createdAt })));
+  }
+  const { createdAt, ...without } = review("p1");
+  await assertFails(setDoc(doc(coach, path(OWN, "p1")), without));
+});
+
+test("date: nie in der Zukunft, heute und früher erlaubt (SCRUM-397)", async () => {
+  const coach = as("coach");
+  await assertSucceeds(setDoc(doc(coach, path(OWN, "p1", "today")), review("p1", { date: day(0) })));
+  await assertSucceeds(setDoc(doc(coach, path(OWN, "p1", "old-day")), review("p1", { date: "2025-01-31" })));
+  // Übermorgen ist auch in Berliner Zeit sicher noch nicht angebrochen.
+  for (const date of [day(2), day(30), "2099-01-01", "2026-13-01"]) {
+    await assertFails(setDoc(doc(coach, path(OWN, "p1")), review("p1", { date })));
+  }
+});
+
+test("by: nur der Name des eigenen Kontos, byUid bleibt maßgeblich (SCRUM-397)", async () => {
+  const coach = as("coach");
+  for (const by of ["Trainer Test", "anderer.trainer", "trainer.test@example.com", "Trainer", "", 7]) {
+    await assertFails(setDoc(doc(coach, path(OWN, "p1")), review("p1", { by })));
+  }
+  await assertFails(setDoc(doc(coach, path(OWN, "p1")), review("p1", { byUid: "otherCoach" })));
+  // Konto ohne E-Mail-Adresse: die App trägt dann "Trainer" ein.
+  const anonymous = env.authenticatedContext("coach").firestore();
+  await assertFails(setDoc(doc(anonymous, path(OWN, "p1", "n1")), review("p1", { by: "trainer.test" })));
+  await assertSucceeds(setDoc(doc(anonymous, path(OWN, "p1", "n2")), review("p1", { by: "Trainer" })));
+});
+
+test("Wiederherstellen aus einer Sicherung: alter Name und Zeitpunkt nur gekennzeichnet, mit Serverzeit und eigenem Konto (SCRUM-397)", async () => {
+  const restored = (change = {}) => review("p1", { by: "Früherer Trainer", originalCreatedAt: "2026-09-02T10:00:00.000Z", ...change });
+  await assertSucceeds(setDoc(doc(as("coach"), path(OWN, "p1", "back")), restored()));
+  await assertFails(setDoc(doc(as("coach"), path(OWN, "p1")), restored({ createdAt: "2026-09-02T10:00:00.000Z" })));
+  await assertFails(setDoc(doc(as("coach"), path(OWN, "p1")), restored({ byUid: "otherCoach" })));
+  await assertFails(setDoc(doc(as("coach"), path(OWN, "p1")), restored({ date: day(2) })));
+  await assertFails(setDoc(doc(as("coach"), path(OWN, "p1")), restored({ originalCreatedAt: "x".repeat(41) })));
+  await assertFails(setDoc(doc(as("coach"), path(OWN, "p1")), restored({ originalCreatedAt: Timestamp.now() })));
+  await assertFails(setDoc(doc(as("coach"), path(OWN, "p1")), restored({ by: "x".repeat(81) })));
+  await assertFails(setDoc(doc(as("coach"), path(OWN, "p2")), restored({ playerId: "p2" })));
+  for (const uid of ["pl1", "parent1", "medic", "scout", "clubadmin", "otherCoach"]) {
+    await assertFails(setDoc(doc(as(uid), path(OWN, "p1")), restored({ byUid: uid })));
+  }
+});
+
+test("Ältere gespeicherte Prüfungen (createdAt als Text) bleiben lesbar und löschbar (SCRUM-397)", async () => {
+  await assertSucceeds(getDoc(doc(as("coach"), path(OWN, "p1", "old"))));
+  await assertSucceeds(deleteDoc(doc(as("coach"), path(OWN, "p1", "old"))));
 });

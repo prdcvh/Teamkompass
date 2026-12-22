@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { type CurrentIds, backupOperations, parseBackup, summarizeBackup, summaryLines, validateBackup } from './backup-import';
 import type { ObservationState } from './observation-restore';
+import { SERVER_TIME } from '../ratings/player-view';
 
 const TODAY = '2026-12-07';
 const growth = { id: 'g1', playerId: 'p1', planId: 'd1', hintKey: 'k1', date: '2026-09-02', by: 'Tom', byUid: 'alt-uid', action: 'Pause', createdAt: '2026-09-02T10:00:00Z', fremd: 'x' };
@@ -37,11 +38,21 @@ describe('Sicherung einspielen: Wachstums-Prüfungen und Beobachtungen (SCRUM-41
     expect(paths(ops)).toEqual(ALL);
     const g1 = ops.find((entry) => entry.path.join('/') === 'players/p1/growthReviews/g1')!;
     expect(g1.merge).toBe(false);
-    expect(g1.data).toEqual({ playerId: 'p1', planId: 'd1', hintKey: 'k1', date: '2026-09-02', by: 'Tom', byUid: 'uid-trainer', action: 'Pause', createdAt: '2026-09-02T10:00:00Z' });
+    expect(g1.data).toEqual({ playerId: 'p1', planId: 'd1', hintKey: 'k1', date: '2026-09-02', by: 'Tom', byUid: 'uid-trainer', action: 'Pause', createdAt: SERVER_TIME, originalCreatedAt: '2026-09-02T10:00:00Z' });
     expect(ops.find((entry) => entry.path.join('/') === 'players/p1/competenceObservations/c1')!.data).toMatchObject({ eventId: null, position: null, note: '', byUid: 'uid-trainer', by: 'Tom' });
     const summary = summarizeBackup({ ...noCurrent(), observations: state() }, parseBackup(raw(), TODAY));
     expect(summary.observations).toMatchObject({ growthReviews: 2, behaviorObservations: 1, competenceObservations: 1, kept: 0 });
     expect(summaryLines(summary).join('\n')).toContain('Wachstums-Prüfungen: 2 fehlende werden wiederhergestellt');
+  });
+
+  it('Wachstums-Prüfungen, wie die Regeln sie annehmen (SCRUM-397): kein Datum in der Zukunft, alter Zeitstempel-Aufbau wird Text', () => {
+    const file = parseBackup(
+      { ...raw(), growthReviews: { p1: [{ ...growth, date: '2026-12-08' }, { ...growth, id: 'g3', date: TODAY, createdAt: { seconds: 1788343200, nanoseconds: 0 } }] } },
+      TODAY,
+    );
+    const ops = backupOperations(file, 'u', { observations: state() }).filter((entry) => entry.path[2] === 'growthReviews');
+    expect(ops.map((entry) => entry.path[3])).toEqual(['g3']);
+    expect(ops[0].data).toMatchObject({ createdAt: SERVER_TIME, originalCreatedAt: '2026-09-02T10:00:00.000Z' });
   });
 
   it('ohne Konto wird nichts angelegt', () => {

@@ -111,12 +111,36 @@ export function parseBackup(raw: Record<string, unknown>, today: string, newId: 
     maturity,
     selfReports: reports('selfReports'),
     wellness: reports('wellness'),
-    growthReviews: parseObservations(raw, 'growthReviews', playerIds),
+    growthReviews: restorableReviews(parseObservations(raw, 'growthReviews', playerIds), today),
     behaviorObservations: parseObservations(raw, 'behaviorObservations', playerIds),
     competenceObservations: parseObservations(raw, 'competenceObservations', playerIds),
     extraSessions: parseExtraSessions(raw, playerIds),
     lineup: lineupIsEmpty(lineup) ? null : docFromLineup(lineup),
   };
+}
+
+/**
+ * Wachstums-Prüfungen aus der Datei so, wie die Regeln sie annehmen (SCRUM-397): Ein Datum in der Zukunft lehnen sie ab
+ * (das würde das Einspielen abbrechen); ein Zeitstempel als Objekt (Export einer älteren App-Version) wird zum Text.
+ */
+function restorableReviews(groups: Record<string, Doc[]>, today: string): Record<string, Doc[]> {
+  const result: Record<string, Doc[]> = {};
+  for (const [playerId, items] of Object.entries(groups)) {
+    const valid = items
+      .filter((item) => !(isDay(item['date']) && String(item['date']) > today))
+      .map((item) => {
+        const seconds = (item['createdAt'] as { seconds?: unknown } | null | undefined)?.seconds;
+        return typeof seconds === 'number' ? { ...item, createdAt: new Date(seconds * 1000).toISOString() } : item;
+      });
+    if (valid.length) result[playerId] = valid;
+  }
+  return result;
+}
+
+/** Wiederhergestellte Wachstums-Prüfung: `createdAt` vom Server (Regeln, SCRUM-397), der ursprüngliche Zeitpunkt bleibt. */
+function withServerTime(operation: BackupOperation): BackupOperation {
+  if (operation.path[2] !== 'growthReviews') return operation;
+  return { ...operation, data: { ...operation.data, createdAt: SERVER_TIME, originalCreatedAt: operation.data['createdAt'] } };
 }
 
 /** Was in der Datenbank schon liegt (Kennungen), um „neu“ und „wird überschrieben“ zu unterscheiden. */
@@ -328,7 +352,7 @@ export function backupOperations(
   }
   // Wachstums-Prüfungen und Beobachtungen (SCRUM-411): nur fehlende anlegen, mit dem Konto des Schreibenden (Regeln). Einzeln
   // und zuletzt (alone): die Regeln prüfen Spieler, Förderplan und Termin, die dann schon in der Datenbank stehen.
-  if (uid) ops.push(...observationOperations(backup, options.observations, options.revoked, uid));
+  if (uid) ops.push(...observationOperations(backup, options.observations, options.revoked, uid).map(withServerTime));
   // Einheiten außerhalb des Teams (SCRUM-274): nur fehlende, als Einträge des Trainerteams, übernommene ohne Ursprung.
   if (uid) ops.push(...extraSessionOperations(backup, options.extraSessions, options.revoked, uid, todayIso(options.now)));
   for (const opponent of backup.opponents) ops.push({ path: ['opponents', String(opponent['id'])], data: opponent, merge: false });

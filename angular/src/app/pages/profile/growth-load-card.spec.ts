@@ -91,7 +91,7 @@ describe('Profil: Wachstum, Belastung und Befinden', () => {
       const { fixture, firebase } = await renderProfileExtras('trainer', withSpike('verified'));
       const session = TestBed.inject(SessionService);
       session.uid.set('uid-trainer');
-      session.displayName.set('Pascal Trainer');
+      session.email.set('trainer.test@example.com');
       await ready(fixture, '[data-testid="growth-load-open"]');
       const open = text(q(fixture, '[data-testid="growth-load-open"]'));
       expect(open).toContain('Belastungsspitze');
@@ -100,7 +100,7 @@ describe('Profil: Wachstum, Belastung und Befinden', () => {
       clickByText(fixture, 'tk-growth-load-card button', 'Prüfung dokumentieren');
       await settle(fixture);
       const dialog = q(fixture, 'tk-growth-review-dialog')!;
-      expect(text(dialog)).toContain('Pascal Trainer');
+      expect(text(dialog)).toContain('trainer.test');
       typeInto(dialog.querySelector<HTMLSelectElement>('select[name="planId"]')!, 'dp1', 'change');
       typeInto(dialog.querySelector<HTMLTextAreaElement>('textarea[name="action"]')!, 'Sprungumfang zwei Wochen reduziert');
       dialog.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'));
@@ -109,7 +109,9 @@ describe('Profil: Wachstum, Belastung und Befinden', () => {
         expect([...(firebase.records.playerRecords.get('p1/growthReviews')?.values() ?? [])]).toHaveLength(1);
       });
       const saved = [...firebase.records.playerRecords.get('p1/growthReviews')!.values()][0];
-      expect(saved).toMatchObject({ planId: 'dp1', date: TODAY, by: 'Pascal Trainer', byUid: 'uid-trainer', action: 'Sprungumfang zwei Wochen reduziert', playerId: 'p1' });
+      expect(saved).toMatchObject({ planId: 'dp1', date: TODAY, by: 'trainer.test', byUid: 'uid-trainer', action: 'Sprungumfang zwei Wochen reduziert', playerId: 'p1' });
+      // Zeitpunkt ergänzt erst die Server-Seite (SCRUM-397), nicht die App.
+      expect(saved['createdAt']).toHaveProperty('toDate');
       expect(String(saved['hintKey'])).toContain('growthLoad:p1:me1@2026-06-01@150>me2@2026-10-10@154');
       await ready(fixture, '[data-testid="growth-load-done"]');
       expect(q(fixture, '[data-testid="growth-load-open"]')).toBeNull();

@@ -34,7 +34,7 @@
         } @else if (growthLoad(); as status) {
           @if (status.review; as done) {
             <p class="done" data-testid="growth-load-done" role="status">
-              Geprüft am {{ formatDate(done.date) }} von {{ done.by }}. Dieser Hinweis erscheint für dieselben Messungen nicht wieder.
+              Geprüft am {{ formatDate(done.date) }} von {{ done.by }}{{ done.restored ? ' (aus einer Sicherung)' : '' }}. Dieser Hinweis erscheint für dieselben Messungen nicht wieder.
             </p>
           } @else if (status.state === 'check-measurement') {
             <p class="check" data-testid="growth-load-check" role="status">{{ growthLoadText() }}</p>
@@ -56,7 +56,7 @@
           <ul class="reviews">
             @for (entry of reviewList(); track entry.id) {
               <li data-testid="growth-review-entry">
-                <strong>{{ formatDate(entry.date) }} · {{ entry.by }}</strong>
+                <strong>{{ formatDate(entry.date) }} · {{ entry.by }}{{ entry.restored ? ' (aus einer Sicherung)' : '' }}</strong>
                 <span class="sub">Förderplan: {{ entry.plan }}</span>
                 <span>Maßnahme: {{ entry.action }}</span>
               </li>

@@ -815,21 +815,38 @@ service cloud.firestore {
         // Pruefung aber auf Gesundheitsdaten beruht. Lesen nur Trainer. Anlegen nur Trainer, nur diese Felder, nur zu
         // einem bestehenden Foerderplan, mit dem eigenen Konto, nicht bei widerrufener Einwilligung, fremde Vereine
         // nur mit dokumentierter Einwilligung. Aendern nie (die Notiz bleibt, wie sie ist), loeschen Trainer.
+        // Nachweis (SCRUM-397): createdAt ist immer die Serverzeit, das Datum liegt nie in der Zukunft (Tag hat in
+        // Berliner Zeit begonnen, grob in UTC wie reportWindowOpen). Massgeblich ist byUid; `by` ist nur Anzeigetext und
+        // muss beim Dokumentieren der Name des eigenen Kontos sein (E-Mail vor dem "@", wie in der App). Ausnahme:
+        // Wiederherstellen aus einer Sicherung - erkennbar am Feld originalCreatedAt (urspruenglicher Zeitpunkt, so wie
+        // in der Datei); dann bleibt der Name der damals pruefenden Person, die App kennzeichnet den Eintrag.
+        // Was die Regel NICHT kann: pruefen, dass originalCreatedAt und `by` wirklich aus einer Sicherung stammen.
         match /growthReviews/{reviewId} {
+          function reviewNameOk(data) {
+            return data.by is string && data.by.size() <= 80
+              && ('originalCreatedAt' in data
+                ? data.originalCreatedAt is string && data.originalCreatedAt.size() <= 40
+                : data.by == request.auth.token.get('email', 'Trainer').split('@')[0]);
+          }
+          function reviewDateOk(date) {
+            return date is string
+              && date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+              && timestamp.date(int(date.split('-')[0]), int(date.split('-')[1]), int(date.split('-')[2])) - duration.value(2, 'h') <= request.time;
+          }
           allow read: if isTrainer();
           allow create: if isTrainer()
             && mayStoreHealth(playerId)
             && !consentRevoked(playerId)
-            && request.resource.data.keys().hasOnly(['playerId', 'planId', 'hintKey', 'date', 'by', 'byUid', 'action', 'createdAt'])
+            && request.resource.data.keys().hasOnly(['playerId', 'planId', 'hintKey', 'date', 'by', 'byUid', 'action', 'createdAt', 'originalCreatedAt'])
             && request.resource.data.playerId == playerId
             && request.resource.data.byUid == request.auth.uid
             && request.resource.data.planId is string
             && exists(/databases/$(database)/documents/teams/$(teamId)/players/$(playerId)/developmentPlans/$(request.resource.data.planId))
             && request.resource.data.hintKey is string && request.resource.data.hintKey.size() > 0 && request.resource.data.hintKey.size() <= 300
-            && request.resource.data.date is string && request.resource.data.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
-            && request.resource.data.by is string && request.resource.data.by.size() <= 80
+            && reviewDateOk(request.resource.data.date)
+            && reviewNameOk(request.resource.data)
             && request.resource.data.action is string && request.resource.data.action.size() > 0 && request.resource.data.action.size() <= 400
-            && request.resource.data.createdAt is string && request.resource.data.createdAt.size() <= 40;
+            && request.resource.data.createdAt == request.time;
           allow delete: if isTrainer();
         }
 
