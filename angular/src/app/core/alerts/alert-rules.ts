@@ -23,7 +23,8 @@
  * - Belastungsspitze: genau der Hinweis „Belastungsspitze“ der Belastungsampel (Müdigkeit ab dem 1,5-fachen der
  *   Fitness, mit beiden Schutzregeln gegen Fehlalarme).
  * - Einwilligung widerrufen: solange die Einwilligung widerrufen ist und noch Gesundheitsdaten gespeichert sind (die
- *   Aufgabe „Gesundheitsdaten prüfen und löschen“ also noch offen ist).
+ *   Aufgabe „Gesundheitsdaten prüfen und löschen“ also noch offen ist). Dazu zählen auch die Einheiten außerhalb des
+ *   Teams (SCRUM-464): genannt wird nur die Anzahl; sind sie nicht prüfbar, bleibt der Hinweis stehen und sagt das.
  * - Offene Bewertungen: ein vergangener Termin der letzten 7 Tage, bei dem noch Spieler ohne Bewertung sind; ab dem Tag
  *   nach dem Termin.
  * - Wachstum und Belastung gemeinsam ansehen (SCRUM-257): aktueller Wachstumshinweis und seit der jüngsten Messung ein
@@ -155,6 +156,8 @@ export interface AlertPlayerData extends GrowthLoadData {
   readonly wellness: readonly WellnessEntry[] | null;
   /** Angaben für den Reife-Kompass (SCRUM-304); nur für Spieler mit widerrufener Einwilligung geladen, `null`/fehlt = keine bekannt. */
   readonly maturity?: MaturityInputs | null;
+  /** Gespeicherte Einheiten außerhalb des Teams (SCRUM-464); nur bei Widerruf geprüft, `null` = nicht prüfbar. */
+  readonly storedExtraSessions?: number | null;
 }
 
 /** Ein Treffer an einem Tag. `key` ist je Regel und Spieler (bzw. Termin) eindeutig. */
@@ -205,7 +208,10 @@ export function loadSpikeMatch(data: AlertPlayerData, day: string): InjuryRisk |
   return risk.spike ? risk : null;
 }
 
-/** Einwilligung widerrufen und noch Gesundheitsdaten da (Status, Abwesenheiten, Messwerte, Befinden, Prüfungen oder Reife-Kompass-Angaben). */
+/**
+ * Einwilligung widerrufen und noch Gesundheitsdaten da (Status, Abwesenheiten, Messwerte, Befinden, Prüfungen,
+ * Reife-Kompass-Angaben oder Einheiten außerhalb des Teams) – oder Letztere sind nicht prüfbar.
+ */
 export function consentRevokedMatch(data: AlertPlayerData): boolean {
   const { player } = data;
   if (player.consentStatus !== 'revoked') return false;
@@ -216,8 +222,17 @@ export function consentRevokedMatch(data: AlertPlayerData): boolean {
     data.measurements.length > 0 ||
     (data.wellness ?? []).some(hasAnyWellnessAnswer) ||
     (data.growthReviews ?? []).length > 0 ||
-    (!!data.maturity && hasMaturityData(data.maturity))
+    (!!data.maturity && hasMaturityData(data.maturity)) ||
+    data.storedExtraSessions === null ||
+    (data.storedExtraSessions ?? 0) > 0
   );
+}
+
+/** Text des Hinweises; von den Einheiten außerhalb des Teams steht nach dem Widerruf nur die Anzahl da. */
+function consentRevokedDetail({ storedExtraSessions: count }: AlertPlayerData): string {
+  const task = 'Gesundheitsdaten prüfen und löschen';
+  if (count === null) return `${task} · Einheiten außerhalb des Teams konnten nicht geprüft werden`;
+  return count ? `${task} · ${count} ${count === 1 ? 'Einheit' : 'Einheiten'} außerhalb des Teams gespeichert` : task;
 }
 
 /** Vergangene Termine der letzten 7 Tage (vor `day`), bei denen noch Spieler ohne Bewertung sind. */
@@ -271,7 +286,7 @@ export function alertMatchesOn(
       const growthLoad = growthLoadMatch(data, day);
       if (growthLoad) add('growthLoad', data, growthLoadDetail(growthLoad), growthLoad.key);
     }
-    if (on('consentRevoked') && consentRevokedMatch(data)) add('consentRevoked', data, 'Gesundheitsdaten prüfen und löschen');
+    if (on('consentRevoked') && consentRevokedMatch(data)) add('consentRevoked', data, consentRevokedDetail(data));
   }
   if (on('openRatings')) {
     for (const { event, open, total } of openRatingsMatches(players, events, day)) {

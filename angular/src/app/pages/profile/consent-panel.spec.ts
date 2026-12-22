@@ -182,6 +182,38 @@ describe('Profil: Einwilligung (SCRUM-245)', () => {
     expect(firebase.selfReports.docs.get('p2/wellness')?.size).toBe(1);
   });
 
+  const extraSession = { playerId: 'p2', date: '2025-01-10', kind: 'training', minutes: 77, exertion: 7, setting: 'selection', originTeamId: null, originEventId: null, by: 'trainer', byUid: 'u' };
+
+  it('widerrufen: die Aufgabe nennt Einheiten außerhalb des Teams nur mit Anzahl und löscht sie nach Rückfrage (SCRUM-464)', async () => {
+    const { fixture, firebase } = await renderProfile({ id: 'p2', consent: 'revoked', setup: (fb) => fb.extraSessions.set('p2', 'a1', extraSession) });
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(q(fixture, '[data-test="consent-task-extra-sessions"]')).not.toBeNull();
+    });
+    expect(text(q(fixture, '[data-test="consent-task-extra-sessions"] span'))).toBe('1 Einheit(en) außerhalb des Teams');
+    expect(text(q(fixture, '#einwilligung'))).not.toContain('77');
+    clickByText(fixture, '[data-test="consent-task-extra-sessions"] button', 'Alle löschen');
+    await settle(fixture);
+    expect(firebase.extraSessions.docs.get('p2')?.size).toBe(1);
+    clickByText(fixture, 'tk-dialog button', 'Endgültig löschen');
+    await vi.waitFor(() => expect(firebase.extraSessions.docs.get('p2')?.size).toBe(0));
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(q(fixture, '[data-test="consent-task-extra-sessions"]')).toBeNull();
+    });
+  });
+
+  it('widerrufen: nicht lesbare Einheiten sehen nicht wie „nichts gespeichert“ aus (SCRUM-464)', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { fixture } = await renderProfile({ id: 'p2', consent: 'revoked', withData: false, setup: (fb) => fb.extraSessions.watchErrors.set('p2', new Error('permission-denied')) });
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(text(q(fixture, '#einwilligung'))).toContain('Die Einheiten außerhalb des Teams konnten nicht gelesen werden.');
+    });
+    expect(text(q(fixture, '#einwilligung'))).not.toContain('Keine Gesundheitsdaten mehr gespeichert');
+    expect(text(q(fixture, '[data-testid="xs-revoked-failed"]'))).toContain('konnte nicht geprüft werden');
+  });
+
   it('eigenes Team, offen: keine Sperre, Einträge wie bisher', async () => {
     const { fixture } = await renderProfile({ id: 'p2' });
     await vi.waitFor(() => {

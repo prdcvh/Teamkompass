@@ -12,6 +12,9 @@
         <p class="xs-note" role="status" data-testid="xs-revoked">
           Die Einwilligung ist widerrufen. Einheiten außerhalb des Teams werden nicht gespeichert, nicht angezeigt und nicht zur Belastung gezählt.
         </p>
+        @if (trainer() && service.failed()) {
+          <p class="xs-error" role="alert" data-testid="xs-revoked-failed">Ob noch Einträge gespeichert sind, konnte nicht geprüft werden.</p>
+        }
         @if (trainer() && service.readable() && service.sessions().length > 0) {
           <div class="xs-actions">
             <button tkButton size="sm" type="button" data-testid="xs-remove-all" (click)="removeAll()">

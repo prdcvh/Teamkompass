@@ -43,6 +43,8 @@ describe('AlertsPanel (Wenn-dann-Regeln)', () => {
     const pain = root(fixture).querySelector('[data-rule="pain"]')!;
     expect(pain.textContent).toContain('Ali Adler');
     expect(pain.querySelector('a')?.getAttribute('href')).toBe('/profile/p1');
+    // Widerruf führt direkt zur Aufgabe „Gesundheitsdaten prüfen und löschen“ (SCRUM-464).
+    expect(root(fixture).querySelector('[data-rule="consentRevoked"] a')?.getAttribute('href')).toBe('/profile/p2#einwilligung');
     expect(text(fixture)).toContain('Regeln einstellen');
     expect(root(fixture).querySelectorAll('[data-testid="alert-log-entry"]')).toHaveLength(2);
     // Das Befinden wird nur für das Fenster der Regeln geladen.
