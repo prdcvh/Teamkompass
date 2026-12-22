@@ -18,7 +18,7 @@ import { docFromPlan, planFromDoc } from '../records/plan';
 import { isConsentRevoked } from '../player/player';
 import { todayIso } from '../shared/dates';
 import { type ObservationState, type ObservationSummary, observationLines, observationOperations, observationSummary, parseObservations } from './observation-restore';
-import { REPORT_GROUPS, type ReportState, planReports } from './report-restore';
+import { REPORT_GROUPS } from './skipped-reports';
 import { type ExtraSessionState, extraSessionLines, extraSessionOperations, parseExtraSessions } from './extra-session-restore';
 export { MAX_BACKUP_BYTES, type BackupCheck, isBackupId, validateBackup } from './backup-check';
 import { type RevokedConsent, type RevokedSummary, keepRevokedConsent, revokedLines, summarizeRevoked } from './revoked-consent';
@@ -45,8 +45,8 @@ export interface Backup {
   /** Angaben für den Reife-Kompass je Spieler (SCRUM-280); bei widerrufener Einwilligung ohne Größen der Eltern. */
   readonly maturity: Readonly<Record<string, Doc>>;
   /**
-   * Anstrengung und Befinden (SCRUM-138) so, wie sie in der Datei stehen (Rohdokumente je Spieler). Was davon
-   * eingespielt werden darf, entscheidet planReports (Regeln: nur fehlende, nur wie vom Spieler gespeichert).
+   * Anstrengung und Befinden (SCRUM-138) so, wie sie in der Datei stehen (Rohdokumente je Spieler). Sie werden nicht
+   * eingespielt (SCRUM-417), nur für den Hinweis gezählt: skippedReportsText.
    */
   readonly selfReports: Readonly<Record<string, readonly Doc[]>>;
   readonly wellness: Readonly<Record<string, readonly Doc[]>>;
@@ -131,8 +131,6 @@ export interface CurrentIds {
   readonly revoked?: RevokedConsent;
   /** Bestehende Reife-Angaben je Spieler (Rohdokument), um den Nachweis des Einverständnisses zu erhalten (SCRUM-280). */
   readonly maturity?: ReadonlyMap<string, Doc | null>;
-  /** Anstrengung und Befinden in der Datenbank (SCRUM-280); fehlt = nichts vorhanden, keine Einwilligung widerrufen. */
-  readonly reports?: ReportState;
   /** Wachstums-Prüfungen und Beobachtungen in der Datenbank (SCRUM-411); fehlt = nichts vorhanden. */
   readonly observations?: ObservationState;
   /** Einheiten außerhalb des Teams in der Datenbank (SCRUM-274); fehlt = nichts vorhanden. */
@@ -154,8 +152,6 @@ export interface BackupSummary {
   readonly measurements: Split;
   /** Reife-Angaben (SCRUM-280): ohne Nachweis des Einverständnisses der Eltern lassen die Regeln kein Einspielen zu. */
   readonly maturity: { readonly restorable: number; readonly skipped: number };
-  /** Anstrengung und Befinden (SCRUM-280): neu angelegt bzw. aus welchem Grund nicht eingespielt. */
-  readonly reports: { readonly selfReports: number; readonly wellness: number; readonly kept: number; readonly withoutConsent: number; readonly unmatched: number };
   /** Wachstums-Prüfungen, Verhaltens- und Kompetenzbeobachtungen (SCRUM-411): neu angelegt bzw. aus welchem Grund nicht. */
   readonly observations: ObservationSummary;
   /** Einheiten außerhalb des Teams (SCRUM-274): fertige Zeilen für die Zusammenfassung. */
@@ -196,7 +192,6 @@ export function summarizeBackup(current: CurrentIds, file: Backup, today: string
       restorable: Object.keys(backup.maturity).filter((playerId) => canRestoreMaturity(backup.maturity[playerId], current.maturity?.get(playerId) ?? null)).length,
       skipped: Object.keys(backup.maturity).filter((playerId) => !canRestoreMaturity(backup.maturity[playerId], current.maturity?.get(playerId) ?? null)).length,
     },
-    reports: (({ selfReports, wellness, ...rest }) => ({ selfReports: selfReports.length, wellness: wellness.length, ...rest }))(planReports(backup, current.reports)),
     observations: observationSummary(backup, current.observations, current.revoked),
     extraSessions: extraSessionLines(backup, current.extraSessions, current.revoked, today),
     lineup: backup.lineup !== null,
@@ -233,13 +228,6 @@ export function summaryLines(summary: BackupSummary): string[] {
     line('Messungen', summary.measurements),
     summary.maturity.restorable ? `Reife-Angaben: ${summary.maturity.restorable} Spieler` : '',
     summary.maturity.skipped ? `Reife-Angaben ohne Nachweis des Einverständnisses der Eltern: ${summary.maturity.skipped} Spieler werden nicht eingespielt (bitte im Profil neu eintragen)` : '',
-    summary.reports.selfReports ? `Anstrengung nach Terminen: ${summary.reports.selfReports} fehlende Angaben werden wiederhergestellt` : '',
-    summary.reports.wellness ? `Befinden nach Terminen: ${summary.reports.wellness} fehlende Angaben werden wiederhergestellt` : '',
-    summary.reports.kept ? `Anstrengung/Befinden: ${summary.reports.kept} Angaben gibt es schon – sie bleiben unverändert` : '',
-    summary.reports.withoutConsent
-      ? `Befinden: ${summary.reports.withoutConsent} Angaben werden nicht eingespielt, weil keine dokumentierte Einwilligung vorliegt oder sie widerrufen ist`
-      : '',
-    summary.reports.unmatched ? `Anstrengung/Befinden: ${summary.reports.unmatched} Angaben passen nicht zu einem Termin mit Teilnahme und werden nicht eingespielt` : '',
     ...observationLines(summary.observations),
     ...summary.extraSessions,
     summary.lineup ? 'Startelf: wird aus der Sicherung übernommen' : '',
@@ -251,7 +239,7 @@ export interface BackupOperation {
   readonly path: readonly string[];
   readonly data: Doc;
   readonly merge: boolean;
-  /** Einzeln und nach allen anderen schreiben (Anstrengung/Befinden, SCRUM-280). */
+  /** Einzeln und nach allen anderen schreiben (Wachstums-Prüfungen, Beobachtungen, Einheiten außerhalb des Teams). */
   readonly alone?: boolean;
 }
 
@@ -266,7 +254,6 @@ export function backupOperations(
     playerCopies?: boolean;
     revoked?: RevokedConsent;
     existingMaturity?: ReadonlyMap<string, Doc | null>;
-    reports?: ReportState;
     observations?: ObservationState;
     extraSessions?: ExtraSessionState;
     now?: Date;
@@ -315,16 +302,6 @@ export function backupOperations(
       if (!keep && uid) data['parentsConsentByUid'] = uid;
     }
     ops.push({ path: ['players', playerId, 'maturity', 'parents'], data, merge: false });
-  }
-  // Anstrengung und Befinden (SCRUM-280): nur fehlende anlegen, mit Vermerk, wer wiederhergestellt hat. Einzeln und als
-  // Letztes geschrieben (alone): die Regeln prüfen Event, Teilnahme und Spieler nach dem Einspielen (Lese-Limit je Vorgang).
-  if (uid) {
-    const plan = planReports(backup, options.reports, options.now);
-    for (const [kind, items] of [['selfReports', plan.selfReports], ['wellness', plan.wellness]] as const) {
-      for (const item of items) {
-        ops.push({ path: ['players', item.playerId, kind, item.eventId], data: { ...item.data, restoredBy: uid, restoredAt: SERVER_TIME }, merge: false, alone: true });
-      }
-    }
   }
   // Wachstums-Prüfungen und Beobachtungen (SCRUM-411): nur fehlende anlegen, mit dem Konto des Schreibenden (Regeln). Einzeln
   // und zuletzt (alone): die Regeln prüfen Spieler, Förderplan und Termin, die dann schon in der Datenbank stehen.

@@ -25,6 +25,7 @@
             Alle Teamdaten in einer Datei, ohne interne Trainer-Notizen. Die Datei enthält persönliche Daten und Gesundheitsdaten: sicher aufbewahren und nicht weitergeben.
             <tk-info topic="Was steht in der Sicherung?">
               <p>Spieler, Events mit allen Bewertungen, Förderpläne, Abwesenheiten, Messwerte, Angaben nach dem Termin (Anstrengung, Befinden), Reife-Angaben und Gegnerprofile.</p>
+              <p>Anstrengung und Befinden stehen nur zum Nachlesen in der Datei: Sie lassen sich zurzeit nicht wieder einspielen.</p>
             </tk-info>
           </div>
           <div>
@@ -41,6 +42,7 @@
             <tk-info topic="Sicherung einspielen">
               <p>Die Datei stammt aus „Sicherung herunterladen“ dieser oder der bisherigen App. Sie wird zuerst geprüft.</p>
               <p>Einträge mit gleicher Kennung werden aktualisiert, neue ergänzt, alles andere bleibt erhalten.</p>
+              <p>Anstrengung und Befinden nach Terminen werden zurzeit nicht zurückgeholt. Diese Angaben können nur Spieler und Eltern selbst eintragen.</p>
             </tk-info>
           </div>
           <input #backupFile class="file" type="file" accept=".json,application/json" aria-label="Sicherungsdatei wählen" (change)="chooseBackup($event)" />
@@ -106,6 +108,9 @@
           <li>{{ line }}</li>
         }
       </ul>
+      @if (pending.skippedReports) {
+        <p class="warn" data-testid="skipped-reports">{{ pending.skippedReports }}</p>
+      }
       <p>Nichts wird gelöscht: Einträge, die nicht in der Sicherung stehen, bleiben erhalten.</p>
       @if (pending.overwrites > 0) {
         <p class="warn">

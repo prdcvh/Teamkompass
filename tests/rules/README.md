@@ -129,3 +129,8 @@ oder andere Teams. Nur Datum, Art, Minuten 1–300, Anstrengung 0–10, Rahmen a
 nicht bei widerrufener Einwilligung, in fremden Vereinen nur mit dokumentierter Einwilligung. Übernahme aus dem zweiten
 Team nur durch den Spieler bzw. die Eltern selbst mit eigenem gültigem Zugang dort, gleichem Geburtsdatum des Spielers
 und dort nicht widerrufener Einwilligung; Dokument-ID `{team}__{termin}` (einmal je Einheit), Datum/Art/Rahmen bleiben.
+
+`self-reports-restore.test.mjs`: Anstrengung und Befinden aus einer Sicherung (SCRUM-417) – Trainer legen unter
+`players/{p}/selfReports` und `players/{p}/wellness` nie etwas an oder ändern es, auch nicht mit dem Vermerk
+`restoredBy`/`restoredAt` (SCRUM-280, bis dahin erlaubt); früher so wiederhergestellte Angaben bleiben lesbar, für Trainer
+löschbar und für Spieler/Eltern in der Frist überschreibbar.

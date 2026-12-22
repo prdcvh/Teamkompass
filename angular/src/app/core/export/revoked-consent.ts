@@ -1,8 +1,7 @@
 /**
  * Sicherung einspielen bei widerrufener Einwilligung (SCRUM-416): Ein Widerruf in der Datenbank wird durch eine ältere
  * Sicherung nie rückgängig gemacht. Reine Funktionen; der Stand der Datenbank wird unmittelbar vor dem Einspielen gelesen
- * (readRevokedConsent) und gilt für alle Teile der Sicherung – Spieler, Gesundheitsdaten, Reife-Angaben und (über
- * ReportState.revoked) Befinden (SCRUM-280).
+ * (readRevokedConsent) und gilt für alle Teile der Sicherung – Spieler, Gesundheitsdaten und Reife-Angaben (SCRUM-280).
  */
 import type { PlayersApi } from '../firebase/players.api';
 import { requiresDocumentedConsent } from '../player/consent';

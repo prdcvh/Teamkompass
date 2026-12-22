@@ -2,9 +2,8 @@ import { type CurrentIds, backupOperations, parseBackup, summarizeBackup, summar
 import { readRevokedConsent } from './revoked-consent';
 
 const TODAY = '2026-10-15';
-const NOW = new Date('2026-10-15T20:00:00Z');
 
-/** Eine Sicherung: p1 mit dokumentierter Einwilligung, Verletzung, Gesundheitsdaten, Reife-Angaben und Befinden; p2 offen. */
+/** Eine Sicherung: p1 mit dokumentierter Einwilligung, Verletzung, Gesundheitsdaten und Reife-Angaben; p2 offen. */
 const raw = (p1: Record<string, unknown> = {}) => ({
   players: [
     { id: 'p1', name: 'Ali Adler', positions: ['ZM'], number: 8, status: 'Verletzt', injuryUntil: '2026-11-01', injuredSince: '2026-10-01', consentStatus: 'granted', consentDate: '2026-09-01', ...p1 },
@@ -17,7 +16,6 @@ const raw = (p1: Record<string, unknown> = {}) => ({
   maturity: {
     p1: { sex: 'm', parentsConsent: true, motherHeight: 170, fatherHeight: 182, motherHeightSource: 'measured', fatherHeightSource: 'reported', parentsConsentDate: '2026-10-01', updatedAt: '2026-10-02T08:00:00.000Z' },
   },
-  wellness: { p1: [{ id: 'e1', playerId: 'p1', eventId: 'e1', date: '2026-09-01', fatigue: 4, sleep: 4, soreness: 4, stress: 4, by: 'player', updatedAt: '2026-09-01T20:00:00.000Z' }] },
 });
 const noCurrent = (): CurrentIds => ({ players: new Set(), events: new Set(), opponents: new Set(), developmentPlans: new Map(), absences: new Map(), measurements: new Map() });
 const own = (players: string[]) => ({ players: new Set(players), strictHealth: false });
@@ -76,30 +74,24 @@ describe('Sicherung einspielen: Widerruf in der Datenbank bleibt bestehen (SCRUM
     expect(summaryLines(summarizeBackup({ ...noCurrent(), revoked }, file))).toContain('Zusatz-Einwilligung (Schmerzen/Krankheit) zurückgenommen – bleibt zurückgenommen: Ali Adler');
   });
 
-  it('mit SCRUM-280: Reife-Angaben ohne Größen der Eltern, Häkchen und Nachweis gültig, kein Befinden', () => {
+  it('mit SCRUM-280: Reife-Angaben ohne Größen der Eltern, Häkchen und Nachweis gültig', () => {
     // Die Datei sagt „dokumentiert“ und enthält Größen der Eltern; in der Datenbank ist die Einwilligung widerrufen.
     const file = parseBackup(raw(), TODAY);
     expect(file.maturity['p1']['motherHeight']).toBe(170);
     const revoked = own(['p1']);
-    const reports = { selfReports: new Map(), wellness: new Map(), revoked: revoked.players };
-    // Ohne Widerruf in der Datenbank: Größen und Befinden wie bisher (Gegenprobe).
-    const before = backupOperations(file, 'uid-trainer', { reports: { ...reports, revoked: new Set<string>() }, now: NOW });
+    // Ohne Widerruf in der Datenbank: Größen wie bisher (Gegenprobe).
+    const before = backupOperations(file, 'uid-trainer');
     expect(op(before, 'players/p1/maturity/parents')!.data['motherHeight']).toBe(170);
-    expect(op(before, 'players/p1/wellness/e1')).toBeTruthy();
 
-    const ops = backupOperations(file, 'uid-trainer', { revoked, reports, now: NOW });
+    const ops = backupOperations(file, 'uid-trainer', { revoked });
     const maturity = op(ops, 'players/p1/maturity/parents')!.data;
     // Wie die Regeln nach dem Schreiben verlangen (revokedAfterWrite → noParentHeights): Größen und Herkunft leer.
     for (const key of PARENT_HEIGHTS) expect(maturity[key] ?? null).toBeNull();
     // Geschlecht und Häkchen bleiben, der Nachweis wie sonst mit dem Konto des einspielenden Trainers (parentsConsentRecordOk).
     expect(maturity).toMatchObject({ playerId: 'p1', sex: 'm', parentsConsent: true, parentsConsentDate: '2026-10-01', parentsConsentByUid: 'uid-trainer' });
-    expect(op(ops, 'players/p1/wellness/e1')).toBeUndefined();
-    // Auch ohne ReportState: der Spieler aus der Datei hat dann keine dokumentierte Einwilligung mehr → kein Befinden.
-    expect(op(backupOperations(file, 'uid-trainer', { revoked, now: NOW }), 'players/p1/wellness/e1')).toBeUndefined();
 
-    const summary = summarizeBackup({ ...noCurrent(), revoked, reports }, file);
+    const summary = summarizeBackup({ ...noCurrent(), revoked }, file);
     expect(summary.maturity).toEqual({ restorable: 1, skipped: 0 });
-    expect(summary.reports.withoutConsent).toBe(1);
     expect(summaryLines(summary)).toContain('Reife-Angaben von Spielern mit widerrufener Einwilligung: 1 Spieler ohne Größen der Eltern');
   });
 

@@ -21,8 +21,8 @@ export class BackupApi {
   private readonly team = inject(CurrentTeam);
 
   /**
-   * Schreibt in Blöcken (Limit 500 je Schreibvorgang), danach die Einzel-Vorgänge (`alone`, z. B. Anstrengung/Befinden,
-   * SCRUM-280: deren Regeln prüfen Event, Teilnahme und Spieler, das sprengt in großen Blöcken das Lese-Limit der Regeln).
+   * Schreibt in Blöcken (Limit 500 je Schreibvorgang), danach die Einzel-Vorgänge (`alone`, z. B. Beobachtungen,
+   * SCRUM-411: deren Regeln prüfen Spieler, Förderplan und Termin, das sprengt in großen Blöcken das Lese-Limit der Regeln).
    * Bricht ein Block ab, bleiben bereits geschriebene Blöcke bestehen.
    */
   async writeAll(operations: readonly WriteOperation[]): Promise<void> {

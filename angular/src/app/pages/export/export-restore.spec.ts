@@ -5,8 +5,8 @@ import { SessionService } from '../../core/auth/session.service';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
 import { Export } from './export';
 
-/** Sicherung einspielen: Anstrengung und Befinden (SCRUM-280), Ende-zu-Ende mit Ersatz-Firebase. */
-describe('Export: Anstrengung und Befinden einspielen (SCRUM-280)', () => {
+/** Sicherung einspielen: Angaben, die nur fehlend oder gar nicht zurückkommen (SCRUM-411, SCRUM-274, SCRUM-417), Ende-zu-Ende mit Ersatz-Firebase. */
+describe('Export: Unterdaten der Spieler einspielen', () => {
   let firebase: FakeFirebase;
   let writes: WriteOperation[][];
 
@@ -42,35 +42,49 @@ describe('Export: Anstrengung und Befinden einspielen (SCRUM-280)', () => {
       expect(root(fixture).querySelector('.backup-dialog li')).toBeTruthy();
     });
   };
+  const notice = (fixture: { nativeElement: unknown }) => root(fixture).querySelector('.backup-dialog [data-testid="skipped-reports"]');
   const dialogButton = (fixture: { nativeElement: unknown }, label: string) =>
     [...root(fixture).querySelectorAll<HTMLButtonElement>('.backup-dialog button')].find((button) => button.textContent?.trim() === label)!;
 
-  it('SCRUM-280: Anstrengung und Befinden – fehlende werden wiederhergestellt, bestehende bleiben, Widerruf gilt', async () => {
+  it('SCRUM-417: Anstrengung und Befinden werden nicht zurückgeholt – Hinweis mit Anzahl vorher und nachher, der Rest kommt an', async () => {
     const fixture = await render();
     TestBed.inject(SessionService).uid.set('uid-trainer');
-    // p1: Anstrengung gibt es schon (bleibt), Befinden fehlt (kommt zurück). p2: Einwilligung in der Datenbank widerrufen.
-    firebase.selfReports.set('p1', 'selfReports', 'e1', { playerId: 'p1', eventId: 'e1', date: '2026-09-01', exertion: 9, by: 'player' });
-    const at = '2026-09-01T19:00:00.000Z';
-    const report = (playerId: string, extra: Record<string, unknown>) => [{ id: 'e1', playerId, eventId: 'e1', date: '2026-09-01', by: 'player', updatedAt: at, ...extra }];
+    const stored = { playerId: 'p1', eventId: 'e1', date: '2026-09-01', exertion: 9, by: 'player' };
+    firebase.selfReports.set('p1', 'selfReports', 'e1', stored);
+    const report = (playerId: string, extra: Record<string, unknown>) => [{ id: 'e1', playerId, eventId: 'e1', date: '2026-09-01', by: 'player', updatedAt: '2026-09-01T19:00:00.000Z', ...extra }];
     await choose(
       fixture,
       JSON.stringify({
         players: [{ id: 'p1', name: 'Ali', consentStatus: 'granted' }, { id: 'p2', name: 'Ben', consentStatus: 'granted' }],
         events: [{ id: 'e1', type: 'Training', title: 'Neu', date: '2026-09-01', ratings: { p1: { attendance: 'present' }, p2: { attendance: 'present' } } }],
         selfReports: { p1: report('p1', { exertion: 6 }), p2: report('p2', { exertion: 5 }) },
-        wellness: { p1: report('p1', { fatigue: 3, sleep: 4, soreness: 5, stress: 6 }), p2: report('p2', { fatigue: 3, sleep: 4, soreness: 5, stress: 6 }) },
+        wellness: { p1: report('p1', { fatigue: 3, sleep: 4, soreness: 5, stress: 6 }) },
       }),
     );
-    const dialog = root(fixture).querySelector('.backup-dialog')!;
-    expect(dialog.textContent).toContain('Anstrengung nach Terminen: 1 fehlende Angaben werden wiederhergestellt');
-    expect(dialog.textContent).toContain('Befinden nach Terminen: 1 fehlende Angaben werden wiederhergestellt');
-    expect(dialog.textContent).toContain('1 Angaben gibt es schon');
-    expect(dialog.textContent).toContain('Befinden: 1 Angaben werden nicht eingespielt');
+    expect(notice(fixture)?.textContent).toContain('Anstrengung und Befinden werden nicht zurückgeholt: Die Datei enthält dazu 3 Angaben (Anstrengung: 2, Befinden: 1).');
     dialogButton(fixture, 'Sicherung einspielen').click();
-    await vi.waitFor(() => expect(writes).toHaveLength(1));
-    const reports = writes[0].filter((op) => op.alone);
-    expect(reports.map((op) => op.path.join('/')).sort()).toEqual(['players/p1/wellness/e1', 'players/p2/selfReports/e1']);
-    expect(reports.every((op) => op.data['restoredBy'] === 'uid-trainer')).toBe(true);
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(root(fixture).textContent).toContain('Die Sicherung wurde eingespielt.');
+    });
+    expect(root(fixture).textContent).toContain('Anstrengung und Befinden wurden nicht zurückgeholt: 3 Angaben (Anstrengung: 2, Befinden: 1) aus der Datei.');
+    expect(root(fixture).querySelector('.error')).toBeNull();
+    const paths = writes[0].map((op) => op.path.join('/'));
+    expect(paths.filter((path) => /selfReports|wellness/.test(path))).toEqual([]);
+    expect(paths).toEqual(expect.arrayContaining(['players/p1', 'players/p2', 'events/e1', 'events/e1/ratings/p1', 'events/e1/ratings/p2']));
+    // Die Angabe in der Datenbank ist unberührt.
+    expect((await firebase.selfReports.readSelfReports('p1', 'selfReports')).map((entry) => entry.data)).toEqual([stored]);
+  });
+  it('SCRUM-417: ohne solche Angaben in der Datei steht kein Hinweis da', async () => {
+    const fixture = await render();
+    await choose(fixture, JSON.stringify({ players: [{ id: 'p1', name: 'Ali' }], events: [], selfReports: {}, wellness: {} }));
+    expect(notice(fixture)).toBeNull();
+    dialogButton(fixture, 'Sicherung einspielen').click();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(root(fixture).textContent).toContain('Die Sicherung wurde eingespielt.');
+    });
+    expect(root(fixture).textContent).not.toContain('wurden nicht zurückgeholt');
   });
   it('SCRUM-411: Wachstums-Prüfungen und Beobachtungen – fehlende kommen zurück, bestehende bleiben, Widerruf gilt', async () => {
     const fixture = await render();
