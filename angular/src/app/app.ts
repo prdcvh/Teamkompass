@@ -3,6 +3,7 @@ import { RouterOutlet } from '@angular/router';
 import { AuthService } from './core/auth/auth.service';
 import { AppUpdateService } from './core/device/app-update.service';
 import { InstallHintService } from './core/device/install-hint.service';
+import { PageLoadService } from './core/device/page-load.service';
 import { SplashService } from './core/device/splash.service';
 import { LiveOutboxService } from './core/live/live-outbox.service';
 import { Button } from './ui/button/button';
@@ -16,6 +17,8 @@ import { Button } from './ui/button/button';
 export class App {
   protected readonly auth = inject(AuthService);
   protected readonly update = inject(AppUpdateService);
+  // Vor der ersten Navigation erzeugt, damit auch ein Fehlschlag beim Öffnen der App gemeldet wird.
+  protected readonly pageLoad = inject(PageLoadService);
   // Früh erzeugen, damit `beforeinstallprompt` nicht verpasst wird.
   private readonly installHint = inject(InstallHintService);
   // Früh erzeugen: schickt beim Öffnen der App noch offene Live-Punkte erneut (Funkloch, SCRUM-216).
