@@ -709,9 +709,104 @@ service cloud.firestore {
           allow read: if isTrainer()
             || ((isPhysio() || (isTeamMember() && memberDoc().data.role in ["player", "parent"] && resource.data.playerId == memberDoc().data.get('playerId', null)))
               && !consentRevoked(playerId));
-          allow create: if isTrainer() && mayStoreHealth(playerId);
-          allow update: if (isTrainer() && mayStoreHealth(playerId)) || physioReviewOnly();
+          allow create: if isTrainer() && mayStoreHealth(playerId) && measurementOk(request.resource.data);
+          allow update: if (isTrainer() && mayStoreHealth(playerId)
+              && request.resource.data.get('kind', null) == resource.data.get('kind', null)
+              && measurementOk(request.resource.data))
+            || physioReviewOnly();
           allow delete: if isTrainer();
+
+          // Inhalt je nach Art (SCRUM-404). In dieser Sammlung liegen zwei Arten von Dokumenten: Wachstumsmessungen (ohne
+          // `kind`) und Feldtests (kind "fieldTest"). Die Art ist nach dem Anlegen fest (siehe update).
+          function measurementOk(data) {
+            return data.get('kind', null) == 'fieldTest' ? fieldTestOk(data) : growthMeasurementOk(data);
+          }
+
+          // Wachstumsmessung: bewusst locker, damit alte Eintraege aenderbar bleiben. Neue oder geaenderte Felder nur aus
+          // der bekannten Liste (measurement.ts, docFromMeasurement) - also keine Feldtest-Felder; unbekannte Felder, die
+          // schon im Dokument stehen, stoeren nicht.
+          function growthMeasurementOk(data) {
+            return data.get('kind', null) == null
+              && data.get('playerId', playerId) == playerId
+              && (resource == null ? data.keys() : data.diff(resource.data).addedKeys().union(data.diff(resource.data).changedKeys()))
+                .hasOnly(['id', 'playerId', 'date', 'height', 'weight', 'time', 'station', 'protocol', 'heightReadings', 'weightReadings', 'sittingReadings', 'sittingBoxCm', 'sittingHeight', 'quality', 'flags', 'changes', 'review']);
+          }
+
+          // Feldtest: genau die Felder aus docFromFieldTest (field-test.ts); `id` steht nur in eingespielten Sicherungen.
+          function fieldTestOk(data) {
+            return data.keys().hasOnly(['id', 'playerId', 'kind', 'date', 'sessionId', 'protocolId', 'protocolVersion', 'unit', 'method', 'tester', 'surface', 'conditions', 'attempts', 'recordedAt'])
+              && data.keys().hasAll(['playerId', 'kind', 'date', 'sessionId', 'protocolId', 'protocolVersion', 'unit', 'method', 'tester', 'surface', 'conditions', 'attempts', 'recordedAt'])
+              && data.playerId == playerId
+              && data.get('id', measurementId) == measurementId
+              && data.sessionId is string && data.sessionId.size() > 0 && data.sessionId.size() <= 80
+              && data.tester is string && data.tester.size() > 0 && data.tester.size() <= 60
+              && data.conditions is string && data.conditions.size() <= 120
+              && data.surface in ['', 'artificial', 'grass', 'indoor', 'track', 'other']
+              && data.protocolId is string && data.protocolVersion is string
+              && fieldTestTimesOk(data.date, data.recordedAt)
+              && fieldTestValuesOk(data, fieldTestProtocol(data.protocolId + '@' + data.protocolVersion));
+          }
+
+          // Testprotokolle: Kennung@Version -> Einheit, Methoden, Zahl der Versuche, Wertebereich, Nachkommastellen (scale
+          // 1/10/100) und Schrittweite (step, 0 = keine). Gleiche Liste in der App: field-test-protocols.ts
+          // (tests/field-test-rules.test.mjs prueft das). Neue Protokollversion: hier UND in der App ergaenzen, alte
+          // Zeilen stehen lassen (Sicherungen enthalten alte Ergebnisse).
+          function fieldTestProtocol(key) {
+            return key == 'sprint-10@1.0' ? {'unit': 's', 'methods': ['light-gate', 'video', 'stopwatch'], 'attempts': 3, 'min': 1, 'max': 4, 'scale': 100, 'step': 0}
+              : key == 'sprint-20@1.0' ? {'unit': 's', 'methods': ['light-gate', 'video', 'stopwatch'], 'attempts': 3, 'min': 2, 'max': 6, 'scale': 100, 'step': 0}
+              : key == 'cod-505-left@1.0' ? {'unit': 's', 'methods': ['light-gate', 'video', 'stopwatch'], 'attempts': 3, 'min': 1.5, 'max': 5, 'scale': 100, 'step': 0}
+              : key == 'cod-505-right@1.0' ? {'unit': 's', 'methods': ['light-gate', 'video', 'stopwatch'], 'attempts': 3, 'min': 1.5, 'max': 5, 'scale': 100, 'step': 0}
+              : key == 'cmj@1.0' ? {'unit': 'cm', 'methods': ['contact-mat', 'force-plate', 'jump-app'], 'attempts': 3, 'min': 5, 'max': 80, 'scale': 10, 'step': 0}
+              : key == 'yoyo-ir1@1.0' ? {'unit': 'm', 'methods': ['audio'], 'attempts': 1, 'min': 40, 'max': 5000, 'scale': 1, 'step': 40}
+              : key == 'passing@1.0' ? {'unit': 'Treffer', 'methods': ['observer', 'video'], 'attempts': 2, 'min': 0, 'max': 10, 'scale': 1, 'step': 0}
+              : key == 'dribbling@1.0' ? {'unit': 's', 'methods': ['light-gate', 'video', 'stopwatch'], 'attempts': 2, 'min': 3, 'max': 60, 'scale': 100, 'step': 0}
+              : null;
+          }
+
+          function fieldTestValuesOk(data, protocol) {
+            return protocol != null
+              && data.unit == protocol.unit
+              && data.method in protocol.methods
+              && data.attempts is list
+              && data.attempts.size() >= 1 && data.attempts.size() <= protocol.attempts
+              && attemptOk(data.attempts[0], protocol)
+              && (data.attempts.size() < 2 || (attemptOk(data.attempts[1], protocol) && data.attempts[1].n > data.attempts[0].n))
+              && (data.attempts.size() < 3 || (attemptOk(data.attempts[2], protocol) && data.attempts[2].n > data.attempts[1].n))
+              // Regeln kennen keine Schleifen: ein Protokoll mit mehr als 3 Versuchen braucht hier weitere Zeilen.
+              && data.attempts.size() <= 3;
+          }
+
+          // Ein Versuch: Nummer, Wert, gueltig. Ohne Wert (null) nur als ungueltiger Versuch, z. B. Fehlstart.
+          function attemptOk(attempt, protocol) {
+            return attempt is map
+              && attempt.keys().hasOnly(['n', 'value', 'valid']) && attempt.keys().hasAll(['n', 'value', 'valid'])
+              && attempt.n is int && attempt.n >= 1 && attempt.n <= protocol.attempts
+              && attempt.valid is bool
+              && ((attempt.value == null && attempt.valid == false)
+                || (attempt.value is number
+                  && attempt.value >= protocol.min && attempt.value <= protocol.max
+                  && math.round(attempt.value * protocol.scale) / (protocol.scale * 1.0) == attempt.value
+                  && (protocol.step == 0 || int(attempt.value) % protocol.step == 0)));
+          }
+
+          // Testtag ab 2000 und nicht in der Zukunft: der Tag hat (Berliner Zeit, grob in UTC wie reportWindowOpen) schon
+          // begonnen. Erfasst (recordedAt, UTC, Geraetezeit) nicht in der Zukunft und nicht vor dem Testtag (14 Stunden
+          // Spielraum fuer Zeitzonen). Eine Stunde Spielraum fuer vorgehende Geraeteuhren. Spaeteres Nachsenden
+          // (offline erfasst) und alte Sicherungen bleiben moeglich.
+          function fieldTestTimesOk(date, recordedAt) {
+            return date is string && date.matches('^20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$')
+              && recordedAt is string
+              && recordedAt.matches('^20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])T([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9][.][0-9]{3}Z$')
+              && fieldTestInstantsOk(isoDay(date), isoDay(recordedAt[0:10]) + duration.time(int(recordedAt[11:13]), int(recordedAt[14:16]), int(recordedAt[17:19]), 0));
+          }
+          function isoDay(day) {
+            return timestamp.date(int(day[0:4]), int(day[5:7]), int(day[8:10]));
+          }
+          function fieldTestInstantsOk(testDay, recorded) {
+            return testDay <= request.time + duration.value(3, 'h')
+              && recorded <= request.time + duration.value(1, 'h')
+              && recorded >= testDay - duration.value(14, 'h');
+          }
         }
 
         // Trainerpruefung "Wachstum und Belastung gemeinsam ansehen" (SCRUM-257, docs/reife-kompass-wachstum-belastung-
