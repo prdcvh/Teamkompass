@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { ExtraSessionsService } from '../../core/analysis/extra-sessions.service';
 import { formatDate } from '../../core/events/event';
 import { FileOutput } from '../../core/export/file-output';
 import {
@@ -30,7 +31,7 @@ import { Dialog } from '../../ui/dialog/dialog';
 import { ComplaintConsent } from './complaint-consent';
 import { HealthReasonsTask } from './health-reasons-task';
 
-type Pending = 'grant' | 'status' | 'absences' | 'measurements' | 'maturity' | 'growthReviews' | 'wellness';
+type Pending = 'grant' | 'status' | 'absences' | 'measurements' | 'maturity' | 'growthReviews' | 'wellness' | 'extraSessions';
 
 /**
  * Einwilligung im Spielerprofil (nur Trainer, SCRUM-245): Stand der Einwilligung mit Datum und wer sie eingetragen hat,
@@ -55,10 +56,10 @@ type Pending = 'grant' | 'status' | 'absences' | 'measurements' | 'maturity' | '
           <div class="task" role="region" aria-labelledby="task-title">
             <h3 id="task-title">Aufgabe: Gesundheitsdaten prüfen und löschen</h3>
             <p>Die Einwilligung ist widerrufen. Spieler, Eltern und Medizin sehen diese Daten nicht mehr – du schon. Bitte prüfen und löschen, was nicht aus einem anderen Grund aufbewahrt werden muss. Gelöscht wird erst nach deiner Bestätigung.</p>
-            @if (!records.ready() || !maturityLoaded() || !reviewsLoaded()) {
+            @if (!records.ready() || !maturityLoaded() || !reviewsLoaded() || !extraLoaded()) {
               <p class="muted" role="status">Daten werden geladen …</p>
             } @else if (nothingLeft()) {
-              <p class="done">Keine Gesundheitsdaten mehr gespeichert (Status, Abwesenheiten, Messwerte, Befinden, Angaben für den Reife-Kompass, Prüfungen „Wachstum und Belastung“).</p>
+              <p class="done">Keine Gesundheitsdaten mehr gespeichert (Status, Abwesenheiten, Messwerte, Befinden, Angaben für den Reife-Kompass, Prüfungen „Wachstum und Belastung“, Einheiten außerhalb des Teams).</p>
             } @else {
               <ul>
                 @if (statusStored()) {
@@ -97,7 +98,16 @@ type Pending = 'grant' | 'status' | 'absences' | 'measurements' | 'maturity' | '
                     <button tkButton size="sm" type="button" class="danger" (click)="ask('wellness')">Alle löschen</button>
                   </li>
                 }
+                @if (extraCount() > 0) {
+                  <li data-test="consent-task-extra-sessions">
+                    <span>{{ extraCount() }} Einheit(en) außerhalb des Teams</span>
+                    <button tkButton size="sm" type="button" class="danger" (click)="ask('extraSessions')">Alle löschen</button>
+                  </li>
+                }
               </ul>
+              @if (extraSessions.failed()) {
+                <p class="error" role="alert">Die Einheiten außerhalb des Teams konnten nicht gelesen werden.</p>
+              }
               @if (selfReports.wellnessFailed()) {
                 <p class="error" role="alert">Das Befinden konnte nicht gelesen werden.</p>
               }
@@ -149,6 +159,7 @@ export class ConsentPanel {
   protected readonly maturity = inject(MaturityService);
   protected readonly reviews = inject(GrowthReviewsService);
   protected readonly selfReports = inject(SelfReportsService);
+  protected readonly extraSessions = inject(ExtraSessionsService);
   private readonly team = inject(CurrentTeam);
   private readonly files = inject(FileOutput);
 
@@ -169,6 +180,9 @@ export class ConsentPanel {
   /** Befinden (SCRUM-281) dieses Spielers geladen? Nicht lesbar zählt als geladen, dann steht eine Fehlermeldung da. */
   protected readonly wellnessLoaded = computed(() => this.selfReports.playerId() === this.player().id && (this.selfReports.wellnessReadable() || this.selfReports.wellnessFailed()));
   protected readonly wellnessCount = computed(() => (this.selfReports.playerId() === this.player().id ? this.selfReports.wellness().size : 0));
+  /** Einheiten außerhalb des Teams (SCRUM-464): nach dem Widerruf nur die Anzahl; nicht lesbar ist nicht „keine“. */
+  protected readonly extraLoaded = computed(() => this.extraSessions.playerId() === this.player().id && (this.extraSessions.readable() || this.extraSessions.failed()));
+  protected readonly extraCount = computed(() => (this.extraSessions.playerId() === this.player().id ? this.extraSessions.sessions().length : 0));
   /** Messwerte und Feldtest-Ergebnisse (SCRUM-263) liegen in derselben Sammlung und werden gemeinsam gelöscht. */
   protected readonly measurementCount = computed(() => this.records.measurementList().length + this.records.fieldTests().length);
   protected readonly measurementLabel = computed(() => {
@@ -185,7 +199,9 @@ export class ConsentPanel {
       this.reviews.reviews().length === 0 &&
       this.reviews.state() !== 'error' &&
       this.wellnessCount() === 0 &&
-      this.selfReports.wellnessReadable(),
+      this.selfReports.wellnessReadable() &&
+      this.extraCount() === 0 &&
+      !this.extraSessions.failed(),
   );
   protected readonly stateLabel = computed(() => {
     const player = this.player();
@@ -226,6 +242,8 @@ export class ConsentPanel {
         return `Alle ${this.reviews.reviews().length} Prüfungen „Wachstum und Belastung“ von ${name} (Datum, Trainer, Maßnahme) werden gelöscht. Die Förderpläne selbst bleiben. Das lässt sich nicht rückgängig machen.`;
       case 'wellness':
         return `Alle ${this.wellnessCount()} Befinden-Angaben (Müdigkeit, Schlaf, Muskelkater, Stress, Beschwerden) von ${name} werden gelöscht. Die Anstrengung nach den Terminen bleibt. Das lässt sich nicht rückgängig machen.`;
+      case 'extraSessions':
+        return `Alle ${this.extraCount()} Einheiten außerhalb des Teams von ${name} werden gelöscht. Das lässt sich nicht rückgängig machen.`;
       case 'maturity':
         return `Die Angaben für den Reife-Kompass von ${name} (Größe der Eltern, Einverständnis der Eltern, Geschlecht für die Formel) werden gelöscht. Ein Reifestand lässt sich danach nicht mehr berechnen. Das lässt sich nicht rückgängig machen.`;
       default:
@@ -285,6 +303,7 @@ export class ConsentPanel {
     if (kind === 'maturity') return this.maturity.remove(player.id);
     if (kind === 'growthReviews') return this.reviews.removeAll();
     if (kind === 'wellness') return this.selfReports.removeAllWellness();
+    if (kind === 'extraSessions') return this.extraSessions.removeAll();
     for (const measurement of [...this.records.measurementList()]) if (!(await this.measurements.deleteMeasurement(measurement.id, { recalculate: false }))) return false;
     for (const result of [...this.records.fieldTests()]) if (!(await this.fieldTests.deleteResult(result.id))) return false;
     return true;
