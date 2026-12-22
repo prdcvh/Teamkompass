@@ -3,8 +3,8 @@ import { EventsService } from '../../core/events/events.service';
 import { formatDate } from '../../core/events/event';
 import { LayoutService } from '../../core/shell/layout.service';
 import { type Candidate, eligibleCandidates, formationOptions, assignmentsFromPreview, suggestedLineup } from '../../core/lineup/formation-assignment';
-import { type Assignments, benchOf, fitToFormat, formationName, lineupGrade, lineupIsEmpty, moveToZone, nextGame, onPitchIds, previousGameWithLineup, removeFromPitch, swapPlayers, zoneOf, zonesForFormat } from '../../core/lineup/lineup';
-import { PITCH_ZONES, type Zone, outOfPosition } from '../../core/lineup/pitch';
+import { type Assignments, benchOf, fitToFormat, formationName, lineupGrade, lineupIsEmpty, moveToZone, nextGame, onPitchIds, pitchNames, previousGameWithLineup, removeFromPitch, swapPlayers, zoneOf, zonesForFormat } from '../../core/lineup/lineup';
+import { PITCH_ROWS, type Zone, outOfPosition } from '../../core/lineup/pitch';
 import { GAME_FORMATS, type GameFormat, ROTATION_HINT, gameFormatInfo, isGameFormat } from '../../core/lineup/game-format';
 import { LineupService } from '../../core/lineup/lineup.service';
 import { type DropTarget, dropPlayer } from '../../core/lineup/lineup-drop';
@@ -112,22 +112,32 @@ export class Lineup implements OnInit {
 
   /** Zonen mit ihren Spielern, bereit zum Anzeigen. */
   protected readonly visibleZones = computed(() => zonesForFormat(this.format(), this.assignments()));
-  protected readonly board = computed(() =>
-    this.visibleZones().map((zone) => ({
-      zone,
-      ...PITCH_ZONES[zone],
-      chips: this.assignments()[zone].flatMap((id) => {
-        const entry = this.byId().get(id);
-        return entry ? [{ player: entry.player, grade: entry.grade, off: outOfPosition(entry.player, zone) }] : [];
+  private readonly names = computed(() => pitchNames(this.entries().map((entry) => entry.player)));
+  /** Reihen des Spielfelds mit ihren Zonen und Spielern, bereit zum Anzeigen; Reihen ohne angebotene Zone entfallen. */
+  protected readonly board = computed(() => {
+    const visible = new Set(this.visibleZones());
+    return PITCH_ROWS.map((row) => ({
+      key: row.mid,
+      sided: [row.left, row.right].some((zone) => zone && visible.has(zone)),
+      cells: (['left', 'mid', 'right'] as const).flatMap((place) => {
+        const zone = row[place];
+        if (!zone || !visible.has(zone)) return [];
+        const chips = this.assignments()[zone].flatMap((id) => {
+          const entry = this.byId().get(id);
+          return entry ? [{ player: entry.player, label: this.names().get(id)!, off: outOfPosition(entry.player, zone) }] : [];
+        });
+        return [{ zone, place, chips }];
       }),
-    })),
-  );
+    })).filter((row) => row.cells.length > 0);
+  });
 
   protected readonly target = signal<Target | null>(null);
   protected readonly zoneTarget = computed(() => {
     const target = this.target();
     return target?.kind === 'zone' ? target : null;
   });
+  /** Voller Name des angetippten Feldspielers: auf der Karte steht er ggf. gekürzt (SCRUM-429). */
+  protected readonly currentPlayerName = computed(() => this.byId().get(this.zoneTarget()?.playerId ?? '')?.player.name ?? '');
   protected readonly benchTarget = computed(() => this.target()?.kind === 'bench');
   protected readonly dialogTitle = computed(() => {
     const target = this.target();

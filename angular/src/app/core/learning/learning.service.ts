@@ -182,7 +182,7 @@ export class LearningService {
       () => this.sync.clearError(),
       (error) => {
         console.error(error);
-        this.sync.fail(`${failure} ${authErrorMessage(errorCode(error))}`);
+        this.sync.fail(`${failure} ${authErrorMessage(errorCode(error), this.session.role())}`);
       },
     );
   }

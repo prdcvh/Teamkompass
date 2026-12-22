@@ -30,11 +30,11 @@ tk-clothing .skin {
 }
 
 tk-clothing .top {
-  fill: var(--tk-blue);
+  fill: var(--tk-red);
 }
 
 tk-clothing .top.thick {
-  fill: var(--tk-blue);
+  fill: var(--tk-red);
   stroke-width: 3;
 }
 

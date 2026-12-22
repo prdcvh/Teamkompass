@@ -63,8 +63,8 @@
       </tk-card>
 
       <div class="layout">
-        <tk-card>
-          <div class="panel">
+        <tk-card class="pitch-card">
+          <div class="panel pitch-panel">
             @if (dropMessage()) {
               <p class="error" role="alert" data-testid="drop-message">{{ dropMessage() }}</p>
             }
@@ -72,36 +72,40 @@
               <p class="muted hint">Tippe auf eine Position oder einen Spieler – oder zieh Spieler zwischen Bank und Feld hin und her.</p>
             }
             <div class="pitch" role="group" aria-label="Spielfeld" [class.dragging]="drag.ghost() !== null">
-              @for (zone of board(); track zone.zone) {
-                <div
-                  class="zone"
-                  [class.empty]="zone.chips.length === 0"
-                  [class.over]="drag.over() === 'zone:' + zone.zone"
-                  [attr.data-drop]="'zone:' + zone.zone"
-                  [style.left.%]="zone.x"
-                  [style.top.%]="zone.y"
-                  [style.width.%]="zone.width"
-                >
-                  @if (zone.chips.length === 0) {
-                    <button type="button" class="slot" (click)="openZone(zone.zone, null)" [attr.aria-label]="'Position ' + zone.zone + ' besetzen'">{{ zone.zone }}</button>
-                  }
-                  @for (chip of zone.chips; track chip.player.id) {
-                    <button
-                      type="button"
-                      class="chip"
-                      [class.off]="chip.off"
-                      [class.drag-source]="drag.ghost()?.playerId === chip.player.id"
-                      [class.over]="drag.over() === 'player:' + zone.zone + ':' + chip.player.id"
-                      [attr.data-drop]="'player:' + zone.zone + ':' + chip.player.id"
-                      [attr.data-draggable]="lineup.canEdit() ? 'true' : null"
-                      (pointerdown)="drag.start($event, chip.player.id, chip.player.number + ' ' + chip.player.name.split(' ')[0], true, lineup.canEdit())"
-                      (click)="openZone(zone.zone, chip.player.id)"
-                      [attr.aria-label]="chip.player.name + ', ' + zone.zone + (chip.off ? ', nicht auf eigener Position' : '') + ', ändern'"
+              @for (row of board(); track row.key) {
+                <div class="row" [class.sided]="row.sided">
+                  @for (cell of row.cells; track cell.zone) {
+                    <div
+                      class="zone {{ cell.place }}"
+                      [class.empty]="cell.chips.length === 0"
+                      [class.over]="drag.over() === 'zone:' + cell.zone"
+                      [attr.data-drop]="'zone:' + cell.zone"
                     >
-                      <em>{{ zone.zone }}</em>
-                      <strong>{{ chip.player.number }} {{ chip.player.name.split(' ')[0] }}</strong>
-                      <span>Note {{ gradeLabel(chip.grade) }}</span>
-                    </button>
+                      @if (cell.chips.length === 0) {
+                        <button type="button" class="slot" (click)="openZone(cell.zone, null)" [attr.aria-label]="'Position ' + cell.zone + ' besetzen'">{{ cell.zone }}</button>
+                      }
+                      @for (chip of cell.chips; track chip.player.id) {
+                        <button
+                          type="button"
+                          class="chip"
+                          [class.off]="chip.off"
+                          [class.drag-source]="drag.ghost()?.playerId === chip.player.id"
+                          [class.over]="drag.over() === 'player:' + cell.zone + ':' + chip.player.id"
+                          [attr.data-drop]="'player:' + cell.zone + ':' + chip.player.id"
+                          [attr.data-draggable]="lineup.canEdit() ? 'true' : null"
+                          (pointerdown)="drag.start($event, chip.player.id, (chip.label.first + ' ' + chip.label.initial).trim(), true, lineup.canEdit())"
+                          (click)="openZone(cell.zone, chip.player.id)"
+                          [attr.title]="chip.player.name"
+                          [attr.aria-label]="chip.player.name + ', ' + cell.zone + (chip.off ? ', nicht auf eigener Position' : '') + ', ändern'"
+                        >
+                          <em>{{ cell.zone }}</em>
+                          <strong
+                            ><span class="first">{{ chip.label.first }}</span
+                            >@if (chip.label.initial) {<span class="initial">&nbsp;{{ chip.label.initial }}</span>}</strong
+                          >
+                        </button>
+                      }
+                    </div>
                   }
                 </div>
               }
@@ -211,6 +215,9 @@
         }
       </div>
     } @else {
+      @if (currentPlayerName()) {
+        <p class="current-player" data-testid="current-player">Auf dieser Position: <strong>{{ currentPlayerName() }}</strong></p>
+      }
       <label class="tk-label">
         Spieler suchen
         <input class="tk-input" type="search" placeholder="Name, Position oder Nummer" [value]="query()" (input)="query.set(valueOf($event))" />

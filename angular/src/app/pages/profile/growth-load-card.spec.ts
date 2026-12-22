@@ -49,6 +49,14 @@ describe('Profil: Wachstum, Belastung und Befinden', () => {
     expect(text(q(fixture, 'tk-growth-load-card tbody tr'))).not.toMatch(/Ø 0\b/);
   });
 
+  it('die Titel aller drei Teildiagramme liegen im Bild, die oberste Zeile wird nicht abgeschnitten', async () => {
+    const { fixture } = await renderProfileExtras('trainer', withLoad);
+    const titles = qa<SVGTextElement>(fixture, 'tk-growth-load-card svg.chart text.panel-title');
+    expect(titles).toHaveLength(3);
+    // Die Grundlinie steht 6 px über dem Teildiagramm; die Schrift reicht etwa 12 px darüber hinaus.
+    for (const title of titles) expect(Number(title.getAttribute('y'))).toBeGreaterThanOrEqual(12);
+  });
+
   it('der Wachstumshinweis lässt sich öffnen und nennt Intervall, Aktualität und Messqualität', async () => {
     const { fixture } = await renderProfileExtras('trainer', withLoad);
     const details = q(fixture, 'tk-growth-load-card tk-disclosure[data-testid="growth-hint"]');
