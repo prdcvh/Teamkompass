@@ -3,6 +3,9 @@
  * Förderplan mit der Maßnahme. Eigenes Dokument `players/{id}/growthReviews/{id}` (nicht im Förderplan-Dokument, das
  * auch Spieler, Eltern und Vereinsadmin lesen); lesen und schreiben nur Trainer. Regeln: docs/reife-kompass-wachstum-
  * belastung-hinweis.md §5. Eine Notiz wird nie geändert, nur angelegt oder gelöscht.
+ *
+ * Nachweis (SCRUM-397): `createdAt` setzt beim Schreiben der Server (ältere Notizen: Text vom Handy), maßgeblich ist
+ * `byUid`. `originalCreatedAt` tragen nur aus einer Sicherung wiederhergestellte Notizen.
  */
 import { isIsoDate } from '../shared/dates';
 
@@ -22,7 +25,10 @@ export interface GrowthReview {
   readonly byUid: string;
   /** Maßnahme (Freitext des Trainers). */
   readonly action: string;
+  /** Zeitpunkt des Dokumentierens (ISO-Text); leer, solange der Server ihn noch nicht vergeben hat. */
   readonly createdAt: string;
+  /** Aus einer Sicherung wiederhergestellt: Name und Zeitpunkt stammen aus der Datei. */
+  readonly restored?: boolean;
 }
 
 export interface GrowthReviewDraft {
@@ -44,6 +50,13 @@ export function validateGrowthReview(draft: GrowthReviewDraft, planIds: readonly
   return errors;
 }
 
+/** Text bleibt, ein Server-Zeitstempel wird zum ISO-Text; alles andere (auch „noch nicht vergeben“) ist leer. */
+function timeText(value: unknown): string {
+  if (typeof value === 'string') return value;
+  const date = (value as { toDate?: () => Date } | null | undefined)?.toDate?.();
+  return date ? date.toISOString() : '';
+}
+
 export function growthReviewFromDoc(id: string, data: Readonly<Record<string, unknown>>): GrowthReview | null {
   const text = (value: unknown) => (typeof value === 'string' ? value : '');
   const review = {
@@ -54,13 +67,15 @@ export function growthReviewFromDoc(id: string, data: Readonly<Record<string, un
     by: text(data['by']),
     byUid: text(data['byUid']),
     action: text(data['action']),
-    createdAt: text(data['createdAt']),
+    createdAt: timeText(data['originalCreatedAt'] ?? data['createdAt']),
+    ...(data['originalCreatedAt'] === undefined ? {} : { restored: true }),
   };
   return review.hintKey && isIsoDate(review.date) ? review : null;
 }
 
+/** Felder beim Speichern; `createdAt` ergänzt `PlayerRecordsApi.saveGrowthReview` als Server-Zeit. */
 export function docFromGrowthReview(review: GrowthReview): Record<string, unknown> {
-  return { planId: review.planId, hintKey: review.hintKey, date: review.date, by: review.by, byUid: review.byUid, action: review.action, createdAt: review.createdAt };
+  return { planId: review.planId, hintKey: review.hintKey, date: review.date, by: review.by, byUid: review.byUid, action: review.action };
 }
 
 /** Die jüngste Prüfung zum Hinweis `hintKey`, die bis zum Tag `day` dokumentiert ist (oder null). */

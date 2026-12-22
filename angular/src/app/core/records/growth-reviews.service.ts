@@ -19,8 +19,8 @@ export class GrowthReviewsService {
   readonly state = signal<'idle' | 'loading' | 'ready' | 'error'>('idle');
   readonly error = signal('');
   readonly visible = computed(() => this.session.role() === 'trainer');
-  /** Name, der als prüfender Trainer eingetragen wird. */
-  readonly reviewer = computed(() => (this.session.displayName().trim() || this.session.email() || 'Trainer').slice(0, MAX_REVIEW_BY));
+  /** Name, der als prüfender Trainer eingetragen wird: E-Mail vor dem „@“ – genau das verlangen die Regeln (SCRUM-397). */
+  readonly reviewer = computed(() => (this.session.email()?.split('@')[0] || 'Trainer').slice(0, MAX_REVIEW_BY));
 
   private unsubscribe: (() => void) | null = null;
   private generation = 0;
@@ -92,7 +92,7 @@ export class GrowthReviewsService {
       createdAt: new Date().toISOString(),
     };
     try {
-      await this.api.savePlayerRecord(playerId, 'growthReviews', review.id, docFromGrowthReview(review));
+      await this.api.saveGrowthReview(playerId, review.id, docFromGrowthReview(review));
       this.reviews.update((list) => [...list.filter((item) => item.id !== review.id), review]);
       return {};
     } catch (error) {

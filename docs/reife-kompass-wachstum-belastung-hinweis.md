@@ -65,15 +65,21 @@ auffällig markierte Messungen zählen wie bisher gar nicht.
 
 - Der Trainer öffnet den Hinweis im Spielerprofil (Karte „Wachstum, Belastung und Befinden“) und dokumentiert:
   **Förderplan** (ein vorhandener Plan des Spielers), **Datum** der Prüfung (heute oder früher), **Maßnahme**
-  (Freitext, höchstens 400 Zeichen). Der **Name** des prüfenden Trainers und sein Konto werden automatisch eingetragen.
+  (Freitext, höchstens 400 Zeichen). Der **Name** des prüfenden Trainers (E-Mail vor dem „@“), sein Konto und der
+  Zeitpunkt des Dokumentierens (Serverzeit) werden automatisch eingetragen.
 - Gespeichert wird **ein eigenes Dokument** `teams/{team}/players/{id}/growthReviews/{prüfung}` mit genau diesen
   Feldern (plus Kennung des Hinweises und Spieler). Es liegt bewusst **nicht im Förderplan-Dokument**: Förderpläne
   lesen auch Spieler, Eltern (auch nach Widerruf) und der Vereinsadmin; die Prüfung beruht aber auf Gesundheitsdaten.
 - Regeln (`firestore.rules`): lesen nur Trainer; anlegen nur Trainer, nur diese Felder, nur zu einem bestehenden
   Förderplan, nur mit dem eigenen Konto, nicht bei widerrufener Einwilligung, fremde Vereine nur mit dokumentierter
   Einwilligung; ändern nie (eine Notiz bleibt, wie sie ist); löschen Trainer.
+- Nachweis (SCRUM-397): `createdAt` ist immer die Serverzeit; das Datum der Prüfung liegt nie in der Zukunft.
+  Maßgeblich ist das Konto (`byUid`); der Name ist nur Anzeigetext und muss beim Dokumentieren zum eigenen Konto passen.
+  Ausnahme: Aus einer Sicherung wiederhergestellte Notizen behalten Name und ursprünglichen Zeitpunkt
+  (`originalCreatedAt`) und sind in der App mit „(aus einer Sicherung)“ gekennzeichnet. Ob diese beiden Angaben wirklich
+  aus einer Sicherung stammen, können die Regeln nicht prüfen. Ältere Notizen (Zeitpunkt als Text vom Handy) bleiben.
 - Widerruf: Die Notizen erscheinen in der Aufgabe „Gesundheitsdaten prüfen und löschen“; beim Löschen eines Spielers
-  werden sie mitgelöscht. Sie sind nicht im Export und nicht in der Datensicherung.
+  werden sie mitgelöscht. Export und Datensicherung enthalten sie (SCRUM-411).
 - Die Maßnahme ist Text des Trainers. Die App leitet daraus nichts ab und ändert keine Belastung, Teilnahme oder
   Verfügbarkeit.
 

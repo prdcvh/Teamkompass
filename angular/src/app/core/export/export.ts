@@ -83,6 +83,15 @@ function reportDoc(raw: RawDoc, fields: readonly string[]): Doc {
   return doc;
 }
 
+/**
+ * Wachstums-Prüfung (SCRUM-397): `createdAt` als ISO-Text, wann sie ursprünglich dokumentiert wurde – der
+ * Server-Zeitstempel wäre als JSON nicht wieder einspielbar.
+ */
+function reviewTime(data: RawDoc['data']): Doc {
+  const created = data['originalCreatedAt'] ?? data['createdAt'];
+  return { createdAt: typeof created === 'string' ? created : (isoOf(created) ?? '') };
+}
+
 const SELF_REPORT_FIELDS = ['playerId', 'eventId', 'date', 'exertion', 'by'] as const;
 const WELLNESS_DOC_FIELDS = ['playerId', 'eventId', 'date', ...WELLNESS_FIELDS, 'by'] as const;
 
@@ -102,8 +111,8 @@ export function buildExport(input: ExportInput): ExportData {
     for (const [playerId, rating] of input.ratings.get(eventId) ?? new Map<string, Rating>()) result[playerId] = docFromRating(rating);
     return result;
   };
-  const observations = (group: (typeof OBSERVATION_GROUPS)[number]) =>
-    byPlayer(input[group] ?? new Map<string, readonly RawDoc[]>(), players, (raw) => ({ id: raw.id, ...observationDoc(raw.data, group) }));
+  const observations = (group: (typeof OBSERVATION_GROUPS)[number], extra: (data: RawDoc['data']) => Doc = () => ({})) =>
+    byPlayer(input[group] ?? new Map<string, readonly RawDoc[]>(), players, (raw) => ({ id: raw.id, ...observationDoc(raw.data, group), ...extra(raw.data) }));
   return {
     app: 'TeamKompass',
     teamId: input.teamId,
@@ -124,7 +133,7 @@ export function buildExport(input: ExportInput): ExportData {
     ),
     selfReports: byPlayer(input.selfReports ?? new Map(), players, (raw) => reportDoc(raw, SELF_REPORT_FIELDS), (raw) => selfReportFromDoc(raw.id, raw.data) !== null),
     wellness: byPlayer(input.wellness ?? new Map(), players, (raw) => reportDoc(raw, WELLNESS_DOC_FIELDS)),
-    growthReviews: observations('growthReviews'),
+    growthReviews: observations('growthReviews', reviewTime),
     behaviorObservations: observations('behaviorObservations'),
     competenceObservations: observations('competenceObservations'),
     // Einheiten außerhalb des Teams (SCRUM-274): bei widerrufener Einwilligung nicht anzeigen, also auch nicht exportieren.

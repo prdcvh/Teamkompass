@@ -105,6 +105,13 @@ export class PlayerRecordsApi {
     await setDoc(doc(db, 'teams', this.team.id(), 'players', playerId, name, id), { ...data, playerId });
   }
 
+  /** Wachstums-Prüfung anlegen; `createdAt` ist die Server-Zeit, die Regeln lassen nichts anderes zu (SCRUM-397). */
+  async saveGrowthReview(playerId: string, id: string, data: Readonly<Record<string, unknown>>): Promise<void> {
+    const { db } = await this.connection.get();
+    const { doc, serverTimestamp, setDoc } = await import('firebase/firestore');
+    await setDoc(doc(db, 'teams', this.team.id(), 'players', playerId, 'growthReviews', id), { ...data, playerId, createdAt: serverTimestamp() });
+  }
+
   /**
    * Bestätigung einer markierten Messung setzen (`review`) oder zurücknehmen (`null`) – ändert nur dieses eine Feld
    * (SCRUM-387); so erlauben es die Regeln auch der Medizin.

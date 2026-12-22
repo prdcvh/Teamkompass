@@ -92,6 +92,17 @@ describe('buildExport: alle Unterdaten eines Spielers (SCRUM-280)', () => {
     expect(data.maturity['p1']).toMatchObject({ sex: 'f', parentsConsent: true, motherHeight: 170, fatherHeight: 180, motherHeightSource: 'reported', parentsConsentDate: '2026-10-01', parentsConsentBy: 'a@b.de' });
   });
 
+  it('Wachstums-Prüfungen: Server-Zeitstempel als ISO-Text, bei wiederhergestellten der ursprüngliche Zeitpunkt (SCRUM-397)', () => {
+    const stored = full.growthReviews.get('p1')![0].data;
+    const server = { toDate: () => new Date('2026-10-01T08:00:00Z') };
+    const data = buildExport({ ...full, growthReviews: new Map([['p1', [
+      { id: 'neu', data: { ...stored, createdAt: server } },
+      { id: 'wieder', data: { ...stored, createdAt: server, originalCreatedAt: '2026-09-02T10:00:00Z' } },
+    ]]]) });
+    expect(data.growthReviews['p1'].map((entry) => entry['createdAt'])).toEqual(['2026-10-01T08:00:00.000Z', '2026-09-02T10:00:00Z']);
+    expect(data.growthReviews['p1'][1]).not.toHaveProperty('originalCreatedAt');
+  });
+
   it('lässt Spieler ohne solche Angaben weg und exportiert nichts Fremdes', () => {
     const data = buildExport(full);
     expect(data.selfReports['p2']).toBeUndefined();
