@@ -1,11 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import { SessionService } from '../../core/auth/session.service';
 import { TEAM_COMPARISON_NOTE } from '../../core/records/maturity-comparison';
-import { maturityAt, percentText } from '../../core/records/maturity';
+import { percentText } from '../../core/records/maturity';
 import { MaturityComparisonService } from '../../core/records/maturity-comparison.service';
 import { MaturityService } from '../../core/records/maturity.service';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
-import type { FakeFirebase as FakeFirebaseType } from '../../core/testing/fake-firebase';
+import { expected, mates, measurements, parents } from './testing/maturity-fixture';
 import { q, qa, renderProfile, renderProfileExtras, settle, text, typeInto } from './testing/profile-fixture';
 
 /** Reife-Kompass im Spielerprofil (SCRUM-190). Jonas (p1) ist am 05.05.2012 geboren, heute = 03.11.2026 (14,5 Jahre). */
@@ -13,28 +13,7 @@ describe('Profil: Reife-Kompass', () => {
   beforeEach(() => vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-03T12:00:00') }));
   afterEach(() => vi.useRealTimers());
 
-  const measurements = (firebase: FakeFirebaseType) =>
-    firebase.records.playerRecords.set(
-      'p1/measurements',
-      new Map([
-        ['me1', { date: '2026-04-01', height: '160', weight: '47' }],
-        ['me2', { date: '2026-10-01', height: '165', weight: '51' }],
-      ]),
-    );
-  const parents = { playerId: 'p1', sex: 'm', parentsConsent: true, motherHeight: 168, fatherHeight: 182, updatedAt: '2026-11-01T10:00:00.000Z' };
   const card = (fixture: { nativeElement: unknown }) => q<HTMLElement>(fixture, 'tk-maturity-card');
-  const expected = (date: string, height: number, weight: number) =>
-    maturityAt({ id: date, date, height, weight }, '2012-05-05', { sex: 'm', parentsConsent: true, motherHeight: 168, fatherHeight: 182 })!;
-
-  /** Mitspieler desselben Jahrgangs mit vollständigen Angaben; Größe je Spieler. */
-  const mates = (firebase: FakeFirebaseType, count: number, height = '165', consentStatus = 'granted') => {
-    for (let i = 0; i < count; i += 1) {
-      const id = `x${i}`;
-      firebase.players.players.set(id, { name: `Mitspieler ${i}`, positions: ['ST'], number: 20 + i, birthdate: `2012-05-${String(5 + i).padStart(2, '0')}`, status: 'Fit', consentStatus });
-      firebase.maturity.docs.set(id, { ...parents, playerId: id });
-      firebase.records.playerRecords.set(`${id}/measurements`, new Map([['me1', { date: '2026-10-01', height, weight: '51' }]]));
-    }
-  };
 
   it('zeigt dem Trainer Reifestand, Einordnung im Team-Vergleich, Hinweis zu den Noten und den Verlauf', async () => {
     const { fixture, firebase } = await renderProfile({
@@ -82,69 +61,6 @@ describe('Profil: Reife-Kompass', () => {
     expect(rows).toHaveLength(2);
     expect(rows[0]).toContain('01.10.2026');
     expect(rows[1]).toContain(percentText(earlier.percent));
-  });
-
-  it('zu wenige Vergleichswerte: nur die Prozentzahl und der Grund mit Anzahl (SCRUM-386)', async () => {
-    const { fixture, firebase } = await renderProfile({
-      setup: (fb) => {
-        measurements(fb);
-        fb.maturity.docs.set('p1', parents);
-        mates(fb, 4);
-        mates(fb, 0);
-        fb.players.players.set('r1', { name: 'Widerruf', positions: ['ST'], number: 30, birthdate: '2012-05-05', status: 'Fit', consentStatus: 'revoked' });
-      },
-    });
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(q(fixture, '[data-test="maturity-too-few"]')).not.toBeNull();
-    });
-    expect(text(q(fixture, '[data-test="maturity-too-few"]'))).toContain('zu wenige Vergleichswerte: 4 von mindestens 8');
-    expect(q(fixture, '.maturity-percent')).not.toBeNull();
-    expect(q(fixture, '[data-test="maturity-standing"]')).toBeNull();
-    expect(firebase.maturity.calls).not.toContain('readMaturity:r1'); // widerrufen
-  });
-
-  it('nicht ladbare Vergleichswerte werden genannt und lassen sich erneut laden (SCRUM-386)', async () => {
-    const { fixture, firebase } = await renderProfile({
-      setup: (fb) => {
-        measurements(fb);
-        fb.maturity.docs.set('p1', parents);
-        mates(fb, 9);
-        fb.maturity.readError = new Error('offline');
-      },
-    });
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(q(fixture, '[data-test="maturity-comparison-failed"]')).not.toBeNull();
-    });
-    expect(text(q(fixture, '[data-test="maturity-too-few"]'))).toContain('0 von mindestens 8');
-    firebase.maturity.readError = null;
-    q<HTMLButtonElement>(fixture, '[data-test="maturity-comparison-failed"] button')!.click();
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(text(q(fixture, '[data-test="maturity-standing"]'))).toBe('im Vergleich zur Mannschaft ähnlich');
-    });
-    expect(q(fixture, '[data-test="maturity-comparison-failed"]')).toBeNull();
-  });
-
-  it('widerruft ein Mitspieler, zählt er sofort nicht mehr mit (SCRUM-386)', async () => {
-    const { fixture, firebase } = await renderProfile({
-      setup: (fb) => {
-        measurements(fb);
-        fb.maturity.docs.set('p1', parents);
-        mates(fb, 9);
-      },
-    });
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(text(q(fixture, '[data-test="maturity-comparison"]'))).toContain('9 anderen Spielern');
-    });
-    firebase.players.players.set('x0', { ...firebase.players.players.get('x0')!, consentStatus: 'revoked' });
-    firebase.players.emitPlayers();
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(text(q(fixture, '[data-test="maturity-comparison"]'))).toContain('8 anderen Spielern');
-    });
   });
 
   it('ohne Angaben: kein Wert, sondern was fehlt; Größenfelder gesperrt bis zum Häkchen; Speichern berechnet den Wert', async () => {
