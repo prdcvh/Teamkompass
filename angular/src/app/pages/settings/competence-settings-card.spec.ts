@@ -79,6 +79,36 @@ describe('Settings: Entwicklungsraster', () => {
     });
   });
 
+  it('Gewichtsprofil mit nur zwei Bereichen und anschließend einem Bereich speichern', async () => {
+    const fixture = await render('trainer');
+    await ready(fixture);
+    change(el<HTMLSelectElement>(fixture, 'competence-profile')!, 'foundation');
+    for (const domain of ['tactics', 'psychological', 'social']) {
+      change(el<HTMLInputElement>(fixture, 'competence-domain-' + domain)!, false);
+      fixture.detectChanges();
+    }
+    const technique = el<HTMLInputElement>(fixture, 'competence-weight-technique')!;
+    const physical = el<HTMLInputElement>(fixture, 'competence-weight-physical')!;
+    expect([technique.value, technique.min, technique.max]).toEqual(['75', '65', '85']);
+    expect([physical.value, physical.min, physical.max]).toEqual(['25', '15', '35']);
+    change(technique, '85', 'input');
+    change(physical, '15', 'input');
+    fixture.detectChanges();
+    el<HTMLButtonElement>(fixture, 'competence-save')!.click();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(text(el(fixture, 'competence-settings'))).toContain('Gespeichert als Version 1.');
+    });
+    expect(firebase.competence.configs.get('v1')).toMatchObject({ weights: { technique: 85, physical: 15 } });
+
+    change(el<HTMLInputElement>(fixture, 'competence-domain-technique')!, false);
+    fixture.detectChanges();
+    expect([physical.value, physical.min, physical.max]).toEqual(['100', '90', '100']);
+    expect(el<HTMLButtonElement>(fixture, 'competence-save')!.disabled).toBe(false);
+    el<HTMLButtonElement>(fixture, 'competence-save')!.click();
+    await vi.waitFor(() => expect(firebase.competence.configs.get('v2')).toMatchObject({ domains: ['physical'], weights: { physical: 100 } }));
+  });
+
   it('Gewicht außerhalb der Grenzen oder falsche Summe: Fehler, nichts gespeichert', async () => {
     const fixture = await render('trainer');
     await ready(fixture);
