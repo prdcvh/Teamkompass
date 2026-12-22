@@ -297,7 +297,7 @@ describe(`Szenario-Matrix der Belastungsregeln (SCRUM-277, Matrix ${MATRIX_VERSI
       const html = profileReportHtml({ teamName: 'Team', player: p, items: input.items, absences: input.absences ?? [], measurements: input.measurements ?? [], today: TODAY });
       expect(html).toContain(`<strong>${team.level}</strong>`);
       const report = buildLoadReport({
-        teamName: 'Team', player: p, items: input.items, absences: input.absences ?? [], measurements: input.measurements ?? [], extraSessions: null, includeHealth: true, from: dayAgo(27), to: TODAY, today: TODAY, createdBy: 'Trainer',
+        teamName: 'Team', player: p, items: input.items, absences: input.absences ?? [], measurements: input.measurements ?? [], includeHealth: true, from: dayAgo(27), to: TODAY, today: TODAY, createdBy: 'Trainer',
       });
       expect(report.assessment.status).toBe(team.status);
       expect(report.assessment.trigger).toEqual(team.trigger);

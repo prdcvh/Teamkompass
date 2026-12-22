@@ -156,8 +156,8 @@ export interface LoadReportInput {
   readonly items: readonly EventRating[];
   readonly absences: readonly Absence[];
   readonly measurements: readonly Measurement[];
-  /** Einheiten außerhalb des Teams, wie sie die Ansicht geladen hat; `null` = nicht geladen (der Bericht sagt es). */
-  readonly extraSessions: readonly ExtraSession[] | null;
+  /** Einheiten außerhalb des Teams, wie sie die Ansicht geladen hat; `null`/fehlt = nicht geladen (der Bericht sagt es). */
+  readonly extraSessions?: readonly ExtraSession[] | null;
   readonly includeHealth: boolean;
   readonly from: string;
   readonly to: string;
@@ -193,7 +193,7 @@ export function buildLoadReport(input: LoadReportInput): LoadReport {
   const asOf = input.to < today ? input.to : today;
   const past = input.items.filter((item) => isIsoDate(item.event.date) && item.event.date <= asOf);
   const absences = includeHealth ? input.absences : [];
-  const extraSessions = includeHealth ? input.extraSessions : null;
+  const extraSessions = includeHealth ? (input.extraSessions ?? null) : null;
   const extra = extraLoads(player, extraSessions).filter((item) => item.date <= asOf);
   const extraInRange = extra.filter((item) => item.date >= from).sort((a, b) => a.date.localeCompare(b.date));
 

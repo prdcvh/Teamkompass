@@ -34,7 +34,7 @@ function item(id: string, daysAgo: number, attendance: Attendance = 'present', c
 function build(change: Partial<LoadReportInput> = {}, period: '4' | '8' | '12' | 'custom' = '4', from = '', to = '') {
   const range = loadReportRange(period, from, to, TODAY);
   if ('error' in range) throw new Error(range.error);
-  return buildLoadReport({ teamName: 'Testteam', player, items: [], absences: [], measurements: [], extraSessions: null, includeHealth: true, from: range.from, to: range.to, today: TODAY, createdBy: 'Trainer', ...change });
+  return buildLoadReport({ teamName: 'Testteam', player, items: [], absences: [], measurements: [], includeHealth: true, from: range.from, to: range.to, today: TODAY, createdBy: 'Trainer', ...change });
 }
 
 describe('loadReportRange', () => {
