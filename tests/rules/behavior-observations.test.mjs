@@ -2,7 +2,7 @@
 // Dokument teams/{team}/players/{id}/behaviorObservations/{eintrag}:
 // - lesen nur Trainer (nie Spieler, Eltern, Medizin, Scouts, Vereinsadmin, andere Teams);
 // - anlegen nur Trainer, mit dem eigenen Konto, nur erlaubte Felder und Werte, Quelle "trainer", Termin-Beleg nur
-//   ein bestehender Termin, nicht bei widerrufener Einwilligung;
+//   ein bestehender Termin im Beobachtungszeitraum (SCRUM-408), nicht bei widerrufener Einwilligung;
 // - aendern nie, loeschen Trainer.
 // Starten: siehe tests/rules/README.md. Es werden nur erfundene Testdaten im Emulator verwendet.
 import { test, before, after, beforeEach } from "node:test";
@@ -61,6 +61,12 @@ beforeEach(async () => {
     await setDoc(doc(db, `teams/${OWN}`), { clubId: CLUB, name: "Team U17", label: "U17", hasTrainer: true });
     for (const [uid, data] of Object.entries(members)) await setDoc(doc(db, `teams/${OWN}/members/${uid}`), data);
     await setDoc(doc(db, `teams/${OWN}/events/e1`), { title: "Spiel", date: "2026-11-15", type: "Spiel" });
+    // Ohne bzw. mit unbrauchbarem Datum, und ein Termin nur im fremden Team.
+    await setDoc(doc(db, `teams/${OWN}/events/nodate`), { title: "Ohne Datum", type: "Training" });
+    await setDoc(doc(db, `teams/${OWN}/events/emptydate`), { title: "Leeres Datum", date: "", type: "Training" });
+    await setDoc(doc(db, `teams/${OWN}/events/german`), { title: "Falsches Format", date: "15.11.2026", type: "Training" });
+    await setDoc(doc(db, `teams/${OWN}/events/number`), { title: "Zahl", date: 20261115, type: "Training" });
+    await setDoc(doc(db, `teams/${OTHER}/events/fremd`), { title: "Fremd", date: "2026-11-15", type: "Spiel" });
     for (const [id, consentStatus] of Object.entries(consents)) {
       await setDoc(doc(db, `teams/${OWN}/players/${id}`), { name: id, number: 1, status: "Fit", consentStatus });
       await setDoc(doc(db, `teams/${OWN}/players/${id}/behaviorObservations/old`), observation(id));
@@ -128,8 +134,43 @@ test("Anlegen: falsche Felder, Werte, fremdes Konto, andere Quelle, fehlender Te
   await assertFails(setDoc(doc(coach, path("missing")), observation("missing")));
 });
 
+test("Termin als Beleg: im Zeitraum (Grenzen eingeschlossen) ja, davor oder danach nein (SCRUM-408)", async () => {
+  const coach = as("coach");
+  // Termin e1 ist am 2026-11-15.
+  const inside = [
+    ["2026-10-24", "2026-11-20"],
+    ["2026-11-15", "2026-11-20"],
+    ["2026-10-24", "2026-11-15"],
+    ["2026-11-15", "2026-11-15"]
+  ];
+  for (const [i, [periodFrom, periodTo]] of inside.entries()) {
+    await assertSucceeds(setDoc(doc(coach, path("p1", `in${i}`)), observation("p1", { periodFrom, periodTo, eventId: "e1" })));
+  }
+  const outside = [
+    ["2026-01-01", "2026-01-31"],
+    ["2026-10-24", "2026-11-14"],
+    ["2026-11-16", "2026-11-20"]
+  ];
+  for (const [periodFrom, periodTo] of outside) {
+    await assertFails(setDoc(doc(coach, path("p1")), observation("p1", { periodFrom, periodTo, eventId: "e1" })));
+    // Derselbe Zeitraum ohne Termin bleibt zulässig.
+    await assertSucceeds(setDoc(doc(coach, path("p1", `ohne-${periodTo}`)), observation("p1", { periodFrom, periodTo, eventId: null })));
+  }
+  for (const eventId of ["nodate", "emptydate", "german", "number", "fremd"]) {
+    await assertFails(setDoc(doc(coach, path("p1")), observation("p1", { eventId })));
+  }
+});
+
+test("Termin nachträglich verschoben: vorhandener Eintrag bleibt les- und löschbar", async () => {
+  await assertSucceeds(setDoc(doc(as("coach"), path("p1")), observation("p1", { eventId: "e1" })));
+  await assertSucceeds(updateDoc(doc(as("coach"), `teams/${OWN}/events/e1`), { date: "2027-01-10" }));
+  await assertSucceeds(getDoc(doc(as("coach"), path("p1"))));
+  await assertSucceeds(deleteDoc(doc(as("coach"), path("p1"))));
+});
+
 test("Widerruf: keine neue Beobachtung", async () => {
   await assertFails(setDoc(doc(as("coach"), path("p2")), observation("p2")));
+  await assertFails(setDoc(doc(as("coach"), path("p2")), observation("p2", { eventId: "e1" })));
 });
 
 test("Ändern nie, Löschen nur Trainer (auch bei Widerruf)", async () => {

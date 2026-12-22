@@ -8,6 +8,8 @@
  * - Bei widerrufener Einwilligung (Datenbank oder Datei, SCRUM-416) wird nichts angelegt; in fremden Vereinen bei
  *   Wachstums-Prüfungen nur mit dokumentierter Einwilligung (Gesundheitsdaten).
  * - Wachstums-Prüfungen brauchen den Förderplan, Verhaltensbeobachtungen einen bestehenden Termin (oder keinen).
+ * - Liegt der Termin inzwischen außerhalb des Beobachtungszeitraums (nachträglich verschoben), lehnen die Regeln den
+ *   Bezug ab (SCRUM-408): Die Beobachtung wird dann ohne Termin angelegt, damit die Einschätzung nicht verloren geht.
  * Reine Funktionen.
  */
 import type { RawDoc } from '../firebase/types';
@@ -40,8 +42,8 @@ export interface ObservationState {
   readonly existing: Readonly<Record<ObservationGroup, ReadonlyMap<string, ReadonlySet<string>>>>;
   /** Förderpläne in der Datenbank je Spieler (Wachstums-Prüfungen hängen an einem Förderplan). */
   readonly plans: ReadonlyMap<string, ReadonlySet<string>>;
-  /** Termine in der Datenbank. */
-  readonly events: ReadonlySet<string>;
+  /** Termine in der Datenbank: Kennung → Datum. */
+  readonly events: ReadonlyMap<string, string>;
 }
 
 export interface ObservationDoc {
@@ -59,6 +61,8 @@ export interface ObservationPlan {
   readonly withoutConsent: number;
   /** Passt nicht zu den Regeln (Förderplan oder Termin fehlt, ungültige Werte). */
   readonly unmatched: number;
+  /** In `docs` enthalten, aber ohne Termin-Bezug, weil der Termin nicht (mehr) im Beobachtungszeitraum liegt. */
+  readonly unlinked: number;
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -70,7 +74,8 @@ const orNull = (value: unknown) => (value === undefined ? null : value);
 interface Context {
   readonly uid: string;
   readonly planIds: ReadonlySet<string>;
-  readonly eventIds: ReadonlySet<string>;
+  /** Kennung → Datum, wie es nach dem Einspielen in der Datenbank steht. */
+  readonly eventDates: ReadonlyMap<string, string>;
 }
 
 /** Prüft ein Dokument wie die Regeln und gibt es mit dem Konto des Schreibenden zurück; ungültig = null. */
@@ -92,9 +97,12 @@ function clean(group: ObservationGroup, playerId: string, raw: Doc, context: Con
       int(d['value'], 1, 5) && day(d['date']) && day(d['periodFrom']) && day(d['periodTo']) &&
       d['periodFrom'] <= d['periodTo'] && d['periodTo'] <= d['date'] &&
       int(d['opportunities'], 1, 50) &&
-      (eventId === null || (text(eventId, 1, 100) && context.eventIds.has(eventId))) &&
+      (eventId === null || (text(eventId, 1, 100) && context.eventDates.has(eventId))) &&
       text(evidence, 0, 300) && d['source'] === 'trainer';
-    return ok ? { ...data, eventId, evidence } : null;
+    if (!ok) return null;
+    const eventDate = typeof eventId === 'string' ? context.eventDates.get(eventId) : undefined;
+    const inPeriod = eventDate !== undefined && eventDate >= (d['periodFrom'] as string) && eventDate <= (d['periodTo'] as string);
+    return { ...data, eventId: inPeriod ? eventId : null, evidence };
   }
   const eventId = orNull(d['eventId']);
   const position = orNull(d['position']);
@@ -116,11 +124,13 @@ function clean(group: ObservationGroup, playerId: string, raw: Doc, context: Con
  */
 export function planObservations(backup: Backup, state: ObservationState | undefined, revoked: RevokedConsent | undefined, uid: string): ObservationPlan {
   const players = new Map(backup.players.map((player) => [String(player['id']), player]));
-  const eventIds = new Set([...backup.events.map((event) => event.id), ...(state?.events ?? [])]);
+  // Termine der Datei werden vor den Beobachtungen geschrieben: ihr Datum gilt dann vor dem der Datenbank.
+  const eventDates = new Map([...(state?.events ?? []), ...backup.events.map((event) => [event.id, String(event.meta['date'] ?? '')] as const)]);
   const docs: Record<ObservationGroup, ObservationDoc[]> = { growthReviews: [], behaviorObservations: [], competenceObservations: [] };
   let kept = 0;
   let withoutConsent = 0;
   let unmatched = 0;
+  let unlinked = 0;
   for (const group of OBSERVATION_GROUPS) {
     for (const [playerId, items] of Object.entries(backup[group])) {
       const player = players.get(playerId);
@@ -136,13 +146,15 @@ export function planObservations(backup: Backup, state: ObservationState | undef
           withoutConsent++;
           continue;
         }
-        const data = clean(group, playerId, item, { uid, planIds, eventIds });
-        if (data) docs[group].push({ playerId, id, data });
-        else unmatched++;
+        const data = clean(group, playerId, item, { uid, planIds, eventDates });
+        if (data) {
+          docs[group].push({ playerId, id, data });
+          if (group === 'behaviorObservations' && item['eventId'] && data['eventId'] === null) unlinked++;
+        } else unmatched++;
       }
     }
   }
-  return { docs, kept, withoutConsent, unmatched };
+  return { docs, kept, withoutConsent, unmatched, unlinked };
 }
 
 /** Alle drei Sammlungen eines Spielers lesen (Export; nur Trainer dürfen sie lesen). */
@@ -152,7 +164,7 @@ export async function readObservationDocs(api: Pick<PlayerRecordsApi, 'readPlaye
 }
 
 /** Was zu diesen Unterdaten schon in der Datenbank liegt: gelesen für die Spieler, zu denen die Datei welche enthält. */
-export async function readObservationState(api: Pick<PlayerRecordsApi, 'readPlayerRecords'>, backup: Backup, events: readonly { readonly id: string }[]): Promise<ObservationState> {
+export async function readObservationState(api: Pick<PlayerRecordsApi, 'readPlayerRecords'>, backup: Backup, events: readonly { readonly id: string; readonly date: string }[]): Promise<ObservationState> {
   const playerIds = [...new Set(OBSERVATION_GROUPS.flatMap((group) => Object.keys(backup[group])))];
   const ids = (docs: readonly RawDoc[]) => new Set(docs.map((entry) => entry.id));
   const rows = await Promise.all(
@@ -170,7 +182,7 @@ export async function readObservationState(api: Pick<PlayerRecordsApi, 'readPlay
   return {
     existing: { growthReviews: byGroup('growthReviews'), behaviorObservations: byGroup('behaviorObservations'), competenceObservations: byGroup('competenceObservations') },
     plans: new Map(rows.map((row) => [row.playerId, row.plans] as const)),
-    events: new Set(events.map((event) => event.id)),
+    events: new Map(events.map((event) => [event.id, event.date] as const)),
   };
 }
 
@@ -201,6 +213,7 @@ export interface ObservationSummary {
   readonly kept: number;
   readonly withoutConsent: number;
   readonly unmatched: number;
+  readonly unlinked: number;
 }
 
 export function observationSummary(backup: Backup, state: ObservationState | undefined, revoked: RevokedConsent | undefined): ObservationSummary {
@@ -214,6 +227,7 @@ export function observationLines(summary: ObservationSummary): string[] {
   return [
     summary.growthReviews ? `Wachstums-Prüfungen: ${summary.growthReviews} fehlende werden wiederhergestellt` : '',
     summary.behaviorObservations ? `Verhaltensbeobachtungen: ${summary.behaviorObservations} fehlende werden wiederhergestellt` : '',
+    summary.unlinked ? `Verhaltensbeobachtungen: ${summary.unlinked} davon ohne Termin als Beleg, weil der Termin nicht im Beobachtungszeitraum liegt` : '',
     summary.competenceObservations ? `Kompetenzbeobachtungen: ${summary.competenceObservations} fehlende werden wiederhergestellt` : '',
     restored ? `${label}: als Eintragende/r wird dein Konto gespeichert (so verlangen es die Regeln); Name der bewertenden Person und Inhalt bleiben erhalten` : '',
     summary.kept ? `${label}: ${summary.kept} gibt es schon – sie bleiben unverändert (bestehende Einträge werden nie überschrieben)` : '',

@@ -249,4 +249,32 @@ describe('Konfiguration und versionierte Gewichte', () => {
     expect(four).toEqual({ technique: 25, tactics: 25, physical: 25, psychological: 25 });
     expect(validateConfigDraft({ domains: ['technique', 'tactics', 'physical', 'psychological'], weightProfile: 'balanced', weights: four, indexEnabled: true })).toEqual([]);
   });
+
+  // Gegenstück zu den Firestore-Regeln (SCRUM-407): alles, was das Formular speichern darf, hat genau für die erhobenen
+  // Bereiche ganzzahlige Gewichte mit Summe 100 – ohne Profil gar keine.
+  it('gespeicherte Version: Gewichte genau für die erhobenen Bereiche, Summe 100, ohne Profil leer', () => {
+    const meta = { by: 'Trainer', byUid: 'coach', createdAt: '2026-10-01T10:00:00.000Z' };
+    const subsets = COMPETENCE_DOMAINS.reduce<(typeof COMPETENCE_DOMAINS)[number][][]>((lists, domain) => [...lists, ...lists.map((list) => [...list, domain])], [[]]).slice(1);
+    let saved = 0;
+    for (const domains of subsets) {
+      expect(nextConfig([], { domains, weightProfile: null, weights: {}, indexEnabled: false }, meta).weights).toEqual({});
+      for (const profile of WEIGHT_PROFILES) {
+        const draft = { domains: [...domains].reverse(), weightProfile: profile.id, weights: suggestedWeights(profile.id, domains), indexEnabled: false };
+        if (validateConfigDraft(draft).length > 0) continue;
+        saved += 1;
+        const config = nextConfig([], draft, meta);
+        expect(Object.keys(config.weights)).toEqual(config.domains);
+        expect(Object.values(config.weights).reduce((sum, weight) => sum + weight, 0)).toBe(100);
+      }
+    }
+    expect(saved).toBeGreaterThan(0);
+  });
+
+  it('die Eingabe „-0“ wird als 0 gespeichert (Firestore nähme -0 als Kommazahl, die Regeln lehnen das ab)', () => {
+    const weights = { technique: 40, tactics: 20, physical: Number('-0'), psychological: 20, social: 20 };
+    const draft = { domains: COMPETENCE_DOMAINS, weightProfile: 'foundation', weights, indexEnabled: true };
+    expect(validateConfigDraft(draft)).toEqual([]);
+    const config = nextConfig([], draft, { by: 'Trainer', byUid: 'coach', createdAt: '2026-10-01T10:00:00.000Z' });
+    expect(Object.is(config.weights.physical, 0)).toBe(true);
+  });
 });

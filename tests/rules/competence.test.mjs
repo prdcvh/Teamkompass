@@ -151,6 +151,58 @@ test("Konfiguration: ungültige Versionen, Bereiche, Gewichte und Rollen abgeleh
   }
 });
 
+// SCRUM-407: Gewichte gehören genau zu den erhobenen Bereichen und ergeben 100 (docs/bewertungsmodell.md §7).
+const DOMAINS = ["technique", "tactics", "physical", "psychological", "social"];
+const subsets = DOMAINS.reduce((lists, domain) => [...lists, ...lists.map((list) => [...list, domain])], [[]]).slice(1);
+/** 100 in ganzen Zahlen auf die Bereiche verteilt, der Rest geht an den ersten. */
+const evenWeights = (domains) =>
+  Object.fromEntries(domains.map((domain, i) => [domain, Math.floor(100 / domains.length) + (i === 0 ? 100 % domains.length : 0)]));
+
+test("Konfiguration: Gewichte für fremde oder fehlende Bereiche und Summen ≠ 100 abgelehnt (mit und ohne Index)", async () => {
+  const bad = [
+    // Extra-Bereich, obwohl die Summe stimmt (das Beispiel aus dem Ticket).
+    { domains: ["technique"], weights: { technique: 20, social: 80 } },
+    { domains: ["technique", "tactics"], weights: { technique: 50, tactics: 50, social: 0 } },
+    // Erhobener Bereich ohne Gewicht, obwohl die Summe stimmt.
+    { weights: { technique: 100 } },
+    { weights: { technique: 25, tactics: 25, physical: 25, psychological: 25 } },
+    { domains: ["technique", "tactics"], weights: {} },
+    // Gleich viele Schlüssel, aber ein falscher.
+    { domains: ["technique", "tactics"], weights: { technique: 50, social: 50 } },
+    // Summe nicht 100.
+    { weights: { technique: 20, tactics: 20, physical: 20, psychological: 20, social: 19 } },
+    { weights: { technique: 21, tactics: 20, physical: 20, psychological: 20, social: 20 } },
+    { weights: { technique: 0, tactics: 0, physical: 0, psychological: 0, social: 0 } },
+    { domains: ["technique"], weights: { technique: 20 } }
+  ];
+  for (const change of bad) {
+    for (const indexEnabled of [true, false]) await assertFails(setDoc(doc(as("coach"), cfgPath("v2")), config(2, { ...change, indexEnabled })));
+  }
+});
+
+test("Konfiguration ohne Profil: Gewichte müssen leer sein", async () => {
+  for (const weights of [{ technique: 20, tactics: 20, physical: 20, psychological: 20, social: 20 }, { technique: 100 }, { social: 0 }]) {
+    await assertFails(setDoc(doc(as("coach"), cfgPath("v2")), config(2, { weightProfile: null, indexEnabled: false, weights })));
+  }
+});
+
+// Alles, was das Formular schreiben kann: jede Auswahl erhobener Bereiche, ohne Profil oder mit Gewichten für genau
+// diese Bereiche (Summe 100, auch 0 %), Index an oder aus.
+test("Konfiguration: jede Auswahl erhobener Bereiche wird in den Formen des Formulars angenommen", async () => {
+  let version = 1;
+  const accept = async (change) => {
+    version += 1;
+    await assertSucceeds(setDoc(doc(as("coach"), cfgPath(`v${version}`)), config(version, change)));
+  };
+  for (const domains of subsets) {
+    await accept({ domains, weightProfile: null, weights: {}, indexEnabled: false });
+    await accept({ domains, weights: evenWeights(domains), indexEnabled: true });
+    await accept({ domains, weightProfile: "foundation", weights: evenWeights(domains), indexEnabled: false });
+  }
+  await accept({ weightProfile: "foundation", weights: { technique: 40, tactics: 20, physical: 0, psychological: 20, social: 20 } });
+  await accept({ weightProfile: "buildup", weights: { technique: 35, tactics: 35, physical: 5, psychological: 10, social: 15 } });
+});
+
 test("Konfiguration ändern und löschen nie (Versionen bleiben rekonstruierbar)", async () => {
   await assertFails(updateDoc(doc(as("coach"), cfgPath("v1")), { indexEnabled: false }));
   await assertFails(setDoc(doc(as("coach"), cfgPath("v1")), config(1, { indexEnabled: false })));
