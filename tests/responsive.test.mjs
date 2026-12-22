@@ -450,3 +450,41 @@ test('Spielerbewertung am Handy: Einsatz, Fehlerquote und Spielwirkung auf einem
   });
   assert.deepEqual(failures, [], `Spielerbewertung nicht kompakt genug:\n${failures.join('\n')}`);
 });
+
+// SCRUM-472: Bei stark vergrößerter Schrift darf die Karte „Entwicklungsraster“ die Seite nicht verbreitern. Die Schriftgrößen
+// der App stehen in px (ein größerer Wert am <html> wirkt nicht), deshalb verdoppelt der Test – wie die Textvergrößerung am
+// Handy – jede berechnete Schriftgröße. Gemessen wird auch der Text selbst: er darf nicht aus der Karte laufen.
+test('Entwicklungsraster: kein seitliches Scrollen bei 200 % Schrift (390 px, SCRUM-472)', { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
+  buildOnce();
+  await withCleanup(async (cleanup) => {
+    const { base, browser } = await startServerAndBrowser(cleanup);
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
+    cleanup.add('Context 390px', () => context.close());
+    const page = await openPage(context);
+    await page.goto(`${base}/einstellungen`);
+    // Mit gewähltem Profil, damit auch die Gewichtefelder da sind.
+    await page.getByTestId('competence-profile').selectOption({ index: 1 });
+    await page.getByTestId('competence-weight-sum').waitFor();
+    // Der Startbildschirm liegt sonst noch im Dokument und würde mitgemessen.
+    await page.locator('#tk-splash').waitFor({ state: 'detached' });
+    await page.evaluate(() => {
+      const sizes = [...document.querySelectorAll('body, body *')].map((el) => [el, parseFloat(getComputedStyle(el).fontSize)]);
+      for (const [el, size] of sizes) el.style.fontSize = `${size * 2}px`;
+      return document.fonts.ready;
+    });
+    const result = await page.evaluate(() => {
+      const card = document.querySelector('[data-testid="competence-settings"]');
+      const right = card.getBoundingClientRect().right;
+      const outside = [];
+      const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        if (!node.textContent.trim() || node.parentElement.closest('dialog:not([open])')) continue;
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        if ([...range.getClientRects()].some((rect) => rect.right > right + 0.5)) outside.push(node.textContent.trim());
+      }
+      return { page: document.documentElement.scrollWidth, window: window.screen.width, outside };
+    });
+    assert.deepEqual(result, { page: 390, window: 390, outside: [] });
+  });
+});
