@@ -32,7 +32,10 @@
 :is(tk-club-admin-card, tk-competence-settings-card, tk-rating-scale-card, app-settings) .panel:not(:where(tk-dialog > dialog > .panel > header, tk-info > .trigger) *):not(:where(tk-dialog > dialog > .panel)) {
   display: grid;
   gap: var(--tk-space-3);
+  min-width: 0;
   padding: var(--tk-space-4);
+  /* Die Spalte darf schmaler werden als ihr Inhalt (SCRUM-410): sonst zieht ein langer Knopf oder eine Auswahl die Seite bei 320 px über den Rand. */
+  grid-template-columns: minmax(0, 1fr);
 }
 
 :is(tk-club-admin-card, tk-competence-settings-card, tk-rating-scale-card, app-settings) .row:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
@@ -58,7 +61,21 @@
 :is(tk-club-admin-card, tk-competence-settings-card, tk-rating-scale-card, app-settings) .field:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   display: grid;
   gap: var(--tk-space-2);
+  min-width: 0;
   max-width: 280px;
+}
+
+:is(tk-club-admin-card, tk-competence-settings-card, tk-rating-scale-card, app-settings) .field select:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *),
+:is(tk-club-admin-card, tk-competence-settings-card, tk-rating-scale-card, app-settings) .field input:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Knöpfe brechen bei schmalen Bildschirmen um, statt die Spalte auf ihre volle Textbreite zu zwingen (SCRUM-410). */
+:is(tk-club-admin-card, tk-competence-settings-card, tk-rating-scale-card, app-settings) .tk-button:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
 }
 
 :is(tk-club-admin-card, tk-competence-settings-card, tk-rating-scale-card, app-settings) input[role='switch']:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {

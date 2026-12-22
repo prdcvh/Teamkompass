@@ -1,5 +1,5 @@
 /* Globale Styles von <tk-season-report-panel> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
-tk-season-report-panel { display: grid; gap: var(--tk-space-3); }
+tk-season-report-panel { display: grid; gap: var(--tk-space-3); min-width: 0; }
 tk-season-report-panel h2:not(:where(tk-dialog > dialog > .panel > header) *),
 tk-season-report-panel p { margin: 0; }
 tk-season-report-panel h2:not(:where(tk-dialog > dialog > .panel > header) *) { font-size: var(--tk-text-lg); }
@@ -14,4 +14,6 @@ tk-season-report-panel .check input { width: 20px; height: 20px; margin: 0; }
 tk-season-report-panel textarea { min-height: 96px; resize: vertical; font: inherit; }
 tk-season-report-panel details { display: grid; gap: var(--tk-space-2); }
 tk-season-report-panel menu { display: flex; justify-content: flex-end; gap: var(--tk-space-2); margin: 0; padding: 0; }
+/* Knöpfe dürfen bei 320 px umbrechen: „nowrap“ hielt die Spalte so breit wie der Knopftext (SCRUM-410). */
+tk-season-report-panel .tk-button { max-width: 100%; white-space: normal; text-align: center; }
 @media (max-width: 720px) { tk-season-report-panel .grid { grid-template-columns: 1fr; } }
