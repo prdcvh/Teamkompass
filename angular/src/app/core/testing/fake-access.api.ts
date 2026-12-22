@@ -47,7 +47,7 @@ export class FakeAccessApi implements Pick<AccessApi, keyof AccessApi> {
   nextStaffUid = 'staff-uid-1';
   lastStaffPassword = '';
 
-  async readMembers(): Promise<RawDoc[]> {
+  async readMembers(_source?: 'default' | 'server'): Promise<RawDoc[]> {
     this.calls.push('readMembers');
     if (this.readAccessError) throw this.readAccessError;
     return [...this.memberDocs].map(([id, data]) => ({ id, data }));

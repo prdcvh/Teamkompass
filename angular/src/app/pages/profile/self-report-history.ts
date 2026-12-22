@@ -1,7 +1,10 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, input, signal } from '@angular/core';
 import { LOAD_STATUS, STALE_AFTER_DAYS } from '../../core/analysis/load-status';
+import { SessionService } from '../../core/auth/session.service';
 import { EventsService } from '../../core/events/events.service';
 import { EXERTION_ANCHOR_TEXT, type TeamEvent, exertionLabel, formatDate } from '../../core/events/event';
+import { AccessApi } from '../../core/firebase/access.api';
+import { type Accounts, dateMismatchText, originText } from '../../core/self-report/report-origin';
 import { WELLNESS_FIELDS, WELLNESS_QUESTIONS, type WellnessEntry, wellnessSum, wellnessWord } from '../../core/self-report/self-report';
 import { COMPLAINT_ACTION, complaintLabel, complaintSignal, complaintSignalText } from '../../core/self-report/complaint';
 import { exertionPairs, lighterHint, wellnessRisk, wellnessStatus } from '../../core/self-report/self-report-hints';
@@ -15,6 +18,10 @@ interface Row {
   readonly player: number | null;
   readonly wellness: WellnessEntry | null;
   readonly sum: number | null;
+  /** Mit welchem Zugang eingetragen (nur Trainer, SCRUM-494). */
+  readonly origin: string | null;
+  /** Angabe gehört zu einem anderen Datum als der Termin (Trainer und Medizin). */
+  readonly mismatch: string | null;
 }
 
 const SHOWN = 8;
@@ -22,6 +29,7 @@ const SHOWN = 8;
 /**
  * Angaben des Spielers je Termin (SCRUM-138): Anstrengung (Spieler, bei `compare` auch Trainer) und Befinden mit
  * Verlauf. Trainer und Medizin sehen dazu den Hinweis „Befinden: …“ mit den Stufen der Belastungsanzeige (Risikowert mit Abklingzeit, SCRUM-177, SCRUM-418); Spieler und Eltern sehen nur ihre eigenen Angaben.
+ * Trainer sehen außerdem, mit welchem Zugang eine Angabe eingetragen wurde und ob ihr Datum noch zum Termin passt (SCRUM-494).
  */
 @Component({
   selector: 'tk-self-report-history',
@@ -36,12 +44,26 @@ export class SelfReportHistory implements OnInit {
 
   protected readonly reports = inject(SelfReportsService);
   private readonly events = inject(EventsService);
+  private readonly session = inject(SessionService);
+  private readonly accessApi = inject(AccessApi);
   protected readonly today = todayIso();
   protected readonly all = signal(false);
   protected readonly fields = WELLNESS_FIELDS;
   protected readonly questions = WELLNESS_QUESTIONS;
 
+  /** Nur Trainer dürfen die Zugänge lesen (Regeln); alle anderen sehen die Herkunft nicht. */
+  private readonly showOrigin = computed(() => this.compare() && this.session.role() === 'trainer');
+  private readonly accounts = signal<Accounts>(null);
+  /** Konten der geladenen Angaben als Text, damit nur ein neues Konto die Zugänge erneut lädt. */
+  private readonly accountKey = computed(() => {
+    if (!this.showOrigin()) return '';
+    const entries = [...this.reports.reports().values(), ...this.reports.wellness().values()];
+    return [...new Set(entries.flatMap((entry) => entry.byUid ?? []))].sort().join('|');
+  });
+
   protected readonly rows = computed<Row[]>(() => {
+    const compare = this.compare();
+    const playerId = this.reports.playerId() ?? '';
     const reports = this.reports.reports();
     const wellness = this.reports.wellness();
     return this.events
@@ -49,11 +71,22 @@ export class SelfReportHistory implements OnInit {
       .filter((event) => reports.has(event.id) || wellness.has(event.id))
       .map((event) => {
         const entry = wellness.get(event.id) ?? null;
-        return { event, trainer: event.exertion, player: reports.get(event.id)?.exertion ?? null, wellness: entry, sum: entry ? wellnessSum(entry) : null };
+        const report = reports.get(event.id) ?? null;
+        return {
+          event,
+          trainer: event.exertion,
+          player: report?.exertion ?? null,
+          wellness: entry,
+          sum: entry ? wellnessSum(entry) : null,
+          origin: this.showOrigin() ? originText(report, entry, playerId, this.accounts()) : null,
+          mismatch: compare ? dateMismatchText(event, report, entry) : null,
+        };
       })
       .sort((a, b) => b.event.date.localeCompare(a.event.date) || (b.event.startTime ?? '').localeCompare(a.event.startTime ?? ''));
   });
-  protected readonly shown = computed(() => (this.all() ? this.rows() : this.rows().slice(0, SHOWN)));
+  /** Gekürzt die neuesten Termine – und immer alle, deren Datum nicht mehr passt (sie liegen oft weit zurück). */
+  protected readonly shown = computed(() => (this.all() ? this.rows() : this.rows().filter((row, index) => index < SHOWN || row.mismatch !== null)));
+  protected readonly mismatches = computed(() => this.rows().filter((row) => row.mismatch !== null).length);
   /** Risikowert mit Abklingzeit (SCRUM-177); nur für Trainer und Medizin (`compare`), Spieler sehen ihre Angaben, aber keine Bewertung. */
   protected readonly risk = computed(() =>
     this.compare() ? wellnessRisk([...this.reports.wellness().values()], exertionPairs(this.events.events(), this.reports.reports()), this.today) : null,
@@ -83,6 +116,24 @@ export class SelfReportHistory implements OnInit {
   );
 
   protected readonly trendLabel = computed(() => `Befindensverlauf (Summe 4 bis 28, höher ist besser): ${this.trend().map((point) => point.sum).join(', ')}`);
+
+  constructor() {
+    effect(() => {
+      const key = this.accountKey();
+      if (key) void this.loadAccounts(key);
+    });
+  }
+
+  private async loadAccounts(key: string): Promise<void> {
+    let accounts: Accounts;
+    try {
+      accounts = new Map((await this.accessApi.readMembers('server')).map((member) => [member.id, member.data]));
+    } catch (error) {
+      console.warn('Zugänge nicht lesbar', error);
+      accounts = 'error';
+    }
+    if (key === this.accountKey()) this.accounts.set(accounts);
+  }
 
   ngOnInit(): void {
     // Medizin lädt sonst keine Termine (sie liest keine Bewertungen, also startet das Profil die Eventliste nicht).

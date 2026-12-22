@@ -58,8 +58,9 @@ describe('Zugangsverwaltung (reine Logik)', () => {
 
   it('wandelt members und invites in Einträge um; Trainer und Unbekanntes bleiben draußen', () => {
     const expiry = new Date('2026-12-01T00:00:00Z');
-    expect(memberEntry({ id: 'u1', data: { role: 'parent', playerId: 'p1', expiresAt: ts(expiry) } })).toEqual({
-      kind: 'member', id: 'u1', role: 'parent', playerId: 'p1', email: '', expiresAt: expiry,
+    const created = new Date('2026-11-01T10:00:00Z');
+    expect(memberEntry({ id: 'u1', data: { role: 'parent', playerId: 'p1', expiresAt: ts(expiry), createdAt: ts(created) } })).toEqual({
+      kind: 'member', id: 'u1', role: 'parent', playerId: 'p1', email: '', expiresAt: expiry, createdAt: created,
     });
     expect(memberEntry({ id: 'u2', data: { role: 'physio', email: 'arzt@x.de' } })).toMatchObject({ role: 'physio', playerId: null, email: 'arzt@x.de', expiresAt: null });
     expect(memberEntry({ id: 'u5', data: { role: 'scout', email: 'scout@x.de' } })).toMatchObject({ role: 'scout', email: 'scout@x.de' });

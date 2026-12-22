@@ -73,6 +73,27 @@ describe('SelfReportsService', () => {
     expect(firebase.selfReports.docs.get('p1/wellness')?.get('e1')).toMatchObject({ fatigue: null });
   });
 
+  it('speichert das eigene Konto mit; lehnen noch die alten Regeln das Feld ab, einmal ohne (SCRUM-494)', async () => {
+    const service = setup('player', 'p1');
+    TestBed.inject(SessionService).uid.set('u1');
+    service.start('p1');
+    const wellness = { fatigue: 2, sleep: null, soreness: null, stress: null };
+    const saved = (kind: string) => firebase.selfReports.docs.get(`p1/${kind}`)?.get('e1');
+    expect(await service.save(event, 3, wellness)).toBe(true);
+    expect(saved('selfReports')).toMatchObject({ exertion: 3, byUid: 'u1' });
+    expect(saved('wellness')).toMatchObject({ fatigue: 2, byUid: 'u1' });
+    firebase.selfReports.rejectByUid = true;
+    expect(await service.save(event, 4, wellness)).toBe(true);
+    expect(saved('selfReports')).toMatchObject({ exertion: 4, by: 'player' });
+    expect(saved('selfReports')).not.toHaveProperty('byUid');
+    // Andere Fehler (z. B. Verbindung) werden nicht ohne Konto wiederholt.
+    firebase.selfReports.saveError = { code: 'unavailable' };
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const before = firebase.calls.length;
+    expect(await service.save(event, 5, null)).toBe(false);
+    expect(firebase.calls.slice(before).filter((call) => call.startsWith('saveSelfReport'))).toHaveLength(1);
+  });
+
   it('Speicherfehler: Meldung, kein Erfolg', async () => {
     const service = setup('player', 'p1');
     service.start('p1');

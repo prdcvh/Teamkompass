@@ -110,4 +110,59 @@ describe('SelfReportHistory', () => {
     expect([...root.querySelectorAll('.sr-hint')].map(text)).toContain('Empfindet das Training deutlich leichter als geplant');
     expect([...root.querySelectorAll('.sr-alert')].map(text).join()).not.toContain('leichter');
   });
+
+  describe('Nachvollziehbarkeit (SCRUM-494)', () => {
+    const origins = (root: HTMLElement) => [...root.querySelectorAll('[data-test="report-origin"]')].map(text);
+    /** Alter Termin (01.09.), zu dem am 29.10. mit einem zweiten Konto eingetragen wurde. */
+    const moved = (firebase: FakeFirebase) => {
+      firebase.access.memberDocs.set('u1', { role: 'player', playerId: 'p1', createdAt: { toDate: () => new Date('2026-09-01T18:04:00') } });
+      firebase.selfReports.set('p1', 'selfReports', 'e4', { exertion: 6, date: '2026-10-29', updatedAt: null, byUid: 'u1' });
+      firebase.selfReports.set('p1', 'wellness', 'e4', { date: '2026-10-29', fatigue: 3, sleep: 3, soreness: 3, stress: 3, byUid: 'u1' });
+      firebase.events.events.set('alt', { type: 'Training', title: 'Verschoben', date: '2026-09-01', exertion: 4, startTime: '18:00', durationMinutes: 90 });
+      firebase.selfReports.set('p1', 'selfReports', 'alt', { exertion: 9, date: '2026-10-29', updatedAt: new Date('2026-10-29T20:00:00+01:00'), byUid: 'zweitkonto' });
+    };
+
+    it('Trainer: Zugang in Worten, gelöschter Zugang, alte Angaben ehrlich; unpassendes Datum steht immer in der Liste', async () => {
+      const { root, fixture } = await render('trainer', true, moved);
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(origins(root)[0]).toBe('Eingetragen mit: Spieler-Zugang vom 01.09.2026, 18:04 Uhr');
+      });
+      expect(origins(root)[1]).toBe('Eingetragen mit: Konto nicht gespeichert');
+      // 12 Termine mit Angaben: 8 neueste plus der verschobene, obwohl er der älteste ist.
+      const rows = [...root.querySelectorAll('.sr-list li')];
+      expect(rows).toHaveLength(9);
+      expect(text(rows[8])).toContain('Eingetragen mit: gelöschter Zugang');
+      expect(text(rows[8])).toContain('Datum passt nicht: eingetragen für den 29.10.2026, der Termin steht jetzt am 01.09.2026.');
+      expect(text(root.querySelector('[data-test="date-mismatch"]'))).toContain('Bei 1 Termin passt die Angabe nicht mehr zum Datum.');
+      expect(text(root)).not.toContain('zweitkonto');
+    });
+
+    it('Trainer: Zugänge nicht lesbar – keine falsche Aussage', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      const { root, fixture } = await render('trainer', true, (firebase) => {
+        moved(firebase);
+        firebase.access.readAccessError = { code: 'unavailable' };
+      });
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(origins(root)[0]).toBe('Eingetragen mit: Zugang gerade nicht abrufbar');
+      });
+      expect(text(root)).not.toContain('gelöschter Zugang');
+    });
+
+    it('Medizin sieht nur das unpassende Datum, Spieler nichts davon; beide lesen die Zugänge nicht', async () => {
+      for (const [role, compare] of [['physio', true], ['player', false]] as const) {
+        let calls: string[] = [];
+        const { root } = await render(role, compare, (firebase) => {
+          moved(firebase);
+          calls = firebase.calls;
+        });
+        expect(origins(root)).toEqual([]);
+        expect(root.querySelector('[data-test="date-mismatch"]') !== null).toBe(compare);
+        expect(calls).not.toContain('readMembers');
+        TestBed.resetTestingModule();
+      }
+    });
+  });
 });

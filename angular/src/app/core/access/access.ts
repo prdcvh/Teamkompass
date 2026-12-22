@@ -26,6 +26,8 @@ export interface AccessEntry {
   readonly playerId: string | null;
   readonly email: string;
   readonly expiresAt: Date | null;
+  /** Zugang eingelöst bzw. angelegt; null/fehlt = nicht gespeichert oder noch offene Einladung. */
+  readonly createdAt?: Date | null;
 }
 
 /** Kryptografisch starker Einladungscode: 24 Zufallsbytes als 48 Hex-Zeichen (wie die Referenz-App). */
@@ -111,6 +113,7 @@ export function memberEntry(doc: RawDoc): AccessEntry | null {
     playerId: typeof doc.data['playerId'] === 'string' ? doc.data['playerId'] : null,
     email: typeof doc.data['email'] === 'string' ? doc.data['email'] : '',
     expiresAt: dateOf(doc.data['expiresAt']),
+    createdAt: dateOf(doc.data['createdAt']),
   };
 }
 
@@ -142,6 +145,15 @@ export function isExpired(entry: Pick<AccessEntry, 'expiresAt'>, now: Date = new
 
 function germanDate(date: Date): string {
   return date.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+/**
+ * „vom 03.12.2026, 18:04 Uhr“: wann der Zugang eingelöst bzw. angelegt wurde. Steht gleichlautend in der Zugangsliste und
+ * bei den Angaben im Profil (SCRUM-494), damit sich zwei Zugänge desselben Spielers unterscheiden lassen.
+ */
+export function sinceText(createdAt: Date | null | undefined): string {
+  if (!createdAt) return '';
+  return `vom ${germanDate(createdAt)}, ${createdAt.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr`;
 }
 
 /** Gültigkeit in Worten für die Liste. */

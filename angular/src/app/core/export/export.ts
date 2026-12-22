@@ -92,6 +92,7 @@ function reviewTime(data: RawDoc['data']): Doc {
   return { createdAt: typeof created === 'string' ? created : (isoOf(created) ?? '') };
 }
 
+// Das Konto (`byUid`, SCRUM-494) bleibt bewusst weg: Die Datei soll keine Konto-Kennungen weitergeben.
 const SELF_REPORT_FIELDS = ['playerId', 'eventId', 'date', 'exertion', 'by'] as const;
 const WELLNESS_DOC_FIELDS = ['playerId', 'eventId', 'date', ...WELLNESS_FIELDS, 'by'] as const;
 
