@@ -12,7 +12,8 @@
 | Größe von Mutter und Vater (optional, cm) | `teams/{team}/players/{id}/maturity/parents` | Rohdaten über Dritte |
 | Häkchen „Eltern sind mit der Speicherung ihrer Größe einverstanden“ mit Nachweis (Tag, Konto des Trainers) | dasselbe Dokument (`parentsConsent`, `parentsConsentDate`, `parentsConsentBy`, `parentsConsentByUid`) | Einwilligungsvermerk |
 | Geschlecht für die Formel (Junge/Mädchen, optional) | dasselbe Dokument (`sex`) | Rohdaten |
-| Erwartete Erwachsenengröße, Reifestand in %, Einordnung früh/im Schnitt/spät, Verlauf | **nirgends** – wird bei jeder Anzeige neu gerechnet | Ableitung |
+| Erwartete Erwachsenengröße, Reifestand in %, Verlauf | **nirgends** – wird bei jeder Anzeige neu gerechnet | Ableitung |
+| Einordnung „im Vergleich zur Mannschaft früher / ähnlich / später“ (SCRUM-386): Dafür werden die Angaben anderer Spieler desselben Teams mit erteilter Einwilligung mitgerechnet; angezeigt wird nur ihre Anzahl | **nirgends** – höchstens 10 Minuten im Arbeitsspeicher | Ableitung aus Gesundheitsdaten mehrerer Spieler |
 | Erklärung der Einordnung: Datengrundlage, Fehlerbreite, „nicht eingeordnet“ / „Einordnung unsicher – prüfen“ mit Ursachen (SCRUM-256) | **nirgends** – wird bei jeder Anzeige neu gerechnet, gleiche Rechte und Widerrufs-Stopp wie der Reifestand | Ableitung |
 | Bio-Banding-Vorschlag (Gruppen nach Reifestand) | **nirgends** – einmal beim Aufklappen gerechnet, beim Verlassen der Seite verworfen | Ableitung |
 | Hinweis „Wachstum und Belastung gemeinsam ansehen“ (SCRUM-257) | **nirgends** – aus Messwerten und Bewertungen neu gerechnet, nur Trainer, bei Widerruf nicht berechnet | Ableitung |
@@ -25,6 +26,9 @@ Größe der Eltern und Geschlecht sind freiwillig; ohne sie gibt es einfach kein
 
 Trainer (und, falls eingerichtet, die Medizin) sehen den ungefähren biologischen Reifestand von 12- bis
 15-Jährigen, um Noten und Tests fairer zu lesen und Trainingsgruppen nach Reife (Bio-Banding) vorzuschlagen.
+Seit SCRUM-386 fließen die Angaben eines Spielers mit erteilter Einwilligung auch in die Einordnung seiner
+Mitspieler ein (als Teil der Vergleichsgruppe, ohne Namen oder Werte zu zeigen) – im Einwilligungstext zu
+berücksichtigen (Abschnitt 7, rechtlich zu prüfen).
 Der Reifestand **ändert keine Note, keine Punkte und keine Auswahl**: Er steht nur als Hinweis neben den Messwerten.
 Keine Teilnahme (keine Elterngröße, Häkchen fehlt, Einwilligung widerrufen) bedeutet nur: kein Wert. Es gibt keinen
 Abzug in Noten, Punkten, Rangliste oder Auswahlwerten – die Reife-Module werden von diesem Code gar nicht genutzt
@@ -120,7 +124,8 @@ Die folgenden Punkte sind **Umsetzungsvoraussetzung**, nicht erledigt:
    > *Reife-Kompass (freiwillig):* Mit Ihrer Einwilligung speichern wir zusätzlich die Größe von Mutter und Vater.
    > Daraus und aus Größe und Gewicht schätzt die App, wie viel Prozent seiner erwarteten Erwachsenengröße Ihr Kind
    > erreicht hat. Das sieht nur das Trainerteam [und die Medizin]. Es dient nur dazu, Leistungen fairer einzuordnen
-   > und Trainingsgruppen nach Reife zu bilden; Noten und Auswahl ändern sich dadurch nicht. Ohne diese Angaben
+   > und Trainingsgruppen nach Reife zu bilden. Die Angaben Ihres Kindes fließen dabei ohne Namen und Einzelwerte in den
+   > Vergleich innerhalb der Mannschaft ein; Noten und Auswahl ändern sich dadurch nicht. Ohne diese Angaben
    > entsteht kein Nachteil. Sie können die Einwilligung jederzeit widerrufen; dann rechnen wir nichts mehr und löschen
    > die Angaben auf Wunsch.
 

@@ -1,14 +1,14 @@
 <tk-card>
   @if (isTrainer()) {
     <section class="panel" data-testid="development-view" aria-labelledby="development-title">
-      <h2 id="development-title">Entwicklungsansicht: Geburtsquartal und Reifegruppe</h2>
+      <h2 id="development-title">Entwicklungsansicht: Geburtsquartal und Reife</h2>
       <p class="muted">
-        Optional und nur für Trainer. Geburtsquartal und Reifegruppe sind zwei getrennte Merkmale: Wer früh im Jahr geboren
-        ist, ist nicht automatisch früh entwickelt. Die Ansicht zeigt nur eine Verteilung; sie beweist keine Benachteiligung
+        Optional und nur für Trainer. Geburtsquartal und Reife sind zwei getrennte Merkmale: Wer früh im Jahr geboren
+        ist, ist nicht automatisch früher entwickelt. Die Ansicht zeigt nur eine Verteilung; sie beweist keine Benachteiligung
         und ändert keine Noten, Rangfolge oder Aufstellung.
       </p>
 
-      <p class="muted" data-testid="development-band-note">{{ bandNote }}</p>
+      <p class="muted" data-testid="development-comparison-note">{{ comparisonNote }}</p>
 
       @if (!open()) {
         <button tkButton type="button" (click)="toggle()" data-testid="development-open">Entwicklungsansicht öffnen</button>
@@ -62,14 +62,14 @@
 
               <dl class="coverage" data-testid="development-coverage">
                 <div><dt>Spieler in der Auswahl</dt><dd>{{ v.playerCount }}</dd></div>
-                <div><dt>Mit Reifegruppe</dt><dd>{{ v.classifiedCount }} von {{ v.playerCount }} ({{ percent(v.classifiedCount, v.playerCount) }})</dd></div>
+                <div><dt>Mit Einordnung</dt><dd>{{ v.classifiedCount }} von {{ v.playerCount }} ({{ percent(v.classifiedCount, v.playerCount) }})</dd></div>
                 <div><dt>Mit Minuten-Eintrag</dt><dd>{{ v.total.playersWithMinutes }} von {{ v.playerCount }} ({{ percent(v.total.playersWithMinutes, v.playerCount) }})</dd></div>
               </dl>
 
               @if (v.playerCount === 0) {
                 <p class="muted">Keine Spieler in dieser Auswahl.</p>
               } @else {
-                <div class="table-wrap" tabindex="0" role="region" aria-label="Spieler und Minuten je Geburtsquartal und Reifegruppe">
+                <div class="table-wrap" tabindex="0" role="region" aria-label="Spieler und Minuten je Geburtsquartal und Reife im Team-Vergleich">
                   <table data-testid="development-table">
                     <thead>
                       <tr>
@@ -139,7 +139,7 @@
                             </li>
                           }
                         </ul>
-                        Diese Spieler stehen bewusst in keiner Reifegruppe.
+                        Diese Spieler stehen bewusst in keiner der drei Gruppen.
                       </li>
                     }
                     <li>
@@ -150,7 +150,10 @@
                       Unterschiede in den Minuten können auch an Verletzungen, Sperren, Abwesenheiten oder der Position
                       liegen. Die Zeile „Gesamt“ nennt, in wie vielen möglichen Spielen Spieler als „fehlt“ oder „nicht im Kader“ eingetragen waren.
                     </li>
-                    <li>Die Reifegruppe ist eine Schätzung mit Unsicherheit (Reife-Kompass) und kein Urteil über Leistung oder Potenzial.</li>
+                    <li>
+                      „später“, „ähnlich“ und „früher“ vergleichen den Anteil an der geschätzten Erwachsenengröße mit den anderen
+                      Spielern der Mannschaft. Das ist eine Schätzung mit Unsicherheit (Reife-Kompass) und kein Urteil über Leistung oder Potenzial.
+                    </li>
                   </ul>
                 </div>
               }
