@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { LOAD_STATUS, STALE_AFTER_DAYS } from '../../core/analysis/load-status';
 import { EventsService } from '../../core/events/events.service';
 import { EXERTION_ANCHOR_TEXT, type TeamEvent, exertionLabel, formatDate } from '../../core/events/event';
 import { WELLNESS_FIELDS, WELLNESS_QUESTIONS, type WellnessEntry, wellnessSum, wellnessWord } from '../../core/self-report/self-report';
@@ -20,7 +21,7 @@ const SHOWN = 8;
 
 /**
  * Angaben des Spielers je Termin (SCRUM-138): Anstrengung (Spieler, bei `compare` auch Trainer) und Befinden mit
- * Verlauf. Trainer und Medizin sehen dazu den Hinweis „Befinden: Unauffällig / Beobachten / Anpassen“ (Risikowert mit Abklingzeit, SCRUM-177); Spieler und Eltern sehen nur ihre eigenen Angaben.
+ * Verlauf. Trainer und Medizin sehen dazu den Hinweis „Befinden: …“ mit den Stufen der Belastungsanzeige (Risikowert mit Abklingzeit, SCRUM-177, SCRUM-418); Spieler und Eltern sehen nur ihre eigenen Angaben.
  */
 @Component({
   selector: 'tk-self-report-history',
@@ -69,6 +70,8 @@ export class SelfReportHistory implements OnInit {
     return signal.state === 'reported' ? complaintSignalText(signal) : null;
   });
   protected readonly complaintAction = COMPLAINT_ACTION;
+  protected readonly insufficientMeaning = LOAD_STATUS.insufficient.meaning;
+  protected readonly staleDays = STALE_AFTER_DAYS;
   protected readonly status = computed(() => wellnessStatus([...this.reports.wellness().values()], this.today));
   /** Befindensverlauf: die letzten 12 vollständigen Antworten, älteste zuerst (Höhe = Summe 4–28). */
   protected readonly trend = computed(() =>

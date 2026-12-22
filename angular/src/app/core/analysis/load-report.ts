@@ -17,7 +17,7 @@ import type { Measurement } from '../records/measurement';
 import { type GrowthHintLevel, STATUS_LABELS, growthHintLevel, growthPoints, hintRateAt, perMonth } from '../records/growth-velocity';
 import { addDays, formatDate, isIsoDate } from '../shared/dates';
 import { HARD_SESSIONS_CALENDAR_REASON, HARD_SESSIONS_REASON, hardSessionPairs } from './hard-sessions';
-import { type EstimateReason, type InjuryRisk, type LoadAvailability, injuryRisk, loadSpike, sessionExposure, sessionLoad } from './risk';
+import { type EstimateReason, type InjuryRisk, type LoadAvailability, duplicateSessions, injuryRisk, loadSpike, sessionExposure, sessionLoad } from './risk';
 import { type LoadExplanation, loadExplanation } from './load-explanation';
 
 export type LoadReportPeriod = '4' | '8' | '12' | 'custom';
@@ -72,6 +72,8 @@ export interface LoadReportRow {
   readonly minutesNote: string;
   readonly exertion: number | null;
   readonly load: number | null;
+  /** Doppelt eingetragen (SCRUM-454): Die Zeile bleibt sichtbar, zählt aber in keiner Summe (`load` null). */
+  readonly duplicate: boolean;
 }
 
 export interface LoadReportWeek {
@@ -179,6 +181,7 @@ export function buildLoadReport(input: LoadReportInput): LoadReport {
   const riskPlayer: Player = includeHealth ? player : { ...player, status: 'Fit', injuryUntil: '' };
   const risk = injuryRisk(riskPlayer, past, absences, input.measurements.filter((item) => item.date <= asOf), new Date(`${asOf}T12:00:00`));
 
+  const { dropped } = duplicateSessions(past);
   const rows: LoadReportRow[] = past
     .filter((item) => item.event.date >= from && item.rating && ATTENDANCE_TEXT[item.rating.attendance])
     .sort((a, b) => a.event.date.localeCompare(b.event.date) || a.event.title.localeCompare(b.event.title))
@@ -208,7 +211,8 @@ export function buildLoadReport(input: LoadReportInput): LoadReport {
         minutesEstimated: exposure?.source === 'estimated',
         minutesNote: exposure ? estimateNote(exposure.reasons) : '',
         exertion: exposure ? event.exertion : null,
-        load: exposure ? Math.round(sessionLoad(event, rating)) : null,
+        load: exposure && !dropped.has(item) ? Math.round(sessionLoad(event, rating)) : null,
+        duplicate: dropped.has(item),
       };
     });
 
@@ -313,7 +317,7 @@ export function buildLoadReport(input: LoadReportInput): LoadReport {
     rows,
     totals: {
       sessions: rows.filter((row) => row.load !== null).length,
-      minutes: rows.reduce((sum, row) => sum + (row.minutes ?? 0), 0),
+      minutes: rows.reduce((sum, row) => sum + (row.duplicate ? 0 : (row.minutes ?? 0)), 0),
       load: rows.reduce((sum, row) => sum + (row.load ?? 0), 0),
       missed: rows.filter((row) => row.attendance === 'gefehlt').length,
       estimated: rows.filter((row) => row.load !== null && row.minutesEstimated).length,
