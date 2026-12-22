@@ -30,6 +30,7 @@ import { Card } from '../../ui/card/card';
 import { Dialog } from '../../ui/dialog/dialog';
 import { ComplaintConsent } from './complaint-consent';
 import { HealthReasonsTask } from './health-reasons-task';
+import { SelfAssessmentRemoval } from './self-assessment-removal';
 
 type Pending = 'grant' | 'status' | 'absences' | 'measurements' | 'maturity' | 'growthReviews' | 'wellness' | 'extraSessions';
 
@@ -40,7 +41,7 @@ type Pending = 'grant' | 'status' | 'absences' | 'measurements' | 'maturity' | '
  */
 @Component({
   selector: 'tk-consent-panel',
-  imports: [Button, Card, ComplaintConsent, Dialog, HealthReasonsTask],
+  imports: [Button, Card, ComplaintConsent, Dialog, HealthReasonsTask, SelfAssessmentRemoval],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <tk-card>
@@ -119,6 +120,7 @@ type Pending = 'grant' | 'status' | 'absences' | 'measurements' | 'maturity' | '
               }
             }
             <tk-health-reasons-task [player]="player()" />
+            <tk-self-assessment-removal [player]="player()" />
           </div>
         }
         @if (player().consentStatus !== 'granted') {

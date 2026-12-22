@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { type AccessEntry, roleLabel, sortEntries, validityText, isExpired } from '../../core/access/access';
+import { type AccessEntry, roleLabel, sinceText, sortEntries, validityText, isExpired } from '../../core/access/access';
 import { AccessService } from '../../core/access/access.service';
 import { LayoutService } from '../../core/shell/layout.service';
 import { SessionService } from '../../core/auth/session.service';
@@ -98,7 +98,9 @@ export class Access implements OnInit {
 
   private kindText(entry: AccessEntry): string {
     const base = roleLabel(entry.role);
-    return entry.kind === 'invite' ? `${base} · Einladung offen` : base;
+    if (entry.kind === 'invite') return `${base} · Einladung offen`;
+    const since = sinceText(entry.createdAt);
+    return since ? `${base} · Zugang ${since}` : base;
   }
 
   /** Kurzform für offene Codes: der Code gilt wie ein Passwort und wird in der Liste nicht ausgeschrieben. */

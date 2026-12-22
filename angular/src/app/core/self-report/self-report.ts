@@ -3,9 +3,11 @@
  * und – nur mit dokumentierter Einwilligung – 4 freiwillige Fragen zum Befinden (Hooper-Fragebogen, je 1–7).
  *
  * Gespeichert je Spieler und Termin (Dokument-ID = Event-ID):
- * - `teams/{teamId}/players/{playerId}/selfReports/{eventId}`: { playerId, eventId, date, exertion, by, updatedAt }
- * - `teams/{teamId}/players/{playerId}/wellness/{eventId}`: { playerId, eventId, date, fatigue, sleep, soreness, stress, by, updatedAt }
+ * - `teams/{teamId}/players/{playerId}/selfReports/{eventId}`: { playerId, eventId, date, exertion, by, byUid, updatedAt }
+ * - `teams/{teamId}/players/{playerId}/wellness/{eventId}`: { playerId, eventId, date, fatigue, sleep, soreness, stress, by, byUid, updatedAt }
  *   und – nur mit Zusatz-Einwilligung, freiwillig – `complaint`/`painArea` (Beschwerden, SCRUM-273, complaint.ts)
+ * `byUid` (SCRUM-494) = Konto, das zuletzt eingetragen hat (die Regeln prüfen es); fehlt bei älteren Angaben
+ * (Anzeige für Trainer: report-origin.ts).
  * Die Anstrengung ist kein Gesundheitsdatum (PO 02.11.2026), das Befinden schon – darum zwei getrennte Pfade mit
  * eigenen Regeln (firestore.rules).
  *
@@ -53,11 +55,15 @@ export function wellnessWord(field: WellnessField, value: number | null): string
 export const SELF_REPORT_NOTICE =
   'Deine Angaben helfen dem Trainerteam, dich nicht zu überlasten. Sie sehen nur du, dein Trainerteam und ggf. die medizinische Betreuung.';
 export const WELLNESS_NOTICE = 'Die Fragen zum Befinden sind freiwillig.';
+/** SCRUM-494: offen sagen, dass das Konto mitgespeichert wird. */
+export const ORIGIN_NOTICE = 'Gespeichert wird auch, mit welchem Zugang die Angaben eingetragen wurden.';
 
 export interface SelfReport {
   readonly eventId: string;
   readonly date: string;
   readonly exertion: number;
+  /** Konto, das die Angabe eingetragen hat; fehlt bei Angaben von vor SCRUM-494. */
+  readonly byUid?: string;
   /** Server-Zeitpunkt der letzten Änderung; null, solange er (offline) noch fehlt. */
   readonly updatedAt: Date | null;
 }
@@ -72,6 +78,8 @@ export interface WellnessEntry {
   /** Beschwerden (SCRUM-273); null/fehlt = keine Angabe. */
   readonly complaint?: ComplaintAnswer['complaint'];
   readonly painArea?: ComplaintAnswer['painArea'];
+  /** Konto, das die Angabe eingetragen hat; fehlt bei Angaben von vor SCRUM-494. */
+  readonly byUid?: string;
   readonly updatedAt: Date | null;
 }
 
@@ -90,15 +98,17 @@ function toDate(value: unknown): Date | null {
 
 const scaleValue = (value: unknown, min: number, max: number) => (Number.isInteger(value) && (value as number) >= min && (value as number) <= max ? (value as number) : null);
 
+const accountOf = (data: Readonly<Record<string, unknown>>): { byUid?: string } => (typeof data['byUid'] === 'string' && data['byUid'] ? { byUid: data['byUid'] } : {});
+
 export function selfReportFromDoc(id: string, data: Readonly<Record<string, unknown>>): SelfReport | null {
   const exertion = scaleValue(data['exertion'], 0, 10);
   if (exertion === null) return null;
-  return { eventId: id, date: typeof data['date'] === 'string' ? data['date'] : '', exertion, updatedAt: toDate(data['updatedAt']) };
+  return { eventId: id, date: typeof data['date'] === 'string' ? data['date'] : '', exertion, ...accountOf(data), updatedAt: toDate(data['updatedAt']) };
 }
 
 export function wellnessFromDoc(id: string, data: Readonly<Record<string, unknown>>): WellnessEntry {
   const values = Object.fromEntries(WELLNESS_FIELDS.map((field) => [field, scaleValue(data[field], 1, 7)])) as unknown as WellnessAnswers;
-  return { eventId: id, date: typeof data['date'] === 'string' ? data['date'] : '', ...values, ...complaintFromDoc(data), updatedAt: toDate(data['updatedAt']) };
+  return { eventId: id, date: typeof data['date'] === 'string' ? data['date'] : '', ...values, ...complaintFromDoc(data), ...accountOf(data), updatedAt: toDate(data['updatedAt']) };
 }
 
 /** Summe der 4 Befindensfragen (4–28, höher = besser); nur wenn alle 4 beantwortet sind. */
@@ -173,12 +183,12 @@ export function withSelfExertion(items: readonly EventRating[], reports: Readonl
 }
 
 /** Dokument für `selfReports/{eventId}` (ohne `updatedAt`, das setzt die Zugriffsklasse als Server-Zeitpunkt). */
-export function docFromSelfReport(playerId: string, event: TeamEvent, exertion: number, by: string): Record<string, unknown> {
-  return { playerId, eventId: event.id, date: event.date, exertion, by };
+export function docFromSelfReport(playerId: string, event: TeamEvent, exertion: number, by: string, byUid: string | null): Record<string, unknown> {
+  return { playerId, eventId: event.id, date: event.date, exertion, by, ...(byUid ? { byUid } : {}) };
 }
 
 /** Beschwerden nur, wenn beantwortet (ohne Zusatz-Einwilligung übergibt die Anzeige keine). */
-export function docFromWellness(playerId: string, event: TeamEvent, answers: WellnessAnswers & Partial<ComplaintAnswer>, by: string): Record<string, unknown> {
+export function docFromWellness(playerId: string, event: TeamEvent, answers: WellnessAnswers & Partial<ComplaintAnswer>, by: string, byUid: string | null): Record<string, unknown> {
   const { fatigue, sleep, soreness, stress } = answers;
-  return { playerId, eventId: event.id, date: event.date, fatigue, sleep, soreness, stress, ...docFromComplaint({ complaint: answers.complaint ?? null, painArea: answers.painArea ?? null }), by };
+  return { playerId, eventId: event.id, date: event.date, fatigue, sleep, soreness, stress, ...docFromComplaint({ complaint: answers.complaint ?? null, painArea: answers.painArea ?? null }), by, ...(byUid ? { byUid } : {}) };
 }

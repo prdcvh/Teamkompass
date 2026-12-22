@@ -11,7 +11,7 @@ per team.
 - `angular/`: **the app** (Jira epic SCRUM-40). Own `package.json`; from the
   repo root `npm run verify` runs the root tests and lints, builds (default
   build + every team build) and tests it. It is deployed on every merge to
-  `main`, four times — same code, different build configuration:
+  `main`, five times — same code, different build configuration:
   - default build → hosting target `u14` → https://teamkompass-u14.web.app/
     (test team `teamId: U14`, data copied from `mein-team` — never write to
     `mein-team` from there; `FIREBASE_SETUP.md` §8);
@@ -23,16 +23,19 @@ per team.
     (since SCRUM-169);
   - `ng build -c production,u15` (`teamId: U15`) → target `u15` →
     https://teamkompass-u15.web.app/, the **live U15 team with real data**
-    (since SCRUM-210).
+    (since SCRUM-210);
+  - `ng build -c production,u19` (`teamId: U19`) → target `u19` →
+    https://teamkompass-u19.web.app/, the **live U19 team with real data**
+    (since SCRUM-503).
 
-  So an Angular change is live for real U17, U15 and main-team users right
+  So an Angular change is live for real U19, U17, U15 and main-team users right
   after merge — say so. Every PR gets a preview channel of the **default
   build (test team `U14`) on target `u14`** only — since SCRUM-206 a PR
-  preview must never ship a live-team build (`U17`, `mein-team`, `U15` =
+  preview must never ship a live-team build (`U17`, `mein-team`, `U15`, `U19` =
   real data); `tests/preview-guard.test.mjs` enforces this for every deploy
   step in `firebase-hosting-pull-request.yml`, with no exceptions, and
   rejects any preview target that is not an Angular build. Targets `main`,
-  `u15` and `u17` therefore have **no** PR preview. A new preview (e.g.
+  `u15`, `u17` and `u19` therefore have **no** PR preview. A new preview (e.g.
   another team build) must likewise use the test team. Note U14 still lives
   in the production Firebase project with data copied from `mein-team`.
   Team builds only swap `src/environments/environment.<team>.ts` and
@@ -55,7 +58,7 @@ per team.
   `assign-clubs`, `create-club-invite`) and the preview guard
   (`preview-guard-lib.mjs`).
 - `.github/workflows/`: `firebase-hosting-merge.yml` (verify + deploy all
-  four targets on merge), `firebase-hosting-pull-request.yml` (verify + U14
+  five targets on merge), `firebase-hosting-pull-request.yml` (verify + U14
   preview), `firebase-preview-cleanup.yml`, `firestore-rules-deploy.yml`,
   `rules-tests.yml`, `quality.yml`.
 - **Archived old app.** The former framework-free app (`outputs/team-manager`,
