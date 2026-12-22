@@ -16,7 +16,7 @@ import { OpponentsService } from '../../core/opponents/opponents.service';
 import { todayIso } from '../../core/shared/dates';
 import { type Player, consentRevokedMessage } from '../../core/player/player';
 import { observationMaps, readObservationDocs, readObservationState } from '../../core/export/observation-restore';
-import { readExtraSessionDocs, readExtraSessionState } from '../../core/export/extra-session-restore';
+import { readExtraSessionDocs, readExtraSessionState, readReportExtraSessions } from '../../core/export/extra-session-restore';
 import { ExtraSessionsApi } from '../../core/firebase/extra-sessions.api';
 import { skippedReportsText } from '../../core/export/skipped-reports';
 import { RatingScaleService } from '../../core/ratings/rating-scale.service';
@@ -229,8 +229,9 @@ export class Export implements OnInit, OnDestroy {
     const entry = this.team.data().find((item) => item.player.id === player?.id);
     if (!player || !entry) return;
     const history = (await this.readHistory([player])).get(player.id)!;
+    const extraSessions = await readReportExtraSessions(this.extraSessionsApi, player);
     this.files.print(
-      profileReportHtml({ teamName: this.current.name(), player, items: entry.items, absences: history.absences, measurements: history.measurements, today: todayIso(), scale: this.ratingScale.scale() }),
+      profileReportHtml({ teamName: this.current.name(), player, items: entry.items, absences: history.absences, measurements: history.measurements, extraSessions, today: todayIso(), scale: this.ratingScale.scale() }),
       PROFILE_REPORT_CSS,
     );
     this.workspace.record(`Spielerprofil als PDF vorbereitet (${player.name})`);

@@ -13,9 +13,10 @@
  *   Einwilligung. Der Export lässt Einheiten von Spielern mit widerrufener Einwilligung weg (PO-Antwort 4: nicht anzeigen).
  * Reine Funktionen; Tests in extra-session-restore.spec.ts.
  */
-import { extraSessionFromDoc } from '../analysis/extra-sessions';
+import { type ExtraSession, extraSessionFromDoc } from '../analysis/extra-sessions';
 import type { ExtraSessionsApi } from '../firebase/extra-sessions.api';
 import type { RawDoc } from '../firebase/types';
+import { type Player, isConsentRevoked } from '../player/player';
 import { SERVER_TIME } from '../ratings/player-view';
 import type { Backup, BackupOperation } from './backup-import';
 import type { RevokedConsent } from './revoked-consent';
@@ -159,4 +160,18 @@ export async function readExtraSessionDocs(api: Pick<ExtraSessionsApi, 'readExtr
 export async function readExtraSessionState(api: Pick<ExtraSessionsApi, 'readExtraSessions'>, backup: Backup): Promise<ExtraSessionState> {
   const rows = await Promise.all(Object.keys(backup.extraSessions).map(async (playerId) => [playerId, new Set((await api.readExtraSessions(playerId)).map((doc) => doc.id))] as const));
   return { existing: new Map(rows) };
+}
+
+/**
+ * Einheiten eines Spielers für das Spielerprofil-PDF (SCRUM-463), wie im Profil. Bei widerrufener Einwilligung wird nichts
+ * gelesen. Nicht lesbar → null: Der Bericht nennt dann ausdrücklich nur die Termine dieses Teams.
+ */
+export async function readReportExtraSessions(api: Pick<ExtraSessionsApi, 'readExtraSessions'>, player: Player): Promise<readonly ExtraSession[] | null> {
+  if (isConsentRevoked(player)) return [];
+  try {
+    return (await api.readExtraSessions(player.id)).flatMap((entry) => extraSessionFromDoc(entry.id, entry.data) ?? []);
+  } catch (error) {
+    console.warn('Zusätzliche Einheiten nicht lesbar', error);
+    return null;
+  }
 }

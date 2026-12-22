@@ -571,8 +571,12 @@ test("Angular zeigt das Vereinslogo statt des „TK“-Zeichens (SCRUM-76)", asy
 
 test("Belastungsanzeige im Profil trennt 7-Tage-Wert und Wochenschnitt (SCRUM-135)", async () => {
   const html = await read("angular/src/app/pages/profile/profile.html");
-  assert.match(html, /Belastung letzte 7 Tage/);
-  assert.match(html, /Schnitt der 3 Wochen davor/);
+  // Die Beschriftung kommt seit SCRUM-463 aus einer Funktion, die Profil, Berichte und Hinweise teilen: Sie muss am
+  // 7-Tage-Wert hängen und in jedem Fall „Belastung letzte 7 Tage“ sagen.
+  assert.match(html, /<span>\{\{ loadWeekLabel\(r\.loadScope\) \}\}<\/span><strong>\{\{ numberLabel\(r\.load\) \}\} AU<\/strong>/);
+  const label = (await read("angular/src/app/core/analysis/extra-sessions.ts")).match(/export function loadWeekLabel[^{]*\{([\s\S]*?)\n\}/)?.[1] ?? "";
+  assert.deepEqual(label.match(/'Belastung[^']*'/g), ["'Belastung letzte 7 Tage (alles Bekannte)'", "'Belastung letzte 7 Tage (nur dieses Team)'"]);
+  assert.match(html, /<span>Schnitt der 3 Wochen davor<\/span><strong>\{\{ numberLabel\(r\.baseline\) \}\} AU<\/strong>/);
   assert.equal(html.includes("Ø Belastung {{ numberLabel(r.load) }}"), false);
 });
 

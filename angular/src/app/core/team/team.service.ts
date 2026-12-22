@@ -19,7 +19,7 @@ import { PlayerStatsMode } from './player-stats-mode';
 import { type SelfReport, selfReportFromDoc, withSelfExertion } from '../self-report/self-report';
 import { SelfReportsApi } from '../firebase/self-reports.api';
 import { ExtraSessionsApi } from '../firebase/extra-sessions.api';
-import { type ExtraSession, extraSessionFromDoc } from '../analysis/extra-sessions';
+import { EXTRA_SESSIONS_WINDOW_DAYS, type ExtraSession, extraSessionFromDoc } from '../analysis/extra-sessions';
 
 /**
  * Daten für die Teamauswertung (Start-Dashboard): Bewertungen aller Spieler je Event sowie Abwesenheiten und
@@ -67,7 +67,7 @@ export class TeamService {
   /** Anstrengung, die die Spieler selbst angegeben haben (SCRUM-138), je Spieler und Event. */
   private readonly selfReports = signal<ReadonlyMap<string, ReadonlyMap<string, SelfReport>>>(new Map());
   /**
-   * Zusätzliche Einheiten außerhalb des Teams (SCRUM-274) je Spieler, letzte {@link MEASUREMENT_WINDOW_DAYS} Tage. Fehlt ein
+   * Zusätzliche Einheiten außerhalb des Teams (SCRUM-274) je Spieler, letzte {@link EXTRA_SESSIONS_WINDOW_DAYS} Tage. Fehlt ein
    * Spieler (nicht lesbar, noch nicht geladen), zählt seine Belastung nur die Termine dieses Teams.
    */
   private readonly extraSessions = signal<ReadonlyMap<string, readonly ExtraSession[]>>(new Map());
@@ -234,7 +234,7 @@ export class TeamService {
           : key.startsWith('x:')
             ? this.selfReportsApi.watchSelfReports(id, 'selfReports', onData, onError, since)
             : key.startsWith('e:')
-              ? this.extraSessionsApi.watchExtraSessions(id, onData, onError, since)
+              ? this.extraSessionsApi.watchExtraSessions(id, onData, onError, addDays(today, -EXTRA_SESSIONS_WINDOW_DAYS))
               : this.playerRecordsApi.watchRecentMeasurements(id, measurementsSince, onData, onError);
     subscribe
       .then((unsubscribe) => {

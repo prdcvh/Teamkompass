@@ -26,6 +26,7 @@ import { SelfReportsService } from '../../core/self-report/self-reports.service'
 import { ComplaintSignal } from './complaint-signal';
 import { LoadExplanationCard } from './load-explanation';
 import { extraLoads, injuryRisk, playerLoadCurve } from '../../core/analysis/risk';
+import { loadSplitText, loadWeekLabel } from '../../core/analysis/extra-sessions';
 import { ExtraSessionsService } from '../../core/analysis/extra-sessions.service';
 import { ExtraSessionsCard } from './extra-sessions-card';
 import { canCreateLoadReport } from '../../core/analysis/load-report';
@@ -143,6 +144,14 @@ export class Profile implements OnInit {
     const extra = extraLoads(player, this.extraSessions.sessionsFor(player.id)).filter((item) => item.date <= this.today);
     return playerLoadCurve(this.profile.items(), this.today, extra);
   });
+
+  /** Einheiten außerhalb des Teams für Belastungsprotokoll und Hinweis „Wachstum und Belastung“ (SCRUM-463); null = nicht geladen. */
+  protected readonly extraSessionList = computed(() => {
+    const player = this.player();
+    return player ? this.extraSessions.sessionsFor(player.id) : null;
+  });
+  protected readonly loadWeekLabel = loadWeekLabel;
+  protected readonly loadSplitText = loadSplitText;
 
   /** Belastungsprotokoll (SCRUM-139): erst wenn auch Abwesenheiten und Messwerte geladen sind. */
   protected readonly reportAllowed = computed(() => {

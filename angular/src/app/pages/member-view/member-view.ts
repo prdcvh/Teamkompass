@@ -227,6 +227,11 @@ export class MemberView implements OnInit {
   });
   protected readonly loaded = computed(() => (this.scout() ? this.scoutView.load() === 'ready' : this.squad.load() === 'ready'));
   protected readonly ready = computed(() => this.loaded() && (this.picks() || !this.profile.loading()));
+  /** Eigene Einheiten außerhalb des Teams für das Belastungsprotokoll (SCRUM-463); null = nicht geladen. */
+  protected readonly extraSessionList = computed(() => {
+    const player = this.player();
+    return player ? this.extraSessions.sessionsFor(player.id) : null;
+  });
   /** Belastungsprotokoll (SCRUM-139): nur der Spieler selbst, erst wenn Abwesenheiten und Messwerte geladen sind. */
   protected readonly reportAllowed = computed(() => {
     const player = this.player();

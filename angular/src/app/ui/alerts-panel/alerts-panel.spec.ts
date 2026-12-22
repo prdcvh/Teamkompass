@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { SessionService } from '../../core/auth/session.service';
 import { addDays, todayIso } from '../../core/shared/dates';
+import { EXTRA_SESSIONS_WINDOW_DAYS } from '../../core/analysis/extra-sessions';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
 import { AlertsPanel } from './alerts-panel';
 
@@ -49,6 +50,37 @@ describe('AlertsPanel (Wenn-dann-Regeln)', () => {
     expect(root(fixture).querySelectorAll('[data-testid="alert-log-entry"]')).toHaveLength(2);
     // Das Befinden wird nur für das Fenster der Regeln geladen.
     expect(firebase.calls.some((call) => call.startsWith('watchSelfReports:p1:wellness:'))).toBe(true);
+  });
+
+  it('Trainer: Einheiten außerhalb des Teams nicht lesbar → Hinweis, dass die Belastung unvollständig ist (SCRUM-463)', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const note = (fixture: { nativeElement: unknown }) => root(fixture).querySelector('[data-testid="alerts-load-incomplete"]');
+    // Ben (widerrufen) ist nicht lesbar: zählt ohnehin nicht, kein Hinweis.
+    let fixture = await render('trainer', (fake) => fake.extraSessions.watchErrors.set('p2', { code: 'permission-denied' }));
+    await ready(fixture);
+    expect(note(fixture)).toBeNull();
+    TestBed.resetTestingModule();
+    fixture = await render('trainer', (fake) => fake.extraSessions.watchErrors.set('p1', { code: 'permission-denied' }));
+    await ready(fixture);
+    expect(note(fixture)?.textContent).toContain('zählen nur Termine dieses Teams');
+    // Je Spieler genau ein Abo (gemeinsam mit der Teamübersicht), begrenzt auf das Fenster.
+    expect(firebase.extraSessions.calls.filter((call) => call.startsWith('watch:p1'))).toEqual([`watch:p1:${day(-EXTRA_SESSIONS_WINDOW_DAYS)}`]);
+  });
+
+  it('Trainer: Belastungsspitze durch Einheiten außerhalb des Teams erscheint auf der Startseite (SCRUM-463)', async () => {
+    const fixture = await render('trainer', (fake) => {
+      const ratings = new Map([['p1', { attendance: 'present', playerId: 'p1' }]]);
+      for (let week = 0; week < 6; week += 1) {
+        fake.events.events.set(`t${week}`, { type: 'Training', title: 'Training', date: day(-(2 + week * 7)), exertion: 5, durationMinutes: 90 });
+        fake.ratings.ratings.set(`t${week}`, ratings);
+      }
+      for (const ago of [1, 3, 5]) {
+        fake.extraSessions.set('p1', `x${ago}`, { playerId: 'p1', date: day(-ago), kind: 'match', minutes: 60, exertion: 6, setting: 'selection', originTeamId: null, originEventId: null, by: 'player', byUid: 'u1' });
+      }
+    });
+    await ready(fixture);
+    const spike = root(fixture).querySelector('[data-rule="loadSpike"]');
+    expect(spike?.textContent).toContain('Belastung letzte 7 Tage (alles Bekannte): 1530, davon Termine dieses Teams 450 · außerhalb des Teams 1080');
   });
 
   it('Trainer: ausgeschaltete Vorlagen erscheinen nicht', async () => {

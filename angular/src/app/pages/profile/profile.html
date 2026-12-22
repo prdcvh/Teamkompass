@@ -89,13 +89,13 @@
               </div>
             }
             <div class="risk-compare">
-              <div><span>{{ r.loadScope === 'known-total' ? 'Belastung letzte 7 Tage (alles Bekannte)' : 'Belastung letzte 7 Tage (nur dieses Team)' }}</span><strong>{{ numberLabel(r.load) }} AU</strong></div>
+              <div><span>{{ loadWeekLabel(r.loadScope) }}</span><strong>{{ numberLabel(r.load) }} AU</strong></div>
               <div><span>Schnitt der 3 Wochen davor</span><strong>{{ numberLabel(r.baseline) }} AU</strong></div>
             </div>
             <!-- SCRUM-274: eigene Teambelastung und bekannte Gesamtbelastung getrennt; nie „vollständig“. -->
             <small class="risk-scope" data-test="risk-load-scope" [attr.data-scope]="r.loadScope">
               @if (r.loadScope === 'known-total') {
-                <b>Davon:</b> Termine dieses Teams {{ numberLabel(r.teamLoad) }} · außerhalb des Teams {{ numberLabel(r.extraLoad) }}.
+                <b>Davon:</b> {{ loadSplitText(r) }}.
               }
               {{ r.loadScopeText }}
             </small>
@@ -114,7 +114,7 @@
         }
         @if (reportAllowed()) {
           <div class="report-actions">
-            <tk-load-report-action [player]="p" [items]="profile.items()" [absences]="records.absences()" [measurements]="records.measurementList()" />
+            <tk-load-report-action [player]="p" [items]="profile.items()" [absences]="records.absences()" [measurements]="records.measurementList()" [extraSessions]="extraSessionList()" />
           </div>
         }
       </tk-card>
@@ -176,7 +176,7 @@
       <tk-load-curve-card [curve]="loadCurve()" [compact]="mobile()" />
 
       <!-- Wachstum, Belastung und Befinden auf einer Zeitachse (SCRUM-257): nur Trainer-Profil, keine Bewertung; Hinweis und Trainerprüfung. -->
-      <tk-growth-load-card [curve]="loadCurve()" [compact]="mobile()" [player]="p" [items]="profile.items()" />
+      <tk-growth-load-card [curve]="loadCurve()" [compact]="mobile()" [player]="p" [items]="profile.items()" [extraSessions]="extraSessionList()" />
 
       <h2 class="section-title">Statistik</h2>
       <section class="cards" aria-label="Statistik">

@@ -1,7 +1,9 @@
 /** Druckbarer Bericht zum Belastungsprotokoll (SCRUM-139). Jeder Nutzertext wird maskiert (SCRUM-13). */
 import { EXERTION_ANCHOR_TEXT } from '../events/exertion';
+import { numberLabel } from '../profile/profile';
 import { escapeHtml } from '../profile/profile-report';
 import { addDays, formatDate } from '../shared/dates';
+import { loadSplitText, loadWeekLabel } from './extra-sessions';
 import { type LoadReport, type LoadReportWeek, NO_MINUTES_NOTE, comma } from './load-report';
 import { LOAD_STATUS_DISCLAIMER } from './load-status';
 import { loadExplanationHtml, signalSourcesHtml } from './load-explanation-html';
@@ -26,8 +28,11 @@ function chartSvg(weeks: readonly LoadReportWeek[]): string {
     .map((week, index) => {
       const x = left + slot * index + (slot - barWidth) / 2;
       const barTop = y(week.load);
+      // Einheiten außerhalb des Teams (SCRUM-463) als eigener, oberer Teil des Balkens.
+      const extraHeight = y(week.load - week.extraLoad) - barTop;
       return (
-        `<rect x="${x}" y="${barTop}" width="${barWidth}" height="${Math.max(0, height - bottom - barTop)}" rx="3" fill="#d8072e"><title>${formatDate(week.from)}–${formatDate(week.to)}: ${week.load}</title></rect>` +
+        `<rect x="${x}" y="${barTop}" width="${barWidth}" height="${Math.max(0, height - bottom - barTop)}" rx="3" fill="#d8072e"><title>${formatDate(week.from)}–${formatDate(week.to)}: ${week.load}${week.extraLoad ? ` (davon außerhalb des Teams ${week.extraLoad})` : ''}</title></rect>` +
+        (week.extraLoad ? `<rect x="${x}" y="${barTop}" width="${barWidth}" height="${extraHeight}" rx="3" fill="#70686b" />` : '') +
         `<text x="${x + barWidth / 2}" y="${height - bottom + 14}" text-anchor="middle" font-size="10" fill="#70686b">${formatDate(week.from).slice(0, 6)}</text>` +
         (week.load ? `<text x="${x + barWidth / 2}" y="${barTop - 4}" text-anchor="middle" font-size="10" fill="#241d1f">${week.load}</text>` : '')
       );
@@ -66,6 +71,10 @@ export const LOAD_REPORT_CSS = `
   @media print { body { margin: 14mm; } h2 { break-after: avoid; } }
 `;
 
+/** Herkunft der Zusatzeinheiten (SCRUM-463): Anders als bei den Terminen dieses Teams tragen auch Spieler und Eltern sie ein. */
+export const EXTRA_SOURCE_NOTE =
+  'Einheiten außerhalb des Teams: Minuten und Anstrengung wie eingetragen – vom Trainerteam, vom Spieler oder von den Eltern, also nicht immer eine Einschätzung des Trainers.';
+
 export function loadReportHtml(report: LoadReport, logoUrl = ''): string {
   const e = escapeHtml;
   const a = report.assessment;
@@ -103,6 +112,25 @@ export function loadReportHtml(report: LoadReport, logoUrl = ''): string {
       }</ul>`
     : '';
   const recovery = report.markers.recovery.length ? report.markers.recovery.map((text) => `<li>${e(text)}</li>`).join('') : '<li>Keine Hinweise im Zeitraum.</li>';
+  const split = loadSplitText(a);
+  const extraTotals = {
+    sessions: report.extras.length,
+    minutes: report.extras.reduce((sum, item) => sum + item.minutes, 0),
+    load: report.extras.reduce((sum, item) => sum + item.load, 0),
+  };
+  const extraRows = report.extras
+    .map((item) => `<tr><td>${formatDate(item.date)}</td><td>${e(item.kind)}<br><span class="muted">${e(item.setting)}</span></td><td>${item.minutes}</td><td>${item.exertion}</td><td>${item.load}</td></tr>`)
+    .join('');
+  const extras =
+    a.loadScope === 'known-total'
+      ? `<h2>Einheiten außerhalb des Teams</h2>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Datum</th><th>Art</th><th>Minuten</th><th>Anstrengung</th><th>Belastung</th></tr></thead>
+  <tbody>${extraRows || '<tr><td colspan="5">Keine Einheit außerhalb des Teams im Zeitraum eingetragen.</td></tr>'}</tbody>
+</table>
+</div>`
+      : '';
   const availability = a.availability
     ? `<div class="card"><span>Verfügbarkeit</span><strong>${e(a.availability.label)}</strong>${a.availability.action ? `<small>${e(a.availability.action)}</small>` : ''}</div>`
     : '';
@@ -131,10 +159,11 @@ export function loadReportHtml(report: LoadReport, logoUrl = ''): string {
 <section class="cards">
   <div class="card" data-status="${a.status}"><span>Stufe</span><strong>${e(a.level)}</strong><small>${e(a.meaning)}</small></div>
   ${availability}
-  <div class="card"><span>Belastung letzte 7 Tage</span><strong>${a.load}</strong><small>Schnitt der 3 Wochen davor: ${a.baseline}</small></div>
+  <div class="card"><span>${e(loadWeekLabel(a.loadScope))}</span><strong>${numberLabel(a.load)}</strong>${split ? `<small>Davon: ${e(split)}</small>` : ''}<small>Schnitt der 3 Wochen davor: ${a.baseline}</small></div>
   <div class="card"><span>Müdigkeit / Fitness</span><strong>${a.fatigue} / ${a.fitness}</strong><small>Abklingende Mittel über 7 bzw. 28 Tage (pro Woche), Form ${a.form > 0 ? '+' : ''}${a.form}</small></div>
-  <div class="card"><span>Im Zeitraum</span><strong>${report.totals.sessions} Einheiten</strong><small>${report.totals.minutes} Minuten${report.totals.estimated ? ` (bei ${report.totals.estimated} ${report.totals.estimated === 1 ? 'Einheit' : 'Einheiten'} geschätzt)` : ''} · Belastung ${report.totals.load}${report.totals.missed ? ` · ${report.totals.missed}× gefehlt` : ''}</small></div>
+  <div class="card"><span>Im Zeitraum</span><strong>${report.totals.sessions + extraTotals.sessions} Einheiten</strong><small>${report.totals.minutes + extraTotals.minutes} Minuten${report.totals.estimated ? ` (bei ${report.totals.estimated} ${report.totals.estimated === 1 ? 'Einheit' : 'Einheiten'} geschätzt)` : ''} · Belastung ${report.totals.load + extraTotals.load}${extraTotals.sessions ? ` (davon außerhalb des Teams ${extraTotals.sessions} ${extraTotals.sessions === 1 ? 'Einheit' : 'Einheiten'}, Belastung ${extraTotals.load})` : ''}${report.totals.missed ? ` · ${report.totals.missed}× gefehlt` : ''}</small></div>
 </section>
+<p class="muted">${e(a.loadScopeText)}</p>
 ${loadExplanationHtml(a.explanation, e)}
 <h3>Technische Details</h3>
 ${a.trigger ? `<p class="muted"><strong>Ausgelöst durch:</strong> ${e(a.trigger.text)}</p>` : ''}
@@ -143,9 +172,10 @@ ${signalSourcesHtml(a.signals, e)}
 ${a.dataNotes.length ? `<p class="muted">Nicht beurteilbar: ${a.dataNotes.map(e).join(' · ')}</p>` : ''}
 <p class="muted">Regelwerk Version ${e(a.rulesVersion)}.</p>
 <p class="muted">${e(LOAD_STATUS_DISCLAIMER)} Die Stufe zeigt, ob die Belastung deutlich über dem Gewohnten liegt und ob weitere Hinweise vorliegen.</p>
-${report.includeHealth ? '' : '<p class="muted">Ohne Verletzungs- und Befindensdaten erstellt: Stufe ohne Verletzungen und Abwesenheiten gerechnet, Verfügbarkeit nicht angegeben.</p>'}
+${report.includeHealth ? '' : '<p class="muted">Ohne Verletzungs- und Befindensdaten erstellt: Stufe ohne Verletzungen und Abwesenheiten gerechnet, Verfügbarkeit und Einheiten außerhalb des Teams nicht angegeben.</p>'}
 <h2>Wochenverlauf</h2>
 <div class="chart">${report.weeks.some((week) => week.load > 0) ? chartSvg(report.weeks) : '<p class="muted">Keine Belastung im Zeitraum eingetragen.</p>'}</div>
+${extraTotals.sessions ? '<p class="muted">Rot: Termine dieses Teams · Grau: Einheiten außerhalb des Teams.</p>' : ''}
 <h2>Termine im Zeitraum</h2>
 <div class="table-wrap">
 <table>
@@ -153,6 +183,7 @@ ${report.includeHealth ? '' : '<p class="muted">Ohne Verletzungs- und Befindensd
   <tbody>${rows || '<tr><td colspan="6">Keine Termine im Zeitraum.</td></tr>'}</tbody>
 </table>
 </div>
+${extras}
 <h2>Risikomarker im Zeitraum</h2>
 <h3>Wachstum</h3>
 <ul>${growth}</ul>
@@ -163,6 +194,7 @@ ${returns}
   <p>Belastung je Termin = Minuten × Anstrengung (0–10, angelehnt an die Borg-CR10-Skala: ${EXERTION_ANCHOR_TEXT}). Die Werte beruhen auf Einschätzungen des Trainers und sind keine medizinische Diagnose.</p>
   ${report.rows.some((row) => row.duplicate) ? '<p>„Doppelt, zählt nicht“: Mehrere Termine derselben Art mit gleichem Datum und gleicher Uhrzeit (bei Spielen: nicht gegen verschiedene Gegner) zählen nur einmal, und zwar mit der höchsten Belastung.</p>' : ''}
   <p>Minuten „geschätzt“: Für den Spieler wurden keine (oder keine plausiblen) Minuten eingetragen. Angenommen wird die geplante Dauer, bei eingeschränkter Teilnahme 60 % davon; fehlt die Dauer des Termins, 90 Minuten.</p>
+  ${a.loadScope === 'known-total' ? `<p>${EXTRA_SOURCE_NOTE}</p>` : ''}
   ${
     report.includeHealth
       ? '<p><strong>Vertraulich:</strong> Dieses Protokoll enthält Gesundheitsdaten eines Minderjährigen. Nur an die vorgesehene Stelle weitergeben, nicht öffentlich teilen und nach Gebrauch löschen.</p>'

@@ -5,6 +5,7 @@ import { PlayerRecordsApi } from '../firebase/player-records.api';
 import { SelfReportsApi } from '../firebase/self-reports.api';
 import { type MaturityInputs, maturityInputsFromDoc } from '../records/maturity';
 import { type GrowthReview, growthReviewFromDoc } from '../records/growth-review';
+import { isConsentRevoked } from '../player/player';
 import { SquadService } from '../player/squad.service';
 import { type WellnessEntry, wellnessFromDoc } from '../self-report/self-report';
 import { WELLNESS_BASELINE_DAYS, WELLNESS_CURRENT_DAYS } from '../self-report/self-report-hints';
@@ -85,6 +86,20 @@ export class AlertsService {
   });
   /** Befinden mindestens eines Spielers nicht lesbar (Hinweis in der Anzeige). */
   readonly incomplete = computed(() => this.failed().size > 0);
+
+  /**
+   * Einheiten außerhalb des Teams (SCRUM-463) mindestens eines Spielers nicht lesbar: Seine Belastungs-Hinweise zählen nur
+   * Termine dieses Teams, ein Sprung kann also fehlen. Bei widerrufener Einwilligung zählen sie ohnehin nicht.
+   */
+  readonly loadIncomplete = computed(() => {
+    const switches = this.settings.alertSwitches();
+    return (
+      this.audience() === 'trainer' &&
+      this.ready() &&
+      (switches.loadSpike || switches.growthLoad) &&
+      this.team.data().some(({ player, extraSessions }) => !extraSessions && !isConsentRevoked(player))
+    );
+  });
 
   readonly result = computed<AlertResult>(() => {
     const audience = this.audience();

@@ -8,6 +8,7 @@
  * einsetzen“ oder eine Sperre und ändert nichts an Belastung, Teilnahme oder Verfügbarkeit.
  */
 import { type WellnessSummary, wellnessSummary } from '../analysis/growth-load-overview';
+import { type ExtraSession, loadWeekText } from '../analysis/extra-sessions';
 import { HARD_SESSIONS_CALENDAR_REASON, HARD_SESSIONS_REASON, injuryRisk, measurementCheckText } from '../analysis/risk';
 import type { Player } from '../player/player';
 import { isConsentRevoked } from '../player/player';
@@ -31,6 +32,8 @@ export interface GrowthLoadData {
   readonly absences: readonly Absence[];
   readonly measurements: readonly Measurement[];
   readonly wellness: readonly WellnessEntry[] | null;
+  /** Zusätzliche Einheiten außerhalb des Teams (SCRUM-463); `null`/fehlt = nicht geladen, dann zählt (und steht da) nur dieses Team. */
+  readonly extraSessions?: readonly ExtraSession[] | null;
   /** Dokumentierte Trainerprüfungen; `null`/fehlt = keine bekannt. */
   readonly growthReviews?: readonly GrowthReview[] | null;
 }
@@ -49,6 +52,8 @@ export interface GrowthLoadStatus {
   /** Erster Tag seit der jüngsten Messung mit Belastungshinweis, und welche Hinweise es waren. */
   readonly loadDay: string;
   readonly loadReasons: readonly string[];
+  /** Wochenlast an diesem Tag mit Aufteilung, Wortlaut wie im Profil ({@link loadWeekText}). */
+  readonly loadWeek: string;
   /** Letzter Tag, an dem der Wachstumshinweis noch aktuell ist (jüngste Messung + 90 Tage). */
   readonly expires: string;
   /** Messtage ohne dokumentierte Messqualität (dann zuerst „Messung prüfen“). */
@@ -71,19 +76,24 @@ export function growthLoadKey(playerId: string, partner: GrowthPoint, newest: Gr
 }
 
 // Belastungshinweise je Spielerdaten und Tag: dieselben Daten werden für viele Tage (Protokoll) ausgewertet.
-const loadCache = new WeakMap<object, Map<string, readonly string[]>>();
+const loadCache = new WeakMap<object, Map<string, LoadHints>>();
+
+interface LoadHints {
+  readonly reasons: readonly string[];
+  readonly week: string;
+}
 
 /** Belastungshinweise der Ampel am Tag `day` (nur Spitze und zwei harte Einheiten; Wachstum zählt hier nicht). */
-export function loadReasonsOn(data: GrowthLoadData, day: string): readonly string[] {
-  if (!data.items) return [];
+function loadHintsOn(data: GrowthLoadData, items: readonly EventRating[], day: string): LoadHints {
   let cache = loadCache.get(data);
   if (!cache) loadCache.set(data, (cache = new Map()));
   const cached = cache.get(day);
   if (cached) return cached;
-  const risk = injuryRisk(data.player, data.items, data.absences, [], new Date(`${day}T12:00:00`));
+  const risk = injuryRisk(data.player, items, data.absences, [], new Date(`${day}T12:00:00`), null, data.extraSessions ?? null);
   const reasons = [...(risk.spike ? [SPIKE_REASON] : []), ...[HARD_SESSIONS_REASON, HARD_SESSIONS_CALENDAR_REASON].filter((reason) => risk.reasons.includes(reason))];
-  cache.set(day, reasons);
-  return reasons;
+  const hints = { reasons, week: loadWeekText(risk) };
+  cache.set(day, hints);
+  return hints;
 }
 
 /**
@@ -103,11 +113,13 @@ export function growthLoadStatus(data: GrowthLoadData, day: string): GrowthLoadS
   if (!partner) return null;
   let loadDay: string | null = null;
   let loadReasons: readonly string[] = [];
+  let loadWeek = '';
   for (let current = newest.date; current <= day; current = addDays(current, 1)) {
-    const reasons = loadReasonsOn(data, current);
+    const { reasons, week } = loadHintsOn(data, data.items, current);
     if (reasons.length > 0) {
       loadDay = current;
       loadReasons = reasons;
+      loadWeek = week;
       break;
     }
   }
@@ -124,6 +136,7 @@ export function growthLoadStatus(data: GrowthLoadData, day: string): GrowthLoadS
     strong: level === 'strong',
     loadDay,
     loadReasons,
+    loadWeek,
     expires: addDays(newest.date, FRESH_DAYS),
     uncheckedDates,
     flaggedDates: flaggedDatesAffectingRate(data.measurements, day),
@@ -150,7 +163,7 @@ export function wellnessText(summary: WellnessSummary): string {
 /** Kurzer Grund für die Hinweisliste (nur in der App, nie in einer E-Mail). */
 export function growthLoadDetail(status: GrowthLoadStatus): string {
   const growth = `Wachstum ${comma(status.cmPerMonth)} cm/Monat (${german(status.partner.date)} bis ${german(status.newest.date)})`;
-  const load = `${status.loadReasons.join(' und ')} am ${german(status.loadDay)}`;
+  const load = `${status.loadReasons.join(' und ')} am ${german(status.loadDay)} – ${status.loadWeek}`;
   const check = status.flaggedDates.length ? ` ${measurementCheckText(status.flaggedDates)}.` : '';
   if (status.state === 'check-measurement') {
     return `Messung prüfen: Messqualität vom ${status.uncheckedDates.map(german).join(' und ')} nicht dokumentiert. Danach gemeinsam ansehen: ${growth}, ${load}.${check}`;

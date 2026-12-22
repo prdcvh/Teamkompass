@@ -12,6 +12,7 @@ import type { Absence } from '../records/absence';
 import { effectiveStatus } from '../records/availability';
 import type { Measurement } from '../records/measurement';
 import { LOAD_STATUS_DISCLAIMER, injuryRisk } from '../analysis/risk';
+import { type ExtraSession, loadSplitText, loadWeekLabel } from '../analysis/extra-sessions';
 import { loadExplanation } from '../analysis/load-explanation';
 import { loadExplanationHtml, signalSourcesHtml } from '../analysis/load-explanation-html';
 import { DEVELOPMENT_METHOD } from './development';
@@ -28,6 +29,8 @@ export interface ProfileReportInput {
   readonly absences: readonly Absence[];
   /** Körpermessungen (für den Hinweis „Wachstumsschub“); fehlen sie, entfällt dieser Hinweis. */
   readonly measurements?: readonly Measurement[];
+  /** Einheiten außerhalb des Teams (SCRUM-463); `null`/fehlt = nicht geladen, der Bericht nennt dann nur dieses Team. */
+  readonly extraSessions?: readonly ExtraSession[] | null;
   readonly today: string;
   /** Bewertungsskala des Teams (SCRUM-188); fehlt sie, Schulnoten. */
   readonly scale?: RatingScale;
@@ -79,7 +82,8 @@ export function profileReportHtml(input: ProfileReportInput): string {
     )
     .join('');
   const status = effectiveStatus(player, input.absences, today);
-  const risk = injuryRisk(player, items, input.absences, input.measurements ?? [], new Date(`${today}T12:00:00`));
+  const risk = injuryRisk(player, items, input.absences, input.measurements ?? [], new Date(`${today}T12:00:00`), null, input.extraSessions ?? null);
+  const split = loadSplitText(risk);
   const card = (label: string, value: string) => `<div class="card"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`;
   return `<!doctype html>
 <html lang="de">
@@ -117,7 +121,8 @@ export function profileReportHtml(input: ProfileReportInput): string {
   ${risk.trigger ? `<p class="muted">Ausgelöst durch: ${escapeHtml(risk.trigger.text)}</p>` : ''}
   ${signalSourcesHtml(risk.signals, escapeHtml)}
   <p class="muted">Datengrundlage (letzte 4 Wochen): ${escapeHtml(risk.coverage.summary)}${!risk.coverage.sufficient && risk.status !== 'insufficient' ? ` – lückenhaft: ${escapeHtml(risk.coverage.issueText)}` : ''}</p>
-  <table><thead><tr><th>Belastung letzte 7 Tage</th><th>Schnitt der 3 Wochen davor</th><th>Verfügbarkeit</th></tr></thead><tbody><tr><td>${escapeHtml(numberLabel(risk.load))}</td><td>${escapeHtml(numberLabel(risk.baseline))}</td><td>${escapeHtml(risk.availability.label)}${risk.availability.action ? ` – ${escapeHtml(risk.availability.action)}` : ''}</td></tr></tbody></table>
+  <table><thead><tr><th>${escapeHtml(loadWeekLabel(risk.loadScope))}</th><th>Schnitt der 3 Wochen davor</th><th>Verfügbarkeit</th></tr></thead><tbody><tr><td>${escapeHtml(numberLabel(risk.load))}</td><td>${escapeHtml(numberLabel(risk.baseline))}</td><td>${escapeHtml(risk.availability.label)}${risk.availability.action ? ` – ${escapeHtml(risk.availability.action)}` : ''}</td></tr></tbody></table>
+  <p class="muted">${split ? `<strong>Davon:</strong> ${escapeHtml(split)}. ` : ''}${escapeHtml(risk.loadScopeText)}</p>
   <p class="muted">Belastung je Termin = Minuten × Anstrengung (0–10). Müdigkeit ${escapeHtml(numberLabel(risk.fatigue))} · Fitness ${escapeHtml(numberLabel(risk.fitness))} · Form ${escapeHtml(numberLabel(risk.form, { signed: true }))} (abklingende Mittel über 7 bzw. 28 Tage, pro Woche). Regelwerk Version ${escapeHtml(risk.rulesVersion)}.</p>
   ${risk.dataNotes.length ? `<p class="muted">Nicht beurteilbar: ${risk.dataNotes.map(escapeHtml).join(' · ')}</p>` : ''}
   <p class="muted">${escapeHtml(LOAD_STATUS_DISCLAIMER)}</p>

@@ -82,7 +82,7 @@
         </div>
         @if (reportAllowed()) {
           <div class="report-actions">
-            <tk-load-report-action [player]="p" [items]="profile.items()" [absences]="records.absences()" [measurements]="records.measurementList()" />
+            <tk-load-report-action [player]="p" [items]="profile.items()" [absences]="records.absences()" [measurements]="records.measurementList()" [extraSessions]="extraSessionList()" />
           </div>
         }
       </tk-card>

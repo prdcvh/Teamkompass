@@ -21,7 +21,8 @@
  * - Befinden schlechter als üblich: jüngste vollständige Antwort (Summe der 4 Fragen, 4–28) mindestens 3 Punkte unter
  *   dem eigenen Normalwert (Schnitt der 28 Tage davor, frühestens ab 6 Antworten; wie die Anzeige im Profil).
  * - Belastungsspitze: genau der Hinweis „Belastungsspitze“ der Belastungsampel (Müdigkeit ab dem 1,5-fachen der
- *   Fitness, mit beiden Schutzregeln gegen Fehlalarme).
+ *   Fitness, mit beiden Schutzregeln gegen Fehlalarme). Gerechnet mit derselben bekannten Gesamtlast wie das Profil:
+ *   Termine dieses Teams plus eingetragene Einheiten außerhalb des Teams (SCRUM-463), nie bei widerrufener Einwilligung.
  * - Einwilligung widerrufen: solange die Einwilligung widerrufen ist und noch Gesundheitsdaten gespeichert sind (die
  *   Aufgabe „Gesundheitsdaten prüfen und löschen“ also noch offen ist). Dazu zählen auch die Einheiten außerhalb des
  *   Teams (SCRUM-464): genannt wird nur die Anzahl; sind sie nicht prüfbar, bleibt der Hinweis stehen und sagt das.
@@ -36,6 +37,7 @@
  */
 import { type MaturityInputs, hasMaturityData } from '../records/maturity';
 import type { TeamEvent } from '../events/event';
+import { loadWeekText } from '../analysis/extra-sessions';
 import { type InjuryRisk, injuryRisk } from '../analysis/risk';
 import type { Player } from '../player/player';
 import { type EventRating } from '../profile/profile';
@@ -100,14 +102,14 @@ export const ALERT_RULES: readonly AlertRule[] = [
   {
     id: 'loadSpike',
     title: 'Belastungsspitze',
-    when: 'Die Belastungsampel meldet eine Belastungsspitze (Müdigkeit ab dem 1,5-fachen der Fitness).',
+    when: 'Die Belastungsampel meldet eine Belastungsspitze (Müdigkeit ab dem 1,5-fachen der Fitness). Eingetragene Einheiten außerhalb des Teams zählen mit.',
     health: false,
     audience: ['trainer'],
   },
   {
     id: 'growthLoad',
     title: 'Wachstum und Belastung gemeinsam ansehen',
-    when: 'Ein aktueller Wachstumshinweis (ab 0,6 cm pro Monat) trifft seit der jüngsten Messung auf eine Belastungsspitze oder zwei sehr harte Einheiten innerhalb von 48 Stunden. Ohne geprüfte Messqualität zuerst „Messung prüfen“. Keine Sperre, nichts wird automatisch geändert.',
+    when: 'Ein aktueller Wachstumshinweis (ab 0,6 cm pro Monat) trifft seit der jüngsten Messung auf eine Belastungsspitze oder zwei sehr harte Einheiten innerhalb von 48 Stunden; eingetragene Einheiten außerhalb des Teams zählen mit. Ohne geprüfte Messqualität zuerst „Messung prüfen“. Keine Sperre, nichts wird automatisch geändert.',
     health: true,
     audience: ['trainer'],
   },
@@ -204,7 +206,7 @@ export function wellnessDropMatch(wellness: readonly WellnessEntry[] | null, day
 /** Belastungsspitze am Tag `day` (Belastungsampel, nur mit lesbaren Bewertungen). */
 export function loadSpikeMatch(data: AlertPlayerData, day: string): InjuryRisk | null {
   if (!data.items) return null;
-  const risk = injuryRisk(data.player, data.items, data.absences, data.measurements, dayDate(day));
+  const risk = injuryRisk(data.player, data.items, data.absences, data.measurements, dayDate(day), null, data.extraSessions ?? null);
   return risk.spike ? risk : null;
 }
 
@@ -280,7 +282,7 @@ export function alertMatchesOn(
     }
     if (on('loadSpike')) {
       const spike = loadSpikeMatch(data, day);
-      if (spike) add('loadSpike', data, `Müdigkeit ${comma(spike.ratio ?? 0)}-fach der Fitness`);
+      if (spike) add('loadSpike', data, `Müdigkeit ${comma(spike.ratio ?? 0)}-fach der Fitness · ${loadWeekText(spike)}`);
     }
     if (on('growthLoad')) {
       const growthLoad = growthLoadMatch(data, day);

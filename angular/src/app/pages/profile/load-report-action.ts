@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { CurrentTeam } from '../../core/team/current-team.service';
 import { type LoadReportPeriod, LOAD_REPORT_PERIODS, buildLoadReport, canCreateLoadReport, loadReportRange } from '../../core/analysis/load-report';
+import type { ExtraSession } from '../../core/analysis/extra-sessions';
 import { LOAD_REPORT_CSS, loadReportHtml } from '../../core/analysis/load-report-html';
 import { SessionService } from '../../core/auth/session.service';
 import { FileOutput } from '../../core/export/file-output';
@@ -45,7 +46,10 @@ import { Dialog } from '../../ui/dialog/dialog';
             <input type="checkbox" name="health" [checked]="includeHealth()" (change)="includeHealth.set(checked($event))" />
             Verletzungs- und Befindensdaten einschließen
           </label>
-          <p class="hint">Ohne Häkchen enthält das Protokoll nur die Belastung (z. B. für einen Stützpunkt): keine Verletzungen, keine Abwesenheitsgründe, keine Verfügbarkeit.</p>
+          <p class="hint">Ohne Häkchen enthält das Protokoll nur die Belastung in diesem Team (z. B. für einen Stützpunkt): keine Verletzungen, keine Abwesenheitsgründe, keine Verfügbarkeit, keine Einheiten außerhalb des Teams.</p>
+          @if (includeHealth() && !extraSessions() && !consentWarning()) {
+            <p class="hint" role="status" data-testid="report-extra-missing">Die Einheiten außerhalb des Teams sind gerade nicht geladen. Das Protokoll zählt dann nur Termine dieses Teams.</p>
+          }
           @if (consentWarning(); as warning) {
             <p class="error" role="alert">{{ warning }}</p>
           }
@@ -71,6 +75,8 @@ export class LoadReportAction {
   readonly items = input.required<readonly EventRating[]>();
   readonly absences = input.required<readonly Absence[]>();
   readonly measurements = input.required<readonly Measurement[]>();
+  /** Einheiten außerhalb des Teams wie in der Ansicht (SCRUM-463); null = nicht geladen, das Protokoll sagt es dann. */
+  readonly extraSessions = input.required<readonly ExtraSession[] | null>();
 
   protected readonly periods = LOAD_REPORT_PERIODS;
   protected readonly today = todayIso();
@@ -114,6 +120,7 @@ export class LoadReportAction {
       items: this.items(),
       absences: this.absences(),
       measurements: this.measurements(),
+      extraSessions: this.extraSessions(),
       includeHealth: this.includeHealth(),
       from: range.from,
       to: range.to,
