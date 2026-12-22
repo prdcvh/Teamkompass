@@ -8,13 +8,13 @@ import { MeasurementPlan } from './measurement-plan';
 
 describe('Messplan (Seite, SCRUM-255)', () => {
   let firebase: FakeFirebase;
+  const base = { positions: ['ZM'], number: 8, birthdate: '2012-05-05', status: 'Fit' };
 
   beforeEach(() => vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-17T12:00:00Z') }));
   afterEach(() => vi.useRealTimers());
 
   async function render(role: 'trainer' | 'physio' | 'player' = 'trainer') {
     firebase = new FakeFirebase();
-    const base = { positions: ['ZM'], number: 8, birthdate: '2012-05-05', status: 'Fit' };
     firebase.players.players.set('p1', { ...base, name: 'Ali Adler', consentStatus: 'granted' });
     firebase.players.players.set('p2', { ...base, name: 'Ben Bauer', consentStatus: 'granted' });
     firebase.players.players.set('p3', { ...base, name: 'Cem Celik', consentStatus: 'pending' });
@@ -67,16 +67,42 @@ describe('Messplan (Seite, SCRUM-255)', () => {
     expect(legend.querySelector('tk-info')!.textContent).toContain('Pausierte Spieler werden nie als fällig oder überfällig gezählt');
   });
 
-  it('Spieler ohne Einwilligung: Hinweis sichtbar, Namen mit Anzahl aufklappbar (bernsteinfarben, nicht wie Entwarnung)', async () => {
+  const outsideCard = (fixture: { nativeElement: unknown }) => [...root(fixture).querySelectorAll('tk-card')].find((entry) => entry.textContent?.includes('Nicht im Messplan'))!;
+
+  it('Spieler ohne Einwilligung: Hinweis und Status mit Anzahl sichtbar (bernsteinfarben, nicht wie Entwarnung), kurze Gruppe offen', async () => {
     const fixture = await render();
     await vi.waitFor(() => expect(root(fixture).querySelectorAll('li.row')).toHaveLength(2));
-    const card = [...root(fixture).querySelectorAll('tk-card')].find((entry) => entry.textContent?.includes('Nicht im Messplan'))!;
+    const card = outsideCard(fixture);
     expect(visibleText(card)).toContain('Einwilligung für Gesundheitsdaten nicht dokumentiert');
-    expect(visibleText(card)).toContain('Spieler nicht im Messplan 1');
-    expect(visibleText(card)).not.toContain('Cem Celik');
+    expect(visibleText(card)).toContain('Einwilligung offen 1');
+    expect(visibleText(card)).toContain('Cem Celik');
     expect(card.querySelector('tk-disclosure')!.getAttribute('data-tone')).toBe('warn');
-    expect(card.querySelector('tk-disclosure .toggle')!.getAttribute('aria-expanded')).toBe('false');
-    expect(card.textContent).toContain('Cem Celik');
+  });
+
+  // SCRUM-427: Status einmal je Gruppe, ganze Zeile als Profil-Link, lange Gruppen eingeklappt.
+  it('gruppiert nach Einwilligungsstatus, nennt ihn nur einmal und klappt lange Gruppen ein', async () => {
+    const fixture = await render();
+    const pending = ['Dan', 'Eli', 'Fin', 'Gus', 'Hal'].map((name, index) => [`q${index}`, name] as const);
+    for (const [id, name] of pending) firebase.players.players.set(id, { ...base, name, consentStatus: 'pending' });
+    firebase.players.players.set('r1', { ...base, name: 'Ida', consentStatus: 'revoked' });
+    firebase.players.emitPlayers();
+    await fixture.whenStable();
+    await vi.waitFor(() => expect(outsideCard(fixture).querySelectorAll('a.player-row')).toHaveLength(7));
+    const groups = [...outsideCard(fixture).querySelectorAll('tk-disclosure')];
+    expect(groups.map((group) => visibleText(group.querySelector('.head') as HTMLElement).trim())).toEqual(['Einwilligung offen 6', 'Einwilligung widerrufen 1']);
+    expect(groups.map((group) => group.querySelector('.toggle')!.getAttribute('aria-expanded'))).toEqual(['false', 'true']);
+    expect(outsideCard(fixture).textContent!.match(/Einwilligung offen/g)).toHaveLength(1);
+    expect([...groups[1].querySelectorAll('a.player-row')].map((link) => link.getAttribute('href'))).toEqual(['/profile/r1']);
+    expect(groups[0].querySelector('a[href="/profile/p3"]')!.textContent).toContain('Cem Celik');
+    (groups[0].querySelector('.toggle') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(visibleText(groups[0] as HTMLElement)).toContain('Dan');
+  });
+
+  it('verlinkt auch die Spieler im Messplan als app-eigenen Profil-Link', async () => {
+    const fixture = await render();
+    await vi.waitFor(() => expect(root(fixture).querySelectorAll('li.row')).toHaveLength(2));
+    expect(row(fixture, 'Ali Adler').querySelector('a.player-link')!.getAttribute('href')).toBe('/profile/p1');
   });
 
   it('Pause speichern und wieder aufheben', async () => {

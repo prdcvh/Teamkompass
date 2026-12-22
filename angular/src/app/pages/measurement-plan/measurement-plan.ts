@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SessionService } from '../../core/auth/session.service';
-import { CONSENT_LABELS } from '../../core/player/player';
+import { CONSENT_LABELS, type ConsentStatus } from '../../core/player/player';
 import { SquadService } from '../../core/player/squad.service';
 import { DUE_WINDOW_DAYS, GRACE_DAYS, MAX_INTERVAL_MONTHS, MIN_INTERVAL_MONTHS, PLAN_STATUS_LABELS, type PlanRow, type PlanStatus } from '../../core/records/measurement-plan';
 import { MeasurementPlanService } from '../../core/records/measurement-plan.service';
@@ -13,6 +13,7 @@ import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { Chip, type Tone } from '../../ui/chip/chip';
 import { Disclosure } from '../../ui/disclosure/disclosure';
+import { Icon } from '../../ui/icon/icon';
 import { InfoButton } from '../../ui/info-button/info-button';
 import { MeasurementDialog } from '../profile/measurement-dialog';
 
@@ -25,6 +26,11 @@ const TONES: Readonly<Record<PlanStatus, Tone>> = {
   'no-consent': 'neutral',
 };
 
+/** Bis zu dieser Größe ist eine Gruppe unter „Nicht im Messplan“ von Anfang an offen (SCRUM-427). */
+const OPEN_GROUP_LIMIT = 5;
+/** Reihenfolge der Gruppen; `granted` steht nie unter „Nicht im Messplan“. */
+const CONSENT_GROUPS: readonly ConsentStatus[] = ['pending', 'revoked'];
+
 /**
  * Messplan (SCRUM-255, nur Trainer): wer wann wieder gemessen wird, und die Messrunde für den Kader, die den
  * Messassistenten (SCRUM-253) Spieler für Spieler öffnet. Wer übersprungen wird, bekommt keine Messung (keine
@@ -33,7 +39,7 @@ const TONES: Readonly<Record<PlanStatus, Tone>> = {
  */
 @Component({
   selector: 'app-measurement-plan',
-  imports: [Button, Card, Chip, Disclosure, InfoButton, MeasurementDialog, RouterLink],
+  imports: [Button, Card, Chip, Disclosure, Icon, InfoButton, MeasurementDialog, RouterLink],
   templateUrl: './measurement-plan.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -49,11 +55,23 @@ export class MeasurementPlan implements OnInit, OnDestroy {
   protected readonly inPlan = computed(() => this.plan.rows().filter((row) => row.status !== 'no-consent'));
   protected readonly outOfPlan = computed(() => this.plan.rows().filter((row) => row.status === 'no-consent'));
 
+  /** Spieler ohne Messplan, je Einwilligungsstatus (mit Rückennummer aus dem Kader); leere Gruppen entfallen. */
+  protected readonly outOfPlanGroups = computed(() => {
+    const numbers = new Map(this.squad.players().map((player) => [player.id, player.number]));
+    return CONSENT_GROUPS.map((status) => ({
+      status,
+      label: CONSENT_LABELS[status],
+      players: this.outOfPlan()
+        .filter((row) => row.consentStatus === status)
+        .map((row) => ({ playerId: row.playerId, name: row.name, number: numbers.get(row.playerId) })),
+    })).filter((group) => group.players.length > 0);
+  });
+  protected readonly openGroupLimit = OPEN_GROUP_LIMIT;
+
   protected readonly intervals = Array.from({ length: MAX_INTERVAL_MONTHS - MIN_INTERVAL_MONTHS + 1 }, (_, index) => MIN_INTERVAL_MONTHS + index);
   protected readonly dueWindow = DUE_WINDOW_DAYS;
   protected readonly grace = GRACE_DAYS;
   protected readonly formatDate = formatDate;
-  protected readonly consentLabels = CONSENT_LABELS;
   protected readonly error = signal('');
 
   // --- Messrunde ----------------------------------------------------------------------------------------------

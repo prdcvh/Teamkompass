@@ -112,7 +112,6 @@
     } @else if (mobile()) {
       @if (current(); as player) {
         <div class="stepper-nav">
-          <button tkButton type="button" [disabled]="currentIndex() === 0" (click)="previous()">‹ Zurück</button>
           <label class="jump">
             <span class="tk-sr-only">Zu Spieler springen</span>
             <select class="tk-input" [value]="currentIndex()" (change)="jump(valueOf($event))">
@@ -121,11 +120,12 @@
               }
             </select>
           </label>
+          <button tkButton type="button" [disabled]="currentIndex() === 0" (click)="previous()">‹ Zurück</button>
+          <p class="position" aria-live="polite">{{ currentIndex() + 1 }} / {{ players().length }}</p>
           <button tkButton type="button" [disabled]="currentIndex() === players().length - 1" (click)="next()">Weiter ›</button>
         </div>
-        <p class="position" aria-live="polite">{{ currentIndex() + 1 }} / {{ players().length }}</p>
 
-        <tk-card>
+        <tk-card class="stepper-card">
           <article class="rating-card" [attr.data-tone]="tone(player)">
             <header class="card-head">
               <span class="number">{{ player.number }}</span>
@@ -139,14 +139,14 @@
                 @if (rsvpBadge(player); as badge) {
                   <tk-chip class="rsvp-badge" [tone]="badge.tone">{{ badge.label }}</tk-chip>
                 }
-                <span class="grade">Gesamtnote {{ total(player) }}</span>
+                <span class="grade">Gesamtnote <strong>{{ total(player) }}</strong></span>
                 @if (legacyHint(player); as hint) {
                   <small class="legacy-grade">{{ hint }}</small>
                 }
               </div>
             </header>
 
-            <label class="field">
+            <label class="field attendance">
               <span class="label">Anwesenheit</span>
               <select class="tk-input" [attr.aria-label]="'Anwesenheit: ' + player.name" [value]="attendanceOf(player)" (change)="set(player, 'attendance', valueOf($event))">
                 @for (option of attendances; track option) {
@@ -161,7 +161,7 @@
               <div class="field" role="group" [attr.aria-label]="gradeLabels[field] + ': ' + player.name">
                 <span class="label">{{ gradeLabels[field] }}</span>
                 <div class="chips" [class.levels]="usesLevels(player)" [class.steps]="!usesLevels(player)">
-                  <button type="button" class="chip" [attr.aria-pressed]="ratings.ratingFor(player.id)[field] === null" [attr.aria-label]="gradeLabels[field] + ' nicht erfasst'" (click)="set(player, field, '')">–</button>
+                  <button type="button" class="chip none" [attr.aria-pressed]="ratings.ratingFor(player.id)[field] === null" [attr.aria-label]="gradeLabels[field] + ' nicht erfasst'" (click)="set(player, field, '')">–</button>
                   @for (option of optionsFor(player); track option.value) {
                     <button type="button" class="chip" [attr.aria-pressed]="ratings.ratingFor(player.id)[field] === option.value" [attr.aria-label]="gradeLabels[field] + ' ' + option.aria" (click)="set(player, field, '' + option.value)">{{ option.label }}</button>
                   }
