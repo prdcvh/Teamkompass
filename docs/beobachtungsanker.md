@@ -43,6 +43,10 @@ Etiketten, Diagnosen oder medizinischen Schlüsse und keine Rangliste.
 | `by`, `byUid` | Name und Konto der bewertenden Person (eigenes Konto, von den Regeln geprüft) |
 | `createdAt` | Zeitpunkt des Speicherns |
 
+Den Termin im Zeitraum prüfen auch die Regeln (SCRUM-408), und zwar nur beim Anlegen: Wird ein Termin später verschoben,
+bleibt die Beobachtung les- und löschbar. Beim Einspielen einer Sicherung wird ein Eintrag, dessen Termin nicht (mehr) im
+Zeitraum liegt, ohne Termin angelegt (die Vorschau vor dem Einspielen nennt die Zahl).
+
 Einträge werden nie geändert, nur angelegt oder gelöscht. Feldnamen wie bei den Raster-Beobachtungen aus SCRUM-266
 (`competenceObservations`, PR #352), damit sich beide Modelle später zusammenführen lassen (z. B. als neue
 Rasterversion). Die beiden Sammlungen sind bewusst getrennt, solange SCRUM-266 nicht auf `main` ist.

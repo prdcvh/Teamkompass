@@ -17,7 +17,7 @@ const raw = (p1: Record<string, unknown> = {}) => ({
 });
 const noCurrent = (): CurrentIds => ({ players: new Set(), events: new Set(), opponents: new Set(), developmentPlans: new Map(), absences: new Map(), measurements: new Map() });
 const empty = new Map<string, ReadonlySet<string>>();
-const state = (over: Partial<ObservationState> = {}): ObservationState => ({ existing: { growthReviews: empty, behaviorObservations: empty, competenceObservations: empty }, plans: empty, events: new Set(), ...over });
+const state = (over: Partial<ObservationState> = {}): ObservationState => ({ existing: { growthReviews: empty, behaviorObservations: empty, competenceObservations: empty }, plans: empty, events: new Map(), ...over });
 const paths = (ops: ReturnType<typeof backupOperations>) => ops.filter((entry) => entry.alone).map((entry) => entry.path.join('/')).sort();
 const ALL = ['players/p1/behaviorObservations/b1', 'players/p1/competenceObservations/c1', 'players/p1/growthReviews/g1', 'players/p2/growthReviews/g2'];
 
@@ -92,6 +92,26 @@ describe('Sicherung einspielen: Wachstums-Prüfungen und Beobachtungen (SCRUM-41
   it('Termin nur aus Datei oder Datenbank', () => {
     const file = parseBackup({ ...raw(), events: [] }, TODAY);
     expect(paths(backupOperations(file, 'u', { observations: state() }))).not.toContain('players/p1/behaviorObservations/b1');
-    expect(paths(backupOperations(file, 'u', { observations: state({ events: new Set(['e1']) }) }))).toContain('players/p1/behaviorObservations/b1');
+    expect(paths(backupOperations(file, 'u', { observations: state({ events: new Map([['e1', '2026-09-01']]) }) }))).toContain('players/p1/behaviorObservations/b1');
+  });
+
+  it('Termin außerhalb des Zeitraums: Beobachtung ohne Termin statt abgelehntem Schreibvorgang (SCRUM-408)', () => {
+    const b1 = (file: ReturnType<typeof parseBackup>, events: ReadonlyMap<string, string> = new Map()) =>
+      backupOperations(file, 'u', { observations: state({ events }) }).find((entry) => entry.path.join('/') === 'players/p1/behaviorObservations/b1')!.data;
+    const moved = (date: string) => ({ ...raw(), events: [{ id: 'e1', type: 'Training', title: 'Dienstag', date, ratings: {} }] });
+    // Grenzen des Zeitraums 2026-08-01..2026-09-01 eingeschlossen.
+    for (const date of ['2026-08-01', '2026-09-01']) expect(b1(parseBackup(moved(date), TODAY))['eventId']).toBe('e1');
+    for (const date of ['2026-07-31', '2026-09-02']) {
+      const file = parseBackup(moved(date), TODAY);
+      expect(b1(file)).toMatchObject({ eventId: null, value: 3, evidence: 'Beispiel' });
+      const summary = summarizeBackup({ ...noCurrent(), observations: state() }, file);
+      expect(summary.observations).toMatchObject({ behaviorObservations: 1, unlinked: 1, unmatched: 0 });
+      expect(summaryLines(summary).join('\n')).toContain('1 davon ohne Termin als Beleg');
+    }
+    // Termin nur in der Datenbank: dessen Datum gilt. Steht er auch in der Datei, gilt die Datei (sie wird vorher geschrieben).
+    const withoutEvents = parseBackup({ ...raw(), events: [] }, TODAY);
+    expect(b1(withoutEvents, new Map([['e1', '2026-10-01']]))['eventId']).toBeNull();
+    expect(b1(withoutEvents, new Map([['e1', '2026-08-15']]))['eventId']).toBe('e1');
+    expect(b1(parseBackup(raw(), TODAY), new Map([['e1', '2026-10-01']]))['eventId']).toBe('e1');
   });
 });

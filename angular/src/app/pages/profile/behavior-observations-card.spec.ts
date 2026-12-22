@@ -104,6 +104,28 @@ describe('Profil: Beobachtungen mit Verhaltensankern', () => {
     });
   });
 
+  it('Zeitraum nach der Terminwahl geändert: der Termin außerhalb wird nicht gespeichert (SCRUM-408)', async () => {
+    const { fixture, firebase } = await renderProfile();
+    await card(fixture);
+    qa<HTMLButtonElement>(fixture, '[data-testid="behavior-observations"] button').find((button) => text(button).startsWith('+ Beobachtung'))!.click();
+    await settle(fixture);
+    const dialog = q(fixture, 'tk-behavior-observation-dialog')!;
+    const from = dialog.querySelector<HTMLInputElement>('input[name="periodFrom"]')!;
+    typeInto(from, '2026-09-01');
+    await settle(fixture);
+    const select = dialog.querySelector<HTMLSelectElement>('select[name="eventId"]')!;
+    select.value = 'e2';
+    select.dispatchEvent(new Event('change'));
+    dialog.querySelectorAll<HTMLInputElement>('input[name="value"]')[2].dispatchEvent(new Event('change'));
+    typeInto(dialog.querySelector<HTMLInputElement>('input[name="opportunities"]')!, '3');
+    typeInto(from, '2026-10-01');
+    await settle(fixture);
+    dialog.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'));
+    await settle(fixture);
+    expect(text(dialog)).toContain('Der Termin liegt außerhalb des Beobachtungszeitraums.');
+    expect(firebase.records.playerRecords.get('p1/behaviorObservations')).toBeUndefined();
+  });
+
   it('Einträge lassen sich nach Rückfrage löschen', async () => {
     const { fixture, firebase } = await renderProfile({ setup: seed({ a: doc() }) });
     await card(fixture);
