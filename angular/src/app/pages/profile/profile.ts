@@ -52,6 +52,7 @@ import { ConsentPanel } from './consent-panel';
 import { GradeReleasePanel } from './grade-release-panel';
 import { GradeTrendCard } from './grade-trend-card';
 import { BehaviorObservationsCard } from './behavior-observations-card';
+import { SelfAssessmentCard } from './self-assessment-card';
 import { TacticDiagnosticsCard } from './tactic-diagnostics-card';
 import { CompetenceCard } from './competence-card';
 import { LEGACY_MODEL_LABEL } from '../../core/competence/competence-catalog';
@@ -61,7 +62,7 @@ import { healthLockedMessage, mayStoreHealth } from '../../core/player/consent';
 /** Spielerprofil (Figma: Profil Desktop/Handy): Kopfbereich, Notenverlauf, Kompetenzprofil, Verfügbarkeit, Statistik, Eventhistorie. */
 @Component({
   selector: 'app-profile',
-  imports: [Button, Card, Status, ProfileExtras, LoadReportAction, LoadCurveCard, GrowthLoadCard, ConsentPanel, GradeReleasePanel, SelfReportHistory, LearningSummary, CohortCard, GradeTrendCard, CompetenceCard, TacticDiagnosticsCard, BehaviorObservationsCard, ComplaintSignal, InfoButton, LoadExplanationCard, ExtraSessionsCard],
+  imports: [Button, Card, Status, ProfileExtras, LoadReportAction, LoadCurveCard, GrowthLoadCard, ConsentPanel, GradeReleasePanel, SelfReportHistory, LearningSummary, CohortCard, GradeTrendCard, CompetenceCard, TacticDiagnosticsCard, BehaviorObservationsCard, ComplaintSignal, InfoButton, LoadExplanationCard, ExtraSessionsCard, SelfAssessmentCard],
   templateUrl: './profile.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

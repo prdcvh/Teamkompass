@@ -141,6 +141,11 @@ und dort nicht widerrufener Einwilligung; Dokument-ID `{team}__{termin}` (einmal
 `restoredBy`/`restoredAt` (SCRUM-280, bis dahin erlaubt); früher so wiederhergestellte Angaben bleiben lesbar, für Trainer
 löschbar und für Spieler/Eltern in der Frist überschreibbar.
 
+`self-assessments.test.mjs`: Selbsteinschätzung des Spielers (SCRUM-406) unter `players/{p}/selfAssessments/{kriterium}` – nur der
+Spieler selbst schreibt (eigenes Konto, Server-Zeit, feste Kriterien und Antworten), nur mit dokumentierter Einwilligung und ab
+12 Jahren (ohne brauchbares Geburtsdatum nie); lesen er und die Trainer; Eltern, Medizin, Scouts, Vereinsadmin und Fremde nie;
+löschen Trainer und der Spieler, auch nach einem Widerruf.
+
 `self-reports-origin.test.mjs`: Konto an Anstrengung und Befinden (SCRUM-494) – `byUid` nur das eigene Konto, noch keine
 Pflicht (alte App-Fassungen); ganzer Ablauf „Trainer löst einen Spieler-Code mit einem zweiten Konto ein und verschiebt den
 Termin kurz auf heute“: möglich, aber das zweite Konto und das abweichende Datum bleiben an der Angabe stehen.
