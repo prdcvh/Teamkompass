@@ -7,6 +7,8 @@
  *   (bisherige Regel): die geplante Dauer, bei „eingeschränkt“ 60 % davon; ohne eingetragene Dauer 90 Minuten. Eine
  *   Schätzung ist als solche gekennzeichnet (Belastungsprotokoll: „geschätzt“), nie als Messwert.
  * - Nur vergangene Termine zählen (SCRUM-136).
+ * - Doppelt eingetragene Termine (gleicher Tag, gleiche Uhrzeit, gleiche Art) zählen einmal (SCRUM-454,
+ *   duplicate-sessions.ts); der Spieler bekommt dazu die Info „Möglicher Doppeleintrag“.
  * - Belastungsspitze (SCRUM-176): abklingende Mittel statt fester Wochenfenster (load-curve.ts). Verglichen wird die
  *   Müdigkeit (Mittel über 7 Tage) mit der Fitness (Mittel über 28 Tage): ab dem 1,5-fachen ein Hinweis, ab dem 2-fachen
  *   ein starker Hinweis. Schwellen nach Gabbett 2016 (BJSM 50:273–280: Bereich 0,8–1,3 unauffällig, ab 1,5 kritisch) und
@@ -52,10 +54,12 @@ import { type WellnessEntry } from '../self-report/self-report';
 import { formatDate } from '../shared/dates';
 import { ageContext, ageInYears, growthDataNote, recoverySignals } from './load-context';
 import { type Rating, roundGrade } from '../ratings/rating';
+import { duplicateSessionsText, findDuplicateSessions } from './duplicate-sessions';
 import { type DatedLoad, type LoadCurvePoint, loadCurve, workloadRatio } from './load-curve';
 import { EXTRA_SESSIONS_INCOMPLETE_TEXT, EXTRA_SESSIONS_NOT_INCLUDED_TEXT, EXTRA_SESSIONS_REVOKED_TEXT, type ExtraSession, extraLoads } from './extra-sessions';
 import { hardSessionsReason, recentHardSessionPairs } from './hard-sessions';
 import {
+  COVERAGE_WINDOW_DAYS,
   LOAD_RULES_VERSION,
   LOAD_STATUS,
   type LoadCoverage,
@@ -244,9 +248,20 @@ export function playerLoadCurve(items: readonly EventRating[], today: string, ex
   return loadCurve([...teamLoads(items), ...extra], today);
 }
 
-/** Belastung je Termin dieses Teams (nur mit Teilnahme). */
+/** Doppelt eingetragene Termine dieses Spielers (SCRUM-454, Regel in duplicate-sessions.ts). */
+export function duplicateSessions(items: readonly EventRating[]) {
+  return findDuplicateSessions(items, ({ event, rating }) => (rating && tookPart(rating) ? { load: sessionLoad(event, rating), minutes: sessionMinutes(event, rating) } : null));
+}
+
+/** Die Termine, die in die Belastung eingehen können: ohne die nicht gezählten Doppeleinträge. */
+function countedSessions(items: readonly EventRating[]): EventRating[] {
+  const { dropped } = duplicateSessions(items);
+  return items.filter((item) => !dropped.has(item));
+}
+
+/** Belastung je Termin dieses Teams (nur mit Teilnahme, Doppeleinträge einmal) – die eine Quelle aller Belastungssummen. */
 function teamLoads(items: readonly EventRating[]): DatedLoad[] {
-  return items.filter(({ rating }) => tookPart(rating)).map(({ event, rating }) => ({ date: event.date, load: sessionLoad(event, rating!) }));
+  return countedSessions(items).filter(({ rating }) => tookPart(rating)).map(({ event, rating }) => ({ date: event.date, load: sessionLoad(event, rating!) }));
 }
 
 
@@ -402,6 +417,10 @@ export function injuryRisk(
   const hardReason = hardSessionsReason(recentHardSessionPairs([...items.filter(({ rating }) => tookPart(rating)).map(({ event }) => event), ...extraHard], todayStr));
   if (hardReason) hints.push({ key: 'hard-sessions', label: hardReason, role: 'hint', basis: 'Termine der letzten 7 Tage mit Anstrengung ab 7' });
 
+  // Doppeleinträge der letzten 4 Wochen sichtbar machen (SCRUM-454): nichts wird still weggerechnet.
+  const doubled = duplicateSessionsText(duplicateSessions(items).slots.filter((slot) => slot.date <= todayStr && daysBetween(localMidnight(slot.date), today) < COVERAGE_WINDOW_DAYS));
+  if (doubled) info('duplicate-entry', doubled);
+
   // Erholung und Schmerzen (SCRUM-272): nur mit Befinden, und nur zusammen mit einem anderen Hinweis (Rolle `combo`).
   const recovery = recoverySignals(wellness, todayStr);
   hints.push(...recovery.signals);
@@ -449,12 +468,12 @@ export function injuryRisk(
     if (daysSinceEnd >= 0 && daysSinceEnd <= 14) info('after-absence', 'Kurz nach Abwesenheit (Wiedereinstieg)');
   }
 
-  // Stufe nach Regelwerk 2.0 (SCRUM-272, load-status.ts): starke Spitze oder zwei Hinweise aus verschiedenen Bereichen
+  // Stufe nach Regelwerk 2.x (SCRUM-272, load-status.ts): starke Spitze oder zwei Hinweise aus verschiedenen Bereichen
   // ergeben „Belastung überprüfen“, ein Hinweis „Genauer hinschauen“. Ohne Hinweis und ohne genügend Angaben: „Noch nicht
   // beurteilbar“ (SCRUM-269).
   const signals = [...hints, ...infos];
   const { stage: signalStage, trigger } = stageFromSignals(signals);
-  const coverage = loadCoverage(items, todayStr, ({ event, rating }) => !!rating && sessionExposure(event, rating)?.source === 'estimated');
+  const coverage = loadCoverage(countedSessions(items), todayStr, ({ event, rating }) => !!rating && sessionExposure(event, rating)?.source === 'estimated');
   const status = loadStatusOf(signalStage, coverage);
   const reasons = signals.map((signal) => signal.label);
   const fallbackReason = status === 'insufficient' ? coverage.issueText : 'Kein Warnhinweis in den erfassten Daten';
