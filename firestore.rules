@@ -1015,6 +1015,10 @@ service cloud.firestore {
         // Schreiben: nur der eigene Spieler bzw. die eigenen Eltern, nur fuer ein bestehendes Event, bei dem der
         // Trainer ihn als "anwesend" oder "eingeschraenkt" eingetragen hat, nur bis zum Ende des Folgetags und nur
         // mit genau diesen Feldern (Datum = Datum des Events, Rolle = eigene Rolle, Zeitpunkt vom Server).
+        // SCRUM-494: "byUid" = Konto, das die Angabe (zuletzt) eingetragen hat; wenn angegeben, nur das eigene. Noch keine
+        // Pflicht: Offene Tabs und PWA-Caches mit der alten App schreiben ohne das Feld und duerfen nicht scheitern
+        // (Pflicht folgt in SCRUM-501). Angaben ohne das Feld zeigt die App Trainern als "Konto nicht gespeichert".
+        // Verschiebt ein Trainer den Termin danach, bleibt "date" stehen; die App zeigt Trainern die Abweichung.
         // Die Frist prueft der Server grob in UTC (Termintag 00:00 Berliner Zeit bis Ende des Folgetags, bis zu einer
         // Stunde Spielraum durch die Sommerzeit); genau (ab Ende des Termins) prueft es die App.
         // Loeschen: nur der Trainer (Spieler loeschen, Daten pruefen und loeschen). Scouts haben keinen Zugriff.
@@ -1028,7 +1032,7 @@ service cloud.firestore {
           allow read: if isTrainer() || isPhysio() || isPlayerFor(playerId) || isClubAdminOfTeam();
           allow create, update: if isPlayerFor(playerId)
             && selfReportAllowed(playerId, eventId)
-            && request.resource.data.keys().hasOnly(['playerId', 'eventId', 'date', 'exertion', 'by', 'updatedAt'])
+            && request.resource.data.keys().hasOnly(['playerId', 'eventId', 'date', 'exertion', 'by', 'byUid', 'updatedAt'])
             && request.resource.data.exertion is int
             && request.resource.data.exertion >= 0
             && request.resource.data.exertion <= 10;
@@ -1042,7 +1046,7 @@ service cloud.firestore {
           allow create, update: if isPlayerFor(playerId)
             && get(/databases/$(database)/documents/teams/$(teamId)/players/$(playerId)).data.get('consentStatus', 'pending') == 'granted'
             && selfReportAllowed(playerId, eventId)
-            && request.resource.data.keys().hasOnly(['playerId', 'eventId', 'date', 'fatigue', 'sleep', 'soreness', 'stress', 'complaint', 'painArea', 'by', 'updatedAt'])
+            && request.resource.data.keys().hasOnly(['playerId', 'eventId', 'date', 'fatigue', 'sleep', 'soreness', 'stress', 'complaint', 'painArea', 'by', 'byUid', 'updatedAt'])
             && wellnessValue(request.resource.data.get('fatigue', null))
             && wellnessValue(request.resource.data.get('sleep', null))
             && wellnessValue(request.resource.data.get('soreness', null))
@@ -1158,6 +1162,7 @@ service cloud.firestore {
           && request.resource.data.playerId == playerId
           && request.resource.data.eventId == eventId
           && request.resource.data.by == memberDoc().data.role
+          && request.resource.data.get('byUid', request.auth.uid) == request.auth.uid
           && request.resource.data.updatedAt == request.time
           && request.resource.data.date == get(/databases/$(database)/documents/teams/$(teamId)/events/$(eventId)).data.get('date', null)
           && reportWindowOpen(request.resource.data.date);

@@ -70,8 +70,8 @@ describe('Beschwerden (SCRUM-273)', () => {
     it('Befinden-Dokument: Beschwerden nur mit Antwort; zählt als Angabe', () => {
       const event = { id: 'e1', date: '2026-11-29' } as Parameters<typeof docFromWellness>[1];
       const empty = { fatigue: null, sleep: null, soreness: null, stress: null };
-      expect(docFromWellness('p1', event, empty, 'player')).toEqual({ playerId: 'p1', eventId: 'e1', date: '2026-11-29', ...empty, by: 'player' });
-      expect(docFromWellness('p1', event, { ...empty, complaint: 'ill', painArea: null }, 'parent')).toMatchObject({ complaint: 'ill', by: 'parent' });
+      expect(docFromWellness('p1', event, empty, 'player', null)).toEqual({ playerId: 'p1', eventId: 'e1', date: '2026-11-29', ...empty, by: 'player' });
+      expect(docFromWellness('p1', event, { ...empty, complaint: 'ill', painArea: null }, 'parent', 'u1')).toMatchObject({ complaint: 'ill', by: 'parent', byUid: 'u1' });
       expect(hasAnyWellnessAnswer(empty)).toBe(false);
       expect(hasAnyWellnessAnswer({ ...empty, complaint: 'none' })).toBe(true);
       expect(wellnessFromDoc('e1', { date: '2026-11-29', complaint: 'pain', painArea: 'thigh' })).toMatchObject({ complaint: 'pain', painArea: 'thigh', fatigue: null });

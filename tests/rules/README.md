@@ -140,3 +140,7 @@ und dort nicht widerrufener Einwilligung; Dokument-ID `{team}__{termin}` (einmal
 `players/{p}/selfReports` und `players/{p}/wellness` nie etwas an oder ändern es, auch nicht mit dem Vermerk
 `restoredBy`/`restoredAt` (SCRUM-280, bis dahin erlaubt); früher so wiederhergestellte Angaben bleiben lesbar, für Trainer
 löschbar und für Spieler/Eltern in der Frist überschreibbar.
+
+`self-reports-origin.test.mjs`: Konto an Anstrengung und Befinden (SCRUM-494) – `byUid` nur das eigene Konto, noch keine
+Pflicht (alte App-Fassungen); ganzer Ablauf „Trainer löst einen Spieler-Code mit einem zweiten Konto ein und verschiebt den
+Termin kurz auf heute“: möglich, aber das zweite Konto und das abweichende Datum bleiben an der Angabe stehen.
