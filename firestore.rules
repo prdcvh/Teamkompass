@@ -744,9 +744,15 @@ service cloud.firestore {
         // - Lesen nur Trainer. Spieler, Eltern, Medizin, Scouts und - wie bei den Trainerpruefungen - der Vereinsadmin
         //   nicht. Kein collectionGroup-Zugriff (keine Regel dafuer). Erweiterung nur nach PO-Entscheidung.
         // - Anlegen nur Trainer, mit dem eigenen Konto, fuer einen bestehenden Spieler, nur diese Felder, Quelle
-        //   "trainer" (Selbsteinschaetzung/Peer-Feedback gibt es nicht), Termin als Beleg nur ein bestehender Termin,
-        //   nicht bei widerrufener Einwilligung. Aendern nie (Verlauf bleibt nachvollziehbar), loeschen Trainer.
+        //   "trainer" (Selbsteinschaetzung/Peer-Feedback gibt es nicht), Termin als Beleg nur ein bestehender Termin
+        //   im Beobachtungszeitraum periodFrom..periodTo (SCRUM-408, nur beim Anlegen), nicht bei widerrufener
+        //   Einwilligung. Aendern nie (Verlauf bleibt nachvollziehbar), loeschen Trainer.
         match /behaviorObservations/{observationId} {
+          // Datum des Beleg-Termins innerhalb des Zeitraums (Grenzen eingeschlossen). Fehlt der Termin oder sein Datum: nein.
+          function evidenceEventInPeriod() {
+            let day = get(/databases/$(database)/documents/teams/$(teamId)/events/$(request.resource.data.eventId)).data.date;
+            return day >= request.resource.data.periodFrom && day <= request.resource.data.periodTo;
+          }
           allow read: if isTrainer();
           allow create: if isTrainer()
             && exists(playerPath(playerId))
@@ -766,7 +772,7 @@ service cloud.firestore {
             && request.resource.data.opportunities is int && request.resource.data.opportunities >= 1 && request.resource.data.opportunities <= 50
             && (request.resource.data.eventId == null
               || (request.resource.data.eventId is string && request.resource.data.eventId.size() > 0 && request.resource.data.eventId.size() <= 100
-                && exists(/databases/$(database)/documents/teams/$(teamId)/events/$(request.resource.data.eventId))))
+                && evidenceEventInPeriod()))
             && request.resource.data.evidence is string && request.resource.data.evidence.size() <= 300
             && request.resource.data.source == 'trainer'
             && request.resource.data.by is string && request.resource.data.by.size() <= 80
