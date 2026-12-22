@@ -72,7 +72,7 @@ export const CONSENT_SIGNATURE_LINE = 'Datum, Name, Unterschrift Spieler/Eltern'
  */
 export const COMPLAINT_CONSENT_TITLE = 'Zusatz (freiwillig, gesondert): Frage nach Schmerzen oder Krankheit im Check-in';
 export const COMPLAINT_CONSENT_TEXT =
-  'Ich bin / wir sind zusätzlich einverstanden, dass im Check-in nach Training und Spiel freiwillig gefragt wird, ob gerade Schmerzen (mehr als normaler Muskelkater) bestehen oder ein Krankheitsgefühl, und bei Schmerzen grob die Stelle (z. B. Knie, Ferse/Fuß). Es gibt keinen Freitext und keine Diagnose: Die Angabe ist nur ein Hinweis an das Trainerteam (und ggf. die medizinische Betreuung), den Spieler persönlich anzusprechen. Über Training und Einsatz entscheiden weiterhin Menschen. Diese Zusatz-Einwilligung kann getrennt widerrufen werden; dann wird nicht mehr gefragt und die Angaben werden auf Wunsch gelöscht.';
+  'Ich bin / wir sind zusätzlich einverstanden, dass im Check-in nach Training und Spiel freiwillig gefragt wird, ob gerade Schmerzen (mehr als normaler Muskelkater) bestehen oder ein Krankheitsgefühl, und bei Schmerzen grob die Stelle (z. B. Knie, Ferse/Fuß) und wie stark sie sind (Zahl von 0 bis 10). Es gibt keinen Freitext und keine Diagnose: Die Angabe ist nur ein Hinweis an das Trainerteam (und ggf. die medizinische Betreuung), den Spieler persönlich anzusprechen. Über Training und Einsatz entscheiden weiterhin Menschen. Diese Zusatz-Einwilligung kann getrennt widerrufen werden; dann wird nicht mehr gefragt und die Angaben werden auf Wunsch gelöscht.';
 
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char] ?? char);

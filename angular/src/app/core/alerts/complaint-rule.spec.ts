@@ -56,10 +56,15 @@ describe('alert-rules: Beschwerden gemeldet (SCRUM-273)', () => {
   });
 
   it('steht als erste Regel vor allen anderen Hinweisen', () => {
-    const entries = [wellness(ago(3), { soreness: 2 }), wellness(ago(1), { soreness: 2, complaint: 'pain' })];
+    const entries = [wellness(ago(3), { complaint: 'pain', painLevel: 6 }), wellness(ago(1), { complaint: 'pain', painLevel: 8 })];
     const { hints } = evaluateAlerts([data({ wellness: entries })], [], DEFAULT_ALERT_SWITCHES, 'trainer', TODAY);
     expect(hints.map((hint) => hint.ruleId)).toEqual(['complaint', 'pain']);
     expect(ALERT_RULE_IDS[0]).toBe('complaint');
+  });
+
+  it('nennt die Stärke, wenn sie angegeben ist (SCRUM-296)', () => {
+    const [match] = alertMatchesOn([data({ wellness: [wellness(ago(1), { complaint: 'pain', painArea: 'knee', painLevel: 7 })] })], [], only('complaint'), 'trainer', TODAY);
+    expect(match.detail).toContain('Schmerzen (Knie, Stärke 7 von 10) gemeldet am 29.11.2026');
   });
 
   it('E-Mail ohne Gesundheitsdetails: weder Name noch Beschwerde noch Stelle', () => {

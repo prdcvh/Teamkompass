@@ -128,6 +128,17 @@ describe('buildExport: alle Unterdaten eines Spielers (SCRUM-280)', () => {
   });
 });
 
+describe('buildExport: Beschwerden bleiben draußen (PO-Entscheidung SCRUM-495)', () => {
+  it('exportiert weder Art noch Stelle noch Stärke der Schmerzen (SCRUM-296)', () => {
+    const data = buildExport({
+      teamId: 'U14', now: new Date('2026-12-22T10:00:00Z'), players: [player('p1', 'Ali', 'granted')], events: [], ratings: new Map(), plans: new Map(), absences: new Map(), measurements: new Map(), opponents: [],
+      wellness: new Map([['p1', [{ id: 'e1', data: { playerId: 'p1', eventId: 'e1', date: '2026-09-01', fatigue: 2, sleep: 3, soreness: 4, stress: 5, complaint: 'pain', painArea: 'knee', painLevel: 7, by: 'player' } }]]]),
+    });
+    expect(data.wellness['p1'][0]).toMatchObject({ fatigue: 2 });
+    for (const field of ['complaint', 'painArea', 'painLevel']) expect(data.wellness['p1'][0]).not.toHaveProperty(field);
+  });
+});
+
 describe('exportFileName', () => {
   it('nennt den lokalen Kalendertag', () => {
     expect(exportFileName(new Date(2026, 9, 3, 23, 30))).toBe('teamkompass-export-2026-10-03.json');

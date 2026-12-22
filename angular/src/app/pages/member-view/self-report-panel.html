@@ -38,7 +38,7 @@
               @if (showComplaint()) {
                 <label class="tk-label">
                   <span class="sr-label">{{ complaintQuestion }}</span>
-                  <select class="tk-input" name="complaint" [attr.aria-label]="complaintQuestion + ' ' + title(item.event)">
+                  <select class="tk-input" name="complaint" [attr.aria-label]="complaintQuestion + ' ' + title(item.event)" (change)="chooseComplaint(item.event, $event)">
                     <option value="" [selected]="complaintOf(item.event) === null">– keine Angabe –</option>
                     @for (entry of complaintOptions; track entry.value) {
                       <option [value]="entry.value" [selected]="complaintOf(item.event) === entry.value">{{ entry.label }}</option>
@@ -54,12 +54,25 @@
                     }
                   </select>
                 </label>
+                @if (asksPainLevel(item.event)) {
+                  <tk-scale
+                    name="painLevel"
+                    noneLabel="keine Angabe"
+                    [label]="painLevelQuestion"
+                    [hint]="painLevelHint"
+                    [options]="painLevels"
+                    [value]="painLevelOf(item.event)"
+                  />
+                }
                 <small class="sr-label" data-test="complaint-note">{{ complaintNote }}</small>
               }
             </fieldset>
           }
           @if (missing().has(item.event.id)) {
             <p class="sr-alert" role="alert">Bitte zuerst die Anstrengung antippen – erst dann kann gespeichert werden.</p>
+          }
+          @if (reports.painLevelMissing().has(item.event.id)) {
+            <p class="sr-alert" role="alert" data-test="pain-level-missing">Die Stärke der Schmerzen konnte noch nicht gespeichert werden – alles andere ist gespeichert. Bitte sag deinem Trainerteam selbst, wie stark es wehtut.</p>
           }
           <div class="sr-actions">
             <button tkButton variant="primary" type="submit" [disabled]="reports.saving()">Speichern</button>

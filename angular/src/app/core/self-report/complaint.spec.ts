@@ -13,13 +13,21 @@ import { docFromWellness, hasAnyWellnessAnswer, wellnessFromDoc } from './self-r
 /** Beschwerden im Check-in (SCRUM-273): Modell, Auswertung „jüngste Angabe zählt“ und Kontext Vorverletzung. */
 describe('Beschwerden (SCRUM-273)', () => {
   const today = '2026-11-30';
-  const entry = (date: string, complaint: 'none' | 'pain' | 'ill' | null, painArea: 'knee' | null = null, updatedAt: Date | null = null) => ({ date, complaint, painArea, updatedAt });
+  const entry = (date: string, complaint: 'none' | 'pain' | 'ill' | null, painArea: 'knee' | null = null, updatedAt: Date | null = null) => ({ date, complaint, painArea, painLevel: null, updatedAt });
 
   describe('complaintSignal', () => {
     it('meldet Schmerzen mit Stelle als Prüfsignal', () => {
       const signal = complaintSignal([entry('2026-11-29', 'pain', 'knee')], today);
-      expect(signal).toEqual({ state: 'reported', complaint: 'pain', painArea: 'knee', date: '2026-11-29' });
+      expect(signal).toEqual({ state: 'reported', complaint: 'pain', painArea: 'knee', painLevel: null, date: '2026-11-29' });
       expect(complaintSignalText(signal as Extract<typeof signal, { state: 'reported' }>)).toBe('Schmerzen (Knie) gemeldet am 29.11.2026');
+    });
+
+    it('nennt die Stärke der Schmerzen, mit und ohne Stelle (SCRUM-296)', () => {
+      const text = (answer: { painArea: 'knee' | null; painLevel: number }) =>
+        complaintSignalText(complaintSignal([{ date: '2026-11-29', complaint: 'pain', ...answer }], today) as Extract<ReturnType<typeof complaintSignal>, { state: 'reported' }>);
+      expect(text({ painArea: 'knee', painLevel: 7 })).toBe('Schmerzen (Knie, Stärke 7 von 10) gemeldet am 29.11.2026');
+      expect(text({ painArea: null, painLevel: 0 })).toBe('Schmerzen (Stärke 0 von 10) gemeldet am 29.11.2026');
+      expect(complaintLabel({ complaint: 'pain', painArea: 'knee', painLevel: 10 })).toBe('Schmerzen (Knie, Stärke 10 von 10)');
     });
 
     it('meldet Krankheit ohne Stelle', () => {
@@ -54,17 +62,22 @@ describe('Beschwerden (SCRUM-273)', () => {
 
   describe('Dokument', () => {
     it('liest nur feste Werte; eine Stelle nur bei Schmerzen', () => {
-      expect(complaintFromDoc({ complaint: 'pain', painArea: 'back' })).toEqual({ complaint: 'pain', painArea: 'back' });
-      expect(complaintFromDoc({ complaint: 'ill', painArea: 'back' })).toEqual({ complaint: 'ill', painArea: null });
-      expect(complaintFromDoc({ complaint: 'krank', painArea: 'Knie links' })).toEqual({ complaint: null, painArea: null });
-      expect(complaintFromDoc({})).toEqual({ complaint: null, painArea: null });
+      expect(complaintFromDoc({ complaint: 'pain', painArea: 'back' })).toEqual({ complaint: 'pain', painArea: 'back', painLevel: null });
+      expect(complaintFromDoc({ complaint: 'ill', painArea: 'back', painLevel: 5 })).toEqual({ complaint: 'ill', painArea: null, painLevel: null });
+      expect(complaintFromDoc({ complaint: 'krank', painArea: 'Knie links' })).toEqual({ complaint: null, painArea: null, painLevel: null });
+      expect(complaintFromDoc({})).toEqual({ complaint: null, painArea: null, painLevel: null });
+      // Stärke: nur ganze Zahlen 0–10.
+      for (const level of [0, 10]) expect(complaintFromDoc({ complaint: 'pain', painLevel: level }).painLevel).toBe(level);
+      for (const level of [-1, 11, 5.5, '7', null]) expect(complaintFromDoc({ complaint: 'pain', painLevel: level }).painLevel).toBeNull();
     });
 
     it('schreibt nur Beantwortetes', () => {
-      expect(docFromComplaint({ complaint: null, painArea: 'knee' })).toEqual({});
-      expect(docFromComplaint({ complaint: 'none', painArea: 'knee' })).toEqual({ complaint: 'none' });
-      expect(docFromComplaint({ complaint: 'pain', painArea: null })).toEqual({ complaint: 'pain' });
-      expect(docFromComplaint({ complaint: 'pain', painArea: 'knee' })).toEqual({ complaint: 'pain', painArea: 'knee' });
+      expect(docFromComplaint({ complaint: null, painArea: 'knee', painLevel: 7 })).toEqual({});
+      expect(docFromComplaint({ complaint: 'none', painArea: 'knee', painLevel: 7 })).toEqual({ complaint: 'none' });
+      expect(docFromComplaint({ complaint: 'ill', painArea: null, painLevel: 7 })).toEqual({ complaint: 'ill' });
+      expect(docFromComplaint({ complaint: 'pain', painArea: null, painLevel: null })).toEqual({ complaint: 'pain' });
+      expect(docFromComplaint({ complaint: 'pain', painArea: 'knee', painLevel: null })).toEqual({ complaint: 'pain', painArea: 'knee' });
+      expect(docFromComplaint({ complaint: 'pain', painArea: null, painLevel: 0 })).toEqual({ complaint: 'pain', painLevel: 0 });
     });
 
     it('Befinden-Dokument: Beschwerden nur mit Antwort; zählt als Angabe', () => {
