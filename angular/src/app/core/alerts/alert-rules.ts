@@ -15,9 +15,10 @@
  * - Beschwerden gemeldet (SCRUM-273, vorrangig, darum zuerst): Die jüngste Antwort auf die Check-in-Frage „Schmerzen
  *   oder krank?“ der letzten 7 Tage lautet „Schmerzen“ oder „krank“ (complaint.ts). Unabhängig von Last und
  *   Verfügbarkeit; der Hinweis heißt „Spieler persönlich prüfen – bei Bedarf medizinisch abklären“ und entscheidet nichts.
- * - Schmerz wiederholt: Die App fragt keinen Schmerzwert (0–10) ab; der nächste Wert ist die Frage „Muskelkater“
- *   (1–7, 7 = keiner). „Schmerz ab 6 von 10“ entspricht dort „deutlich“ oder stärker (Wert 3 oder kleiner). Regel:
- *   mindestens 2 solche Antworten innerhalb von 14 Tagen.
+ * - Schmerz wiederholt: mindestens 2 Check-ins innerhalb von 14 Tagen mit „Schmerzen“ und Stärke 6 von 10 oder höher
+ *   (SCRUM-296; freiwillig, nur mit Zusatz-Einwilligung). Schmerzen ohne Stärke zählen nicht (dafür gibt es weiter
+ *   „Beschwerden gemeldet“), Muskelkater auch nicht (vor SCRUM-296 war er der Ersatz für den Schmerzwert). Weil das
+ *   Protokoll neu berechnet wird, verschwinden damit auch frühere Einträge, die nur auf Muskelkater beruhten.
  * - Befinden schlechter als üblich: jüngste vollständige Antwort (Summe der 4 Fragen, 4–28) mindestens 3 Punkte unter
  *   dem eigenen Normalwert (Schnitt der 28 Tage davor, frühestens ab 6 Antworten; wie die Anzeige im Profil).
  * - Belastungsspitze: genau der Hinweis „Belastungsspitze“ der Belastungsampel (Müdigkeit ab dem 1,5-fachen der
@@ -67,7 +68,7 @@ export interface AlertRule {
   readonly audience: readonly AlertAudience[];
 }
 
-export const PAIN_MAX_VALUE = 3;
+export const PAIN_MIN_LEVEL = 6;
 export const PAIN_MIN_COUNT = 2;
 export const PAIN_WINDOW_DAYS = 14;
 export const WELLNESS_DROP = 3;
@@ -89,7 +90,7 @@ export const ALERT_RULES: readonly AlertRule[] = [
   {
     id: 'pain',
     title: 'Schmerz wiederholt',
-    when: `Ein Spieler meldet innerhalb von ${PAIN_WINDOW_DAYS} Tagen mindestens ${PAIN_MIN_COUNT}-mal Muskelkater/Schmerz „deutlich“ oder stärker (entspricht etwa 6 von 10).`,
+    when: `Ein Spieler meldet innerhalb von ${PAIN_WINDOW_DAYS} Tagen mindestens ${PAIN_MIN_COUNT}-mal Schmerzen mit Stärke ${PAIN_MIN_LEVEL} von 10 oder höher. Die Stärke ist freiwillig und wird im Check-in nur bei Schmerzen und mit Zusatz-Einwilligung gefragt; Muskelkater zählt nicht.`,
     health: true,
     audience: ['trainer', 'physio'],
   },
@@ -194,7 +195,7 @@ export function complaintMatch(data: Pick<AlertPlayerData, 'player' | 'absences'
 export function painMatch(wellness: readonly WellnessEntry[] | null, day: string): { count: number } | null {
   if (!wellness) return null;
   const from = addDays(day, -(PAIN_WINDOW_DAYS - 1));
-  const count = wellness.filter((entry) => entry.soreness !== null && entry.soreness <= PAIN_MAX_VALUE && entry.date >= from && entry.date <= day).length;
+  const count = wellness.filter((entry) => entry.complaint === 'pain' && (entry.painLevel ?? 0) >= PAIN_MIN_LEVEL && entry.date >= from && entry.date <= day).length;
   return count >= PAIN_MIN_COUNT ? { count } : null;
 }
 
@@ -280,7 +281,7 @@ export function alertMatchesOn(
     }
     if (on('pain')) {
       const pain = painMatch(data.wellness, day);
-      if (pain) add('pain', data, `${pain.count}× Muskelkater/Schmerz „deutlich“ oder stärker in ${PAIN_WINDOW_DAYS} Tagen`);
+      if (pain) add('pain', data, `${pain.count}× Schmerzen mit Stärke ${PAIN_MIN_LEVEL} von 10 oder höher in ${PAIN_WINDOW_DAYS} Tagen`);
     }
     if (on('wellness')) {
       const drop = wellnessDropMatch(data.wellness, day);

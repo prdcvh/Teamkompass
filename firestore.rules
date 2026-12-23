@@ -1089,7 +1089,8 @@ service cloud.firestore {
         //   und loescht von Hand (geloescht wird nie automatisch).
         //   SCRUM-273: dazu freiwillig "complaint" (Beschwerden: none/pain/ill) und nur bei "pain" "painArea" (grobe Stelle
         //   aus fester Liste). Nur mit der gesonderten Zusatz-Einwilligung im Spielerdokument (complaintConsent == true);
-        //   ohne sie duerfen beide Felder nicht vorkommen. Geloescht wird mit dem Befinden-Dokument (SCRUM-281).
+        //   ohne sie duerfen die Beschwerden-Felder nicht vorkommen. Geloescht wird mit dem Befinden-Dokument (SCRUM-281).
+        //   SCRUM-296: dazu freiwillig und nur bei "pain" die Staerke "painLevel" (ganze Zahl 0-10), gleiche Bedingungen.
         // Lesen: Trainer (alle Trainer-Konten = Trainerteam), Medizin und der eigene Spieler bzw. die eigenen Eltern.
         // Der Spieler steht im Pfad, deshalb sind auch Listen des eigenen Spielers ohne Filter erlaubt; fremde nie.
         // Schreiben: nur der eigene Spieler bzw. die eigenen Eltern, nur fuer ein bestehendes Event, bei dem der
@@ -1126,7 +1127,7 @@ service cloud.firestore {
           allow create, update: if isPlayerFor(playerId)
             && get(/databases/$(database)/documents/teams/$(teamId)/players/$(playerId)).data.get('consentStatus', 'pending') == 'granted'
             && selfReportAllowed(playerId, eventId)
-            && request.resource.data.keys().hasOnly(['playerId', 'eventId', 'date', 'fatigue', 'sleep', 'soreness', 'stress', 'complaint', 'painArea', 'by', 'byUid', 'updatedAt'])
+            && request.resource.data.keys().hasOnly(['playerId', 'eventId', 'date', 'fatigue', 'sleep', 'soreness', 'stress', 'complaint', 'painArea', 'painLevel', 'by', 'byUid', 'updatedAt'])
             && wellnessValue(request.resource.data.get('fatigue', null))
             && wellnessValue(request.resource.data.get('sleep', null))
             && wellnessValue(request.resource.data.get('soreness', null))
@@ -1263,14 +1264,19 @@ service cloud.firestore {
       }
 
       // Beschwerden im Befinden (SCRUM-273): ohne Angabe immer erlaubt; mit Angabe nur mit Zusatz-Einwilligung, nur
-      // die festen Werte, und eine Stelle nur bei Schmerzen. Gleiche Listen in der App: core/self-report/complaint.ts.
+      // die festen Werte, Stelle und Staerke (0-10) nur bei Schmerzen. Gleiche Listen in der App: core/self-report/complaint.ts.
       function complaintAllowed(playerId, data) {
-        return (data.get('complaint', null) == null && data.get('painArea', null) == null)
+        return (data.get('complaint', null) == null && data.get('painArea', null) == null && data.get('painLevel', null) == null)
           || (get(/databases/$(database)/documents/teams/$(teamId)/players/$(playerId)).data.get('complaintConsent', false) == true
             && data.get('complaint', null) in ['none', 'pain', 'ill']
             && (data.get('painArea', null) == null
               || (data.get('complaint', null) == 'pain'
-                && data.get('painArea', null) in ['knee', 'heelFoot', 'ankle', 'shinCalf', 'thigh', 'hipGroin', 'back', 'other'])));
+                && data.get('painArea', null) in ['knee', 'heelFoot', 'ankle', 'shinCalf', 'thigh', 'hipGroin', 'back', 'other']))
+            && (data.get('painLevel', null) == null
+              || (data.get('complaint', null) == 'pain'
+                && data.get('painLevel', null) is int
+                && data.get('painLevel', null) >= 0
+                && data.get('painLevel', null) <= 10)));
       }
 
       // ---------------------------------------------------------------------------------------------
