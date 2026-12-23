@@ -519,8 +519,9 @@ test('Eventbewertung am Desktop: erste Note ohne Scrollen, ein Scrollbereich, ni
   const failures = [];
   await withCleanup(async (cleanup) => {
     const { base, browser } = await startServerAndBrowser(cleanup);
-    for (const [width, height] of [[1024, 768], [1363, 936], [1440, 900]]) {
-      const context = await browser.newContext({ viewport: { width, height } });
+    // 1280 px mit Touch: dort haben die Felder 16 px Schrift.
+    for (const [width, height, hasTouch = false] of [[1024, 768], [1363, 936], [1440, 900], [1280, 800, true]]) {
+      const context = await browser.newContext({ viewport: { width, height }, hasTouch, isMobile: hasTouch });
       cleanup.add(`Context ${width}px`, () => context.close());
       const page = await openPage(context);
       for (const event of ['e1', 'e2']) { // Training und Spiel
@@ -533,7 +534,7 @@ test('Eventbewertung am Desktop: erste Note ohne Scrollen, ein Scrollbereich, ni
           requestAnimationFrame(() => requestAnimationFrame(done));
         }));
         problems.push(...(await page.evaluate(measureRatingHeaders)));
-        if (problems.length) failures.push(`${event} ${width}×${height}: ${problems.join('; ')}`);
+        if (problems.length) failures.push(`${event} ${width}×${height}${hasTouch ? ' Touch' : ''}: ${problems.join('; ')}`);
       }
       await context.close();
     }
