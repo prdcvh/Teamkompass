@@ -14,6 +14,8 @@ import {
 import { MeasurementsService } from '../../core/records/measurements.service';
 import { todayIso } from '../../core/shared/dates';
 import { Card } from '../../ui/card/card';
+import { InfoButton } from '../../ui/info-button/info-button';
+import { SectionHead } from '../../ui/section-head/section-head';
 
 /**
  * Wachstumsgeschwindigkeit in cm/Jahr je Messintervall (SCRUM-254) unter den Messwerten im Profil. Sie hängt an
@@ -22,7 +24,7 @@ import { Card } from '../../ui/card/card';
  */
 @Component({
   selector: 'tk-growth-velocity-card',
-  imports: [Card],
+  imports: [Card, InfoButton, SectionHead],
   templateUrl: './growth-velocity-card.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

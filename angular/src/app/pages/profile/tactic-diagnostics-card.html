@@ -1,6 +1,5 @@
 <section class="block" aria-labelledby="tactic-title">
-  <div class="title-row">
-    <h2 id="tactic-title" class="section-title">Taktikdiagnostik</h2>
+  <tk-section-head heading="Taktikdiagnostik" headingId="tactic-title" framed [status]="empty() ? 'Noch keine Szene erfasst' : ''">
     <!-- Methode auf Abruf (SCRUM-450); Stichprobe, Mindestfallzahl-Hinweis und Kennzahlen bleiben sichtbar. -->
     <tk-info topic="Wie entsteht die Taktikdiagnostik?" data-testid="tactic-method">
       <p>
@@ -12,7 +11,12 @@
         die Zählung. Nicht beurteilbare Entscheidungen oder Ausführungen zählen nicht mit.
       </p>
     </tk-info>
-  </div>
+    <!-- Erfasst wird beim Termin, deshalb der Weg dorthin. -->
+    @if (empty()) {
+      <a tkButton size="sm" variant="neutral" routerLink="/events">Zu den Terminen</a>
+    }
+  </tk-section-head>
+  @if (!empty()) {
   <tk-card>
     @if (store.state() === 'error') {
       <div class="notice" role="alert">
@@ -21,17 +25,6 @@
       </div>
     } @else if (store.state() !== 'ready') {
       <p class="muted" role="status">Szenen werden geladen …</p>
-    } @else if (metrics().scenes === 0) {
-      <!-- Kompakter Leerzustand (SCRUM-450): erfasst wird beim Termin, deshalb der Weg dorthin; Erklärung hinter „?“. -->
-      <tk-empty text="Noch keine Szene erfasst" data-testid="tactic-empty">
-        <tk-info topic="Wo erfasse ich Szenen?">
-          <p>
-            Szenen erfasst du auf der Seite eines Termins unter „Taktikdiagnostik“: Entscheidung und Ausführung werden dort getrennt
-            eingeordnet. Ergänzt die Teilnote „Spielwirkung“.
-          </p>
-        </tk-info>
-        <a tkButton size="sm" variant="neutral" routerLink="/events" class="empty-action">Zu den Terminen</a>
-      </tk-empty>
     } @else {
       @let m = metrics();
       <dl class="facts">
@@ -137,4 +130,5 @@
       </tk-disclosure>
     }
   </tk-card>
+  }
 </section>

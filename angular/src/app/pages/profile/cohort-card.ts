@@ -8,6 +8,7 @@ import { RatingScaleService } from '../../core/ratings/rating-scale.service';
 import { CurrentTeam } from '../../core/team/current-team.service';
 import { TeamService } from '../../core/team/team.service';
 import { Card } from '../../ui/card/card';
+import { SectionHead } from '../../ui/section-head/section-head';
 
 /**
  * Spieler im Vergleich zu seinem Jahrgang im Verein (SCRUM-197): alle gleich alten Spieler aller Teams des eigenen
@@ -17,12 +18,13 @@ import { Card } from '../../ui/card/card';
  */
 @Component({
   selector: 'tk-cohort-card',
-  imports: [Card],
+  imports: [Card, SectionHead],
   template: `
     @if (view(); as v) {
-      <tk-card>
+      <tk-card [class.tk-compact]="!v.grade && !v.attendance">
         <section class="panel" data-testid="cohort" aria-labelledby="cohort-title">
-          <h2 id="cohort-title">Im Jahrgang {{ v.birthYear }} im Verein</h2>
+          <tk-section-head [heading]="'Im Jahrgang ' + v.birthYear + ' im Verein'" headingId="cohort-title" [status]="v.grade || v.attendance ? '' : 'Noch keine Vergleichswerte · nur für Trainer sichtbar'" />
+          @if (v.grade || v.attendance) {
           <p class="muted">
             Verglichen mit {{ v.others }} {{ v.others === 1 ? 'anderem Spieler' : 'anderen Spielern' }} des Jahrgangs aus
             {{ v.teams }} {{ v.teams === 1 ? 'Team' : 'Teams' }} deines Vereins ({{ v.otherTeamPlayers }} aus anderen Teams). Nur für Trainer sichtbar.
@@ -52,6 +54,7 @@ import { Card } from '../../ui/card/card';
             </div>
           </dl>
           <p class="muted">Noten vergibt jedes Trainerteam selbst – der Vergleich zeigt eine Richtung, keine genaue Rangfolge.</p>
+          }
         </section>
       </tk-card>
     }

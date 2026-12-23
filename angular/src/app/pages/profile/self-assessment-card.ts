@@ -6,6 +6,8 @@ import { SelfAssessmentsService } from '../../core/self-assessment/self-assessme
 import { formatDate, todayIso } from '../../core/shared/dates';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
+import { InfoButton } from '../../ui/info-button/info-button';
+import { SectionHead, type SectionStatusKind } from '../../ui/section-head/section-head';
 import { SelfAssessmentRemoval } from './self-assessment-removal';
 
 /**
@@ -14,25 +16,27 @@ import { SelfAssessmentRemoval } from './self-assessment-removal';
  */
 @Component({
   selector: 'tk-self-assessment-card',
-  imports: [Button, Card, SelfAssessmentRemoval],
+  imports: [Button, Card, InfoButton, SectionHead, SelfAssessmentRemoval],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (trainer()) {
-      <tk-card>
+      <tk-card [class.tk-compact]="emptyStatus() !== ''">
         <section class="sac" data-testid="self-assessment-card" aria-labelledby="sac-title">
-          <h2 id="sac-title">Selbsteinschätzung des Spielers</h2>
-          <p class="muted">
-            Eigene, freiwillige Angaben – keine Trainerbeobachtung. Sie fließen nirgends ein: nicht in Noten, Ranglisten, Berichte oder PDFs. Sichtbar für Trainer und den Spieler. Eltern sehen sie nur, wenn sie den Zugang des Spielers mitbenutzen.
-          </p>
-          @if (blockText(); as reason) {
-            <p data-testid="self-assessment-blocked">{{ reason }}</p>
+          <!-- Ohne Antworten nur die Statuszeile, Erklärung auf Abruf (SCRUM-482). -->
+          <tk-section-head heading="Selbsteinschätzung des Spielers" headingId="sac-title" [kind]="emptyKind()" [status]="emptyStatus()">
+            <tk-info topic="Was ist die Selbsteinschätzung?">
+              <p>
+                Eigene, freiwillige Angaben – keine Trainerbeobachtung. Sie fließen nirgends ein: nicht in Noten, Ranglisten, Berichte oder PDFs. Sichtbar für Trainer und den Spieler. Eltern sehen sie nur, wenn sie den Zugang des Spielers mitbenutzen.
+              </p>
+            </tk-info>
+          </tk-section-head>
+          @if (blockText()) {
             <tk-self-assessment-removal [player]="player()" />
           } @else {
             @switch (service.state()) {
               @case ('ready') {
-                @if (rows().length === 0) {
-                  <p data-testid="self-assessment-empty">Noch keine Antwort. Das Beantworten ist freiwillig.</p>
-                } @else {
+                @if (rows().length > 0) {
+                  <p class="muted">Eigene Angaben des Spielers, keine Trainerbeobachtung. Sichtbar für Trainer und den Spieler.</p>
                   <ul>
                     @for (row of rows(); track row.id) {
                       <li [attr.data-testid]="'self-' + row.id">
@@ -69,9 +73,19 @@ export class SelfAssessmentCard {
 
   protected readonly trainer = computed(() => this.session.role() === 'trainer');
   protected readonly total = SELF_STATEMENTS.length;
+  private readonly block = computed(() => selfAssessmentBlock(this.player()));
   protected readonly blockText = computed(() => {
-    const block = selfAssessmentBlock(this.player());
+    const block = this.block();
     return block ? BLOCK_TEXTS[block] : '';
+  });
+  /** Fehlende Einwilligung, fehlendes Geburtsdatum und „zu jung“ sind etwas anderes als „noch keine Antwort“ (SCRUM-482). */
+  protected readonly emptyKind = computed<SectionStatusKind>(() => {
+    const block = this.block();
+    return block === 'consent' ? 'blocked' : block === 'age' ? 'na' : block === 'birthdate' ? 'missing' : 'none';
+  });
+  protected readonly emptyStatus = computed(() => {
+    if (this.blockText()) return this.blockText();
+    return this.service.state() === 'ready' && this.rows().length === 0 ? 'Noch keine Antwort, das Beantworten ist freiwillig' : '';
   });
   protected readonly rows = computed(() =>
     SELF_STATEMENTS.flatMap((statement) => {

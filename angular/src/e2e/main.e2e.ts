@@ -297,6 +297,11 @@ const e1 = { eventId: 'e1', eventDate: '2026-10-13', eventType: 'Training', even
   { ...e1, minute: 20, context: 'Spielform 4 gegen 4, Raum hinter der Kette', decision: 'good', execution: 'success', situations: ['space'] },
   { ...e1, minute: 41, context: 'Spielform 4 gegen 4, Abschluss', decision: 'good', execution: 'unclear', situations: [] },
 ].forEach((scene, index) => fake.tacticScenes.scenes.set(`ts${index + 1}`, { ...sceneBase, ...scene }));
+// Leere Unterabschnitte (SCRUM-482): ?leer=1 ergänzt einen neuen Spieler (p15) ohne jede Angabe, ?verein=aus schaltet den Vereinsvergleich ab.
+if (new URLSearchParams(location.search).get('leer') === '1') {
+  fake.players.players.set('p15', { name: 'Nico Neu', positions: ['ZM'], number: 15, birthdate: '2013-02-05', status: 'Fit', consentStatus: 'granted' });
+}
+if (new URLSearchParams(location.search).get('verein') === 'aus') fake.comparison.enabled.clear();
 if (new URLSearchParams(location.search).get('as') === 'fresh') {
   fake.players.players.clear();
   fake.events.events.clear();

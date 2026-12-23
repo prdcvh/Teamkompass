@@ -8,13 +8,6 @@ tk-field-test-card .ft-block {
   gap: var(--tk-space-3);
 }
 
-tk-field-test-card .ft-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--tk-space-3);
-}
-
 tk-field-test-card h2,
 tk-field-test-card h3 {
   margin: 0;

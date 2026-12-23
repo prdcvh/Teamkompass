@@ -14,3 +14,16 @@ tk-card {
     box-shadow: var(--tk-shadow-card);
   }
 }
+
+/* Karte eines Abschnitts ohne Daten (SCRUM-482): nur so hoch wie die Statuszeile von <tk-section-head>. */
+tk-card.tk-compact {
+  padding: var(--tk-space-2) var(--tk-space-4);
+  border-radius: var(--tk-radius-lg);
+  box-shadow: none;
+}
+
+tk-card.tk-compact > :is(section, div) {
+  align-content: center;
+  min-height: 34px;
+  padding: 0;
+}

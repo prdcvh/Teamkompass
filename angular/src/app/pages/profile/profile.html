@@ -76,7 +76,8 @@
 
         <tk-card>
           <!-- Bisheriges Modell (SCRUM-266): Schnitt der vier Eventnoten, nicht das Entwicklungsraster. -->
-          <h2>Eventnoten im Schnitt</h2>
+          <tk-section-head heading="Eventnoten im Schnitt" [status]="graded().length === 0 ? 'Noch kein benoteter Termin' : ''" />
+          @if (graded().length > 0) {
           <p class="muted model-note" data-testid="legacy-model-note">{{ legacyLabel }} – Schnitt der Momentaufnahmen je Termin, kein Entwicklungsprofil.</p>
           <ul class="bars">
             @for (skill of skills(); track skill.field) {
@@ -88,9 +89,12 @@
           </ul>
           <!-- SCRUM-268: Eventnoten haben keinen Verhaltensanker und keine Beobachtungszahl. -->
           <p class="muted" data-testid="grades-uncalibrated">Bisherige Eventnoten: historisch/unkalibriert, ohne Verhaltensanker und Beobachtungszahl.</p>
+          }
           <!-- Bestätigte Lernpfad-Stufen (SCRUM-192). -->
           <tk-learning-summary [player]="p" />
-          <h2>Verfügbarkeit</h2>
+          <!-- Ohne gewerteten Termin keine Balken mit „0“ (SCRUM-482). -->
+          <tk-section-head heading="Verfügbarkeit" [status]="attendanceRecorded() ? '' : 'Noch keine Anwesenheit eingetragen'" />
+          @if (attendanceRecorded()) {
           <ul class="bars">
             @for (row of attendance(); track row.label) {
               <li>
@@ -99,6 +103,7 @@
               </li>
             }
           </ul>
+          }
         </tk-card>
       </section>
 
@@ -122,30 +127,31 @@
       <!-- Einheiten außerhalb des Teams (SCRUM-274): zählen zur Belastung; Trainer und Spieler/Eltern tragen ein. -->
       <tk-extra-sessions-card [player]="p" />
 
-      <tk-load-curve-card [curve]="loadCurve()" [compact]="mobile()" />
+      <tk-load-curve-card [curve]="loadCurve()" [compact]="mobile()" [pending]="curvePending()" />
 
       <!-- Wachstum, Belastung und Befinden auf einer Zeitachse (SCRUM-257): nur Trainer-Profil, keine Bewertung; Hinweis und Trainerprüfung. -->
-      <tk-growth-load-card [curve]="loadCurve()" [compact]="mobile()" [player]="p" [items]="profile.items()" [extraSessions]="extraSessionList()" />
+      <tk-growth-load-card [curve]="loadCurve()" [curvePending]="curvePending()" [compact]="mobile()" [player]="p" [items]="profile.items()" [extraSessions]="extraSessionList()" />
 
-      <h2 class="section-title">Statistik</h2>
+      <tk-section-head heading="Statistik" framed [status]="statsRecorded() ? '' : 'Noch kein gewerteter Termin'" />
+      @if (statsRecorded()) {
       <section class="cards" aria-label="Statistik">
         @for (card of cards(); track card.label) {
           <article class="stat"><span>{{ card.label }}</span><strong>{{ card.value }}</strong></article>
         }
       </section>
+      }
       @if (duplicateHint(); as hint) {
         <p class="muted" data-testid="stats-duplicate-hint">{{ hint }}</p>
       }
 
-      @if (pointsVisible()) {
+      @if (pointsVisible() && pointsRows().length === 0) {
+        <tk-section-head heading="Trainingspunkte" framed status="Noch kein Termin mit Punkten · nur für Trainer sichtbar" />
+      } @else if (pointsVisible()) {
         <details class="fold points-fold">
         <summary><h2 class="section-title">Trainingspunkte · {{ pointsRows().length }}</h2></summary>
         <tk-card>
           <section class="points" aria-label="Trainingspunkte (nur für Trainer sichtbar)">
             <p class="points-total"><strong>{{ pointsTotal() }}</strong> Punkte gesamt <small class="muted">· nur für Trainer sichtbar</small></p>
-            @if (pointsRows().length === 0) {
-              <div class="empty"><p>Noch keine Events, für die Punkte vergeben werden.</p></div>
-            } @else {
               <ul class="points-history">
                 @for (row of pointsRows(); track row.event.id) {
                   <li>
@@ -157,7 +163,6 @@
                   </li>
                 }
               </ul>
-            }
           </section>
         </tk-card>
         </details>
@@ -166,12 +171,12 @@
       <!-- Anstrengung (Trainer/Spieler je Termin) und Befinden des Spielers (SCRUM-138). -->
       <tk-self-report-history [compare]="true" heading="Anstrengung und Befinden" />
 
+      @if (history().length === 0) {
+        <tk-section-head heading="Eventhistorie" framed status="Noch keine Bewertung" />
+      } @else {
       <details class="fold history-fold">
       <summary><h2 class="section-title">Eventhistorie · {{ history().length }}</h2></summary>
       <tk-card>
-        @if (history().length === 0) {
-          <div class="empty"><p>Für diesen Spieler gibt es noch keine Bewertungen.</p></div>
-        } @else {
           <ul class="history">
             @for (entry of history(); track entry.event.id) {
               <li>
@@ -186,9 +191,9 @@
               </li>
             }
           </ul>
-        }
       </tk-card>
       </details>
+      }
 
       <tk-profile-extras [editable]="true" [consentWarning]="consentWarning()" [healthLocked]="healthLocked()" />
     }

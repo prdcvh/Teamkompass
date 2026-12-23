@@ -9,6 +9,7 @@ import {
   type MaturitySex,
   decimalAge,
   hasMaturityData,
+  hasStoredMaturityData,
   inMaturityAgeRange,
   maturityInputsForCalculation,
   maturityStopped,
@@ -25,6 +26,7 @@ import { todayIso } from '../../core/shared/dates';
 import { Button } from '../../ui/button/button';
 import { InfoButton } from '../../ui/info-button/info-button';
 import { Card } from '../../ui/card/card';
+import { SectionHead, type SectionStatusKind } from '../../ui/section-head/section-head';
 import { GrowthSpurtEntryBlock } from './growth-spurt-entry';
 import { MATURITY_HELP_LINES, MaturityExplanation } from './maturity-explanation';
 
@@ -47,14 +49,12 @@ interface Draft {
  */
 @Component({
   selector: 'tk-maturity-card',
-  imports: [Button, Card, GrowthSpurtEntryBlock, InfoButton, MaturityExplanation],
+  imports: [Button, Card, GrowthSpurtEntryBlock, InfoButton, MaturityExplanation, SectionHead],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (service.visible() && player(); as p) {
       <section class="block" aria-labelledby="maturity-title">
-        <div class="block-head">
-          <div class="title-row">
-          <h2 id="maturity-title">Reife-Kompass</h2>
+        <tk-section-head heading="Reife-Kompass" headingId="maturity-title" framed [kind]="emptyKind()" [status]="empty() ? emptyText() : ''">
           <!-- Methode und Lesehilfe auf Abruf (SCRUM-451); Altersgrenze, Widerruf und fehlende Angaben bleiben sichtbar. -->
           <tk-info topic="So liest du den Reife-Kompass" data-test="maturity-help">
             <p class="maturity-source">
@@ -66,10 +66,14 @@ interface Draft {
               }
             </ul>
           </tk-info>
-          </div>
-          <small class="muted">nur für Trainer und Medizin sichtbar</small>
-        </div>
-        <tk-card>
+          @if (empty()) {
+            <button tkButton size="sm" type="button" data-test="maturity-open" aria-controls="maturity-body" [attr.aria-expanded]="opened()" (click)="opened.set(!opened())">{{ opened() ? 'Einklappen' : canEdit() && !locked() ? 'Angaben ergänzen' : 'Details' }}</button>
+          } @else {
+            <small class="muted">nur für Trainer und Medizin sichtbar</small>
+          }
+        </tk-section-head>
+        <!-- Ohne Angaben zugeklappt (SCRUM-482); nur ausgeblendet, damit begonnene Eingaben erhalten bleiben. -->
+        <tk-card id="maturity-body" [hidden]="empty() && !opened()">
           @if (service.state() === 'error') {
             <div class="notice" role="alert">
               <p>{{ service.error() }}</p>
@@ -194,6 +198,16 @@ export class MaturityCard {
   protected readonly hasInputs = computed(() => hasMaturityData(this.calculationInputs()));
   /** Nur für Spieler, die heute 12 bis 15 Jahre alt sind (PO, 02.11.2026). */
   protected readonly ageInRange = computed(() => inMaturityAgeRange(decimalAge(this.birthdate(), todayIso())));
+  /** Weder Angaben noch eine Einordnung gespeichert: Statuszeile, der Rest klappt auf (SCRUM-482). */
+  protected readonly empty = computed(() => this.service.state() === 'ready' && !this.stopped() && !hasStoredMaturityData(this.service.inputs()));
+  protected readonly opened = signal(false);
+  private readonly ageUnknown = computed(() => decimalAge(this.birthdate(), todayIso()) === null);
+  protected readonly emptyKind = computed<SectionStatusKind>(() => (this.locked() && this.canEdit() ? 'blocked' : this.ageInRange() || this.ageUnknown() ? 'missing' : 'na'));
+  protected readonly emptyText = computed(() => {
+    const kind = this.emptyKind();
+    const reason = kind === 'blocked' ? 'Einwilligung noch nicht dokumentiert' : kind === 'na' ? 'Reifestand nur für Spieler von 12 bis 15 Jahren' : this.ageUnknown() ? 'Geburtsdatum fehlt' : 'Kein Wert, Angaben fehlen';
+    return `${reason} · nur für Trainer und Medizin sichtbar`;
+  });
   /** Datengrundlage der Elterngrößen (SCRUM-303); leer bei Widerruf oder ohne Größen. */
   protected readonly parentBasis = computed(() => parentHeightBasisText(this.calculationInputs()));
   protected readonly helpLines = MATURITY_HELP_LINES;
@@ -220,6 +234,7 @@ export class MaturityCard {
       const id = this.records.playerId();
       const visible = this.service.visible();
       untracked(() => {
+        this.opened.set(false);
         if (id && visible) this.service.start(id);
         else this.service.stop();
       });

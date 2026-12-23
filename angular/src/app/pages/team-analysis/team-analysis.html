@@ -32,36 +32,27 @@
         <p class="muted" data-testid="stats-duplicate-hint">{{ hint }}</p>
       }
 
+      @if (goal().goal !== null) {
       <tk-card>
         <div class="panel" data-testid="team-goal">
           <h2>Teamziel: Check-ins im {{ goal().monthName }}</h2>
-          <p>
-            <strong>{{ goal().count }}</strong>
-            @if (goal().goal !== null) {
-              von {{ goal().goal }} Check-ins{{ goal().reached ? ' – Ziel erreicht!' : '' }}
-            } @else {
-              Check-ins der Mannschaft (Termine in diesem Monat)
-            }
-          </p>
-          @if (goal().percent !== null) {
-            <progress [max]="100" [value]="goal().percent" [attr.aria-label]="'Teamziel: ' + goal().percent + ' Prozent'"></progress>
-          } @else {
-            <p class="muted">Ein Ziel legst du unter Einstellungen fest.</p>
-          }
+          <p><strong>{{ goal().count }}</strong> von {{ goal().goal }} Check-ins{{ goal().reached ? ' – Ziel erreicht!' : '' }}</p>
+          <progress [max]="100" [value]="goal().percent" [attr.aria-label]="'Teamziel: ' + goal().percent + ' Prozent'"></progress>
           <p class="muted">Gezählt wird gemeinsam als Mannschaft, es gibt keine Rangliste einzelner Spieler.</p>
         </div>
       </tk-card>
+      }
 
       <section class="columns stack">
-        <tk-card>
+        <tk-card [class.tk-compact]="teamForm().points.length === 0">
           <div class="panel">
-            <h2>Teamform</h2>
-            <svg class="chart" [attr.viewBox]="'0 0 ' + teamForm().width + ' ' + teamForm().height" role="img" [attr.aria-label]="teamForm().points.length ? (scale() === 'levels' ? 'Teamstufen nach Event: ' : 'Teamnoten nach Event (1 ist die beste Note): ') + teamForm().summary : 'Noch keine Teamnoten vorhanden'">
+            <tk-section-head heading="Teamform" [status]="teamForm().points.length === 0 ? 'Noch keine Teamnoten' : ''" />
+            @if (teamForm().points.length > 0) {
+            <svg class="chart" [attr.viewBox]="'0 0 ' + teamForm().width + ' ' + teamForm().height" role="img" [attr.aria-label]="(scale() === 'levels' ? 'Teamstufen nach Event: ' : 'Teamnoten nach Event (1 ist die beste Note): ') + teamForm().summary">
               @for (line of teamForm().grid; track line.grade) {
                 <line x1="54" [attr.y1]="line.y" [attr.x2]="teamForm().width - 24" [attr.y2]="line.y" class="grid" />
                 <text [attr.x]="line.x" [attr.y]="line.y + 4" class="axis">{{ line.label }}</text>
               }
-              @if (teamForm().points.length > 0) {
                 @if (teamForm().area) {
                   <path [attr.d]="teamForm().area" class="area" />
                 }
@@ -82,11 +73,9 @@
                 @for (tick of teamForm().ticks; track $index) {
                   <text [attr.x]="tick.x" [attr.y]="teamForm().height - 12" class="axis small" text-anchor="middle">{{ tick.label }}</text>
                 }
-              } @else {
-                <text x="54" y="138" class="axis">Noch keine Teamnoten vorhanden.</text>
-              }
             </svg>
             <p class="legend"><span class="key game"></span> Spiel <span class="key training"></span> Training</p>
+            }
           </div>
         </tk-card>
 
@@ -121,7 +110,10 @@
                     <small class="insight-reason" data-test="load-explanation-line">{{ entry.line }}</small>
                   </p>
                 } @empty {
-                  @if (loadUnknown().length && !loadAssessed()) {
+                  @if (!hasPlayers()) {
+                    <!-- Ohne Kader wurde nichts geprüft: kein „Kein Warnhinweis“ (SCRUM-482). -->
+                    <tk-empty class="insight-empty" tone="missing" text="Noch keine Spieler im Kader" />
+                  } @else if (loadUnknown().length && !loadAssessed()) {
                     <tk-empty class="insight-empty" tone="missing" text="Für keinen Spieler genug Angaben" />
                   } @else {
                     <tk-empty
@@ -137,27 +129,39 @@
               </article>
               <article class="insight s2" data-insight="spielauswertung">
                 <h3>Spielauswertung</h3>
+                @if (recordKnown()) {
                 <div class="figures pair">
                   <p class="figure"><strong>{{ recordText() }}</strong><span>Siege · Unentschieden · Niederlagen</span></p>
                   <p class="figure"><strong>{{ goalsText() }}</strong><span>Tore erzielt : Gegentore</span></p>
                 </div>
+                } @else {
+                  <p class="insight-empty">Noch kein Spielergebnis.</p>
+                }
               </article>
               <article class="insight s3" data-insight="trainingssteuerung">
                 <h3>Trainingssteuerung</h3>
+                @if (focusKnown()) {
                 <div class="figure-rows">
                   @for (row of focusRows(); track row.label) {
                     <p class="figure-row"><span>{{ row.label }} (Einheiten)</span><strong>{{ row.value }}</strong></p>
                   }
                 </div>
+                } @else {
+                  <p class="insight-empty">Noch kein Training mit Fokus.</p>
+                }
               </article>
               <article class="insight s3" data-insight="kaderstruktur">
                 <h3>Kaderstruktur</h3>
+                @if (hasPlayers()) {
                 <div class="figures small quarters">
                   @for (row of quarterRows(); track row.label) {
                     <p class="figure"><strong>{{ row.value }}</strong><span>{{ row.label }}</span></p>
                   }
                 </div>
                 <tk-name-list class="insight-thin" tone="plain" label="Positionen knapp besetzt" emptyText="Knapp besetzt: keine auffälligen Lücken" [names]="thin()" />
+                } @else {
+                  <p class="insight-empty">Noch keine Spieler im Kader.</p>
+                }
               </article>
             </div>
           </div>
@@ -165,9 +169,10 @@
       </section>
 
       <section class="columns three">
-        <tk-card>
+        <tk-card [class.tk-compact]="!quartersKnown()">
           <div class="panel">
-            <h2>Geburtsquartale</h2>
+            <tk-section-head heading="Geburtsquartale" [status]="quartersKnown() ? '' : 'Noch kein Geburtsdatum im Kader'" />
+            @if (quartersKnown()) {
             <ul class="bars">
               @for (row of quarterRows(); track row.label) {
                 <li>
@@ -176,14 +181,13 @@
                 </li>
               }
             </ul>
+            }
           </div>
         </tk-card>
-        <tk-card>
+        <tk-card [class.tk-compact]="!positionRows().length">
           <div class="panel">
-            <h2>Positionsabdeckung</h2>
-            @if (positionRows().length === 0) {
-              <p class="muted">Noch keine Spieler im Kader.</p>
-            } @else {
+            <tk-section-head heading="Positionsabdeckung" [status]="positionRows().length ? '' : hasPlayers() ? 'Noch keine Position eingetragen' : 'Noch keine Spieler im Kader'" />
+            @if (positionRows().length > 0) {
               <ul class="bars">
                 @for (row of positionRows(); track row.label) {
                   <li>
@@ -195,9 +199,10 @@
             }
           </div>
         </tk-card>
-        <tk-card>
+        <tk-card [class.tk-compact]="!focusKnown()">
           <div class="panel">
-            <h2>Trainingsfokus</h2>
+            <tk-section-head heading="Trainingsfokus" [status]="focusKnown() ? '' : 'Noch kein Training mit Fokus'" />
+            @if (focusKnown()) {
             <ul class="bars">
               @for (row of focusRows(); track row.label) {
                 <li>
@@ -206,6 +211,7 @@
                 </li>
               }
             </ul>
+            }
           </div>
         </tk-card>
       </section>
@@ -215,6 +221,18 @@
 
       <!-- Vereinsvergleich (SCRUM-197): nur Teams des eigenen Vereins. -->
       <tk-club-comparison-card />
+
+      <!-- Ohne Ziel hinter allen Auswertungen und nur als Statuszeile (SCRUM-482); solange die Einstellungen laden, gar nicht. -->
+      @if (goal().goal === null && (teamSettings.load() === 'ready' || teamSettings.load() === 'error')) {
+        <tk-section-head data-testid="team-goal-missing" framed heading="Teamziel Check-ins" [kind]="teamSettings.load() === 'error' ? 'error' : 'setup'" [status]="goalMissingText()">
+          <tk-info topic="Was ist das Teamziel?">
+            <p>Du legst fest, wie viele Check-ins die Mannschaft im Monat schaffen will. Gezählt wird gemeinsam als Mannschaft, es gibt keine Rangliste einzelner Spieler.</p>
+          </tk-info>
+          @if (teamSettings.load() === 'ready') {
+            <a tkButton size="sm" routerLink="/einstellungen">Ziel festlegen</a>
+          }
+        </tk-section-head>
+      }
     }
   }
 </section>
