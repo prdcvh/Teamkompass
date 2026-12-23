@@ -65,7 +65,7 @@ tk-info > tk-dialog > dialog > .panel > .body {
 }
 
 tk-info > tk-dialog > dialog > .panel > .done {
-  justify-self: end;
+  place-self: end;
 }
 
 /*

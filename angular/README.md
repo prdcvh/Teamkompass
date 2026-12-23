@@ -67,6 +67,7 @@ core/            fachliche Logik und Dienste, nur Fachordner (keine losen Dateie
   events/        Events (Modell + Dienst)
   export/        Export und Datei-Ausgabe
   firebase/      Datenbankzugriff, eine Zugriffsklasse je Thema (+ types.ts)
+  motion/        Feder für Bewegungen (reine Rechnung)
   lineup/        Spielfeld/Formationen, automatische Aufstellung, Startelf
   modules/       optionale App-Module: persönliche Auswahl je Trainer und Team (Seite „Anpassung“)
   opponents/     Gegnerprofile
@@ -262,6 +263,22 @@ ganzseitigen Aufnahme meldet Chromium auf der Handy-Breite `pointer: fine`, die 
 (`@media (pointer: coarse)`) erscheinen in den Bildern also nicht – die Handy-Bilder entsprechen einem
 schmalen Fenster mit Maus.
 
+## Dialog und Blatt von unten (SCRUM-316)
+
+`<tk-dialog [open] title (closed)>` ist am Desktop ein Fenster, am Handy ein Blatt vom unteren Rand (Umschaltung nur in
+`ui/dialog/dialog.css`, `--tk-dialog-sheet`). `open` gehört dem Aufrufer; der Dialog meldet nur `closed`.
+
+- **Schließt die Person** (Wegziehen, ×, Esc, Tipp daneben), fährt das Blatt erst hinaus und meldet dann `closed`; bis dahin
+  lässt es sich wieder greifen. Bleibt `open` stehen, federt es zurück. **Schließt der Aufrufer** (Speichern, Abbrechen), ist
+  der Dialog sofort zu; hinaus fährt nur eine Kopie (`dialog-ghost.ts`).
+- **Höhe:** halb für kurze Inhalte, hoch für `<form>` direkt im Dialog und für alles, was nicht in die halbe Höhe passt.
+- **Aktionsleiste:** `menu`, `.actions` oder `.confirm-actions` als letztes Element im Dialog bzw. Formular bleibt unten
+  stehen. Am Handy scrollt nur das Blatt; Formulare brauchen dort kein eigenes `overflow`.
+- **Ungespeicherte Eingaben** erkennt `unsaved-changes.ts` selbst (Vergleich mit dem Stand vor der ersten Berührung). Schalter
+  außerhalb eines Formulars und Suchfelder zählen nicht. Nachgefragt wird nur beim Wegziehen.
+- **Rechenregeln** (Schwung, Gummiband) in `sheet-physics.ts`, Feder in `core/motion/spring.ts`; das Zusammenspiel prüft
+  `tests/sheet-checks.mjs` im echten Browser.
+
 ## Design-Grundwerte (SCRUM-313)
 
 Alle Werte stehen in `src/styles/tokens.css`, sichtbar unter `/styleguide`. `tests/design-tokens.test.mjs` prüft die
@@ -279,6 +296,30 @@ CSS-Dateien, `tests/responsive.test.mjs` misst die fertigen Seiten.
   nebeneinander passt; die Regeln dazu stehen gesammelt in `src/styles/large-text.css`.
 - **Diagramme:** `<svg appChartLabels>` hält Beschriftungen bei mindestens 12 px und blendet Datumsangaben aus, die sich
   sonst überdecken.
+
+## Bausteine (SCRUM-314)
+
+Unter `src/app/ui/`, alle Zustände unter `/styleguide`. Erst hier nachsehen, bevor eine Seite eigene Zeilen, Filter oder
+Schalter baut; die Nutzung steht als Beispiel über jeder Klasse.
+
+| Wofür | Baustein |
+|---|---|
+| Knopf | `tkButton` mit `variant` `primary`, `neutral`, `ghost` (dezent) oder `danger` (löscht/entzieht), `size="icon"` (mit `aria-label`), `[loading]`, `truncate` |
+| Zeile, ganz antippbar | `tkRow` auf `a`, `button`, `label` (Zeile mit Schalter) oder `div` (nur Anzeige) |
+| Zeilen in einer Fläche | `<tk-list-group heading="…">`, in Karte oder Dialog `flat` |
+| Eine von 2–5 Möglichkeiten | `<tk-segmented>`; wechselt er ganze Bereiche, `panel` setzen (dann Reiter) |
+| Mehrere Filter an/aus | `<tk-filter-chips>` |
+| An/aus, gilt sofort | `<input tkSwitch>` |
+| Eingabe mit Hilfetext und Fehler | `<tk-field>` mit `tkInput` oder `<tk-segmented>` |
+| Leere Liste oder Seite | `<tk-empty icon="…">`; ohne `icon` die kleine Zeile |
+| „Gespeichert“, „Gelöscht – Rückgängig“ | `ToastService.show()`, erst nachdem ein Dialog zu ist |
+| Seltene Aktionen | `<tk-menu>` neben der Zeile |
+| Abzeichen, Status, Fortschritt | `<tk-chip>`, `<tk-status>`, `<tk-progress>` |
+
+„Gedrückt“ und „Mit Fokus“ im CSS als `:is(:active, [data-show='pressed'])` und `:is(:focus-visible, [data-show='focus'])`
+schreiben: `data-show` setzt nur der Styleguide (`sgShow`). `tests/ui-checks.mjs` prüft im Browser Tippflächen (44 × 44 px),
+Tastatur, Rollen und Namen. Der Test für den CSS-Bezug trennt an jedem Komma: Selektorlisten ausschreiben, statt sie in
+`:is()` mit Komma an den Baustein zu hängen, wenn ein Teil nicht mit dem Baustein beginnt.
 
 ## Wetter, Kleidung, Erinnerung
 

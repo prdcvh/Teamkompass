@@ -1,0 +1,70 @@
+/* Globale Styles von <tk-menu> (SCRUM-314): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-menu {
+  display: inline-block;
+  flex: none;
+}
+
+/* Liegt als popover in der obersten Ebene; ohne popover (alte Browser) reicht fixed + z-index. */
+tk-menu > .popup {
+  position: fixed;
+  inset: auto;
+  z-index: 40;
+  display: grid;
+  box-sizing: border-box;
+  min-width: 12rem;
+  max-width: calc(100vw - 2 * var(--tk-space-2));
+  margin: 0;
+  padding: var(--tk-space-1);
+  overflow: hidden auto;
+  color: var(--tk-ink);
+  background: var(--tk-surface);
+  border: 0;
+  border-radius: var(--tk-radius-lg);
+  box-shadow: var(--tk-shadow-float);
+}
+
+tk-menu > .popup > button {
+  display: flex;
+  gap: var(--tk-space-3);
+  align-items: center;
+  min-height: var(--tk-touch);
+  padding: var(--tk-space-2) var(--tk-space-3);
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: var(--tk-radius-md);
+  font-size: var(--tk-text-md);
+  line-height: var(--tk-leading-snug);
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+tk-menu > .popup > button[data-danger] {
+  color: var(--tk-red);
+}
+
+@media (hover: hover) {
+  tk-menu > .popup > button:hover {
+    background: var(--tk-surface-2);
+  }
+}
+
+tk-menu > .popup > button:is(:active, [data-show='pressed']) {
+  background: var(--tk-soft-neutral);
+}
+
+tk-menu > .popup > button:is(:focus-visible, [data-show='focus']) {
+  box-shadow: inset 0 0 0 2px var(--tk-red);
+}
+
+tk-menu > .popup > button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (forced-colors: active) {
+  tk-menu > .popup {
+    outline: 1px solid;
+  }
+}

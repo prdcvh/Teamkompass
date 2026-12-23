@@ -21,6 +21,7 @@ html[data-large-text] :is(tk-chip, tk-status) {
 }
 
 html[data-large-text] .tk-button {
+  flex-shrink: 1;
   padding-block: var(--tk-space-1);
 }
 
@@ -177,4 +178,30 @@ html[data-large-text] :is(.stats, .cards) > :is(.stat, tk-card) {
 html[data-large-text] :is(app-squad, app-events, app-opponents, app-access) .fab {
   width: 64px;
   height: 64px;
+}
+
+/* Bausteine (SCRUM-314): Umschalter untereinander, Zeilentitel und Knöpfe ganz statt mit „…“, Werte unter dem Titel. */
+html[data-large-text] tk-segmented {
+  grid-auto-flow: row;
+}
+
+html[data-large-text] .tk-row {
+  flex-wrap: wrap;
+  row-gap: var(--tk-space-1);
+}
+
+html[data-large-text] .tk-row > .text {
+  flex: 1 1 8rem;
+}
+
+html[data-large-text] .tk-row > .text > .label {
+  white-space: normal;
+}
+
+html[data-large-text] .tk-row > .value {
+  max-width: 100%;
+}
+
+html[data-large-text] .tk-button > .tk-loading {
+  flex: none;
 }
