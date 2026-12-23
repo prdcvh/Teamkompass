@@ -11,6 +11,10 @@ export class FakeEventsApi implements Pick<EventsApi, keyof EventsApi> {
   saveEventError: unknown = null;
   deleteEventError: unknown = null;
   findRecordsError: unknown = null;
+  readBetweenError: unknown = null;
+  /** 1-basiert: der n-te Aufruf von deleteEvent schlägt fehl. */
+  failDeleteNumber: number | null = null;
+  private deleteCalls = 0;
   /** 1-basiert: der n-te Aufruf von deleteEventsBatch schlägt fehl. */
   failDeleteBatchNumber: number | null = null;
   private deleteBatchCalls = 0;
@@ -80,6 +84,12 @@ export class FakeEventsApi implements Pick<EventsApi, keyof EventsApi> {
     return new Set(ids.filter((id) => this.hasRecords(id)));
   }
 
+  async readEventsBetween(from: string, to: string): Promise<RawDoc[]> {
+    this.calls.push(`readEventsBetween:${from}:${to}`);
+    if (this.readBetweenError) throw this.readBetweenError;
+    return [...this.events].filter(([, data]) => String(data['date'] ?? '') >= from && String(data['date'] ?? '') <= to).map(([id, data]) => ({ id, data }));
+  }
+
   async deleteEventsBatch(ids: readonly string[]): Promise<void> {
     this.deleteBatchCalls += 1;
     this.calls.push(`deleteEventsBatch:${ids.length}`);
@@ -90,7 +100,9 @@ export class FakeEventsApi implements Pick<EventsApi, keyof EventsApi> {
 
   async deleteEvent(id: string): Promise<void> {
     this.calls.push(`deleteEvent:${id}`);
+    this.deleteCalls += 1;
     if (this.deleteEventError) throw this.deleteEventError;
+    if (this.failDeleteNumber === this.deleteCalls) throw { code: 'unavailable' };
     this.events.delete(id);
     this.emitEvents();
   }
