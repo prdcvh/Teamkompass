@@ -47,8 +47,8 @@ export function ApprovalBar({ Box, Text, Button, Link }: Els, approval: Approval
       {more(decide.length)}
       {ready.length > 0 && (
         <Text dimColor>
-          Setzt du ein Ticket in Jira auf „Genehmigt“, merged der nächste Run den PR. Das geht live für die echten
-          Teams U15, U17 und das Hauptteam.
+          Ein Run merged diese PRs nicht. Sobald du sie mergst, gehen sie live für die echten Teams U15, U17, U19 und
+          das Hauptteam.
         </Text>
       )}
       <Button key="later" label="Später" onPress={onLater} />

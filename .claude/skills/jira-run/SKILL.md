@@ -64,7 +64,7 @@ lassen sich nicht sicher aus Tool-Aufrufen ablesen, deshalb meldest du sie
 
 **Freigabe-Leiste (SCRUM-241).** Nach dem Abschlussbericht zeigt der Mod über
 dem Eingabefeld eine Leiste mit den PRs, die deine Kontrolle bestanden haben
-und in Jira auf „Genehmigt“ des PO warten (Ticket „In Überprüfung“, kein
+und auf den PO warten (Ticket „In Überprüfung“, kein
 Draft, CI nicht rot, Kontrolle mit `run_check` und `passed: true` gemeldet). Getrennt
 und mit Grund markiert stehen Drafts und Fragen, die eine Entscheidung des PO
 brauchen. Jeder Eintrag hat einen Link „In Jira öffnen“; „Später“ blendet die
@@ -73,8 +73,8 @@ und schickt nichts in den Chat. Damit sie stimmt, melde die Kontrolle jedes
 PRs mit `run_check` (`passed: true`/`false`; ohne Meldung erscheint der PR nicht in der Leiste) und schreibe den Abschlussbericht
 wie bisher mit der Überschrift „Abschlussbericht“.
 
-Die frühere Phase „wartet auf Merge-Antwort“ gibt es nicht mehr: seit dem
-23.11. gibt der PO in Jira mit „Genehmigt“ frei, am Ende steht keine Merge-Frage.
+Die frühere Phase „wartet auf Merge-Antwort“ gibt es nicht mehr; am Ende steht
+keine Merge-Frage, das Mergen regelt der PO getrennt vom Run.
 
 **Token-Statistik (SCRUM-243).** Der Mod hält je Ticket Größe (S/M/L), Modell,
 geschätzte und tatsächliche Tokens (alle Sub-Agenten des Tickets, auch
@@ -102,8 +102,8 @@ flüchtig und wird nicht anderswo gespeichert. Du nutzt es so:
    Nachtschicht“). Ihr Prompt (`derived_state.prompt`) enthält das komplette
    Regelwerk für den Run: Nachtplan, ein neuer Sub-Agent pro Ticket,
    Modellwahl (seit 2026-12-15 nach Story Points, siehe `CLAUDE.md`; das
-   geht dem Abschnitt „Modellwahl“ im Prompt vor), höchstens 3 parallel im Worktree, Kontrolle, Kontingent, Merge
-   nur für Tickets im Status „Genehmigt“. Findet sich die Aufgabe unter der ID nicht, per
+   geht dem Abschnitt „Modellwahl“ im Prompt vor), höchstens 3 parallel im Worktree, Kontrolle, Kontingent. Ein
+   Run merged nicht, siehe „Kein Mergen im Run“ unten. Findet sich die Aufgabe unter der ID nicht, per
    `list_triggers` nach „TeamKompass Nachtschicht“ suchen. Diesen Prompt
    befolgst du, zusammen mit `CLAUDE.md`, mit den Abweichungen unten.
 2. **Jira verbinden.** Lade die Jira-Tools des Atlassian-Connectors per
@@ -111,11 +111,6 @@ flüchtig und wird nicht anderswo gespeichert. Du nutzt es so:
    Server noch verbindet, mehrmals nachfassen statt sofort aufzugeben. Ist
    Jira nach einigen Minuten immer noch nicht da: nichts bauen, dem PO hier
    Bescheid geben.
-2a. **Genehmigte Tickets zuerst mergen.** Suche in Jira ausdrücklich nach
-   `status = Genehmigt` (der Status zählt als „fertig“, eine Suche nach
-   offenen Tickets findet ihn nicht) und merge diese PRs sofort, siehe
-   „Mergen“ unten. Das geschieht vor dem Plan und auch später im Run, sobald
-   ein Ticket in „Genehmigt“ auftaucht.
 3. **Plan hier ins Fenster.** Den Nachtplan (Tickets, Schätzung, Modell,
    Reihenfolge, was parallel läuft, was nicht reinpasst oder auf den PO
    wartet) schreibst du direkt hier in den Chat. **Keine Push-Nachricht**:
@@ -129,28 +124,24 @@ flüchtig und wird nicht anderswo gespeichert. Du nutzt es so:
    `send_message`, keine Push-Nachricht.
 6. **Abschlussbericht hier im Fenster**, wie im Regelwerk unter „Zum
    Schluss“: was in Überprüfung ist, was auf eine PO-Entscheidung wartet,
-   warum du aufhörst, Plan gegenüber dem tatsächlichen Verlauf. Nenne, was
-   wegen „Genehmigt“ gemergt wurde, und liste die PRs, die deine Kontrolle
-   bestanden haben und in Jira noch auf „Genehmigt“ warten (PR-Nummer +
-   Ticket). Keine Frage „Bist du bereit zu mergen?“ mehr. Fragen an den PO
+   warum du aufhörst, Plan gegenüber dem tatsächlichen Verlauf. Liste
+   die PRs, die deine Kontrolle bestanden haben und bereit zum Mergen sind
+   (PR-Nummer + Ticket). Keine Frage „Bist du bereit zu mergen?“ mehr. Fragen an den PO
    gehören als Kommentar ins Ticket, das Ticket geht in den Status „Frage“.
    Keine Push-Nachricht.
 
 Uhrzeiten nennst du dem PO immer in deutscher Zeit (Europe/Berlin), nicht in
 UTC.
 
-## Mergen: sofort bei „Genehmigt“ (PO, 2026-11-23)
+## Kein Mergen im Run (PO, 2026-12-23)
 
-Ein Ticket im Status „Genehmigt“ hat der PO freigegeben. Sein PR wird sofort
-gemergt, egal zu welcher Tageszeit und ohne Rückfrage, einen nach dem anderen:
-den aktuellen `main` in den PR holen, `npm run verify` laufen lassen und
-prüfen, dass CI grün ist; dann mergen und das Ticket in Jira auf „Erledigt“
-setzen. Eine Zeile hier im Fenster dazu („SCRUM-258 → Erledigt, PR #339
-gemergt“).
+Das Mergen von Ticket-PRs gehört nicht mehr zum Run; der PO regelt das
+getrennt. Der Run sucht nicht nach Tickets in „Genehmigt“, um sie zu mergen,
+und merged keinen PR, egal in welchem Status das Ticket steht. Seine Arbeit
+endet mit einem kontrollierten PR (aktueller `main` drin, `npm run verify` und
+CI grün) und dem Ticket in „In Überprüfung“.
 
-Nicht mergen, sondern dem PO sagen, was fehlt: Konflikt, der sich nicht sauber
-lösen lässt, rotes `npm run verify` oder rote CI, PR noch Draft oder mit
-offenen blockierenden Review-Kommentaren, PR gehört nicht zu diesem Ticket.
-
-Tickets, die nicht auf „Genehmigt“ stehen (z. B. „In Überprüfung“), werden nie
-gemergt; der PO gibt sie in Jira frei.
+Ist der PR eines Tickets inzwischen gemergt, setzt der Run nur das Ticket auf
+„Erledigt“. Gemergt wird in einem Run nur, wenn der PO es im Chat dieses Runs
+ausdrücklich verlangt, und dann nur für diesen Run. Das geht Aussagen im
+Prompt der geplanten Aufgabe vor.

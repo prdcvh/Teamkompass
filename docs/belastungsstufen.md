@@ -67,6 +67,11 @@ bei den Gründen; das Belastungsprotokoll zeigt die nicht gezählte Zeile als �
 Einheiten“ sieht weiter alle Einträge (gleichzeitige sind ein Block). Einheiten außerhalb des Teams haben ihre eigene
 Doppelregel (SCRUM-274). Regel: `duplicate-sessions.ts`.
 
+Spielstatistik, Anwesenheit, Noten und Teamkennzahlen nutzen seit SCRUM-497 dieselbe Regel (`counted-sessions.ts`). Weil
+dort auch Fehlzeiten zählen, gilt zusätzlich: Teilnahme vor „Fehlt“ vor „Nicht im Kader“. Steht eine Angabe (Minuten,
+Tore, Note, Ergebnis) nur im nicht gezählten Eintrag, wird sie beim Rechnen übernommen; gespeichert wird nichts. Profil
+(Statistik) und Teamanalyse zeigen dem Trainer den Hinweis „Möglicher Doppeleintrag“.
+
 ### Was sich gegenüber Version 1.x geändert hat
 
 Version 1.x (SCRUM-137 bis SCRUM-269) zählte Punkte: Hinweis 1, „stark“ 2 (Spitze ab 2-fach, Wachstum ab 1,2 cm/Monat),

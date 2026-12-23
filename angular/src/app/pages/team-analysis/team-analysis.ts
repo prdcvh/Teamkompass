@@ -10,6 +10,7 @@ import { LOAD_STATUS_RANK, injuryRisk } from '../../core/analysis/risk';
 import { loadExplanation, loadExplanationLine } from '../../core/analysis/load-explanation';
 import { SessionService } from '../../core/auth/session.service';
 import { SyncService } from '../../core/shell/sync.service';
+import { duplicateEventsHint } from '../../core/analysis/counted-sessions';
 import { leaders } from '../../core/team/team';
 import { TeamService } from '../../core/team/team.service';
 import { TeamSettingsService } from '../../core/team-settings/team-settings.service';
@@ -59,6 +60,7 @@ export class TeamAnalysis implements OnInit {
   protected readonly isTrainer = computed(() => this.session.role() === 'trainer');
 
   protected readonly stats = computed(() => teamStats(this.team.events(), this.team.ratingsByEvent(), todayIso()));
+  protected readonly duplicateHint = computed(() => duplicateEventsHint(this.team.events()));
   private readonly focus = computed(() => trainingFocusCounts(this.team.events(), todayIso()));
   private readonly quarters = computed(() => birthQuarterCounts(this.team.data().map((entry) => entry.player)));
   private readonly coverage = computed(() => positionCoverage(this.team.data().map((entry) => entry.player)));
