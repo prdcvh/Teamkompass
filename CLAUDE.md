@@ -11,7 +11,7 @@ per team.
 - `angular/`: **the app** (Jira epic SCRUM-40). Own `package.json`; from the
   repo root `npm run verify` runs the root tests and lints, builds (default
   build + every team build) and tests it. It is deployed on every merge to
-  `main`, four times — same code, different build configuration:
+  `main`, five times — same code, different build configuration:
   - default build → hosting target `u14` → https://teamkompass-u14.web.app/
     (test team `teamId: U14`, data copied from `mein-team` — never write to
     `mein-team` from there; `FIREBASE_SETUP.md` §8);
@@ -23,16 +23,19 @@ per team.
     (since SCRUM-169);
   - `ng build -c production,u15` (`teamId: U15`) → target `u15` →
     https://teamkompass-u15.web.app/, the **live U15 team with real data**
-    (since SCRUM-210).
+    (since SCRUM-210);
+  - `ng build -c production,u19` (`teamId: U19`) → target `u19` →
+    https://teamkompass-u19.web.app/, the **live U19 team with real data**
+    (since SCRUM-503).
 
-  So an Angular change is live for real U17, U15 and main-team users right
+  So an Angular change is live for real U19, U17, U15 and main-team users right
   after merge — say so. Every PR gets a preview channel of the **default
   build (test team `U14`) on target `u14`** only — since SCRUM-206 a PR
-  preview must never ship a live-team build (`U17`, `mein-team`, `U15` =
+  preview must never ship a live-team build (`U17`, `mein-team`, `U15`, `U19` =
   real data); `tests/preview-guard.test.mjs` enforces this for every deploy
   step in `firebase-hosting-pull-request.yml`, with no exceptions, and
   rejects any preview target that is not an Angular build. Targets `main`,
-  `u15` and `u17` therefore have **no** PR preview. A new preview (e.g.
+  `u15`, `u17` and `u19` therefore have **no** PR preview. A new preview (e.g.
   another team build) must likewise use the test team. Note U14 still lives
   in the production Firebase project with data copied from `mein-team`.
   Team builds only swap `src/environments/environment.<team>.ts` and
@@ -55,7 +58,7 @@ per team.
   `assign-clubs`, `create-club-invite`) and the preview guard
   (`preview-guard-lib.mjs`).
 - `.github/workflows/`: `firebase-hosting-merge.yml` (verify + deploy all
-  four targets on merge), `firebase-hosting-pull-request.yml` (verify + U14
+  five targets on merge), `firebase-hosting-pull-request.yml` (verify + U14
   preview), `firebase-preview-cleanup.yml`, `firestore-rules-deploy.yml`,
   `rules-tests.yml`, `quality.yml`.
 - **Archived old app.** The former framework-free app (`outputs/team-manager`,
@@ -72,6 +75,10 @@ If a change only affects one team's build or one hosting target, say so
 explicitly and why.
 
 ## PR / merge workflow
+
+**Not for ticket runs:** a night session or `/jira-run` never merges (see "Runs
+never merge" below). The default here applies to work the PO asks for directly
+in chat, outside a run.
 
 Once a PR opened here (by Claude) has green CI and no unresolved blocking
 review comments, merge it without waiting for an explicit "please merge"
@@ -146,7 +153,8 @@ keeps the board current, reports at sprint end).
   PO does not need to approve it before the build continues.
 - **Definition of Done:** acceptance criteria met; change made in `angular/`
   (one code base for every team build, see "Repo layout"); `npm run verify` green, with a test for the
-  fix where the logic is testable; PR merged per the merge workflow below;
+  fix where the logic is testable; PR checked and
+  ready to merge (a run does not merge it, see "Runs never merge" below);
   ticket updated as above.
 - **Working hours (standing instruction from the PO, 2026-10-01).** The PO
   keeps a free coding window of about 5 hours every day, and wants to review
@@ -158,20 +166,16 @@ keeps the board current, reports at sprint end).
   `/jira-run`), during the day Claude does **not** start new tickets unless
   the PO explicitly asks in chat. Answering questions and small Jira
   housekeeping are fine at any time.
-- **`Genehmigt` means: merge immediately (PO, 2026-11-23).** A ticket the PO
-  has set to `Genehmigt` is approved by the PO. A run (night session or
-  `/jira-run`) merges its PR at once, without a question and whatever the time
-  of day: at the start of every run (search `status = Genehmigt` explicitly,
-  the status counts as "done" for Jira's status category) and again whenever a
-  ticket is found in `Genehmigt`. One PR at a time, latest `main` brought in,
-  `npm run verify` re-run, CI green, then the ticket goes to `Erledigt`.
-  Not merged and reported to the PO instead: merge conflict that cannot be
-  resolved cleanly, red `npm run verify` or CI, a PR that is still Draft or
-  has unresolved blocking review comments, a PR that does not belong to that
-  ticket. Claude never merges a ticket the PO has not set to `Genehmigt`
-  (`In Überprüfung` stays untouched); at the end of every run Claude still
-  lists those PRs for the PO to approve in Jira. PRs that need a PO decision
-  (see below) stay Draft.
+- **Runs never merge (PO, 2026-12-23; replaces "`Genehmigt` means: merge
+  immediately" of 2026-11-23).** Merging ticket PRs is no longer part of a run
+  (night session or `/jira-run`); the PO handles it separately. A run does not
+  look for `Genehmigt` tickets to merge and never merges a PR, whatever the
+  ticket's status. Its work ends with a checked PR (latest `main` brought in,
+  `npm run verify` and CI green) and the ticket in `In Überprüfung`; at the end
+  it lists those PRs for the PO. If a ticket's PR has been merged in the
+  meantime, the run only updates the ticket to `Erledigt`. A run merges only
+  if the PO explicitly asks for it in that run's chat, and then only for that
+  run. PRs that need a PO decision (see below) stay Draft.
 - **Night-session rules.** Work the active sprint, critical tickets first,
   following everything in this file. Nobody can be asked at night, so
   anything that needs a PO decision (changes to `firestore.rules` or auth with
@@ -179,8 +183,7 @@ keeps the board current, reports at sprint end).
   criteria) stays a **Draft PR**, the ticket goes to `In Überprüfung` with a
   comment saying exactly what the PO has to decide (and, when a question is
   involved, set the ticket to `Frage`). Finish with a short report (what is
-  done, what was merged because it was `Genehmigt`, what waits for the PO
-  approval in Jira).
+  done, which PRs are ready for the PO to merge, what needs a PO decision).
 - **One sub-agent per ticket (standing instruction from the PO,
   2026-10-15).** In the night session, the main session only orchestrates:
   for each ticket it sends a separate sub-agent (Agent tool, one ticket at a
@@ -192,15 +195,15 @@ keeps the board current, reports at sprint end).
   comment as required above. If something is off, the sub-agent fixes it
   (via SendMessage, or a new sub-agent given a concrete list of the
   problems). The main session reports start and result of each check to the
-  run mod (`run_check`, see `.claude/skills/jira-run/SKILL.md`). Only after that check passes is the PR ready; it is merged and
-  the ticket set to `Erledigt` once the PO has set the ticket to `Genehmigt`. Every ticket gets a fresh
+  run mod (`run_check`, see `.claude/skills/jira-run/SKILL.md`). Only after that check passes is the PR ready; the run does
+  not merge it. Every ticket gets a fresh
   sub-agent; one is never reused for a second ticket.
 - **Parallel tickets (PO, 2026-10-15).** At most 3 sub-agents at once, each
   in its own worktree (`isolation: "worktree"`), and only for tickets that
   clearly don't touch the same code area (e.g. an Angular ticket next to a
   player-profile fix). Tickets that overlap run one after another. The main
-  session checks one PR at a time; before each merge it brings the latest
-  `main` into that PR and re-runs `npm run verify`.
+  session checks one PR at a time; before it reports a PR as ready it
+  brings the latest `main` into that PR and re-runs `npm run verify`.
   The 3 slots are a rolling pool, not rounds: as soon as one sub-agent
   reports back, the main session immediately starts a fresh sub-agent on the
   next suitable (non-overlapping) ticket and checks the finished one while

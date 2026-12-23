@@ -2,6 +2,7 @@ import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { authErrorMessage, errorCode } from '../auth/auth-errors';
 import { type WarmupProgram } from './warmup';
 import { type EventDraft, type EventErrors, type TeamEvent, docFromEvent, eventFromDoc, eventFromDraft, validateDraft } from './event';
+import { EventWriteErrors } from './event-write-errors';
 import { AbsenceSyncService } from '../records/absence-sync.service';
 import { EventsApi } from '../firebase/events.api';
 import { LineupApi } from '../firebase/lineup.api';
@@ -35,6 +36,7 @@ export class EventsService {
   private readonly sync = inject(SyncService);
   private readonly absences = inject(AbsenceSyncService);
   private readonly squad = inject(SquadService);
+  private readonly writeErrors = inject(EventWriteErrors);
 
   readonly events = signal<readonly TeamEvent[]>([]);
   readonly load = signal<EventsLoad>('idle');
@@ -150,6 +152,7 @@ export class EventsService {
     if (Object.keys(errors).length > 0) return errors;
     const id = draft.id ?? `e${crypto.randomUUID()}`;
     const previous = this.events().find((entry) => entry.id === id);
+    if (previous?.deleting) return { title: 'Der Termin wird gerade gelöscht und lässt sich nicht mehr ändern.' };
     // Das Aufwärmprogramm (SCRUM-178) steckt nicht im Formular und bleibt beim Bearbeiten unverändert.
     const event = { ...eventFromDraft(draft, id), ...(previous?.warmup ? { warmup: previous.warmup } : {}) };
     // Ein Event vor dem Saisonbeginn würde sonst gleich nach dem Speichern aus der Liste verschwinden.
@@ -157,12 +160,13 @@ export class EventsService {
     if (!this.sync.isFailed()) this.sync.state.set('syncing');
     // Serien-Training (SCRUM-147): Wird es einzeln geändert, merken wir das; die Serie überschreibt es dann nie mehr.
     const edited = previous !== undefined && parseSeriesEventId(id) !== null && JSON.stringify(docFromEvent(previous)) !== JSON.stringify(docFromEvent(event));
-    void this.eventsApi
-      .saveEvent(id, edited ? { ...docFromEvent(event), seriesEdited: true } : docFromEvent(event))
+    const data = edited ? { ...docFromEvent(event), seriesEdited: true } : docFromEvent(event);
+    // Bestehendes Event nur ändern: Hat es inzwischen jemand gelöscht, entsteht es nicht neu (SCRUM-513).
+    void (draft.id === null ? this.eventsApi.saveEvent(id, data) : this.eventsApi.updateEvent(id, data))
       .then(() => this.sync.clearError())
       // Neues Event oder neues Datum: Spieler mit Abwesenheit im Zeitraum automatisch auf „Fehlt“ setzen (SCRUM-80).
       .then(() => (!previous || previous.date !== event.date ? this.absences.reconcileEvent(event, this.squad.players()) : 0))
-      .catch((error) => this.failWrite(error, `„${event.title}“ konnte nicht gespeichert werden.`));
+      .catch((error) => this.failEventWrite(id, error, `„${event.title}“ konnte nicht gespeichert werden.`));
     return {};
   }
 
@@ -200,12 +204,12 @@ export class EventsService {
    */
   setWarmup(id: string, program: WarmupProgram | null): boolean {
     const event = this.events().find((entry) => entry.id === id);
-    if (!this.canEdit() || !event || event.type !== 'Training') return false;
+    if (!this.canEdit() || !event || event.type !== 'Training' || event.deleting) return false;
     if (!this.sync.isFailed()) this.sync.state.set('syncing');
     void this.eventsApi
-      .saveEvent(id, { warmup: program })
+      .updateEvent(id, { warmup: program })
       .then(() => this.sync.clearError())
-      .catch((error) => this.failWrite(error, `Das Aufwärmprogramm für „${event.title}“ konnte nicht gespeichert werden.`));
+      .catch((error) => this.failEventWrite(id, error, `Das Aufwärmprogramm für „${event.title}“ konnte nicht gespeichert werden.`));
     return true;
   }
 
@@ -214,16 +218,37 @@ export class EventsService {
     if (!this.canEdit()) return false;
     if (!this.sync.isFailed()) this.sync.state.set('syncing');
     try {
-      // Serien-Training (SCRUM-146): zuerst den Merker setzen, damit es bei der nächsten Serien-Speicherung nicht
-      // neu entsteht. Scheitert das Löschen danach, ist der Merker harmlos (das Event existiert ja noch).
-      const fromSeries = parseSeriesEventId(id);
-      if (fromSeries) await this.planningApi.markSkipped(fromSeries.seriesId, fromSeries.date);
-      await this.eventsApi.deleteEvent(id);
-      await this.lineupApi.deleteEventLineup(id); // gespeicherte Aufstellung des Spiels (SCRUM-128)
+      await this.deleteCompletely(id, true);
       this.sync.clearError();
       return true;
     } catch (error) {
       this.failWrite(error, 'Event konnte nicht vollständig gelöscht werden.');
+      return false;
+    }
+  }
+
+  /**
+   * Löscht das Event mit allem, was daran hängt; ein Fehler wird weitergereicht (für {@link remove} und die Pausen,
+   * SCRUM-474). Mit `rememberSkipped` entsteht ein Serien-Training auch später nicht neu: Der Merker kommt zuerst
+   * (SCRUM-146); scheitert das Löschen danach, ist er harmlos (das Event existiert ja noch).
+   */
+  async deleteCompletely(id: string, rememberSkipped: boolean): Promise<void> {
+    const fromSeries = rememberSkipped ? parseSeriesEventId(id) : null;
+    if (fromSeries) await this.planningApi.markSkipped(fromSeries.seriesId, fromSeries.date);
+    await this.eventsApi.deleteEvent(id);
+    await this.lineupApi.deleteEventLineup(id); // gespeicherte Aufstellung des Spiels (SCRUM-128)
+  }
+
+  /** „Termin behalten“ (SCRUM-513): bricht ein hängen gebliebenes Löschen ab. Rückgabe: erfolgreich? */
+  async keep(id: string): Promise<boolean> {
+    if (!this.canEdit()) return false;
+    if (!this.sync.isFailed()) this.sync.state.set('syncing');
+    try {
+      await this.eventsApi.keepEvent(id);
+      this.sync.clearError();
+      return true;
+    } catch (error) {
+      await this.failEventWrite(id, error, 'Der Termin konnte nicht freigegeben werden.');
       return false;
     }
   }
@@ -236,6 +261,11 @@ export class EventsService {
     this.flushWaiters();
     this.error.set(`Die Events konnten nicht geladen werden. ${authErrorMessage(errorCode(error), this.session.role())}`);
     this.sync.fail('Laden fehlgeschlagen', 'load');
+  }
+
+  private async failEventWrite(id: string, error: unknown, text: string): Promise<void> {
+    console.error(error);
+    this.sync.fail(`${text} ${await this.writeErrors.text(id, error)}`);
   }
 
   private failWrite(error: unknown, text: string): void {

@@ -105,11 +105,11 @@ test("Pruefung lehnt jeden run-Schritt und Downloads in fremde Ordner im Vorscha
   assert.ok(problems.some((text) => /nach angular\/dist geladen.*teamkompass-angular\/browser/.test(text)), problems.join("\n"));
 });
 
-test("Pruefung schlaegt an, wenn wieder eine Vorschau auf Ziel main (Angular mein-team, echte Daten) u17 oder u15 entsteht (SCRUM-208, SCRUM-210)", async () => {
+test("Pruefung schlaegt an, wenn wieder eine Vorschau auf Ziel main (Angular mein-team, echte Daten), u17, u15 oder u19 entsteht (SCRUM-208, SCRUM-210, SCRUM-503)", async () => {
   const base = await repo();
   const step = (target, artifact, path) =>
     `      - uses: actions/download-artifact@v8\n        with:\n          name: ${artifact}\n          path: ${path}\n      - uses: FirebaseExtended/action-hosting-deploy@v0\n        with:\n          projectId: teamkompass-b8aac\n          target: ${target}\n`;
-  for (const [target, path, team] of [["main", "angular/dist/team-mein-team/browser", "mein-team"], ["u17", "angular/dist/team-u17/browser", "U17"], ["u15", "angular/dist/team-u15/browser", "U15"]]) {
+  for (const [target, path, team] of [["main", "angular/dist/team-mein-team/browser", "mein-team"], ["u17", "angular/dist/team-u17/browser", "U17"], ["u15", "angular/dist/team-u15/browser", "U15"], ["u19", "angular/dist/team-u19/browser", "U19"]]) {
     const workflow = `${base.workflow}${step(target, "angular-dist", path)}`;
     const { problems } = await checkPreviewWorkflow({ ...base, workflow });
     assert.ok(problems.some((text) => new RegExp(`Ziel ${target}.*Team-ID "${team}".*Live-Team`).test(text)), problems.join("\n"));

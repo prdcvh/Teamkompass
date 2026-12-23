@@ -1,53 +1,62 @@
 import { Injectable, effect, inject, signal } from '@angular/core';
 import { authErrorMessage, errorCode } from '../auth/auth-errors';
 import { SessionService } from '../auth/session.service';
-import { docFromEvent } from '../events/event';
+import { type TeamEvent, docFromEvent } from '../events/event';
 import { EventsService } from '../events/events.service';
 import { EventsApi } from '../firebase/events.api';
 import { PlanningApi } from '../firebase/planning.api';
 import { todayIso } from '../shared/dates';
-import { type BreakChangePlan, breakCandidates, breakChangeText, breakScope, breakSummary, planBreakChange } from './break-change';
+import { SyncService } from '../shell/sync.service';
+import { CurrentTeam } from '../team/current-team.service';
+import { type BreakCreate, type BreakImpact, breakChangeText, breakScope, breakSummary, planCreates, planRemovals, removalRanges } from './break-change';
 import { type BreakDraft, type BreakErrors, type PlanningBreak, breakFromDraft, docFromBreak, validateBreakDraft } from './breaks';
 import { PlanningService } from './planning.service';
 import { eventFromSeries, skippedFromPlanningDoc } from './series-events';
 
-/** Welche künftigen Termine im Zeitraum einer Pause schon Bewertungen/Notizen haben (für die Vorschau der Pause). */
-export interface BreakProtection {
-  /** Zeiträume, für die nachgesehen wurde. */
+/** Stand der Prüfung, was beim Speichern der Pause gelöscht wird (für die Vorschau im Formular). */
+export interface BreakCheck {
+  /** Für welche Änderung nachgesehen wurde. */
   readonly key: string;
   readonly state: 'loading' | 'ready' | 'error';
-  readonly rated: ReadonlySet<string>;
+  readonly impact: BreakImpact | null;
 }
 
+const NO_REMOVALS = { removals: [], rated: new Set<string>() } as const;
+
 /**
- * Pausen (SCRUM-148): anlegen, ändern, verlängern, kürzen und löschen. Danach werden die Serien-Trainings in Ordnung
- * gebracht (siehe `break-change.ts`). Das Planungsdokument, die Meldung (`run`) und das Schreiben in Blöcken stammen aus
- * {@link PlanningService}.
+ * Pausen (SCRUM-148, SCRUM-474): anlegen, ändern, verlängern, kürzen und löschen. Danach werden die Trainings in Ordnung
+ * gebracht (siehe `break-change.ts`). Das Planungsdokument, die Meldung (`run`) und das Anlegen in Blöcken stammen aus
+ * {@link PlanningService}, das Löschen eines Trainings samt Bewertungen aus {@link EventsService}.
  */
 @Injectable({ providedIn: 'root' })
 export class BreaksService {
   private readonly planning = inject(PlanningService);
   private readonly session = inject(SessionService);
+  private readonly sync = inject(SyncService);
+  private readonly team = inject(CurrentTeam);
   private readonly api = inject(PlanningApi);
   private readonly events = inject(EventsService);
   private readonly eventsApi = inject(EventsApi);
 
-  /** Stand der Prüfung auf bewertete Termine für die Vorschau im Pausen-Formular. */
-  readonly breakProtection = signal<BreakProtection | null>(null);
-  private breakRun = 0;
+  /** Stand der Prüfung für die Vorschau im Pausen-Formular. */
+  readonly breakCheck = signal<BreakCheck | null>(null);
+  private checkRun = 0;
 
   constructor() {
     // Beim Abmelden bzw. Beenden der Planung: Vorschau-Stand verwerfen.
     effect(() => {
-      if (this.planning.load() === 'idle') {
-        this.breakProtection.set(null);
-        this.breakRun += 1;
-      }
+      if (this.planning.load() === 'idle') this.resetCheck();
     });
   }
 
   private get run() {
     return this.planning.run;
+  }
+
+  /** Verwirft den Vorschau-Stand (neu geöffnetes Formular, Abmelden). */
+  resetCheck(): void {
+    this.checkRun += 1;
+    this.breakCheck.set(null);
   }
 
   /** Die Pausen nach einer Änderung: die geänderte Pause ersetzt oder entfernt, alle anderen unverändert. */
@@ -63,108 +72,153 @@ export class BreaksService {
     return { before, after: breakFromDraft(draft, draft.id ?? 'neu') };
   }
 
-  private breakKey(before: PlanningBreak | null, after: PlanningBreak | null): string {
-    return breakScope(before, after)
-      .map((range) => `${range.from}/${range.to}`)
-      .join('|');
+  private breakKey(before: PlanningBreak | null, after: PlanningBreak): string {
+    const text = (ranges: readonly { readonly from: string; readonly to: string }[]) => ranges.map((range) => `${range.from}/${range.to}`).join('+');
+    return `${after.id}|${text(breakScope(before, after))}|${text(removalRanges(before, after))}`;
+  }
+
+  /** Prüft für die Vorschau, sobald der Zeitraum gültig ist; ist er schon geprüft, wird nicht noch einmal gefragt. */
+  async loadBreakCheck(draft: BreakDraft): Promise<void> {
+    const states = this.breakStates(draft);
+    if (!states) return;
+    const key = this.breakKey(states.before, states.after);
+    const current = this.breakCheck();
+    if (current && current.key === key && current.state !== 'error') return;
+    this.breakCheck.set({ key, state: 'loading', impact: null });
+    await this.checkBreak(draft);
   }
 
   /**
-   * Schaut nach, welche Serien-Trainings im Zeitraum der Pause schon Bewertungen oder Notizen haben (für die Vorschau).
-   * Ändert sich der Zeitraum nicht, wird nicht noch einmal gefragt; beim Speichern wird ohnehin neu geprüft.
+   * Schaut frisch auf dem Server nach, welche Trainings beim Speichern gelöscht würden und welche davon schon Bewertungen,
+   * Anwesenheit oder Notizen haben. Ändert nichts. Null = es konnte nicht geprüft werden (z. B. keine Verbindung) oder der
+   * Entwurf ist ungültig; dann darf auch nicht gespeichert werden.
    */
-  async loadBreakProtection(draft: BreakDraft | null, removing: PlanningBreak | null = null): Promise<void> {
-    const states = draft ? this.breakStates(draft) : removing ? { before: removing, after: null } : null;
-    if (!states) return;
-    const key = this.breakKey(states.before, states.after);
-    const current = this.breakProtection();
-    if (current && current.key === key && current.state !== 'error') return;
-    const run = ++this.breakRun;
-    this.breakProtection.set({ key, state: 'loading', rated: new Set() });
-    const events = await this.events.whenLoaded();
-    if (run !== this.breakRun) return;
-    if (this.events.load() !== 'ready') {
-      this.breakProtection.set({ key, state: 'error', rated: new Set() });
-      return;
-    }
+  async checkBreak(draft: BreakDraft): Promise<BreakImpact | null> {
+    const states = this.breakStates(draft);
+    if (!states) return null;
+    const { before, after } = states;
+    const key = this.breakKey(before, after);
+    const run = ++this.checkRun;
+    let impact: BreakImpact | null = null;
     try {
-      const ids = breakCandidates(this.planning.series(), todayIso(), events, breakScope(states.before, states.after));
-      const rated = await this.eventsApi.findEventsWithRecords(ids);
-      if (run === this.breakRun) this.breakProtection.set({ key, state: 'ready', rated });
+      const loaded = await this.events.whenLoaded();
+      if (this.events.load() === 'ready') {
+        const breaks = this.breaksAfter(before, after);
+        const docs = await Promise.all(removalRanges(before, after).map((range) => this.eventsApi.readEventsBetween(range.from, range.to)));
+        const removals = planRemovals(docs.flat(), breaks);
+        const rated = await this.eventsApi.findEventsWithRecords(removals.map((entry) => entry.id));
+        impact = { key, removals, rated, create: this.creates(before, after, loaded) };
+      }
     } catch (error) {
       console.error(error);
-      if (run === this.breakRun) this.breakProtection.set({ key, state: 'error', rated: new Set() });
     }
+    if (run === this.checkRun) this.breakCheck.set({ key, state: impact ? 'ready' : 'error', impact });
+    return impact;
   }
 
-  /** Vorschau für das Pausen-Formular, z. B. „In der Pause „Herbstferien“: 4 Trainings fallen weg.“ Null, solange ungültig. */
+  private creates(before: PlanningBreak | null, after: PlanningBreak | null, events: readonly TeamEvent[]): BreakCreate[] {
+    return planCreates(this.planning.series(), todayIso(), events, skippedFromPlanningDoc(this.planning.stored()), this.breaksAfter(before, after), breakScope(before, after));
+  }
+
+  /** Das geprüfte Ergebnis, das die Vorschau zu diesem Entwurf gerade zeigt; null, solange es keines gibt. */
+  shownImpact(draft: BreakDraft): BreakImpact | null {
+    const states = this.breakStates(draft);
+    const check = this.breakCheck();
+    return states && check?.key === this.breakKey(states.before, states.after) ? check.impact : null;
+  }
+
+  /** Vorschau für das Pausen-Formular, z. B. „In der Pause „Herbstferien“: 4 Trainings werden gelöscht (…).“ Null, solange ungültig. */
   previewBreak(draft: BreakDraft): string | null {
     const states = this.breakStates(draft);
-    if (!states || this.events.load() !== 'ready') return null;
-    return this.breakPreviewText(`In der Pause „${states.after.name}“`, states.before, states.after);
+    if (!states) return null;
+    const check = this.breakCheck();
+    if (check === null || check.key !== this.breakKey(states.before, states.after) || check.state === 'loading') return 'Es wird geprüft, welche Trainings betroffen und schon bewertet sind …';
+    if (check.impact === null) return 'Es konnte nicht geprüft werden, welche Trainings betroffen sind. Bitte Verbindung prüfen und erneut speichern; bis dahin wird nichts geändert.';
+    return breakChangeText(`In der Pause „${states.after.name}“`, check.impact);
   }
 
   /** Vorschau für die Rückfrage beim Löschen einer Pause. */
   deleteBreakPreview(id: string): string | null {
     const before = this.planning.breaks().find((entry) => entry.id === id);
     if (!before || this.events.load() !== 'ready') return null;
-    return this.breakPreviewText(`Pause „${before.name}“ wird gelöscht`, before, null);
-  }
-
-  private breakPreviewText(lead: string, before: PlanningBreak | null, after: PlanningBreak | null): string {
-    const events = this.events.events();
-    const scope = breakScope(before, after);
-    const hasCandidates = breakCandidates(this.planning.series(), todayIso(), events, scope).length > 0;
-    const protection = this.breakProtection();
-    if (hasCandidates) {
-      if (protection === null || protection.key !== this.breakKey(before, after) || protection.state === 'loading') return 'Es wird geprüft, welche Termine schon bewertet sind …';
-      if (protection.state === 'error') return 'Es konnte nicht geprüft werden, welche Termine schon bewertet sind. Beim Speichern wird es erneut versucht; klappt auch das nicht, bleiben die Termine unverändert.';
-    }
-    const rated = hasCandidates && protection ? protection.rated : new Set<string>();
-    const plan = planBreakChange(this.planning.series(), todayIso(), events, rated, skippedFromPlanningDoc(this.planning.stored()), this.breaksAfter(before, after), scope);
-    return breakChangeText(lead, plan);
+    return breakChangeText(`Pause „${before.name}“ wird gelöscht`, { ...NO_REMOVALS, create: this.creates(before, null, this.events.events()) });
   }
 
   /**
-   * Prüft und speichert eine Pause (neu oder geändert) und bringt danach die Serien-Trainings in Ordnung: neu oder
-   * verlängert entfernt sie unbewertete, nicht von Hand geänderte Serien-Trainings in der Pause; gekürzt lässt sie wieder
-   * entstehen. Gibt die Fehler der Prüfung zurück; leer = gespeichert.
+   * Speichert eine Pause (neu oder geändert) und löscht danach genau die Trainings aus `impact` samt Bewertungen. `impact`
+   * ist das Ergebnis von {@link checkBreak} zu diesem Entwurf, das der Trainer gesehen und bei bewerteten Trainings
+   * bestätigt hat. Gibt die Fehler der Prüfung zurück; leer = gespeichert.
    */
-  saveBreak(draft: BreakDraft): BreakErrors {
+  saveBreak(draft: BreakDraft, impact: BreakImpact): BreakErrors {
     if (!this.planning.canWrite() || this.planning.load() !== 'ready') return { startDate: 'Die Planung ist noch nicht geladen. Bitte kurz warten und erneut speichern.' };
+    if (this.run().state === 'running') return { startDate: 'Es läuft noch eine andere Änderung an den Terminen. Bitte kurz warten und erneut speichern.' };
     const errors = validateBreakDraft(draft);
     if (Object.keys(errors).length > 0) return errors;
-    const before = draft.id === null ? null : (this.planning.breaks().find((entry) => entry.id === draft.id) ?? null);
-    const after = breakFromDraft(draft, draft.id ?? `b${crypto.randomUUID().replaceAll('-', '').slice(0, 16)}`);
-    void this.applyBreak(before, after, this.planning.write(this.api.saveBreak(after.id, docFromBreak(after)), 'Die Pause konnte nicht gespeichert werden.'));
+    const { before, after: checked } = this.breakStates(draft)!;
+    if (impact.key !== this.breakKey(before, checked)) return { startDate: 'Die Pause hat sich inzwischen geändert. Bitte erneut speichern.' };
+    // Solange nicht alles gelöscht ist, steht das in der Pause: So lässt sich ein Abbruch später nachholen.
+    const after: PlanningBreak = {
+      ...checked,
+      id: draft.id ?? `b${crypto.randomUUID().replaceAll('-', '').slice(0, 16)}`,
+      cleanup: impact.removals.length > 0 ? removalRanges(before, checked) : [],
+    };
+    void this.applyBreak(after, impact);
     return {};
   }
 
   /** Löscht die Pause: erst entstehen die Serien-Trainings wieder, dann wird die Pause entfernt (bei Fehler bleibt sie bestehen). */
   deleteBreak(id: string): boolean {
     const before = this.planning.breaks().find((entry) => entry.id === id);
-    if (!before || !this.planning.canWrite() || this.planning.load() !== 'ready') return false;
+    if (!before || !this.planning.canWrite() || this.planning.load() !== 'ready' || this.run().state === 'running') return false;
     void this.removeBreak(before);
     return true;
   }
 
-  private async applyBreak(before: PlanningBreak | null, after: PlanningBreak, written: Promise<boolean>): Promise<void> {
+  private async applyBreak(after: PlanningBreak, impact: BreakImpact): Promise<void> {
     this.run.set({ state: 'running', text: 'Termine werden aktualisiert …' });
-    if (!(await written)) {
+    if (!(await this.planning.write(this.api.saveBreak(after.id, docFromBreak(after)), 'Die Pause konnte nicht gespeichert werden.'))) {
       this.run.set({ state: 'error', text: 'Die Pause wurde nicht gespeichert, deshalb wurden keine Termine geändert.' });
       return;
     }
-    const plan = await this.prepareBreakPlan(before, after, 'Die Pause ist gespeichert, aber ', 'Bitte die Pause später erneut speichern.');
-    if (!plan) return;
-    const failure = await this.executeBreak(plan, 'Bitte die Pause erneut speichern, dann wird der Rest erledigt.');
-    this.run.set(failure ? { state: 'error', text: failure } : { state: 'done', text: breakSummary(plan) });
+    const failure = (await this.executeCreates(impact.create, 'Bitte die Pause erneut speichern, dann wird der Rest erledigt.')) ?? (await this.executeRemovals(after, impact));
+    if (this.planning.load() === 'idle') return this.run.set({ state: 'idle', text: '' }); // abgemeldet: keine Meldung stehen lassen
+    this.run.set(failure ? { state: 'error', text: failure } : { state: 'done', text: breakSummary(impact.removals.length, impact.create) });
+  }
+
+  /** Löscht die Trainings einzeln, jedes mit allem, was daran hängt. Rückgabe: null = alles geschafft, sonst die Meldung. */
+  private async executeRemovals(entry: PlanningBreak, impact: BreakImpact): Promise<string | null> {
+    const total = impact.removals.length;
+    if (total === 0) return null;
+    const team = this.team.id();
+    let done = 0;
+    try {
+      for (const removal of impact.removals) {
+        // Abgemeldet oder Team gewechselt: nicht weiterlöschen, der Rest bleibt in der Pause vorgemerkt.
+        if (this.planning.load() !== 'ready' || this.team.id() !== team) throw new Error('Das Löschen wurde unterbrochen.');
+        this.run.set({ state: 'running', text: `Trainings werden gelöscht: ${done + 1} von ${total} …` });
+        await this.events.deleteCompletely(removal.id, removal.rememberSkipped);
+        done += 1;
+      }
+    } catch (error) {
+      console.error(error);
+      if (this.planning.load() === 'idle') return 'Das Löschen wurde unterbrochen.';
+      const reason = authErrorMessage(errorCode(error), this.session.role());
+      this.sync.fail(`Nicht alle Trainings in der Pause konnten gelöscht werden. ${reason}`);
+      return `Die Pause ist gespeichert, aber es wurden nur ${done} von ${total} Trainings gelöscht. Bitte die Pause „${entry.name}“ noch einmal bearbeiten und speichern, dann wird der Rest gelöscht. ${reason}`;
+    }
+    if (await this.planning.write(this.api.saveBreak(entry.id, docFromBreak({ ...entry, cleanup: [] })), 'Der Abschluss der Pause konnte nicht gespeichert werden.')) return null;
+    return `Die Pause ist gespeichert und alle ${total} Trainings sind gelöscht, aber der Abschluss konnte nicht gespeichert werden. Bitte die Pause „${entry.name}“ noch einmal bearbeiten und speichern.`;
   }
 
   private async removeBreak(before: PlanningBreak): Promise<void> {
     this.run.set({ state: 'running', text: 'Pause wird gelöscht …' });
-    const plan = await this.prepareBreakPlan(before, null, 'Die Pause wurde nicht gelöscht, denn ', 'Bitte später erneut löschen.');
-    if (!plan) return;
-    const failure = await this.executeBreak(plan, 'Die Pause besteht noch; bitte erneut löschen, dann wird der Rest erledigt.');
+    const events = await this.events.whenLoaded();
+    if (this.events.load() !== 'ready') {
+      this.run.set({ state: 'error', text: 'Die Pause wurde nicht gelöscht, denn die vorhandenen Events konnten nicht geladen werden. Es wurden keine Termine geändert. Bitte später erneut löschen.' });
+      return;
+    }
+    const create = this.creates(before, null, events);
+    const failure = await this.executeCreates(create, 'Die Pause besteht noch; bitte erneut löschen, dann wird der Rest erledigt.');
     if (failure) {
       this.run.set({ state: 'error', text: failure });
       return;
@@ -173,35 +227,17 @@ export class BreaksService {
       this.run.set({ state: 'error', text: 'Die Serien-Trainings wurden wieder angelegt, aber die Pause konnte nicht gelöscht werden. Bitte erneut löschen.' });
       return;
     }
-    this.run.set({ state: 'done', text: `Die Pause „${before.name}“ wurde gelöscht. ${breakSummary(plan)}` });
+    this.run.set({ state: 'done', text: `Die Pause „${before.name}“ wurde gelöscht. ${breakSummary(0, create)}` });
   }
 
-  /** Liest Events und Bewertungsstand frisch und plant die Folgen der Pause. Bei Fehler: Meldung, Rückgabe null, nichts geändert. */
-  private async prepareBreakPlan(before: PlanningBreak | null, after: PlanningBreak | null, prefix: string, suffix: string): Promise<BreakChangePlan | null> {
-    const events = await this.events.whenLoaded();
-    if (this.events.load() !== 'ready') {
-      this.run.set({ state: 'error', text: `${prefix}die vorhandenen Events konnten nicht geladen werden. Es wurden keine Termine geändert. ${suffix}` });
-      return null;
-    }
-    const scope = breakScope(before, after);
-    let rated: ReadonlySet<string>;
-    try {
-      rated = await this.eventsApi.findEventsWithRecords(breakCandidates(this.planning.series(), todayIso(), events, scope));
-    } catch (error) {
-      console.error(error);
-      this.run.set({ state: 'error', text: `${prefix}es konnte nicht geprüft werden, welche Termine schon bewertet sind. Deshalb wurde nichts geändert. ${authErrorMessage(errorCode(error), this.session.role())} ${suffix}` });
-      return null;
-    }
-    return planBreakChange(this.planning.series(), todayIso(), events, rated, skippedFromPlanningDoc(this.planning.stored()), this.breaksAfter(before, after), scope);
-  }
-
-  private executeBreak(plan: BreakChangePlan, retryHint: string): Promise<string | null> {
-    const creates = plan.create.flatMap((entry) =>
+  private async executeCreates(create: readonly BreakCreate[], retryHint: string): Promise<string | null> {
+    if (create.length === 0) return null;
+    const creates = create.flatMap((entry) =>
       entry.dates.map((date) => {
         const event = eventFromSeries(entry.series, date);
         return { id: event.id, data: docFromEvent(event) };
       }),
     );
-    return this.planning.writeChunks(creates, [], plan.remove, retryHint);
+    return this.planning.writeChunks(creates, [], [], retryHint);
   }
 }

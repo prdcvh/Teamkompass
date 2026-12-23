@@ -313,6 +313,12 @@ las eine Messung ohne Größe als 0 cm → falscher „starker Wachstumsschub“
 und **SCRUM-305** (Belastungsampel und Belastungsbericht nutzen dieselbe Regel wie das Profil aus SCRUM-254:
 Mindestabstand 90 Tage, Vergleichsmessung 90 bis 365 Tage vor der jüngsten, jüngste ≤ 90 Tage alt).
 
+**Einordnung von Hand (SCRUM-388, PO-Antwort: Trainer und Medizin).** Trainer und Medizin können im Reife-Kompass
+„eher vor / um / nach der Wachstumsspitze“ eintragen, immer mit Begründung; Name und Zeitpunkt (vom Server) werden mit
+angezeigt, es gilt der letzte Eintrag (frühere werden nicht aufbewahrt). Das ist eine fachliche Einschätzung einer
+Person, kein Rechenergebnis: Sie ist getrennt von früh / im Schnitt / spät (§4) und fließt weder in Reifestand noch in
+Belastungsstufe, Hinweise oder Bio-Banding ein. Deshalb bleibt die Methodenversion **1.0**.
+
 ## 7. Grenzen der Übertragbarkeit
 
 - **Population:** Khamis–Roche: weiße US-Kinder (Fels, Ohio), Moore: Kanada/England, europäische Herkunft.
@@ -345,9 +351,9 @@ Widersprüche: jüngste Messung zur Prüfung markiert (SCRUM-253); Größe gegen
 gesunken oder > 20 cm/Jahr gestiegen (SCRUM-254); Reifestand gegenüber dem vorigen Wert um **≥ 1,5 Prozentpunkte**
 gesunken (**eigener Vorschlagswert**, größer als die Stufe der Tabellenzeile aus §3.4); Wert über 100 %; neuere
 Größenmessung ohne Gewicht. Fehlerbreite: Bereich des %PAH bei ±5,3 cm (Jungen) / ±4,3 cm (Mädchen) Erwachsenengröße
-(§3.5), ausdrücklich keine Sicherheitsangabe. Keine automatische PHV-Einordnung, kein Moore-Modell. Eine manuelle
-Einordnung der Wachstumsspitze (mit Autor, Datum, Begründung) gibt es noch nicht – sie bräuchte neue Felder in
-`maturity/parents` und damit eine Regeländerung (SCRUM-388). Bio-Banding nutzt diese Prüfung noch nicht (SCRUM-389).
+(§3.5), ausdrücklich keine Sicherheitsangabe. Keine automatische PHV-Einordnung, kein Moore-Modell. Die
+Wachstumsspitze ordnen nur Menschen von Hand ein (§6, „Einordnung von Hand“). Bio-Banding nutzt diese Prüfung noch
+nicht (SCRUM-389).
 
 ## 7b. Datengrundlage der Elterngrößen (SCRUM-303)
 

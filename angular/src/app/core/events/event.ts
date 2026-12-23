@@ -78,6 +78,11 @@ export interface TeamEvent {
    * Events). Wird im Formular nicht bearbeitet, sondern direkt in der Leseansicht gesetzt.
    */
   readonly warmup?: WarmupProgram;
+  /**
+   * Der Termin wird gerade gelöscht oder das Löschen wurde unterbrochen (SCRUM-513). Er nimmt dann keine Bewertungen,
+   * Notizen und Rückmeldungen mehr an. Wird nie über das Formular geschrieben.
+   */
+  readonly deleting?: true;
 }
 
 /** Eingaben aus dem Formular; alles als Text, wie es der Nutzer eingibt. */
@@ -241,8 +246,7 @@ export function eventFromDoc(id: string, data: Readonly<Record<string, unknown>>
   const text = (value: unknown) => (typeof value === 'string' ? value : '');
   const score = (value: unknown): number | null => {
     if (value === '' || value === null || value === undefined) return null;
-    const number = Number(value);
-    return Number.isFinite(number) ? number : null;
+    return Number.isFinite(Number(value)) ? Number(value) : null;
   };
   const type = EVENT_TYPES.find((value) => value === data['type']) ?? 'Training';
   const intensity = Number(data['intensity']);
@@ -272,6 +276,7 @@ export function eventFromDoc(id: string, data: Readonly<Record<string, unknown>>
         : null,
     locationCoords: isLocationCoords(coords) ? { lat: coords.lat, lon: coords.lon, name: coords.name } : null,
     notes: text(data['notes']),
+    ...((data['deleting'] ?? null) !== null ? { deleting: true as const } : {}),
     ...(data['seriesEdited'] === true ? { seriesEdited: true as const } : {}),
     ...(type === 'Spiel' ? { pointsEnabled: data['pointsEnabled'] === true } : {}),
     ...(type === 'Training' && warmupFromDoc(data['warmup']) !== null ? { warmup: warmupFromDoc(data['warmup'])! } : {}),

@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { CurrentTeam } from '../team/current-team.service';
 import type { PlayerStatsDoc } from '../team/player-stats';
+import { DELETING_FIELD } from './event-deletion';
 import { FirebaseConnection } from './firebase-connection';
 import type { RawDoc, SnapshotMeta } from './types';
 
@@ -98,7 +99,28 @@ export class PlayerStatsApi {
       ops.slice(offset, offset + 400).forEach((op) => op(batch));
       await batch.commit();
     }
+    await this.removeVanished(set);
     const { setDoc } = await import('firebase/firestore');
     await setDoc(doc(db, 'teams', this.team.id(), 'meta', 'playerStats'), { ...marker });
+  }
+
+  /**
+   * Termine, die während der Neuberechnung gelöscht wurden (SCRUM-513): Ihre Einträge standen in den vorher gelesenen
+   * Bewertungen und kämen sonst ohne Termin zurück. Bei einem Termin, der gerade gelöscht wird, zählt, ob die Bewertung noch
+   * da ist – dann nimmt das Löschen auch den Eintrag mit.
+   */
+  private async removeVanished(set: readonly PlayerStatsDoc[]): Promise<void> {
+    const { db } = await this.connection.get();
+    const { collection, deleteField, doc, getDocsFromServer, setDoc } = await import('firebase/firestore');
+    const events = await getDocsFromServer(collection(db, 'teams', this.team.id(), 'events'));
+    const existing = new Set(events.docs.map((entry) => entry.id));
+    const deleting = events.docs.filter((entry) => (entry.data()[DELETING_FIELD] ?? null) !== null).map((entry) => entry.id);
+    const left = deleting.length > 0 ? await this.readAllRatings(deleting) : new Map<string, RawDoc[]>();
+    for (const entry of set) {
+      const gone = Object.keys(entry.events).filter((id) => !existing.has(id) || (left.has(id) && !left.get(id)!.some((rating) => rating.id === entry.playerId)));
+      if (gone.length === 0) continue;
+      const removed = Object.fromEntries(gone.map((id) => [id, deleteField()]));
+      await setDoc(doc(db, 'teams', this.team.id(), 'playerStats', entry.playerId), { playerId: entry.playerId, version: entry.version, events: removed }, { merge: true });
+    }
   }
 }

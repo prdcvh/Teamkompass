@@ -25,6 +25,7 @@ import { todayIso } from '../../core/shared/dates';
 import { Button } from '../../ui/button/button';
 import { InfoButton } from '../../ui/info-button/info-button';
 import { Card } from '../../ui/card/card';
+import { GrowthSpurtEntryBlock } from './growth-spurt-entry';
 import { MATURITY_HELP_LINES, MaturityExplanation } from './maturity-explanation';
 
 interface Draft {
@@ -38,14 +39,15 @@ interface Draft {
 
 /**
  * Reife-Kompass im Spielerprofil (SCRUM-190): Reifestand nach Khamis & Roche als Prozent der erwarteten
- * Erwachsenengröße mit Verlauf und Einordnung. Sichtbar nur für Trainer und Medizin; ändern darf nur der Trainer.
+ * Erwachsenengröße mit Verlauf und Einordnung. Sichtbar nur für Trainer und Medizin; die Angaben ändert nur der Trainer,
+ * die Wachstumsspitze (SCRUM-388, `tk-growth-spurt`) ordnen Trainer und Medizin ein.
  * Spieler, Eltern und Scouts sehen die Karte nicht (und die Regeln sperren die Angaben der Eltern für sie).
  * Bei widerrufener Einwilligung wird nichts mehr berechnet und nichts ergänzt (SCRUM-252); gelöscht wird über die
  * Aufgabe in der Einwilligungs-Karte.
  */
 @Component({
   selector: 'tk-maturity-card',
-  imports: [Button, Card, InfoButton, MaturityExplanation],
+  imports: [Button, Card, GrowthSpurtEntryBlock, InfoButton, MaturityExplanation],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (service.visible() && player(); as p) {
@@ -86,6 +88,8 @@ interface Draft {
             @if (!ageInRange() && parentBasis()) {
               <p class="muted" data-test="maturity-parent-basis">Größe der Eltern – {{ parentBasis() }}.</p>
             }
+
+            <tk-growth-spurt [player]="p" />
 
             @if (canEdit()) {
               <form class="maturity-form" (submit)="submit($event)" novalidate>
@@ -220,9 +224,11 @@ export class MaturityCard {
         else this.service.stop();
       });
     });
-    // Formular mit den gespeicherten Angaben füllen (neu bei jedem Laden/Spielerwechsel).
+    // Formular mit den gespeicherten Angaben füllen (neu bei jedem Laden/Spielerwechsel). Ändert sich nur die
+    // Wachstumsspitze (SCRUM-388), bleiben noch nicht gespeicherte Eingaben stehen.
+    const formInputs = computed(() => this.service.inputs(), { equal: (a, b) => JSON.stringify({ ...a, growthSpurt: null }) === JSON.stringify({ ...b, growthSpurt: null }) });
     effect(() => {
-      const inputs = this.service.inputs();
+      const inputs = formInputs();
       untracked(() => {
         this.draft.set({
           sex: inputs.sex ?? '',

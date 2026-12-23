@@ -83,6 +83,11 @@
     </div>
   } @else if (!ready()) {
     <p class="note" role="status">Wird geladen …</p>
+  } @else if (event()?.deleting) {
+    <div class="notice" role="alert">
+      <p>Dieses Training wird gerade gelöscht und nimmt keine Punkte mehr an.</p>
+      <a class="action" [routerLink]="['/events', eventId()]">Zum Termin</a>
+    </div>
   } @else if (!event()) {
     <div class="notice" role="alert">
       <p>Dieses Training gibt es nicht (mehr).</p>

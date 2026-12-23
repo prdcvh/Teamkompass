@@ -4,6 +4,7 @@ import { SessionService } from '../../core/auth/session.service';
 import { addDays, todayIso } from '../../core/shared/dates';
 import { EXTRA_SESSIONS_WINDOW_DAYS } from '../../core/analysis/extra-sessions';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
+import { visibleText } from '../../core/testing/visible-text';
 import { AlertsPanel } from './alerts-panel';
 
 /** Automatische Hinweise (SCRUM-195): Trainer und Medizin sehen sie, alle anderen Rollen nicht. */
@@ -15,9 +16,9 @@ describe('AlertsPanel (Wenn-dann-Regeln)', () => {
     firebase = new FakeFirebase();
     firebase.players.players.set('p1', { name: 'Ali Adler', positions: ['ST'], number: 9, birthdate: '2012-05-05', status: 'Fit', consentStatus: 'granted' });
     firebase.players.players.set('p2', { name: 'Ben Berg', positions: ['IV'], number: 4, birthdate: '2012-06-06', status: 'Verletzt', consentStatus: 'revoked' });
-    // Ali meldet zweimal starken Muskelkater.
-    firebase.selfReports.set('p1', 'wellness', 'e1', { date: day(-3), fatigue: 4, sleep: 4, soreness: 2, stress: 4 });
-    firebase.selfReports.set('p1', 'wellness', 'e2', { date: day(-1), fatigue: 4, sleep: 4, soreness: 1, stress: 4 });
+    // Ali meldet zweimal starke Schmerzen (SCRUM-296); beide Male älter als die 7 Tage des Hinweises „Beschwerden gemeldet“.
+    firebase.selfReports.set('p1', 'wellness', 'e1', { date: day(-10), fatigue: 4, sleep: 4, soreness: 4, stress: 4, complaint: 'pain', painLevel: 7 });
+    firebase.selfReports.set('p1', 'wellness', 'e2', { date: day(-8), fatigue: 4, sleep: 4, soreness: 4, stress: 4, complaint: 'pain', painLevel: 6 });
     mutate?.(firebase);
     TestBed.configureTestingModule({ providers: [provideRouter([]), ...provideFakeFirebase(firebase)] });
     const session = TestBed.inject(SessionService);
@@ -47,7 +48,8 @@ describe('AlertsPanel (Wenn-dann-Regeln)', () => {
     // Widerruf führt direkt zur Aufgabe „Gesundheitsdaten prüfen und löschen“ (SCRUM-464).
     expect(root(fixture).querySelector('[data-rule="consentRevoked"] a')?.getAttribute('href')).toBe('/profile/p2#einwilligung');
     expect(text(fixture)).toContain('Regeln einstellen');
-    expect(root(fixture).querySelectorAll('[data-testid="alert-log-entry"]')).toHaveLength(2);
+    // Protokoll: Schmerz wiederholt, Widerruf und der inzwischen abgelaufene Hinweis „Beschwerden gemeldet“.
+    expect(root(fixture).querySelectorAll('[data-testid="alert-log-entry"]')).toHaveLength(3);
     // Das Befinden wird nur für das Fenster der Regeln geladen.
     expect(firebase.calls.some((call) => call.startsWith('watchSelfReports:p1:wellness:'))).toBe(true);
   });
@@ -100,6 +102,41 @@ describe('AlertsPanel (Wenn-dann-Regeln)', () => {
     expect(firebase.calls).not.toContain('watchSettings');
     expect(firebase.calls.some((call) => call.startsWith('watchRatings') || call.startsWith('watchPlayerStats'))).toBe(false);
     expect(firebase.calls.some((call) => call.startsWith('watchSelfReports:p2'))).toBe(false);
+  });
+
+  it('Aktive Hinweise bleiben sichtbar, das Protokoll erst auf Abruf, Erklärung hinter dem Info-Knopf (SCRUM-469)', async () => {
+    const fixture = await render('trainer');
+    await ready(fixture);
+    const panel = root(fixture).querySelector('[data-testid="alerts-panel"]')!;
+    const shown = visibleText(panel);
+    expect(shown).toContain('2× Schmerzen mit Stärke');
+    expect(shown).toContain('Einwilligung');
+    expect(shown).toContain('Protokoll (28 Tage) 3');
+    expect(shown).not.toContain('läuft noch');
+    expect(shown).not.toContain('aus den gespeicherten Daten berechnet');
+    expect(panel.querySelector('tk-info')?.textContent).toContain('aus den gespeicherten Daten berechnet');
+
+    const toggle = panel.querySelector<HTMLButtonElement>('[data-testid="alerts-log"] button')!;
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(visibleText(panel)).toContain('läuft noch');
+  });
+
+  it('„Nicht geprüft“-Meldung bleibt sichtbar, auch ohne Hinweise (SCRUM-469)', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const fixture = await render('trainer', (fake) => fake.extraSessions.watchErrors.set('p1', { code: 'permission-denied' }));
+    await ready(fixture);
+    expect(visibleText(root(fixture))).toContain('Die echte Belastung kann höher sein.');
+  });
+
+  it('Medizin: der Geltungsbereich bleibt sichtbar (SCRUM-469)', async () => {
+    const fixture = await render('physio');
+    await ready(fixture);
+    expect(visibleText(root(fixture))).toContain('nur Hinweise zu Beschwerden, Schmerz und Befinden');
+    expect(visibleText(root(fixture))).not.toContain('stellt das Trainerteam ein');
+    expect(root(fixture).querySelector('tk-info')?.textContent).toContain('stellt das Trainerteam ein');
   });
 
   for (const role of ['player', 'scout'] as const) {

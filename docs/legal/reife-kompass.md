@@ -18,6 +18,7 @@
 | Bio-Banding-Vorschlag (Gruppen nach Reifestand) | **nirgends** – einmal beim Aufklappen gerechnet, beim Verlassen der Seite verworfen | Ableitung |
 | Hinweis „Wachstum und Belastung gemeinsam ansehen“ (SCRUM-257) | **nirgends** – aus Messwerten und Bewertungen neu gerechnet, nur Trainer, bei Widerruf nicht berechnet | Ableitung |
 | Trainerprüfung zu diesem Hinweis: Datum, Name und Konto des Trainers, Maßnahme, Förderplan (SCRUM-257) | `teams/{team}/players/{id}/growthReviews/{prüfung}` – nur Trainer lesen/schreiben, nie geändert, Löschen bei Widerruf über „Gesundheitsdaten prüfen und löschen“ | Notiz, beruht auf Gesundheitsdaten (Details: `docs/reife-kompass-wachstum-belastung-hinweis.md`) |
+| Wachstumsspitze von Hand (SCRUM-388): „eher vor / um / nach“, Begründung (Freitext, Pflicht), Name, Konto und Zeitpunkt des letzten Eintrags | Feld `growthSpurt` in `teams/{team}/players/{id}/maturity/parents` – Lesen und Eintragen nur Trainer und Medizin | Einschätzung einer Person zum körperlichen Entwicklungsstand (Gesundheitsdatum); fließt in keine Berechnung ein |
 
 Nicht erfasst und nicht nötig: Namen der Eltern, Pubertätsfragebogen oder andere intime Angaben.
 Größe der Eltern und Geschlecht sind freiwillig; ohne sie gibt es einfach keinen Reifestand.
@@ -45,6 +46,11 @@ Abzug in Noten, Punkten, Rangliste oder Auswahlwerten – die Reife-Module werde
 | Vereinsadmin | nein | nein | nein | nein | nein |
 | Trainer/Mitglieder anderer Teams, Fremde | nein | nein | nein | nein | nein |
 
+„Schreiben“ meint die Angaben für die Berechnung. Die **Wachstumsspitze von Hand** (SCRUM-388, PO-Antwort „Trainer und
+Medizin tragen ein“) darf auch die Medizin eintragen, ändern und entfernen (nicht bei Widerruf); Name, Konto und
+Zeitpunkt prüft der Server. Bei Widerruf wird sie nicht angezeigt, nichts Neues angenommen und mit den übrigen
+Angaben über „Gesundheitsdaten prüfen und löschen“ gelöscht.
+
 Durchgesetzt in `firestore.rules` (`match /maturity/{docId}`), geprüft mit Emulator-Tests
 `tests/rules/maturity.test.mjs` (Lesen, Listen, collectionGroup-Abfrage über alle Teams, Schreiben, Löschen je Rolle,
 Vereinsadmin, Trainer anderer Teams, fremde Vereine, Widerruf) und `tests/rules/club-admin.test.mjs`.
@@ -56,7 +62,8 @@ Vereinsadmin, Trainer anderer Teams, fremde Vereine, Widerruf) und `tests/rules/
   je Spieler (`maturity`: Geschlecht, Häkchen der Eltern mit Nachweis, Größe von Mutter und Vater mit Herkunft
   gemessen/angegeben), aber nie einen berechneten Reifestand. Einspielen: Die Angaben werden wie im Profil geschrieben;
   bei widerrufener Einwilligung ohne Größen der Eltern, ohne Nachweis des Einverständnisses nur, wenn der Eintrag schon
-  besteht. Messwerte sind wie bisher in der Sicherung.
+  besteht. Die Wachstumsspitze von Hand steht in der Sicherung, wird aber nicht eingespielt (Name und Zeitpunkt ließen
+  sich nicht belegen); ein vorhandener Eintrag bleibt. Messwerte sind wie bisher in der Sicherung.
 - **Zwischenspeicher:** Die Angaben liegen wie alle Teamdaten im Offline-Speicher des Geräts (IndexedDB) und werden
   beim Abmelden gelöscht. Der Reifestand und der Bio-Banding-Vorschlag liegen nur im Arbeitsspeicher.
 - **Fremde Vereine:** Speichern nur mit dokumentierter Einwilligung des Spielers (wie alle Gesundheitsdaten, SCRUM-245).

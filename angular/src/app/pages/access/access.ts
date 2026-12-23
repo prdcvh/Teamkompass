@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, ElementRef, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { type AccessEntry, roleLabel, sortEntries, validityText, isExpired } from '../../core/access/access';
+import { type AccessEntry, roleLabel, sinceText, sortEntries, validityText, isExpired } from '../../core/access/access';
 import { AccessService } from '../../core/access/access.service';
 import { LayoutService } from '../../core/shell/layout.service';
 import { SessionService } from '../../core/auth/session.service';
@@ -9,6 +9,7 @@ import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { Dialog } from '../../ui/dialog/dialog';
 import { Icon } from '../../ui/icon/icon';
+import { InfoButton } from '../../ui/info-button/info-button';
 import { InviteDialog } from './invite-dialog';
 
 export type AccessTab = 'players' | 'scouts' | 'physios';
@@ -31,7 +32,7 @@ export function tabOf(entry: AccessEntry): AccessTab {
  */
 @Component({
   selector: 'app-access',
-  imports: [RouterLink, Button, Card, Dialog, Icon, InviteDialog],
+  imports: [RouterLink, Button, Card, Dialog, Icon, InfoButton, InviteDialog],
   templateUrl: './access.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -98,7 +99,9 @@ export class Access implements OnInit {
 
   private kindText(entry: AccessEntry): string {
     const base = roleLabel(entry.role);
-    return entry.kind === 'invite' ? `${base} · Einladung offen` : base;
+    if (entry.kind === 'invite') return `${base} · Einladung offen`;
+    const since = sinceText(entry.createdAt);
+    return since ? `${base} · Zugang ${since}` : base;
   }
 
   /** Kurzform für offene Codes: der Code gilt wie ein Passwort und wird in der Liste nicht ausgeschrieben. */

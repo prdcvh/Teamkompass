@@ -1,5 +1,6 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { authErrorMessage, errorCode } from '../auth/auth-errors';
+import { EventWriteErrors } from '../events/event-write-errors';
 import { EventsService } from '../events/events.service';
 import { minutesCap } from '../events/event';
 import { RatingsApi } from '../firebase/ratings.api';
@@ -29,6 +30,7 @@ export class RatingsService {
   private readonly ranking = inject(RankingService);
   private readonly outbox = inject(LiveOutboxService);
   private readonly scale = inject(RatingScaleService);
+  private readonly writeErrors = inject(EventWriteErrors);
 
   readonly eventId = signal<string | null>(null);
   readonly ratings = signal<ReadonlyMap<string, Rating>>(new Map());
@@ -136,7 +138,7 @@ export class RatingsService {
    */
   setField(playerId: string, field: RatingField, value: string): boolean {
     const eventId = this.eventId();
-    if (!eventId || !this.canWrite() || this.load() !== 'ready') return false;
+    if (!eventId || !this.canWrite() || this.load() !== 'ready' || this.event()?.deleting) return false;
     const current = this.ratingFor(playerId);
     const { rating, clearedAuto } = applyChange(current, field, value, this.minutesCap(), this.scale.scale());
     if (rating === current) return false;
@@ -145,13 +147,13 @@ export class RatingsService {
     void this.ratingsApi
       .saveRating(eventId, playerId, docFromRating(rating, { clearAuto: clearedAuto }), docFromRating(current))
       .then(() => this.sync.clearError())
-      .catch((error) => this.failWrite(error, 'Bewertung konnte nicht gespeichert werden.'));
+      .catch((error) => this.failWrite(eventId, error, 'Bewertung konnte nicht gespeichert werden.'));
     return true;
   }
 
   setPrivateNote(playerId: string, value: string): boolean {
     const eventId = this.eventId();
-    if (!eventId || !this.canWrite() || this.load() !== 'ready') return false;
+    if (!eventId || !this.canWrite() || this.load() !== 'ready' || this.event()?.deleting) return false;
     const note = value.slice(0, MAX_NOTE_LENGTH);
     if (note === this.noteFor(playerId)) return false;
     this.notes.update((map) => new Map(map).set(playerId, note));
@@ -159,7 +161,7 @@ export class RatingsService {
     void this.ratingsApi
       .savePrivateNote(eventId, playerId, note)
       .then(() => this.sync.clearError())
-      .catch((error) => this.failWrite(error, 'Interne Notiz konnte nicht gespeichert werden.'));
+      .catch((error) => this.failWrite(eventId, error, 'Interne Notiz konnte nicht gespeichert werden.'));
     return true;
   }
 
@@ -170,7 +172,7 @@ export class RatingsService {
    */
   setPoints(playerId: string, value: string): boolean {
     const eventId = this.eventId();
-    if (!eventId || !this.canWrite() || this.load() !== 'ready' || !this.pointsActive()) return false;
+    if (!eventId || !this.canWrite() || this.load() !== 'ready' || !this.pointsActive() || this.event()?.deleting) return false;
     const points = normalizePoints(value);
     if (points === this.pointsFor(playerId)) return false;
     this.points.update((map) => new Map(map).set(playerId, points));
@@ -182,7 +184,7 @@ export class RatingsService {
         this.sync.clearError();
         this.ranking.invalidate();
       })
-      .catch((error) => this.failWrite(error, 'Punkte konnten nicht gespeichert werden.'));
+      .catch((error) => this.failWrite(eventId, error, 'Punkte konnten nicht gespeichert werden.'));
     return true;
   }
 
@@ -193,7 +195,7 @@ export class RatingsService {
    */
   addPoints(playerId: string, delta: number): boolean {
     const eventId = this.eventId();
-    if (!eventId || !this.canWrite() || this.load() !== 'ready' || !this.pointsActive()) return false;
+    if (!eventId || !this.canWrite() || this.load() !== 'ready' || !this.pointsActive() || this.event()?.deleting) return false;
     const step = Math.round(delta);
     if (!Number.isFinite(step) || step === 0) return false;
     if (!this.outbox.canRecord()) return false;
@@ -245,8 +247,8 @@ export class RatingsService {
     this.sync.fail('Laden fehlgeschlagen', 'load');
   }
 
-  private failWrite(error: unknown, text: string): void {
+  private async failWrite(eventId: string, error: unknown, text: string): Promise<void> {
     console.error(error);
-    this.sync.fail(`${text} ${authErrorMessage(errorCode(error), this.session.role())}`);
+    this.sync.fail(`${text} ${await this.writeErrors.text(eventId, error)}`);
   }
 }
