@@ -8,6 +8,14 @@ tk-learning-panel .learning {
   gap: var(--tk-space-3);
 }
 
+tk-learning-panel .title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--tk-space-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 tk-learning-panel .title {
   margin: 0;
   font-size: var(--tk-text-lg);

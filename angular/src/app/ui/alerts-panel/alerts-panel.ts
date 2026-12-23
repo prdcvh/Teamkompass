@@ -1,20 +1,23 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ALERT_LOG_DAYS, type AlertHint, type AlertLogEntry } from '../../core/alerts/alert-rules';
 import { AlertsService } from '../../core/alerts/alerts.service';
 import { formatDate } from '../../core/shared/dates';
 import { Card } from '../card/card';
+import { Disclosure } from '../disclosure/disclosure';
+import { InfoButton } from '../info-button/info-button';
 
 const shortDate = (iso: string) => formatDate(iso).slice(0, 6);
 
 /**
- * Automatische Hinweise der Wenn-dann-Regeln (SCRUM-195): Hinweise von heute und darunter (aufklappbar) das Protokoll
- * der letzten 4 Wochen. Nur für Trainer (Startseite) und Medizin (Medizin-Ansicht); für alle anderen Rollen erscheint
+ * Automatische Hinweise der Wenn-dann-Regeln (SCRUM-195): Hinweise von heute und darunter (aufklappbar, SCRUM-469) das Protokoll
+ * der letzten 4 Wochen. Die Hinweise und „nicht geprüft“-Meldungen bleiben immer sichtbar. Nur für Trainer (Startseite) und Medizin (Medizin-Ansicht); für alle anderen Rollen erscheint
  * nichts und es wird nichts geladen.
  */
 @Component({
   selector: 'tk-alerts-panel',
-  imports: [RouterLink, Card],
+  imports: [NgTemplateOutlet, RouterLink, Card, Disclosure, InfoButton],
   templateUrl: './alerts-panel.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -3,6 +3,8 @@ import { FileOutput } from '../../core/export/file-output';
 import { SessionService } from '../../core/auth/session.service';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
 import { WorkspaceService } from '../../core/device/workspace.service';
+import { infoText } from '../../core/testing/info-text';
+import { visibleText } from '../../core/testing/visible-text';
 import { Export } from './export';
 
 describe('Saisonbericht (SCRUM-196)', () => {
@@ -48,6 +50,33 @@ describe('Saisonbericht (SCRUM-196)', () => {
     button.click();
     await settle(fixture);
   };
+
+  it('zeigt je Datenschutzhinweis einen kurzen Satz am Feld, Einzelheiten hinter „?“ (SCRUM-471)', async () => {
+    const fixture = await render();
+    await openSeason(fixture);
+    const form = () => root(fixture).querySelector('tk-season-report-panel form')!;
+    const commentHint = 'Der Kommentar wird nicht gespeichert; private Notizen und Rückmeldungen kommen nie in den Bericht.';
+    const healthHint = 'Nur ankreuzen, wenn die Empfänger diese Gesundheitsdaten ausdrücklich erhalten sollen.';
+    const describedBy = (name: string) => form().querySelector(`#${field(fixture, name).getAttribute('aria-describedby')}`)?.textContent;
+    expect(visibleText(form())).toContain(commentHint);
+    expect(visibleText(form())).toContain(healthHint);
+    expect(describedBy('comment')).toBe(commentHint);
+    expect(describedBy('health')).toBe(healthHint);
+    for (const detail of ['Beim nächsten Öffnen ist das Feld wieder leer', 'Private Trainer-Notizen und die Rückmeldungen zu einzelnen Terminen stehen nie im Bericht', 'Ohne Häkchen (Standard) enthält der Bericht keine Gesundheitsdaten', 'Verletzungen und Abwesenheitsgründe aus dem gewählten Zeitraum']) {
+      expect(infoText(form())).toContain(detail);
+      expect(visibleText(form())).not.toContain(detail);
+    }
+    expect(field<HTMLInputElement>(fixture, 'health').checked).toBe(false);
+
+    // Auch bei „Alle Spieler“ (Kommentarfelder zugeklappt) stehen beide Sätze da.
+    field<HTMLSelectElement>(fixture, 'scope').value = 'all';
+    field<HTMLSelectElement>(fixture, 'scope').dispatchEvent(new Event('change'));
+    await settle(fixture);
+    expect(visibleText(form())).toContain(commentHint);
+    expect(visibleText(form())).toContain(healthHint);
+    expect(describedBy('comment-p1')).toBe(commentHint);
+    expect(field<HTMLInputElement>(fixture, 'health').checked).toBe(false);
+  });
 
   it('erstellt den Bericht eines Spielers mit Kommentar, ohne Gesundheitsdaten (Standard)', async () => {
     const fixture = await render();

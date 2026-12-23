@@ -359,6 +359,29 @@ test('Info-Knopf und aufklappbare Details: Tastatur und Touch (Styleguide, SCRUM
   assert.deepEqual(failures, [], `Bausteine nicht bedienbar:\n${failures.join('\n')}`);
 });
 
+// SCRUM-469: Im echten Browser, weil nur dort die Stylesheets wirken – das Protokoll der Hinweise ist zugeklappt wirklich
+// unsichtbar (eine Panel-Regel hatte sonst `hidden` überschrieben), die aktiven Hinweise bleiben sichtbar.
+test('Automatische Hinweise: Protokoll erst auf Abruf, Hinweise sichtbar (SCRUM-469)', { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
+  buildOnce();
+  await withCleanup(async (cleanup) => {
+    const { base, browser } = await startServerAndBrowser(cleanup);
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
+    cleanup.add('Context Hinweise', () => context.close());
+    const page = await openPage(context);
+    for (const route of ['/start', '/ansicht?as=physio']) {
+      await page.goto(base + route);
+      const panel = page.locator('[data-testid="alerts-panel"]');
+      await panel.locator('[data-testid="alert-hint"]').first().waitFor();
+      assert.ok(await panel.locator('[data-testid="alert-hint"]').first().isVisible(), `${route}: Hinweis nicht sichtbar`);
+      const entry = panel.locator('[data-testid="alert-log-entry"]').first();
+      assert.equal(await entry.isVisible(), false, `${route}: Protokoll nicht zugeklappt`);
+      await panel.getByRole('button', { name: /^Protokoll/ }).tap();
+      await entry.waitFor({ state: 'visible', timeout: 5_000 });
+    }
+    await context.close();
+  });
+});
+
 // SCRUM-429: Die Felder der Aufstellung sind bei jeder Breite gleich groß, überlappen nicht, bleiben im Spielfeld und
 // zeigen weder Rückennummer noch Note.
 function measurePitch() {

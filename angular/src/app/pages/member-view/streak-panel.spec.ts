@@ -6,6 +6,7 @@ import { ProfileService } from '../../core/profile/profile.service';
 import { RecordsStateService } from '../../core/records/records-state.service';
 import { SelfReportsService } from '../../core/self-report/self-reports.service';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
+import { visibleText } from '../../core/testing/visible-text';
 import { StreakPanel } from './streak-panel';
 
 /** Serien in der Ansicht von Spieler und Eltern (SCRUM-194) mit fester Uhr: Mittwoch, 11.11.2026, 10:00 Uhr. */
@@ -105,6 +106,33 @@ describe('StreakPanel: eigene Serien mit Pause-Schutz', () => {
     await settle(fixture, root, () => root.querySelector('[data-testid="learning-streak"]') !== null);
     expect(text(root.querySelector('[data-testid="learning-streak"] .count'))).toBe('2');
     expect(text(root.querySelector('[data-testid="learning-streak"]'))).toContain('Wochen mit Lernfortschritt in Folge');
+  });
+
+  // SCRUM-468: je Serie nur Zahl und Name; Zählweise auf Abruf, Sichtbarkeit bleibt stehen.
+  it('Zählweise und Pause-Schutz stehen hinter dem Info-Knopf, die Sichtbarkeit bleibt sichtbar', async () => {
+    for (const role of ['player', 'parent'] as const) {
+      TestBed.resetTestingModule();
+      const { fixture, root } = await render(role, (firebase) => {
+        firebase.planning.breaksDoc = { breaks: { b1: { name: 'Winterpause', startDate: '2026-11-10', endDate: '2026-11-20' } } };
+        firebase.learning.progress.set('p1', { playerId: 'p1', paths: { lp1: { a: '2026-11-03' } } });
+      });
+      await settle(fixture, root, () => root.querySelector('[data-testid="learning-streak"]') !== null && root.querySelector('[data-testid="streak-pause"]') !== null);
+      const visible = visibleText(root);
+      expect(visible).toContain('Nur für dich sichtbar. Es gibt keine Rangliste.');
+      expect(visible).toContain(role === 'parent' ? 'Pause: Die Serie ruht gerade und reißt nicht.' : 'Pause: Deine Serie ruht gerade und reißt nicht.');
+      for (const moved of ['Termine in Folge, bei denen', 'mindestens eine Stufe', 'Abwesenheit']) expect(visible).not.toContain(moved);
+      const info = text(root.querySelector('tk-info .body'));
+      expect(info).toContain('Termine in Folge, bei denen die Anstrengung angegeben wurde.');
+      expect(info).toContain('Wochen, in denen der Trainer mindestens eine Stufe im Lernpfad bestätigt hat.');
+      expect(info).toContain('In Ferien, Pausen oder bei Abwesenheit ruht die Serie.');
+    }
+  });
+
+  it('Serie bei null: ein kurzer Anstoß', async () => {
+    const { fixture, root } = await render('player', (firebase) => firebase.selfReports.docs.delete('p1/selfReports'));
+    await settle(fixture, root, () => root.querySelector('[data-testid="check-in-streak"]') !== null);
+    expect(text(root.querySelector('[data-testid="check-in-streak"] .count'))).toBe('0');
+    expect(text(root.querySelector('[data-testid="check-in-streak"] small'))).toBe('Starte mit dem nächsten Check-in.');
   });
 
   it('zeigt keine Rangliste, keine anderen Spieler und kein Wort von Vergleich', async () => {
