@@ -10,9 +10,11 @@ tk-toast > .box {
   margin-inline: auto;
 }
 
+/* Passt der Knopf nicht daneben (langer Text, große Schrift), steht er darunter. */
 tk-toast > .box.on {
   display: flex;
-  gap: var(--tk-space-2);
+  flex-wrap: wrap;
+  gap: 0 var(--tk-space-2);
   align-items: center;
   min-height: var(--tk-touch);
   padding: var(--tk-space-1) var(--tk-space-4);
@@ -26,7 +28,7 @@ tk-toast > .box.on {
 }
 
 tk-toast > .box > [role] {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 /* Der leere Vorlese-Bereich bleibt im Dokument, soll aber keinen Abstand erzeugen. */

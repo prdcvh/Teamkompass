@@ -108,7 +108,9 @@ tk-sidebar .season strong {
   font-size: var(--tk-text-md);
 }
 
+/* Weniger Rand rechts: Sonst drückt der Schalter die Liste breiter als die übrigen Gruppen. */
 tk-sidebar .toggle {
+  padding-inline-end: var(--tk-space-1);
   cursor: pointer;
 }
 

@@ -62,6 +62,24 @@ export async function checkTouchTargets(browser, base, openPage) {
     await targets(page, `${width < 768 ? 'tk-more-sheet' : 'tk-sidebar'} label`, `Darkmode ${width} px`, problems);
     await context.close();
   }
+  // Kurzmeldung bei 200 % Schrift: Text und Knopf bleiben ganze Wörter und passen ins Fenster.
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+  const page = await openPage(context);
+  const session = await context.newCDPSession(page);
+  await session.send('Page.enable');
+  await session.send('Page.setFontSizes', { fontSizes: { standard: 32, fixed: 26 } });
+  await page.goto(`${base}/styleguide`);
+  await settle(page);
+  await page.getByRole('button', { name: '„Gelöscht – Rückgängig“' }).click();
+  await page.locator('tk-toast button').waitFor();
+  const lines = await page.locator('tk-toast [role="status"] span, tk-toast button').evaluateAll((all) =>
+    all.map((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+    }));
+  if (lines.join() !== '1,1') problems.push(`Kurzmeldung bei 200 % Schrift bricht mitten im Wort um (Zeilen: ${lines})`);
+  await context.close();
   return problems;
 }
 
