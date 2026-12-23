@@ -42,6 +42,9 @@ tk-page-head[data-back='always']::before {
   content: '';
 }
 
+tk-page-head[data-back='always'] > .head-note {
+  margin-top: var(--tk-space-2);
+}
 
 tk-page-head > .head-bar > .back > tk-icon {
   width: 1.25em;
@@ -128,7 +131,8 @@ tk-page-head .create > tk-icon {
 }
 
 @media (max-width: 45em) {
-  tk-page-head {
+  tk-page-head,
+  tk-page-head[data-back='always'] {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--tk-space-3);
@@ -138,6 +142,10 @@ tk-page-head .create > tk-icon {
 
   tk-page-head[data-back='always']::before {
     display: none;
+  }
+
+  tk-page-head[data-back='always'] > .head-note {
+    margin-top: 0;
   }
 
   /* Ohne „Zurück“ und Aktionen teilen sich großer Titel und Speicher-Anzeige eine Zeile. */
