@@ -37,7 +37,7 @@ dürfen in keinem sichtbaren Text mehr vorkommen. Begründete Ausnahmen stehen i
 | Was das Gerät selbst aufhebt | Daten auf diesem Gerät | „Zwischenspeicher“, „Lokale Daten“, „Lokale Aufbewahrung“ |
 | Einstellung für alle im Team | … des Teams, … für das Team | „Cloud, für das Team“ |
 | Datei mit allen Teamdaten | Sicherung | „JSON“, „Datenexport“ |
-| Termine fürs Handy | Kalenderdatei, Termine in den Kalender übernehmen | „ICS“, „ICS-Datei“ |
+| Termine fürs Handy | Kalenderdatei, In den Kalender übernehmen | „ICS“, „ICS-Datei“ |
 | Spielplan als Tabelle | Tabelle (CSV) | „CSV-Datei“ |
 | Eintrag, den es schon gibt | schon vorhanden | „Dublette“, „Dubletten“ |
 | Notiz, die nur Trainer sehen | Interne Notiz | „Private Notiz“, „private Notizen“, „Trainer-Notizen“ |
