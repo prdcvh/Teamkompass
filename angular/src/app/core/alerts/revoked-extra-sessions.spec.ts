@@ -46,3 +46,71 @@ describe('Hinweis nach Widerruf: zusätzliche Einheiten', () => {
     expect(granted.service.result().hints).toEqual([]);
   });
 });
+
+/** Nicht lesbare Angaben dürfen nach einem Widerruf nicht wie „nichts gespeichert“ aussehen (SCRUM-500). */
+describe('Hinweis nach Widerruf: nicht prüfbare Angaben', () => {
+  const denied = new Error('permission-denied');
+
+  async function setup(mutate: (firebase: FakeFirebase) => void, consentStatus = 'revoked') {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const firebase = new FakeFirebase();
+    firebase.players.players.set('p1', { name: 'Ali Adler', positions: ['ST'], number: 9, birthdate: '2012-05-05', status: 'Fit', consentStatus });
+    mutate(firebase);
+    TestBed.configureTestingModule({ providers: [...provideFakeFirebase(firebase)] });
+    TestBed.inject(SessionService).role.set('trainer');
+    const service = TestBed.inject(AlertsService);
+    service.start();
+    await vi.waitFor(() => expect(service.ready()).toBe(true));
+    const details = () => service.result().hints.filter((hint) => hint.ruleId === 'consentRevoked').map((hint) => hint.detail);
+    return { firebase, service, details };
+  }
+
+  const unchecked = (what: string) => [`Gesundheitsdaten prüfen und löschen · ${what} konnten nicht geprüft werden`];
+
+  it('Reife-Kompass-Angaben nicht lesbar', async () => {
+    const { details } = await setup((fb) => (fb.maturity.watchError = denied));
+    expect(details()).toEqual(unchecked('Angaben für den Reife-Kompass'));
+  });
+
+  it('Prüfungen „Wachstum und Belastung“ nicht lesbar', async () => {
+    const { details } = await setup((fb) => vi.spyOn(fb.records, 'watchPlayerRecords').mockRejectedValue(denied));
+    await vi.waitFor(() => expect(details()).toEqual(unchecked('Prüfungen „Wachstum und Belastung“')));
+  });
+
+  it('Befinden nicht lesbar', async () => {
+    const { details } = await setup((fb) => fb.selfReports.watchErrors.set('wellness', denied));
+    expect(details()).toEqual(unchecked('Befinden-Angaben'));
+  });
+
+  it('nennt alles Nicht-Prüfbare zusammen', async () => {
+    const { details } = await setup((fb) => {
+      fb.maturity.watchError = denied;
+      fb.extraSessions.watchErrors.set('p1', denied);
+    });
+    expect(details()).toEqual(unchecked('Angaben für den Reife-Kompass und Einheiten außerhalb des Teams'));
+  });
+
+  it('leer nur aus dem Zwischenspeicher zählt als nicht geprüft, bis der Server antwortet', async () => {
+    let answer = (): void => undefined;
+    const { details } = await setup((fb) =>
+      vi.spyOn(fb.maturity, 'watchMaturity').mockImplementation(async (_id, onData) => {
+        onData(null, { fromCache: true, hasPendingWrites: false });
+        answer = () => onData(null, { fromCache: false, hasPendingWrites: false });
+        return () => undefined;
+      }),
+    );
+    expect(details()).toEqual(unchecked('Angaben für den Reife-Kompass'));
+    answer();
+    await vi.waitFor(() => expect(details()).toEqual([]));
+  });
+
+  it('alles lesbar und leer: kein Hinweis; mit Einwilligung auch bei Lesefehlern keiner', async () => {
+    expect((await setup(() => undefined)).details()).toEqual([]);
+    TestBed.resetTestingModule();
+    const granted = await setup((fb) => {
+      fb.maturity.watchError = denied;
+      fb.selfReports.watchErrors.set('wellness', denied);
+    }, 'granted');
+    expect(granted.details()).toEqual([]);
+  });
+});
