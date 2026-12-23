@@ -12,6 +12,7 @@
  * Keine Rückmeldungen, Notizen, Status, Abwesenheiten, Messwerte oder Förderpläne. Spieler mit widerrufener
  * Einwilligung (SCRUM-51) erscheinen nicht. Gleiches Format wie `buildScoutProfiles` in Alt-App app.js.
  */
+import { countedItems } from '../analysis/counted-sessions';
 import { type TeamEvent, eventFromDoc } from '../events/event';
 import { type Player, playerFromDoc } from '../player/player';
 import type { EventRating } from '../profile/profile';
@@ -96,6 +97,8 @@ export function scoutEntryFor(event: TeamEvent, rating: Rating | null | undefine
 export function buildScoutProfiles(players: readonly Player[], events: readonly TeamEvent[], ratings: RatingsByEvent): Map<string, ScoutProfileDoc> {
   const sorted = [...events].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
   const profiles = new Map<string, ScoutProfileDoc>();
+  // Doppelt eingetragene Termine einmal (SCRUM-497): Die Scout-Sicht kennt keine Uhrzeit und könnte sie nicht mehr erkennen.
+  const entriesFor = (playerId: string) => countedItems(sorted.map((event) => ({ event, rating: ratings.get(event.id)?.get(playerId) ?? null })));
   for (const player of players) {
     if (player.consentStatus === 'revoked') continue;
     profiles.set(player.id, {
@@ -105,7 +108,7 @@ export function buildScoutProfiles(players: readonly Player[], events: readonly 
       positions: [...player.positions],
       birthdate: player.birthdate,
       version: SCOUT_PROFILE_VERSION,
-      entries: sorted.map((event) => scoutEntryFor(event, ratings.get(event.id)?.get(player.id))).filter((entry) => entry !== null),
+      entries: entriesFor(player.id).map(({ event, rating }) => scoutEntryFor(event, rating)).filter((entry) => entry !== null),
     });
   }
   return profiles;
