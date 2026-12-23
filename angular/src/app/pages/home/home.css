@@ -322,7 +322,7 @@ app-home .load-watch {
 app-home .load-watch li {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px var(--tk-space-2);
+  gap: 0 var(--tk-space-2);
   align-items: baseline;
   justify-content: space-between;
   min-width: 0;
@@ -342,7 +342,7 @@ app-home .load-watch small {
 }
 
 app-home .load-level {
-  padding: 2px 8px;
+  padding: 0 var(--tk-space-2);
   color: var(--tk-red);
   background: var(--tk-soft-red);
   border-radius: var(--tk-radius-pill);
@@ -362,7 +362,7 @@ app-home .customize {
   gap: var(--tk-space-3);
   align-items: center;
   min-height: 48px;
-  padding: 10px var(--tk-space-3);
+  padding: var(--tk-space-2) var(--tk-space-3);
   color: var(--tk-ink);
   background: var(--tk-surface);
   border: 1px solid var(--tk-line);
@@ -385,7 +385,7 @@ app-home .customize-icon {
   place-items: center;
   width: 28px;
   height: 28px;
-  padding: 5px;
+  padding: var(--tk-space-1);
   color: var(--tk-red);
   background: var(--tk-soft-red);
   border-radius: var(--tk-radius-sm);
