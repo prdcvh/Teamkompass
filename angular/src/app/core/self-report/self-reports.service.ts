@@ -1,6 +1,7 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
-import { authErrorMessage, errorCode } from '../auth/auth-errors';
+import { errorCode } from '../auth/auth-errors';
 import { SessionService } from '../auth/session.service';
+import { EventWriteErrors } from '../events/event-write-errors';
 import type { TeamEvent } from '../events/event';
 import { type SelfReportKind, SelfReportsApi } from '../firebase/self-reports.api';
 import type { RawDoc } from '../firebase/types';
@@ -28,6 +29,7 @@ import type { ComplaintAnswer } from './complaint';
 export class SelfReportsService {
   private readonly api = inject(SelfReportsApi);
   private readonly session = inject(SessionService);
+  private readonly writeErrors = inject(EventWriteErrors);
   private readonly sync = inject(SyncService);
 
   readonly playerId = signal<string | null>(null);
@@ -121,7 +123,7 @@ export class SelfReportsService {
       return true;
     } catch (error) {
       console.error(error);
-      this.sync.fail(`Deine Angabe konnte nicht gespeichert werden. ${authErrorMessage(errorCode(error), role)}`);
+      this.sync.fail(`Deine Angabe konnte nicht gespeichert werden. ${await this.writeErrors.text(event.id, error)}`);
       return false;
     } finally {
       this.saving.set(false);

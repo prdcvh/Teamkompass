@@ -3,6 +3,7 @@ import { authErrorMessage, errorCode } from '../auth/auth-errors';
 import type { Role } from '../auth/role';
 import { SessionService } from '../auth/session.service';
 import type { TeamEvent } from '../events/event';
+import { EventWriteErrors } from '../events/event-write-errors';
 import { EventsService } from '../events/events.service';
 import { RatingsApi } from '../firebase/ratings.api';
 import { RsvpApi } from '../firebase/rsvp.api';
@@ -51,6 +52,7 @@ export class RsvpService {
   private readonly absences = inject(AbsenceSyncService);
   private readonly sync = inject(SyncService);
   private readonly team = inject(CurrentTeam);
+  private readonly writeErrors = inject(EventWriteErrors);
 
   /** Rückmeldungen je Event-ID (nur Events, deren erste Antwort schon da ist). */
   readonly responses = signal<ReadonlyMap<string, EventResponses>>(new Map());
@@ -58,7 +60,7 @@ export class RsvpService {
   readonly saving = signal<string | null>(null);
   readonly error = signal('');
   /** Termine, auf die Spieler/Eltern antworten können (heute und später, höchstens 10). */
-  readonly upcoming = computed<readonly TeamEvent[]>(() => upcomingRsvpEvents(this.events.events(), this.today()));
+  readonly upcoming = computed<readonly TeamEvent[]>(() => upcomingRsvpEvents(this.events.events().filter((event) => !event.deleting), this.today()));
   /** Dieselben Termine für die Anzeige: diese Woche sofort, die übrigen auf Wunsch (SCRUM-401). */
   readonly weekView = computed(() => splitWeekEvents(this.upcoming(), this.today()));
   readonly canAnswer = computed(() => {
@@ -127,7 +129,7 @@ export class RsvpService {
       return true;
     } catch (error) {
       console.error(error);
-      this.error.set(`Rückmeldung konnte nicht gespeichert werden. ${authErrorMessage(errorCode(error), this.session.role())}`);
+      this.error.set(`Rückmeldung konnte nicht gespeichert werden. ${await this.writeErrors.text(eventId, error)}`);
       return false;
     } finally {
       this.saving.set(null);
@@ -237,7 +239,7 @@ export class RsvpService {
         const events = this.events.events();
         for (const [eventId, responses] of this.responses()) {
           const event = events.find((entry) => entry.id === eventId);
-          if (!event) continue;
+          if (!event || event.deleting) continue;
           for (const player of players) {
             if (generation !== this.generation) return changed;
             changed += await this.reconcilePlayer(event, player, responses.get(player.id) ?? null);
@@ -269,6 +271,7 @@ export class RsvpService {
       this.processed.set(id, key);
       return next ? 1 : 0;
     } catch (error) {
+      if (await this.writeErrors.isGone(event.id, error)) return 0; // Termin inzwischen gelöscht (SCRUM-513): nichts zu tun
       // Beim nächsten Abgleich erneut versuchen (der Eintrag in `processed` bleibt alt).
       console.error(error);
       this.sync.fail(`Rückmeldung konnte nicht in die Bewertung übernommen werden. ${authErrorMessage(errorCode(error), this.session.role())}`);

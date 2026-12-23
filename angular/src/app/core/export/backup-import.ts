@@ -305,7 +305,8 @@ export function backupOperations(
     ops.push({ path: ['players', String(player['id'])], data, merge: true });
   }
   for (const event of backup.events) {
-    ops.push({ path: ['events', event.id], data: event.meta, merge: true });
+    // `deleting: null` (SCRUM-513): Ein Termin, dessen Löschen hängen blieb, nimmt nach dem Einspielen wieder Bewertungen an.
+    ops.push({ path: ['events', event.id], data: { ...event.meta, deleting: null }, merge: true });
     for (const [playerId, rating] of Object.entries(event.ratings)) {
       ops.push({ path: ['events', event.id, 'ratings', playerId], data: { ...rating, playerId }, merge: true });
       // Kopien für die Spieleransicht (SCRUM-115) wie beim Speichern einer Bewertung; die Noten mit neuem Zeitpunkt.
