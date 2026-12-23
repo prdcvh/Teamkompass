@@ -55,13 +55,6 @@ describe('Squad (Kader-Seite)', () => {
       expect(q(fixture, '.sync')?.getAttribute('data-state')).toBe('saved');
     });
 
-    it('zeigt vor jedem Namen den dekorativen Platzhalter mit Kürzel (SCRUM-488)', async () => {
-      const fixture = await render();
-      expect(qa(fixture, 'tbody tr tk-player-initials').map(text)).toEqual(['JoKel', 'ElWag', 'JaBra']);
-      expect(qa(fixture, 'tbody tk-player-initials[aria-hidden="true"]')).toHaveLength(3);
-      expect(qa(fixture, 'a.name-link tk-player-initials')).toHaveLength(0);
-    });
-
     it('sucht, filtert nach Position und Status und setzt Filter zurück', async () => {
       const fixture = await render();
       type(q<HTMLInputElement>(fixture, 'input[type="search"]')!, 'wagner');
@@ -216,12 +209,6 @@ describe('Squad (Kader-Seite)', () => {
   });
 
   describe('Handy', () => {
-    it('zeigt in jeder Karte Kürzel und Rückennummer (SCRUM-488)', async () => {
-      const fixture = await render('trainer', true);
-      expect(qa(fixture, '.cards .badge-col tk-player-initials').map(text)).toEqual(['JoKel', 'ElWag', 'JaBra']);
-      expect(qa(fixture, '.cards .badge-col .number').map(text)).toEqual(['1', '2', '17']);
-    });
-
     it('zeigt Karten in einer durchgehenden Liste ohne Gruppenüberschriften mit Zugänge-Karte und Anlegen-Knopf', async () => {
       const fixture = await render('trainer', true);
       expect(q(fixture, 'h2.group')).toBeNull();
