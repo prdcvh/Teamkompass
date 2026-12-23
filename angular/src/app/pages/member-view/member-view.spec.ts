@@ -94,7 +94,7 @@ describe('MemberView (Ansicht für Spieler, Eltern und Medizin)', () => {
       await settled(fixture, () => expect(root(fixture).querySelectorAll('app-home-ranking .panel')).toHaveLength(2));
       const rows = [...root(fixture).querySelectorAll('app-home-ranking li')].map((li) => li.textContent?.replace(/\s+/g, ' ').trim());
       expect(rows).toEqual(['1 Elias Wagner MVP9 Punkte', '2 Jonas Keller 4 Punkte']);
-      expect(text(fixture)).toContain('Noch keine Punkte in diesem Zeitraum');
+      expect(text(fixture)).toContain('Noch keine Punkte');
       expect(firebase.calls.filter((call) => call.startsWith('readPrivateNotes'))).toEqual([]);
     });
 
@@ -145,7 +145,7 @@ describe('MemberView (Ansicht für Spieler, Eltern und Medizin)', () => {
       expect(text(fixture)).not.toContain('Notenverlauf');
       expect(text(fixture)).not.toContain('Kompetenzprofil');
       expect(text(fixture)).not.toContain('Notenschnitt');
-      expect(text(fixture, '.release-note')).toContain('Noten erscheinen hier, sobald der Trainer die Bewertung veröffentlicht');
+      expect(text(fixture, '.release-note')).toContain('Noten erscheinen hier, sobald der Trainer sie veröffentlicht');
       expect(text(fixture)).toContain('55 Min. · 2 Tore · 1 Vorlagen');
       expect(text(fixture)).toContain('Verfügbarkeit');
       expect(text(fixture)).toContain('Einsatzminuten55');

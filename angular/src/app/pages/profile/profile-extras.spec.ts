@@ -112,7 +112,7 @@ describe('Profile: Zusatzdaten', () => {
 
   it('legt einen Förderplan an und prüft Pflichtfelder', async () => {
     const fixture = await renderExtras();
-    clickByText(fixture, 'tk-profile-extras .block-head button', '+ Förderplan');
+    clickByText(fixture, 'tk-profile-extras .block-head button', 'Förderplan anlegen');
     await settle(fixture);
     const dialog = q<HTMLElement>(fixture, 'tk-plan-dialog')!;
     (dialog.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
@@ -129,7 +129,7 @@ describe('Profile: Zusatzdaten', () => {
 
   it('trägt eine Abwesenheit ein; ein offenes Ende geht nur bei einer Verletzung', async () => {
     const fixture = await renderExtras();
-    clickByText(fixture, 'tk-profile-extras .block-head button', '+ Eintrag');
+    clickByText(fixture, 'tk-profile-extras .block-head button', 'Abwesenheit eintragen');
     await settle(fixture);
     const dialog = q<HTMLElement>(fixture, 'tk-absence-dialog')!;
     typeInto(dialog.querySelector<HTMLSelectElement>('select[name="reason"]')!, 'Klassenfahrt', 'change');
@@ -147,7 +147,7 @@ describe('Profile: Zusatzdaten', () => {
 
   it('trägt eine Messung ein und prüft die Werte', async () => {
     const fixture = await renderExtras();
-    clickByText(fixture, 'tk-profile-extras .block-head button', '+ Messung');
+    clickByText(fixture, 'tk-profile-extras .block-head button', 'Messung eintragen');
     await settle(fixture);
     const dialog = q<HTMLElement>(fixture, 'tk-measurement-dialog')!;
     (dialog.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
@@ -181,7 +181,7 @@ describe('Profile: Zusatzdaten', () => {
 
   it('Sitzhöhe mit Sitzkasten und Korrektur einer Bestandsmessung mit Grund', async () => {
     const fixture = await renderExtras();
-    clickByText(fixture, 'tk-profile-extras .block-head button', '+ Messung');
+    clickByText(fixture, 'tk-profile-extras .block-head button', 'Messung eintragen');
     await settle(fixture);
     const dialog = q<HTMLElement>(fixture, 'tk-measurement-dialog')!;
     typeInto(dialog.querySelector<HTMLInputElement>('input[name="height1"]')!, '156');

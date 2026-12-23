@@ -39,7 +39,7 @@ describe('Messplan (Seite, SCRUM-255)', () => {
     const outside = [...root(fixture).querySelectorAll('tk-card')].find((card) => card.textContent?.includes('Nicht im Messplan'))!.textContent!;
     expect(outside).toContain('Cem Celik');
     expect(outside).toContain('Einwilligung offen');
-    expect(root(fixture).textContent).toContain('Dreimonatsrhythmus');
+    expect(root(fixture).textContent).toContain('keine medizinische Frist');
     expect(root(fixture).textContent).toContain('keine medizinische Frist');
     expect(root(fixture).querySelector('.summary')!.textContent).toContain('1 überfällig');
   });

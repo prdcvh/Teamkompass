@@ -41,7 +41,7 @@ describe('Events (Saison-Auswahl)', () => {
     root(fixture).querySelector<HTMLButtonElement>('.seasons button')!.click();
     await vi.waitFor(() => {
       fixture.detectChanges();
-      expect(text(root(fixture).querySelector('.seasons'))).toContain('Alle Saisons werden angezeigt');
+      expect(text(root(fixture).querySelector('.seasons'))).toMatch(/^Alle Saisons/);
     });
     expect(firebase.events.lastFromDate).toBeNull();
     expect(text(root(fixture).querySelector('.meta'))).toBe('2 Events');

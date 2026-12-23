@@ -82,7 +82,7 @@ describe('ICS-Spielplan-Import (SCRUM-237)', () => {
   });
 
   it('meldet Dateifehler statt zu raten', () => {
-    expect(parseIcs('Datum;Gegner', 'SG Muster').fileError).toContain('keine Kalenderdatei');
+    expect(parseIcs('Datum;Gegner', 'SG Muster').fileError).toContain('keine gültige Kalenderdatei');
     expect(parseIcs(calendar(), 'SG Muster').fileError).toContain('keine Termine');
     expect(parseIcs(calendar(event('DTSTART:20261003T090000Z', 'SUMMARY:A - B')), '  ').fileError).toContain('Namen deiner Mannschaft');
   });

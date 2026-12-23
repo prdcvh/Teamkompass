@@ -21,11 +21,11 @@ describe('Settings (Einstellungen & Datenschutz)', () => {
   }
   const root = (fixture: { nativeElement: unknown }) => fixture.nativeElement as HTMLElement;
 
-  it('rendert die Bereiche Darstellung, Lokale Daten, Aktivitätsverlauf und Wettervorhersage', async () => {
+  it('rendert die Bereiche Darstellung, Daten auf diesem Gerät, Aktivitätsverlauf und Wettervorhersage', async () => {
     const fixture = await render();
     const headings = [...root(fixture).querySelectorAll('.page > tk-card h2')].map((h) => h.textContent);
-    expect(headings).toEqual(['Darstellung', 'Lokale Daten', 'Aktivitätsverlauf', 'Wettervorhersage']);
-    expect(root(fixture).textContent).toContain('Noch keine lokalen Aktivitäten protokolliert.');
+    expect(headings).toEqual(['Darstellung', 'Daten auf diesem Gerät', 'Aktivitätsverlauf', 'Wettervorhersage']);
+    expect(root(fixture).textContent).toContain('Noch keine Einträge.');
   });
 
   it('erklärt den Datenschutz der Wettervorhersage (Open-Meteo)', async () => {
@@ -57,22 +57,22 @@ describe('Settings (Einstellungen & Datenschutz)', () => {
     fixture.detectChanges();
     const stored = JSON.parse(localStorage.getItem(WORKSPACE_KEY) ?? '{}');
     expect(stored.retentionDays).toBe(180);
-    expect(root(fixture).textContent).toContain('Lokale Aufbewahrung auf 180 Tage gesetzt');
+    expect(root(fixture).textContent).toContain('Aufbewahrung auf diesem Gerät auf 180 Tage gesetzt');
   });
 
   it('löscht lokale Teamdaten erst nach Bestätigung und lässt die Einstellungen stehen', async () => {
     localStorage.setItem(`${TEAM_DATA_PREFIX}players`, '[]');
     const fixture = await render();
-    const button = [...root(fixture).querySelectorAll('button')].find((b) => b.textContent?.includes('Zwischenspeicher löschen')) as HTMLButtonElement;
+    const button = [...root(fixture).querySelectorAll('button')].find((b) => b.textContent?.includes('Daten auf diesem Gerät löschen')) as HTMLButtonElement;
     button.click();
     fixture.detectChanges();
     expect(localStorage.getItem(`${TEAM_DATA_PREFIX}players`)).not.toBeNull();
-    const confirm = [...root(fixture).querySelectorAll('tk-dialog button')].find((b) => b.textContent?.trim() === 'Löschen') as HTMLButtonElement;
+    const confirm = [...root(fixture).querySelectorAll('tk-dialog button')].find((b) => b.textContent?.trim() === 'Daten löschen') as HTMLButtonElement;
     confirm.click();
     fixture.detectChanges();
     expect(localStorage.getItem(`${TEAM_DATA_PREFIX}players`)).toBeNull();
-    expect(root(fixture).textContent).toContain('Der lokale Zwischenspeicher wurde gelöscht.');
-    expect(root(fixture).textContent).toContain('Lokalen Zwischenspeicher gelöscht');
+    expect(root(fixture).textContent).toContain('Die Daten auf diesem Gerät wurden gelöscht.');
+    expect(root(fixture).textContent).toContain('Daten auf diesem Gerät gelöscht');
   });
 
   it('gibt Verlaufstexte nie als HTML aus', async () => {
@@ -111,7 +111,8 @@ describe('Settings (Einstellungen & Datenschutz)', () => {
       const fixture = await renderAs('trainer', 'trainer@example.test');
       expect(toggle(fixture)?.checked).toBe(false);
       expect(root(fixture).textContent).toContain('trainer@example.test');
-      expect(root(fixture).querySelector('header')?.textContent).toContain('gilt dagegen für dein Konto');
+      expect(root(fixture).querySelector('header')?.textContent).toContain('gelten nur für dieses Gerät');
+      expect(toggle(fixture)?.closest('tk-card')?.textContent).toContain('Gilt für dein Konto auf allen Geräten');
       expect(firebase.notifications.docs.size).toBe(0);
     });
 
@@ -259,7 +260,7 @@ describe('Settings (Einstellungen & Datenschutz)', () => {
       expect(buttons()).toEqual(['Neu berechnen', 'Prüfen']);
     });
 
-    it('fehlende Freigabe in der Cloud: Hinweis statt Knöpfe', async () => {
+    it('fehlende Freigabe: Hinweis statt Knöpfe', async () => {
       firebase = new FakeFirebase();
       firebase.playerStats.markerError = { code: 'permission-denied' };
       await TestBed.configureTestingModule({ imports: [Settings], providers: [...provideFakeFirebase(firebase)] }).compileComponents();
@@ -267,7 +268,7 @@ describe('Settings (Einstellungen & Datenschutz)', () => {
       const fixture = TestBed.createComponent(Settings);
       await vi.waitFor(() => {
         fixture.detectChanges();
-        expect(card(fixture)?.textContent).toContain('Die Freigabe in der Cloud fehlt noch');
+        expect(card(fixture)?.textContent).toContain('Noch nicht verfügbar');
       });
       expect([...card(fixture)!.querySelectorAll('button')].filter((entry) => !entry.closest('tk-info'))).toEqual([]);
     });
@@ -298,7 +299,7 @@ describe('Settings (Einstellungen & Datenschutz)', () => {
       await ready(fixture);
       expect(select(fixture)!.options).toHaveLength(16);
       expect(select(fixture)!.value).toBe('HE');
-      expect(root(fixture).textContent).toContain('Solange nichts gewählt ist, gilt Hessen');
+      expect(root(fixture).textContent).toContain('Ohne Auswahl gilt Hessen');
     });
 
     it('speichert das gewählte Land in den Teameinstellungen', async () => {

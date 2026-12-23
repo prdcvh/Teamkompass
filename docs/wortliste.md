@@ -16,6 +16,7 @@ dürfen in keinem sichtbaren Text mehr vorkommen. Begründete Ausnahmen stehen i
    Hinweise zu Gesundheit, Datenschutz und Einwilligung sowie wer etwas sehen kann. Kürzen ja, verstecken nein.
 3. **Keine Technik-Wörter.** Ausnahme: dort, wo man das Wort zum Handeln braucht, etwa eine Dateiendung.
 4. **Knöpfe sagen, was passiert:** „Spieler anlegen“, „Event löschen“. Kein Pluszeichen im Text.
+   In Listenzeilen genügt „Löschen“ oder „Bearbeiten“; der Vorlesetext nennt dann den Eintrag („Löschen: Testspiel“).
 5. **Fehlertexte sagen, was passiert ist und was man tun kann:** „Die Datei konnte nicht gelesen werden. Bitte wähle sie
    noch einmal.“
 6. **Du-Form, kurze Sätze**, verständlich ab 12 Jahren.

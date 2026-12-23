@@ -43,7 +43,7 @@ describe('Events: Kalenderdatei (SCRUM-179)', () => {
     it(`${role} sieht den Button und lädt nur kommende Termine ohne Personendaten`, async () => {
       const root = await render(role);
       const box = root.querySelector('[data-testid="calendar-export"]')!;
-      expect(box.textContent).toContain('aktualisiert sich nicht');
+      expect(box.textContent).toContain('ändert sich danach nicht von selbst');
       box.querySelector('button')!.click();
       expect(saved).toHaveLength(1);
       expect(saved[0].name).toMatch(/^teamkompass-.+\.ics$/);

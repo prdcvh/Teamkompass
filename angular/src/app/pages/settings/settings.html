@@ -52,9 +52,9 @@
           />
         </label>
         <div class="muted">
-          Geht an <strong>{{ notifications.accountEmail() }}</strong>, wenn vergangene Trainings noch nicht bewertet sind.
+          Geht an <strong>{{ notifications.accountEmail() }}</strong>, wenn vergangene Trainings noch nicht bewertet sind. Gilt für dein Konto auf allen Geräten.
           <tk-info topic="Erinnerung per E-Mail">
-            <p>Der Schalter gilt für dein Konto auf allen Geräten. Am Anfang ist er aus.</p>
+            <p>Am Anfang ist der Schalter aus.</p>
             <p>Wir nutzen die Adresse deines Kontos und speichern sie nicht noch einmal.</p>
             <p>Jede E-Mail enthält einen Abmeldelink.</p>
           </tk-info>
@@ -89,7 +89,7 @@
             }
           </select>
         </label>
-        <p class="muted">Für den Schulferien-Hinweis in der Planung.</p>
+        <p class="muted">Für den Schulferien-Hinweis in der Planung. Ohne Auswahl gilt Hessen.</p>
         @if (teamSettings.load() === 'error') {
           <div>
             <button tkButton type="button" (click)="teamSettings.start()">Erneut laden</button>
@@ -178,9 +178,9 @@
           </select>
         </label>
         <div class="muted">
-          Bestimmt Formationen und Spielerzahl in der Aufstellung.
+          Bestimmt Formationen und Spielerzahl in der Aufstellung. Ohne Auswahl gilt 11:11.
           <tk-info topic="Spielform">
-            <p>Ohne Auswahl gilt 11:11. Danach richtet sich auch der Aufstellungsvorschlag. 3:3 wird ohne Torwart gespielt.</p>
+            <p>Danach richtet sich auch der Aufstellungsvorschlag. 3:3 wird ohne Torwart gespielt.</p>
             <p>Bei einzelnen Spielen lässt sich die Spielform in der Aufstellung ändern.</p>
           </tk-info>
         </div>
@@ -307,10 +307,10 @@
   </tk-card>
 
   <tk-dialog [open]="confirmClear()" title="Daten auf diesem Gerät löschen?" (closed)="confirmClear.set(false)">
-    <p>Gelöscht werden nur die Teamdaten auf diesem Gerät. Für das Team bleibt alles gespeichert.</p>
+    <p>Gelöscht werden nur die Teamdaten auf diesem Gerät. Was für das Team gespeichert ist, bleibt erhalten.</p>
     <div class="confirm-actions">
       <button tkButton type="button" (click)="confirmClear.set(false)">Abbrechen</button>
-      <button tkButton type="button" variant="primary" (click)="clear()">Löschen</button>
+      <button tkButton type="button" variant="primary" (click)="clear()">Daten löschen</button>
     </div>
   </tk-dialog>
 </section>

@@ -89,8 +89,9 @@ describe('Profil: Feldtests (SCRUM-263)', () => {
     });
     const reference = text(q(fixture, '[data-protocol="sprint-10"] [data-testid="field-test-reference"]'));
     // 1,85 s ist die schnellste Zeit → positiver z-Wert (umgepolt), Index über 50.
-    expect(reference).toMatch(/z-Wert \(richtungsbereinigt\) ?\+1,\d – positiv heißt besser/);
-    expect(reference).toContain('Normierter Index (50 + 10 · z, nicht gekappt – kein Perzentil)6');
+    expect(reference).toMatch(/Abstand zum Schnitt \(z-Wert\) ?\+1,\d – positiv heißt besser als der Schnitt/);
+    expect(reference).toMatch(/Index \(50 = Schnitt der Gruppe\) ?6/);
+    expect(reference).toContain('Der Index ist 50 + 10 · z, ohne Grenze nach oben oder unten – kein Perzentil.');
     expect(reference).toContain('Perzentilrang erst ab 10 Spielern (jetzt 5).');
     expect(reference).toContain('eigener Jahrgang · Zeitraum 20.11.2026–20.11.2026');
     expect(reference).toContain('Messmethode Lichtschranke');

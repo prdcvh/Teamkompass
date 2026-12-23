@@ -32,7 +32,8 @@ describe('Profil: Entwicklungsraster', () => {
   it('bisherige Eventnoten heißen „Eventnoten im Schnitt“ und bleiben unverändert; das Raster steht getrennt daneben', async () => {
     const { fixture } = await renderProfile();
     await settle(fixture);
-    expect(text(q(fixture, '[data-testid="legacy-model-note"]'))).toContain('Eventnoten (bisheriges Modell)');
+    expect(text(q(fixture, '[data-testid="legacy-model-note"]'))).toContain('kein Entwicklungsprofil');
+    expect(text(q(fixture, '[data-testid="grades-uncalibrated"]'))).toContain('Eventnoten (bisheriges Modell)');
     const legacy = qa(fixture, '.bars')[0];
     expect([...legacy.querySelectorAll('.bar')].map((bar) => bar.getAttribute('aria-label'))).toEqual(['Einsatz gut (2,0)', 'Fehlerquote gut (2,0)', 'Spielwirkung gut (2,0)', 'Lernfähigkeit gut (2,0)']);
     // Ohne Beobachtung nur die Statuszeile, obwohl es Eventnoten gibt (keine Umrechnung, keine 0; SCRUM-482).
@@ -74,7 +75,7 @@ describe('Profil: Entwicklungsraster', () => {
     const { fixture, firebase } = await renderProfile();
     TestBed.inject(SessionService).displayName.set('Pascal Trainer');
     await settle(fixture);
-    clickByText(fixture, '[data-testid="competence-card"] button', '+ Beobachtung');
+    clickByText(fixture, '[data-testid="competence-card"] button', 'Beobachtung eintragen');
     await settle(fixture);
     const dialog = q(fixture, 'tk-competence-observation-dialog')!;
     typeInto(dialog.querySelector<HTMLSelectElement>('[data-testid="observation-event"]')!, 'e2', 'change');
@@ -95,7 +96,7 @@ describe('Profil: Entwicklungsraster', () => {
   it('ohne Einstufung wird nichts gespeichert', async () => {
     const { fixture, firebase } = await renderProfile();
     await settle(fixture);
-    clickByText(fixture, '[data-testid="competence-card"] button', '+ Beobachtung');
+    clickByText(fixture, '[data-testid="competence-card"] button', 'Beobachtung eintragen');
     await settle(fixture);
     q(fixture, 'tk-competence-observation-dialog form')!.dispatchEvent(new Event('submit'));
     await settle(fixture);

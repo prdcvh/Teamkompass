@@ -98,7 +98,7 @@ describe('Access (Zugänge: Spieler, Scouts und Medizin)', () => {
   it('erzeugt einen Code, zeigt ihn einmalig und verwirft ihn beim Schließen', async () => {
     const fixture = await render();
     const dialog = await openInvite(fixture);
-    expect(text(dialog.querySelector('h2'))).toBe('Zugang erzeugen');
+    expect(text(dialog.querySelector('h2'))).toBe('Zugang anlegen');
     fill(dialog.querySelector<HTMLSelectElement>('select[name="player"]')!, 'p1', 'change');
     // Seit SCRUM-114 keine Wahl Spieler/Eltern mehr.
     expect(dialog.querySelector('select[name="role"]')).toBeNull();
@@ -226,7 +226,7 @@ describe('Access (Zugänge: Spieler, Scouts und Medizin)', () => {
     expect(q(fixture, '#access-tab-scouts')!.getAttribute('aria-selected')).toBe('true');
     expect(q(fixture, '.head button')).toBeNull();
     expect(q<HTMLAnchorElement>(fixture, '.head a')!.getAttribute('href')).toBe('/scout-zugang');
-    expect(text(q(fixture, '.head a'))).toBe('+ Scout-Zugang anlegen');
+    expect(text(q(fixture, '.head a'))).toBe('Scout-Zugang anlegen');
   });
 
   it('führt im Reiter Medizin zum Anlegen eines Medizin-Zugangs (SCRUM-170)', async () => {
@@ -234,7 +234,7 @@ describe('Access (Zugänge: Spieler, Scouts und Medizin)', () => {
     await openPhysios(fixture);
     expect(q(fixture, '#access-tab-physios')!.getAttribute('aria-selected')).toBe('true');
     expect(q<HTMLAnchorElement>(fixture, '.head a')!.getAttribute('href')).toBe('/medizin-zugang');
-    expect(text(q(fixture, '.head a'))).toBe('+ Medizin-Zugang anlegen');
+    expect(text(q(fixture, '.head a'))).toBe('Medizin-Zugang anlegen');
     expect(text(root(fixture))).toContain('Status, Abwesenheiten, Verletzungen und Messwerte');
     firebase.access.memberDocs.delete('u4');
     await (fixture.componentInstance as unknown as { access: { reload(): Promise<void> } }).access.reload();

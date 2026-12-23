@@ -234,7 +234,7 @@ describe('Profil: Einwilligung (SCRUM-245)', () => {
     });
     expect(q(fixture, '.lock')).toBeNull();
     expect(q(fixture, '.health-lock')).toBeNull();
-    expect(qa(fixture, '.block-head button').map(text)).toEqual(expect.arrayContaining(['+ Eintrag', '+ Messung']));
+    expect(qa(fixture, '.block-head button').map(text)).toEqual(expect.arrayContaining(['Abwesenheit eintragen', 'Messung eintragen']));
   });
 
   it('fremder Verein ohne dokumentierte Einwilligung: Hinweis mit Sprung zur Einwilligung, kein „+ Eintrag“', async () => {
@@ -247,9 +247,9 @@ describe('Profil: Einwilligung (SCRUM-245)', () => {
     expect(text(q(fixture, '#einwilligung'))).toContain('offen – Gesundheitsdaten gesperrt');
     expect(text(q(fixture, '.health-lock'))).toContain('fehlt die dokumentierte Einwilligung');
     const labels = qa(fixture, '.block-head button').map(text);
-    expect(labels).not.toContain('+ Eintrag');
-    expect(labels).not.toContain('+ Messung');
-    expect(labels).toContain('+ Förderplan');
+    expect(labels).not.toContain('Abwesenheit eintragen');
+    expect(labels).not.toContain('Messung eintragen');
+    expect(labels).toContain('Förderplan anlegen');
     const target = q<HTMLElement>(fixture, '#einwilligung')!;
     target.scrollIntoView = vi.fn();
     clickByText(fixture, '.health-lock button', 'Zur Einwilligung');
@@ -263,6 +263,6 @@ describe('Profil: Einwilligung (SCRUM-245)', () => {
       expect(q(fixture, '.block')).not.toBeNull();
     });
     expect(q(fixture, '.lock')).toBeNull();
-    expect(qa(fixture, '.block-head button').map(text)).toContain('+ Eintrag');
+    expect(qa(fixture, '.block-head button').map(text)).toContain('Abwesenheit eintragen');
   });
 });
