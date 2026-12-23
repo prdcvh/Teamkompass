@@ -260,13 +260,14 @@ export class RsvpService {
     const before = this.processed.get(id);
     // Unverändert, oder es gab nie eine Rückmeldung: nichts zu lesen.
     if (before === key || (before === undefined && key === 'open')) return 0;
+    const startedAt = this.absences.stamp();
     try {
       const doc = await this.ratingsApi.readRatingDoc(event.id, player.id);
       const next = rsvpAbsenceRating(doc ? ratingFromDoc(doc) : null, response, { hideReason });
       if (next) {
         await this.ratingsApi.saveRating(event.id, player.id, docFromRating(next, { clearAuto: true }), doc);
         // Nach einer Zusage greift die normale Abwesenheits-Automatik wieder (z. B. inzwischen verletzt gemeldet).
-        if (next.attendance === 'open') await this.absences.reconcilePlayer(player, [event]);
+        if (next.attendance === 'open') await this.absences.reconcilePlayer(player, [event], { startedAt });
       }
       this.processed.set(id, key);
       return next ? 1 : 0;

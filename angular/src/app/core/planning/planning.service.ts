@@ -251,6 +251,7 @@ export class PlanningService {
     // Den Kader schon vorher holen (für das Vorbelegen danach): sein Start setzt den Sync-Status zurück und darf
     // eine Fehlermeldung des Anlegens nicht überdecken.
     const players = creates.length > 0 ? this.squad.whenLoaded() : Promise.resolve([]);
+    const startedAt = this.absenceSync.stamp();
     let done = 0;
     let failure: string | null = null;
     this.keptLate = 0;
@@ -266,7 +267,7 @@ export class PlanningService {
       failure = `Es wurden nur ${done} von ${total} Terminänderungen übernommen. ${retryHint} ${reason}`;
     }
     // Die Blöcke zum Anlegen kommen zuerst: die ersten `done` neuen Trainings stehen sicher in der Datenbank.
-    await this.prefillAbsences(creates.slice(0, Math.min(done, creates.length)), await players);
+    await this.prefillAbsences(creates.slice(0, Math.min(done, creates.length)), await players, startedAt);
     return failure;
   }
 
@@ -274,9 +275,9 @@ export class PlanningService {
    * Neu angelegte Serien-Trainings: Spieler mit Abwesenheit oder Verletzung an dem Tag gleich als „Fehlt“ vorbelegen
    * (SCRUM-159/SCRUM-164). Die Abwesenheiten werden je Spieler nur einmal gelesen.
    */
-  private async prefillAbsences(created: readonly { readonly id: string; readonly data: Readonly<Record<string, unknown>> }[], players: readonly Player[]): Promise<void> {
+  private async prefillAbsences(created: readonly { readonly id: string; readonly data: Readonly<Record<string, unknown>> }[], players: readonly Player[], startedAt: number): Promise<void> {
     if (created.length === 0) return;
-    await this.absenceSync.reconcileEvents(created.map((entry) => eventFromDoc(entry.id, entry.data)), players, { fresh: true });
+    await this.absenceSync.reconcileEvents(created.map((entry) => eventFromDoc(entry.id, entry.data)), players, { fresh: true, startedAt });
   }
 
   /** Ergebnis in Worten, z. B. „2 Trainings wurden angelegt, 3 Termine wurden angepasst.“ */

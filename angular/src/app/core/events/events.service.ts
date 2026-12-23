@@ -162,10 +162,11 @@ export class EventsService {
     const edited = previous !== undefined && parseSeriesEventId(id) !== null && JSON.stringify(docFromEvent(previous)) !== JSON.stringify(docFromEvent(event));
     const data = edited ? { ...docFromEvent(event), seriesEdited: true } : docFromEvent(event);
     // Bestehendes Event nur ändern: Hat es inzwischen jemand gelöscht, entsteht es nicht neu (SCRUM-513).
+    const startedAt = this.absences.stamp();
     void (draft.id === null ? this.eventsApi.saveEvent(id, data) : this.eventsApi.updateEvent(id, data))
       .then(() => this.sync.clearError())
       // Neues Event oder neues Datum: Spieler mit Abwesenheit im Zeitraum automatisch auf „Fehlt“ setzen (SCRUM-80).
-      .then(() => (!previous || previous.date !== event.date ? this.absences.reconcileEvent(event, this.squad.players()) : 0))
+      .then(() => (!previous || previous.date !== event.date ? this.absences.reconcileEvent(event, this.squad.players(), startedAt) : 0))
       .catch((error) => this.failEventWrite(id, error, `„${event.title}“ konnte nicht gespeichert werden.`));
     return {};
   }
@@ -186,6 +187,7 @@ export class EventsService {
     // Spiele vor dem Saisonbeginn würden sonst gleich nach dem Anlegen aus der Liste verschwinden.
     if (created.some((event) => event.date < this.seasonStart())) this.showAllSeasons();
     if (!this.sync.isFailed()) this.sync.state.set('syncing');
+    const startedAt = this.absences.stamp();
     try {
       await this.eventsApi.saveEventsBatch(created.map((event) => ({ id: event.id, data: docFromEvent(event) })));
     } catch (error) {
@@ -194,7 +196,7 @@ export class EventsService {
     }
     this.sync.clearError();
     // Spieler mit Abwesenheit im Zeitraum automatisch auf „Fehlt“ setzen (SCRUM-80), wie beim einzelnen Anlegen.
-    void this.absences.reconcileEvents(created, this.squad.players(), { fresh: true }).catch((error) => console.error(error));
+    void this.absences.reconcileEvents(created, this.squad.players(), { fresh: true, startedAt }).catch((error) => console.error(error));
     return '';
   }
 

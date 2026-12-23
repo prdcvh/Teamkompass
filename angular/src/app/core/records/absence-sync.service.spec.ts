@@ -2,8 +2,11 @@ import { TestBed } from '@angular/core/testing';
 import { AuthService } from '../auth/auth.service';
 import { TeamSwitch } from '../auth/team-switch.service';
 import { eventFromDoc } from '../events/event';
+import { EventsService } from '../events/events.service';
 import { PlayerRecordsApi } from '../firebase/player-records.api';
-import { type Player, playerFromDoc } from '../player/player';
+import { PlayersApi } from '../firebase/players.api';
+import { type Player, draftFromPlayer, playerFromDoc } from '../player/player';
+import { SquadService } from '../player/squad.service';
 import { CurrentTeam, LAST_TEAM_KEY } from '../team/current-team.service';
 import { FakeFirebase, provideFakeFirebase } from '../testing/fake-firebase';
 import { AbsenceSyncService } from './absence-sync.service';
@@ -11,7 +14,7 @@ import { AbsenceSyncService } from './absence-sync.service';
 /** SCRUM-519: Die Namen übersprungener Spieler gehören nur zu dem Team und Konto, in dem sie angefallen sind. */
 describe('AbsenceSyncService – Hinweisliste bei Teamwechsel und Abmelden', () => {
   let sync: AbsenceSyncService;
-  const player: Player = playerFromDoc('p1', { name: 'Gast Spieler', number: 7, status: 'Krank', consentStatus: 'pending' });
+  const player: Player = playerFromDoc('p1', { name: 'Gast Spieler', number: 7, birthdate: '2012-05-01', positions: ['ZM'], injuryUntil: '2026-09-01', consentStatus: 'pending' });
   const event = eventFromDoc('e1', { type: 'Training', title: 'Training', date: '2026-10-05', intensity: 2 });
 
   beforeEach(async () => {
@@ -37,6 +40,7 @@ describe('AbsenceSyncService – Hinweisliste bei Teamwechsel und Abmelden', () 
     Teamwechsel: async () => {
       expect(await TestBed.inject(TeamSwitch).switchTo('gast-b')).toBe(true);
       expect(TestBed.inject(CurrentTeam).id()).toBe('gast-b');
+      TestBed.tick();
     },
     Abmelden: async () => {
       await TestBed.inject(AuthService).signOut();
@@ -49,6 +53,24 @@ describe('AbsenceSyncService – Hinweisliste bei Teamwechsel und Abmelden', () 
     expect(sync.lockedSkips()).toEqual([{ id: 'p1', name: 'Gast Spieler' }]);
     await leave[how]();
     expect(sync.lockedSkips()).toEqual([]);
+  });
+
+  it.each(['Ohne Wechsel', 'Teamwechsel', 'Abmelden'] as const)('Speichern mit späterem Abgleich (%s): Name nur ohne Wechsel in der Liste', async (how) => {
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    const squad = TestBed.inject(SquadService);
+    await squad.whenLoaded();
+    squad.players.set([player]);
+    vi.spyOn(TestBed.inject(PlayersApi), 'savePlayer').mockReturnValue(gate);
+    vi.spyOn(TestBed.inject(EventsService), 'whenLoaded').mockResolvedValue([event]);
+    vi.spyOn(TestBed.inject(PlayerRecordsApi), 'readPlayerRecords').mockResolvedValue([{ id: 'a1', data: { label: 'Urlaub', from: '2026-10-01', to: '2026-10-10' } }]);
+    const reconcile = vi.spyOn(sync, 'reconcilePlayer');
+    expect(squad.save({ ...draftFromPlayer(player), injuryUntil: '' })).toEqual({});
+    if (how !== 'Ohne Wechsel') await leave[how]();
+    release();
+    await vi.waitFor(() => expect(reconcile).toHaveBeenCalled());
+    await reconcile.mock.results[0].value;
+    expect(sync.lockedSkips()).toEqual(how === 'Ohne Wechsel' ? [{ id: 'p1', name: 'Gast Spieler' }] : []);
   });
 
   const runs = {

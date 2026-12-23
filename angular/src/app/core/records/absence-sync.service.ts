@@ -27,6 +27,8 @@ export interface ReconcilePlayerOptions {
    * „Fehlt“ dauerhaft (siehe `keepPastOpenInjury`), nur künftige werden zurückgesetzt.
    */
   readonly keepPastOpenInjury?: boolean;
+  /** `stamp()` vom Beginn des Ablaufs, wenn er vor dem Abgleich noch speichert oder liest (SCRUM-519). */
+  readonly startedAt?: number;
 }
 
 /**
@@ -69,6 +71,11 @@ export class AbsenceSyncService {
     });
   }
 
+  /** Stand der Hinweisliste; vor dem ersten `await` holen und an den Abgleich mitgeben. */
+  stamp(): number {
+    return this.generation;
+  }
+
   /** Dürfen für den Spieler Gesundheitsdaten (auch als Grund in der Bewertung) gespeichert werden? */
   mayStore(player: Player): boolean {
     return mayStoreHealth(player, this.team.id());
@@ -76,8 +83,8 @@ export class AbsenceSyncService {
 
   /**
    * Grund für „Fehlt“ in der Rückmeldung: wie berechnet; bei widerrufener Einwilligung nur „Fehlt“ ohne Grund (SCRUM-248);
-   * 'skip', wenn in einem fremden Verein die Einwilligung fehlt (dann Hinweis merken, SCRUM-245). Wer vorher liest, gibt
-   * als `startedAt` den Stand vom Beginn mit, sonst landet der Hinweis nach einem Teamwechsel beim neuen Team.
+   * 'skip', wenn in einem fremden Verein die Einwilligung fehlt (dann Hinweis merken, SCRUM-245). Wer vorher speichert oder
+   * liest, gibt als `startedAt` den `stamp()` vom Beginn mit, sonst landet der Hinweis nach einem Teamwechsel beim neuen Team.
    */
   allowedReason(player: Player, reason: string | null, startedAt: number = this.generation): string | null | 'skip' {
     if (!reason) return reason;
@@ -87,8 +94,8 @@ export class AbsenceSyncService {
   }
 
   /** Neues oder verschobenes Event: für alle Spieler prüfen. Rückgabe: Anzahl geänderter Bewertungen. */
-  reconcileEvent(event: TeamEvent, players: readonly Player[]): Promise<number> {
-    return this.reconcileEvents([event], players);
+  reconcileEvent(event: TeamEvent, players: readonly Player[], startedAt?: number): Promise<number> {
+    return this.reconcileEvents([event], players, { startedAt });
   }
 
   /**
@@ -96,10 +103,10 @@ export class AbsenceSyncService {
    * es kann noch keine automatisch gesetzte Bewertung geben) wird eine Bewertung nur gelesen, wenn der Spieler an
    * dem Tag fehlt; so bleiben es auch bei vielen Terminen wenige Lesezugriffe.
    */
-  async reconcileEvents(events: readonly TeamEvent[], players: readonly Player[], options: { readonly fresh?: boolean } = {}): Promise<number> {
+  async reconcileEvents(events: readonly TeamEvent[], players: readonly Player[], options: { readonly fresh?: boolean; readonly startedAt?: number } = {}): Promise<number> {
     const dated = events.filter((event) => event.date && !event.deleting);
     if (this.session.role() !== 'trainer' || dated.length === 0 || players.length === 0) return 0;
-    const startedAt = this.generation;
+    const startedAt = options.startedAt ?? this.generation;
     const results = await Promise.all(
       players.map(async (player) => {
         const absences = await this.readAbsences(player);
@@ -120,7 +127,7 @@ export class AbsenceSyncService {
   /** Geänderter Spieler (Status, „verletzt bis“ oder Abwesenheiten): für alle Events dieses Spielers prüfen. */
   async reconcilePlayer(player: Player, events: readonly TeamEvent[], options: ReconcilePlayerOptions = {}): Promise<number> {
     if (this.session.role() !== 'trainer') return 0;
-    const startedAt = this.generation;
+    const startedAt = options.startedAt ?? this.generation;
     const absences = options.absences ?? (await this.readAbsences(player));
     if (!absences) return 0;
     const pastBefore = options.pastBefore ?? '';

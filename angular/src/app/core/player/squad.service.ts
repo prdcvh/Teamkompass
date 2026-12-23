@@ -207,6 +207,7 @@ export class SquadService {
       player = { ...player, consentDate: player.consentDate || today, consentBy: this.session.email() ?? '', consentByUid: this.session.uid() ?? '' };
     }
     if (!this.sync.isFailed()) this.sync.state.set('syncing');
+    const startedAt = this.absences.stamp();
     void this.playersApi
       .savePlayer(id, docFromPlayer(player))
       .then(() => this.sync.clearError())
@@ -220,7 +221,7 @@ export class SquadService {
         const wasOpen = isOpenInjury(previous);
         const open = isOpenInjury(player);
         const events = await this.injector.get(EventsService).whenLoaded();
-        await this.absences.reconcilePlayer(player, events, wasOpen || open ? { pastBefore: today, keepPastOpenInjury: wasOpen && !open } : {});
+        await this.absences.reconcilePlayer(player, events, { startedAt, ...(wasOpen || open ? { pastBefore: today, keepPastOpenInjury: wasOpen && !open } : {}) });
       })
       .catch((error) => this.failWrite(error, `„${player.name}“ konnte nicht gespeichert werden.`));
     return {};

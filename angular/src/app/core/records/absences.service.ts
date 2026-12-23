@@ -55,17 +55,18 @@ export class AbsencesService {
    * verloren geht (SCRUM-164). Rückgabe: Anzahl geänderter Bewertungen.
    */
   async reconcileAbsences(playerId: string, absences: readonly Absence[]): Promise<number> {
+    const startedAt = this.absenceSync.stamp();
     const player = (await this.squad.whenLoaded()).find((entry) => entry.id === playerId);
     if (!player) return 0;
     // Fremder Verein ohne Einwilligung (SCRUM-245): wie der allgemeine Abgleich – „Fehlt“ mit Grund überspringen.
     if (this.profile.playerId() !== playerId || this.profile.loading() || this.profile.error() || !this.absenceSync.mayStore(player)) {
-      return this.absenceSync.reconcilePlayer(player, await this.events.whenLoaded(), { absences });
+      return this.absenceSync.reconcilePlayer(player, await this.events.whenLoaded(), { absences, startedAt });
     }
     let changed = 0;
     for (const { event, rating } of this.profile.items()) {
       if (event.deleting) continue; // nimmt keine Bewertungen mehr an (SCRUM-513)
       // Widerrufene Einwilligung: nur „Fehlt“ ohne Grund (SCRUM-248, siehe AbsenceSyncService.allowedReason).
-      const reason = this.absenceSync.allowedReason(player, unavailabilityReason(player, absences, event.date));
+      const reason = this.absenceSync.allowedReason(player, unavailabilityReason(player, absences, event.date), startedAt);
       if (reason === 'skip') continue;
       const next = autoAbsenceRating(rating, reason);
       if (!next) continue;
