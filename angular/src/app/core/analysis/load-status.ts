@@ -213,6 +213,8 @@ export interface LoadCoverage {
   readonly historyWeeks: number;
   /** Datum des letzten erfassten Termins (auch älter als 4 Wochen) oder null. */
   readonly lastObserved: string | null;
+  /** Jüngster Termin der letzten 4 Wochen ohne eingetragene Anwesenheit – Ziel von „Anwesenheit nachtragen“ (SCRUM-512). */
+  readonly latestUnrecordedId: string | null;
   readonly sufficient: boolean;
   readonly issues: readonly LoadCoverageIssue[];
   /** Die Lücken in einer Zeile (leer, wenn genügend Angaben). */
@@ -236,6 +238,7 @@ export function loadCoverage(items: readonly EventRating[], today: string, estim
   const observedItems = inWindow.filter(({ item }) => recorded(item));
   const observed = observedItems.length;
   const unrecorded = inWindow.length - observed;
+  const latestUnrecordedId = inWindow.filter(({ item }) => !recorded(item)).sort((a, b) => a.ago - b.ago)[0]?.item.event.id ?? null;
   const participated = observedItems.filter(({ item }) => tookPart(item));
   const estimatedMinutes = participated.filter(({ item }) => estimated(item)).length;
   const historyWeeks = [1, 2, 3].filter((week) => observedItems.some(({ ago }) => ago >= week * 7 && ago <= week * 7 + 6)).length;
@@ -268,7 +271,7 @@ export function loadCoverage(items: readonly EventRating[], today: string, estim
   if (unrecorded) parts.push(`${unrecorded} ohne Anwesenheit`);
   parts.push(`Vergleich aus ${historyWeeks} von 3 Wochen`);
   if (estimatedMinutes) parts.push(`Minuten bei ${estimatedMinutes} ${estimatedMinutes === 1 ? 'Teilnahme' : 'Teilnahmen'} geschätzt`);
-  return { observed, unrecorded, sessions: participated.length, estimatedMinutes, historyWeeks, lastObserved, sufficient: issues.length === 0, issues, issueText: issues.map((issue) => issue.text).join(' · '), summary: parts.join(' · ') };
+  return { observed, unrecorded, sessions: participated.length, estimatedMinutes, historyWeeks, lastObserved, latestUnrecordedId, sufficient: issues.length === 0, issues, issueText: issues.map((issue) => issue.text).join(' · '), summary: parts.join(' · ') };
 }
 
 /** Text für „Noch nicht beurteilbar“: „Angaben ergänzen: …“ mit den konkreten Schritten. */

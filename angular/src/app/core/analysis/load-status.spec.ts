@@ -46,6 +46,11 @@ describe('Handlungsstufen und Datenstatus (SCRUM-269)', () => {
     expect(JSON.stringify(result)).not.toMatch(/%/);
   });
 
+  it('nennt den jüngsten Termin ohne Anwesenheit im 4-Wochen-Fenster (Ziel zum Nachtragen, SCRUM-512)', () => {
+    expect(risk([...normalWeeks, open(30), open(9), open(2)]).coverage.latestUnrecordedId).toBe('e2-5');
+    expect(risk([...normalWeeks, open(30)]).coverage.latestUnrecordedId).toBeNull();
+  });
+
   it('nur Termine ohne eingetragene Anwesenheit: nicht beurteilbar', () => {
     const result = risk([open(1), open(3), open(8), open(10), open(15), open(22)]);
     expect(result.status).toBe('insufficient');

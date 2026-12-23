@@ -28,7 +28,6 @@ import { ComplaintSignal } from './complaint-signal';
 import { LoadExplanationCard } from './load-explanation';
 import { duplicateItemsHint } from '../../core/analysis/counted-sessions';
 import { extraLoads, injuryRisk, playerLoadCurve } from '../../core/analysis/risk';
-import { loadSplitText, loadWeekLabel } from '../../core/analysis/extra-sessions';
 import { ExtraSessionsService } from '../../core/analysis/extra-sessions.service';
 import { ExtraSessionsCard } from './extra-sessions-card';
 import { canCreateLoadReport } from '../../core/analysis/load-report';
@@ -40,7 +39,6 @@ import { SquadService } from '../../core/player/squad.service';
 import { SyncService } from '../../core/shell/sync.service';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
-import { InfoButton } from '../../ui/info-button/info-button';
 import { Status } from '../../ui/status/status';
 import { GrowthLoadCard } from './growth-load-card';
 import { GrowthReviewsService } from '../../core/records/growth-reviews.service';
@@ -64,7 +62,7 @@ import { healthLockedMessage, mayStoreHealth } from '../../core/player/consent';
 /** Spielerprofil (Figma: Profil Desktop/Handy): Kopfbereich, Notenverlauf, Kompetenzprofil, Verfügbarkeit, Statistik, Eventhistorie. */
 @Component({
   selector: 'app-profile',
-  imports: [Button, Card, Status, ProfileExtras, LoadReportAction, LoadCurveCard, GrowthLoadCard, ConsentPanel, GradeReleasePanel, SelfReportHistory, LearningSummary, CohortCard, GradeTrendCard, CompetenceCard, TacticDiagnosticsCard, BehaviorObservationsCard, ComplaintSignal, InfoButton, LoadExplanationCard, ExtraSessionsCard, SelfAssessmentCard],
+  imports: [Button, Card, Status, ProfileExtras, LoadReportAction, LoadCurveCard, GrowthLoadCard, ConsentPanel, GradeReleasePanel, SelfReportHistory, LearningSummary, CohortCard, GradeTrendCard, CompetenceCard, TacticDiagnosticsCard, BehaviorObservationsCard, ComplaintSignal, LoadExplanationCard, ExtraSessionsCard, SelfAssessmentCard],
   templateUrl: './profile.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -155,9 +153,6 @@ export class Profile implements OnInit {
     const player = this.player();
     return player ? this.extraSessions.sessionsFor(player.id) : null;
   });
-  protected readonly loadWeekLabel = loadWeekLabel;
-  protected readonly loadSplitText = loadSplitText;
-
   /** Belastungsprotokoll (SCRUM-139): erst wenn auch Abwesenheiten und Messwerte geladen sind. */
   protected readonly reportAllowed = computed(() => {
     const player = this.player();
@@ -240,7 +235,6 @@ export class Profile implements OnInit {
     return scoreLabel(entry.grade, this.entryScale(entry));
   }
   protected gradeToPercent = gradeToPercent;
-  protected numberLabel = numberLabel;
 
   protected age(birthdate: string): string {
     const age = ageFromBirthdate(birthdate);
