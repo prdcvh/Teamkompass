@@ -11,7 +11,7 @@ import {
 } from '../../core/analysis/development-view';
 import { DevelopmentViewService } from '../../core/analysis/development-view.service';
 import { SessionService } from '../../core/auth/session.service';
-import { MATURITY_BAND_NOTE } from '../../core/records/maturity-note';
+import { TEAM_COMPARISON_NOTE } from '../../core/records/maturity-comparison';
 import { SquadService } from '../../core/player/squad.service';
 import { addDays, formatDate, isIsoDate, todayIso } from '../../core/shared/dates';
 import { TeamService } from '../../core/team/team.service';
@@ -20,7 +20,7 @@ import { Card } from '../../ui/card/card';
 
 /**
  * Entwicklungsansicht in der Teamanalyse (SCRUM-258, nur Trainer): Spieler, Einsatzminuten und Verfügbarkeit je
- * Geburtsquartal und Reifegruppe. Rein lesend – ein Wechsel von Zeitraum oder Jahrgang rechnet nur die Auswertung neu und
+ * Geburtsquartal und Reife im Team-Vergleich (SCRUM-386). Rein lesend – ein Wechsel von Zeitraum oder Jahrgang rechnet nur die Auswertung neu und
  * verändert weder Noten noch Rangfolge, Aufstellung oder Stammdaten. Die Rechnung steht in `development-view.ts`.
  */
 @Component({
@@ -44,7 +44,7 @@ export class DevelopmentViewCard {
 
   protected readonly groups = DEVELOPMENT_GROUPS;
   protected readonly groupLabels = GROUP_LABELS;
-  protected readonly bandNote = MATURITY_BAND_NOTE;
+  protected readonly comparisonNote = TEAM_COMPARISON_NOTE;
   protected readonly quarterLabels = QUARTER_LABELS;
   protected readonly smallBelow = SMALL_GROUP_BELOW;
 

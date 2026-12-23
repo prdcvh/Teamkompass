@@ -3,6 +3,7 @@
  * und Belastung. Rechnet wie die bisherige App (Alt-App app.js: gameResult, teamStats, renderMetrics,
  * renderLeaders, nextUpcomingEvent). Noten sind Schulnoten: kleiner ist besser.
  */
+import { countedEvents } from '../analysis/counted-sessions';
 import { type TeamEvent } from '../events/event';
 import type { Player } from '../player/player';
 import { type EventRating, attendanceCount, averageGrade, gradedEvents } from '../profile/profile';
@@ -53,8 +54,9 @@ export interface TeamRecord {
   readonly goalsAgainst: number;
 }
 
+/** Bilanz; ein doppelt eingetragenes Spiel zählt einmal (SCRUM-497). */
 export function teamRecord(events: readonly TeamEvent[], today: string): TeamRecord {
-  const results = events.map((event) => matchResult(event, today)).filter((result) => result !== null);
+  const results = countedEvents(events).map((event) => matchResult(event, today)).filter((result) => result !== null);
   return {
     wins: results.filter((result) => result.outcome === 'Sieg').length,
     draws: results.filter((result) => result.outcome === 'Unentschieden').length,
@@ -162,7 +164,7 @@ export function dashboardFigures(data: readonly PlayerData[], events: readonly T
   return {
     squad: data.length,
     fit: data.filter(({ player, absences }) => effectiveStatus(player, absences, today) === 'Fit').length,
-    events: events.length,
+    events: countedEvents(events).length,
     teamGrade: grades.length ? roundGrade(grades.reduce((sum, grade) => sum + grade, 0) / grades.length) : null,
     record: teamRecord(events, today),
     ...loadCounts(data.map(({ player, items, absences, measurements, extraSessions }) => injuryRisk(player, items, absences, measurements, now, null, extraSessions ?? null).status)),

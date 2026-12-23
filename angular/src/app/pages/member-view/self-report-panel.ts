@@ -37,6 +37,7 @@ import {
 import { addDays } from '../../core/shared/dates';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
+import { InfoButton } from '../../ui/info-button/info-button';
 import { Scale } from '../../ui/scale/scale';
 
 /**
@@ -46,7 +47,7 @@ import { Scale } from '../../ui/scale/scale';
  */
 @Component({
   selector: 'tk-self-report-panel',
-  imports: [Button, Card, Scale],
+  imports: [Button, Card, InfoButton, Scale],
   templateUrl: './self-report-panel.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -130,10 +131,12 @@ export class SelfReportPanel {
     return [formatDate(event.date) + (event.startTime ? `, ${event.startTime} Uhr` : ''), event.type].join(' · ');
   }
 
-  /** Bezug auf die tatsächlich absolvierte Einheit und den Zeitpunkt der Angabe (SCRUM-270). */
-  protected exertionHint(event: TeamEvent): string {
-    const whom = this.parent() ? 'so, wie sie sich für dein Kind angefühlt hat' : 'so, wie sie sich für dich angefühlt hat';
-    return `Gemeint ist nur diese Einheit vom ${formatDate(event.date)}, wie sie tatsächlich gelaufen ist – ${whom}, nicht der ganze Tag und nicht der Plan. Am besten bald nach dem Ende angeben.`;
+  /** Kurzfassung unter der Skala (SCRUM-468): Bezug auf diese Einheit (SCRUM-270). */
+  protected readonly exertionHint = computed(() => `Nur diese Einheit – so, wie sie sich für ${this.parent() ? 'dein Kind' : 'dich'} angefühlt hat.`);
+
+  /** Ausführlich hinter dem Info-Knopf: die tatsächlich absolvierte Einheit, nicht Tag oder Plan (SCRUM-270). */
+  protected exertionDetails(event: TeamEvent): string {
+    return `Gemeint ist nur diese Einheit vom ${formatDate(event.date)}, wie sie tatsächlich gelaufen ist – nicht der ganze Tag und nicht der Plan.`;
   }
 
   /** „offen bis Mittwoch, 04.11.“ (Ende des Folgetags). */

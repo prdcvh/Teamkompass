@@ -1238,6 +1238,7 @@ service cloud.firestore {
       // Gemeinsame Pruefungen fuer selfReports und wellness (SCRUM-138, siehe oben).
       function selfReportAllowed(playerId, eventId) {
         return exists(/databases/$(database)/documents/teams/$(teamId)/events/$(eventId))
+          && get(/databases/$(database)/documents/teams/$(teamId)/events/$(eventId)).data.get('deleting', null) == null
           && exists(/databases/$(database)/documents/teams/$(teamId)/events/$(eventId)/ratings/$(playerId))
           && get(/databases/$(database)/documents/teams/$(teamId)/events/$(eventId)/ratings/$(playerId)).data.get('attendance', '') in ['present', 'limited']
           && request.resource.data.playerId == playerId
@@ -1278,11 +1279,31 @@ service cloud.firestore {
                 && data.get('painLevel', null) <= 10)));
       }
 
+      // ---------------------------------------------------------------------------------------------
+      // Termin loeschen ohne Reste (SCRUM-513): Bewertungen, ihre Kopien, interne Notizen, Zu-/Absagen, Taktikszenen und
+      // die Angaben der Spieler lassen sich nur an einem Termin speichern, den es gibt und der nicht gerade geloescht wird.
+      // Vorher konnte ein zweiter Trainer (oder ein alter Tab, der erst spaeter sendet) waehrend oder nach dem Loeschen
+      // Daten anlegen, die dann ohne Termin liegen blieben.
+      // - "deleting" (Kennung des Loeschlaufs) setzt die App am Termin, bevor sie aufraeumt. Fehlt das Feld oder ist es
+      //   null, ist der Termin aktiv - alle bestehenden Termine und alle aelteren App-Versionen brauchen also nichts zu tun.
+      // - getAfter: Termin und Bewertungen duerfen im selben Schreibvorgang kommen (Sicherung einspielen). Gibt es den
+      //   Termin danach nicht, scheitert der Zugriff und damit das Speichern.
+      // - Loeschen geht immer, auch ohne Termin: So lassen sich unterbrochene Loeschlaeufe und Altlasten aufraeumen.
+      // - Jeder Termin zaehlt einmal zum Lese-Limit der Regeln (20 je Schreibvorgang). Die App schreibt deshalb nur
+      //   Bewertungen weniger Termine in einem Block (event-blocks.ts).
+      // ---------------------------------------------------------------------------------------------
+      function eventActive(eventId) {
+        return getAfter(/databases/$(database)/documents/teams/$(teamId)/events/$(eventId)).data.get('deleting', null) == null;
+      }
+
       match /events/{eventId} {
         // Scouts lesen keine Event-Dokumente (Event-Notizen sind Freitext des Trainers); was sie von einem
         // Termin brauchen (Datum, Art, Titel, Gegner, Ergebnis), steht in scoutProfiles.
         allow read: if readsEvents() || isClubAdminOfTeam();
-        allow write: if isTrainer();
+        // Anlegen nur mit Datum (SCRUM-513): Eine spaet gesendete Teilaenderung (z. B. nur das Aufwaermprogramm) darf einen
+        // geloeschten Termin nicht als unsichtbaren Rest ohne Datum wieder anlegen.
+        allow create: if isTrainer() && request.resource.data.get('date', null) is string;
+        allow update, delete: if isTrainer();
 
         // Bewertung (SCRUM-115): Das vollstaendige Dokument (Anwesenheit, Teilnoten, Minuten, Tore, Vorlagen und der
         // Kommentar "note") liest und schreibt nur noch der Trainer. Spieler und Eltern lesen stattdessen zwei Kopien,
@@ -1294,7 +1315,8 @@ service cloud.firestore {
         // Der Kommentar steht in keiner Kopie: Spieler und Eltern sehen ihn nie. selfReportAllowed() (unten) liest die
         // Anwesenheit weiter per get() aus ratings/{playerId}; das ist von diesen Leseregeln unabhaengig.
         match /ratings/{playerId} {
-          allow read, write: if isTrainer();
+          allow read, delete: if isTrainer();
+          allow create, update: if isTrainer() && eventActive(eventId);
         }
 
         // Werte-Kopie. Gezielter Abruf durch Spieler/Eltern wie bisher bei ratings (SCRUM-234): auch fuer Termine ohne
@@ -1303,6 +1325,7 @@ service cloud.firestore {
           allow get: if isTrainer() || isClubAdminOfTeam() || (isPlayerFor(playerId) && (resource == null || resource.data.get('playerId', null) == playerId));
           allow list: if isTrainer() || isClubAdminOfTeam();
           allow create, update: if isTrainer()
+            && eventActive(eventId)
             && request.resource.data.keys().hasOnly(['playerId', 'attendance', 'minutes', 'goals', 'assists'])
             && request.resource.data.playerId == playerId;
           allow delete: if isTrainer();
@@ -1319,6 +1342,7 @@ service cloud.firestore {
                   && resource.data.ratedAt <= get(gradeReleasePath(playerId)).data.publishedUntil)));
           allow list: if isTrainer() || isClubAdminOfTeam();
           allow create, update: if isTrainer()
+            && eventActive(eventId)
             && request.resource.data.keys().hasOnly(['playerId', 'grade', 'effort', 'technique', 'tactics', 'comprehension', 'scale', 'ratedAt'])
             && request.resource.data.playerId == playerId
             && request.resource.data.ratedAt == request.time;
@@ -1328,7 +1352,8 @@ service cloud.firestore {
         // Interne Trainer-Notizen zu einer Bewertung. Bewusst ein eigener Pfad, den Spieler, Eltern, Medizin und
         // Scouts nie lesen (kein Eintrag fuer player/parent/physio/scout).
         match /privateNotes/{playerId} {
-          allow read, write: if isTrainer();
+          allow read, delete: if isTrainer();
+          allow create, update: if isTrainer() && eventActive(eventId);
         }
 
         // Zu-/Absagen (SCRUM-175): Spieler bzw. Eltern antworten nur fuer den eigenen Spieler (Dokument-ID =
@@ -1353,7 +1378,7 @@ service cloud.firestore {
             && (request.resource.data.get('reason', '') == ''
               || (!consentRevoked(playerId)
                 && (isOwnTeam() || get(playerPath(playerId)).data.get('consentStatus', 'pending') == 'granted')))
-            && exists(/databases/$(database)/documents/teams/$(teamId)/events/$(eventId))
+            && eventActive(eventId)
             && request.resource.data.keys().hasOnly(['playerId', 'status', 'reason', 'by', 'updatedAt'])
             && request.resource.data.playerId == playerId
             && request.resource.data.status in ["yes", "no"]
@@ -1742,7 +1767,7 @@ service cloud.firestore {
           && validTacticScene(request.resource.data)
           && request.resource.data.byUid == request.auth.uid
           && exists(playerPath(request.resource.data.playerId))
-          && exists(/databases/$(database)/documents/teams/$(teamId)/events/$(request.resource.data.eventId));
+          && eventActive(request.resource.data.eventId);
         allow update: if false;
         allow delete: if isTrainer();
       }

@@ -11,13 +11,20 @@ tk-self-report-panel .sr {
   gap: var(--tk-space-3);
   min-width: 0;
 }
-tk-self-report-panel h2,
+/* Die Überschrift im Dialog eines Info-Knopfs behält ihre eigene Gestaltung (SCRUM-468). */
+tk-self-report-panel h2:not(:where(tk-info) *),
 tk-self-report-panel p,
 tk-self-report-panel legend {
   margin: 0;
 }
-tk-self-report-panel h2 {
+tk-self-report-panel h2:not(:where(tk-info) *) {
   font-size: var(--tk-text-lg, 18px);
+}
+tk-self-report-panel .sr-title {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--tk-space-2);
+  min-width: 0;
 }
 tk-self-report-panel .sr-head {
   display: flex;

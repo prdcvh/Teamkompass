@@ -70,7 +70,7 @@ test("Trainer liest und schreibt alles Wesentliche", async () => {
   for (const path of ["players/p1", "players/p2", "events/e1", "events/e1/ratings/p2", "events/e1/privateNotes/p1", "opponents/o1", "meta/lineup", "meta/settings", "meta/planning", "meta/breaks", "players/p1/absences/a1", "players/p1/measurements/m1", "players/p1/developmentPlans/f1"]) await canRead("coach", path);
   const db = as("coach");
   await assertSucceeds(setDoc(doc(db, t("players/p3")), { name: "neu" }));
-  await assertSucceeds(setDoc(doc(db, t("events/e2")), { title: "neu" }));
+  await assertSucceeds(setDoc(doc(db, t("events/e2")), { title: "neu", date: "2026-12-22" }));
   await assertSucceeds(setDoc(doc(db, t("meta/planning")), { series: { s2: { weekday: 4 } } }, { merge: true }));
   await assertSucceeds(setDoc(doc(db, t("meta/breaks")), { breaks: { b2: { name: "Herbstferien", startDate: "2026-10-26", endDate: "2026-11-08" } } }, { merge: true }));
   await assertSucceeds(setDoc(doc(db, t("events/e1/ratings/p3")), { playerId: "p3" }));

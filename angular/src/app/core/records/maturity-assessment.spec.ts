@@ -14,11 +14,11 @@ describe('Reife-Kompass: Erklärung der Einordnung (SCRUM-256)', () => {
     expect(pahSentence(166, 181)).toBe('etwa 91,7 % der geschätzten Erwachsenengröße (heute 166 cm, geschätzt ca. 181 cm erwachsen)');
   });
 
-  it('frische, unauffällige Daten: Einordnung wie bisher, mit Datengrundlage, Eingabestand und Methodenversion', () => {
+  it('frische, unauffällige Daten: belastbarer Wert, mit Datengrundlage, Eingabestand und Methodenversion', () => {
     const result = assessMaturity(normal, born, inputs, today);
     const latest = maturityAt(normal[1], born, inputs)!;
-    expect(result.status).toBe('classified');
-    expect(result.band).toBe(latest.band);
+    expect(result.status).toBe('usable');
+    expect(result.statusText).toBe('');
     expect(result.latest?.percent).toBe(latest.percent);
     expect(result.causes).toEqual([]);
     expect(result.basis).toMatchObject({
@@ -39,7 +39,6 @@ describe('Reife-Kompass: Erklärung der Einordnung (SCRUM-256)', () => {
       const result = assessMaturity(normal, born, { ...inputs, motherHeight: null, fatherHeight: null }, today);
       expect(result.status).toBe('not-calculated');
       expect(result.latest).toBeNull();
-      expect(result.band).toBeNull();
       expect(result.statusText).toBe('nicht eingeordnet');
       expect(result.causes).toEqual(['Größe beider Eltern']);
       expect(result.basis.heightCount).toBe(2);
@@ -62,12 +61,11 @@ describe('Reife-Kompass: Erklärung der Einordnung (SCRUM-256)', () => {
   it('veraltet (älter als 90 Tage): Wert mit Datum bleibt, aber keine Einordnung', () => {
     const result = assessMaturity(normal, born, inputs, '2027-01-15');
     expect(result.status).toBe('stale');
-    expect(result.band).toBeNull();
     expect(result.latest?.date).toBe('2026-10-01');
     expect(result.statusText).toBe(ASSESSMENT_STATUS_TEXT.stale);
     expect(result.causes[0]).toContain('106 Tage alt');
     // genau 90 Tage = noch aktuell
-    expect(assessMaturity(normal, born, inputs, '2026-12-30').status).toBe('classified');
+    expect(assessMaturity(normal, born, inputs, '2026-12-30').status).toBe('usable');
   });
 
   describe('widersprüchliche Hinweise → „Einordnung unsicher – prüfen“ mit Ursachen, keine Mehrheit', () => {
@@ -75,7 +73,6 @@ describe('Reife-Kompass: Erklärung der Einordnung (SCRUM-256)', () => {
       const series = [normal[0], m('b', '2026-10-01', 165, 51, { quality: 'flagged', flags: ['height-spread'] })];
       const result = assessMaturity(series, born, inputs, today);
       expect(result.status).toBe('uncertain');
-      expect(result.band).toBeNull();
       expect(result.statusText).toBe('Einordnung unsicher – prüfen');
       expect(result.causes[0]).toContain('01.10.2026 ist zur Prüfung markiert');
       expect(result.causes[0]).toContain('Auch nach der 3. Messung');
@@ -90,7 +87,7 @@ describe('Reife-Kompass: Erklärung der Einordnung (SCRUM-256)', () => {
       expect(marked.basis.quality.flagged).toBe(1);
       expect(marked.status).toBe('uncertain');
       const confirmed = assessMaturity([normal[0], { ...flagged, review: { at: '2026-10-02T10:00:00Z', by: 'Trainer', byUid: 'c1' } }], born, inputs, today);
-      expect(confirmed.status).toBe('classified');
+      expect(confirmed.status).toBe('usable');
       expect(confirmed.latest).toEqual(marked.latest);
       expect(confirmed.basis.quality.flagged).toBe(0);
     });
@@ -148,7 +145,7 @@ describe('Reife-Kompass: Erklärung der Einordnung (SCRUM-256)', () => {
     // Cumming-Beispiel Spieler B: 172,5 cm, 184,7 cm → 93,4 %; ±5,3 cm → 90,8 bis 96,2 %
     const point = maturityAt({ id: 'x', date: '2025-11-05', height: 172.5, weight: 55 }, '2012-05-05', { sex: 'm', parentsConsent: true, motherHeight: 167.6, fatherHeight: 172.7 })!;
     const range = maturityRange(point, 'm');
-    expect(range).toMatchObject({ lowPercent: 90.8, highPercent: 96.2, boundaries: [95], errorCm: ADULT_HEIGHT_ERROR_90_CM.m });
+    expect(range).toMatchObject({ lowPercent: 90.8, highPercent: 96.2, errorCm: ADULT_HEIGHT_ERROR_90_CM.m });
     expect(ADULT_HEIGHT_ERROR_90_CM.f).toBe(4.3);
   });
 
