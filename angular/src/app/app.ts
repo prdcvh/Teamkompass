@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { AuthService } from './core/auth/auth.service';
@@ -10,7 +11,7 @@ import { Button } from './ui/button/button';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, Button],
+  imports: [NgTemplateOutlet, RouterOutlet, Button],
   templateUrl: './app.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

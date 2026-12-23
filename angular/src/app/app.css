@@ -9,7 +9,7 @@ app-root > .boot {
   text-align: center;
 }
 
-/* Hinweis auf eine neue App-Version: unten mittig, über der Tab-Leiste. */
+/* Hinweis auf eine neue App-Version: unten mittig, über der Tab-Leiste (vor der Anmeldung: .in-flow weiter unten). */
 app-root > .update {
   position: fixed;
   inset-inline: var(--tk-space-4);
@@ -36,6 +36,15 @@ app-root > .update.load-error {
   top: var(--tk-space-2);
   bottom: auto;
   inset-inline: auto;
+  box-sizing: border-box;
+  width: calc(100% - 2 * var(--tk-space-4));
+  margin-block: var(--tk-space-2);
+}
+
+/* Vor der Anmeldung (SCRUM-498): gleiche Karte, aber oben im Seitenfluss. Sie liegt so nie auf Links oder Knöpfen und
+   überlappt auch nicht mit dem festklebenden Fehlerhinweis darüber. */
+app-root > .update.in-flow {
+  position: static;
   box-sizing: border-box;
   width: calc(100% - 2 * var(--tk-space-4));
   margin-block: var(--tk-space-2);

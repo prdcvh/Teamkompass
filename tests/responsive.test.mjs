@@ -488,3 +488,58 @@ test('Entwicklungsraster: kein seitliches Scrollen bei 200 % Schrift (390 px, SC
     assert.deepEqual(result, { page: 390, window: 390, outside: [] });
   });
 });
+
+// SCRUM-498: „Neue Version verfügbar“ lag am Handy auf der Anmeldeseite auf „Mit Einladungscode registrieren“. Vor der
+// Anmeldung steht der Hinweis deshalb oben im Seitenfluss: jeder Link und Knopf muss sich antippen lassen, auch ganz unten.
+/** Läuft im Browser: Links, Knöpfe und Felder, deren Mitte nach dem Heranscrollen von etwas anderem verdeckt ist. */
+function measureCovered() {
+  const problems = [];
+  const check = (where) => {
+    for (const el of document.querySelectorAll('a[href], button, input')) {
+      if (where === 'herangescrollt') el.scrollIntoView({ block: 'nearest' });
+      const r = el.getBoundingClientRect();
+      const y = r.y + r.height / 2;
+      if (r.width === 0 || y < 0 || y > innerHeight) continue;
+      if (!el.contains(document.elementFromPoint(r.x + r.width / 2, y))) problems.push(`${where}: „${el.textContent.trim() || el.name}“ verdeckt`);
+    }
+  };
+  scrollTo(0, 0);
+  check('oben');
+  scrollTo(0, document.documentElement.scrollHeight);
+  check('ganz unten');
+  check('herangescrollt');
+  return problems;
+}
+
+test('Anmeldung und Registrierung: der Versionshinweis verdeckt keinen Link und Knopf (SCRUM-498)', { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
+  buildOnce();
+  const views = {
+    anmelden: ['/anmelden?as=none'],
+    'passwort vergessen': ['/anmelden?as=none', '#reset-open'],
+    einladungscode: ['/anmelden?as=none', '#tab-code'],
+    registrieren: ['/registrieren?as=none&code=ABCDEFGHJKLMNPQR'],
+  };
+  const failures = [];
+  await withCleanup(async (cleanup) => {
+    const { base, browser } = await startServerAndBrowser(cleanup);
+    for (const [width, height] of [[390, 844], [320, 844], [320, 568], [1280, 800]]) {
+      const mobile = width < 768;
+      const context = await browser.newContext({ viewport: { width, height }, isMobile: mobile, hasTouch: mobile, serviceWorkers: 'block' });
+      cleanup.add(`Context ${width}×${height}`, () => context.close());
+      const page = await openPage(context);
+      for (const [name, [route, click]] of Object.entries(views)) {
+        await page.goto(base + route);
+        await page.waitForSelector('form');
+        if (click) await page.locator(click).click();
+        // Einblend-Animationen der Anmeldung abwarten; den Hinweis über den Dienst auslösen (ohne Service Worker).
+        await page.waitForTimeout(900);
+        await page.evaluate(() => window.ng.getComponent(document.querySelector('app-root')).update.ready.set(true));
+        await page.waitForSelector('app-root > .update');
+        const problems = await page.evaluate(measureCovered);
+        if (problems.length) failures.push(`${width}×${height} ${name}: ${problems.join('; ')}`);
+      }
+      await context.close();
+    }
+  });
+  assert.deepEqual(failures, [], `Verdeckte Links oder Knöpfe:\n${failures.join('\n')}`);
+});
