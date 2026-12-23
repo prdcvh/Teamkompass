@@ -145,7 +145,7 @@ describe('MemberView (Ansicht für Spieler, Eltern und Medizin)', () => {
       expect(text(fixture)).not.toContain('Notenverlauf');
       expect(text(fixture)).not.toContain('Kompetenzprofil');
       expect(text(fixture)).not.toContain('Notenschnitt');
-      expect(text(fixture, '.release-note')).toContain('Noten erscheinen hier, sobald der Trainer sie veröffentlicht');
+      expect(text(fixture, '.release-note')).toContain('Noten erscheinen hier, sobald der Trainer sie veröffentlicht. Einsätze, Tore, Vorlagen und Anwesenheit sind immer sichtbar.');
       expect(text(fixture)).toContain('55 Min. · 2 Tore · 1 Vorlagen');
       expect(text(fixture)).toContain('Verfügbarkeit');
       expect(text(fixture)).toContain('Einsatzminuten55');

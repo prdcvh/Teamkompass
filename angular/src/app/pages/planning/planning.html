@@ -58,7 +58,7 @@
       <h2>Pausen</h2>
       <button tkButton size="sm" type="button" (click)="openNewBreak()">Pause anlegen</button>
     </div>
-    <p class="muted">Beim Speichern einer Pause werden alle Trainings darin gelöscht, auch bewertete – Spiele bleiben.</p>
+    <p class="muted">Beim Speichern einer Pause werden alle Trainings darin gelöscht, auch bewertete, und Serien legen dort keine neuen an – Spiele bleiben.</p>
     @if (planning.breaks().length === 0) {
       <tk-card>
         <div class="empty">

@@ -52,7 +52,7 @@ describe('Situationsrätsel im Tab „Wissen“ (SCRUM-193)', () => {
     expect(visibleText(intro)).not.toContain('Zeitmarke');
     expect(intro.querySelector('tk-info')!.textContent).toContain('Zeitmarke');
     const header = root(fixture).querySelector('.head')!;
-    expect(visibleText(header)).toContain('diese Seite sehen nur Trainer');
+    expect(visibleText(header)).toContain('diese Seite sehen nur Trainer; Spieler und Eltern sehen nur ihren Lernpfad und die Rätsel.');
   });
 
   it('zeigt, welche Situation das Team noch nicht versteht, mit Quote und häufigstem Fehler', async () => {

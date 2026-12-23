@@ -57,10 +57,11 @@
 
               @if (v.historic) {
                 <div class="note" data-testid="development-historic">
-                  Vergangener Zeitraum: Die Reife steht nur da, wo die Angaben damals schon vorlagen.
+                  Vergangener Zeitraum: Die Reife steht nur da, wo die Angaben laut Datum damals schon vorlagen. Wurde eine Messung
+                  erst später mit altem Datum eingetragen, erkennt die App das nicht.
                   <tk-info topic="Reife in einem vergangenen Zeitraum">
                     <p>Fehlt der Nachweis zum Ende des Zeitraums, steht „nicht eingeordnet – keine historische Einordnung vorhanden“. Die heutige Reife wird nicht rückwirkend unterstellt.</p>
-                    <p>Nachträglich eingetragene Messungen mit altem Datum lassen sich nicht erkennen.</p>
+                    <p>Eine später eingetragene Messung mit altem Datum zählt also mit, als hätte sie damals schon vorgelegen.</p>
                   </tk-info>
                 </div>
               }

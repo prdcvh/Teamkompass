@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { SessionService } from '../../core/auth/session.service';
 import type { FakeFirebase } from '../../core/testing/fake-firebase';
 import { clickByText, q, qa, renderProfile, settle, text, typeInto } from './testing/profile-fixture';
+import { visibleText } from '../../core/testing/visible-text';
 
 /** Entwicklungsraster im Spielerprofil (SCRUM-266): getrennt von den Eventnoten, „nicht erhoben“, Index nur mit Grundlage. */
 describe('Profil: Entwicklungsraster', () => {
@@ -33,6 +34,10 @@ describe('Profil: Entwicklungsraster', () => {
     const { fixture } = await renderProfile();
     await settle(fixture);
     expect(text(q(fixture, '[data-testid="legacy-model-note"]'))).toContain('kein Entwicklungsprofil');
+    // SCRUM-268/339: Kennzeichnung der bisherigen Noten ohne Klick lesbar; die Fachwörter stehen hinter „?“.
+    const grades = visibleText(q(fixture, '[data-testid="legacy-model-note"]')!.closest('tk-card')!);
+    expect(grades).toContain('Bisherige Bewertungsart: Es ist nicht festgelegt, wofür jede Note steht, und nicht bekannt, auf wie vielen Beobachtungen sie beruht.');
+    expect(grades).not.toContain('unkalibriert');
     expect(text(q(fixture, '[data-testid="grades-uncalibrated"]'))).toContain('Eventnoten (bisheriges Modell)');
     const legacy = qa(fixture, '.bars')[0];
     expect([...legacy.querySelectorAll('.bar')].map((bar) => bar.getAttribute('aria-label'))).toEqual(['Einsatz gut (2,0)', 'Fehlerquote gut (2,0)', 'Spielwirkung gut (2,0)', 'Lernfähigkeit gut (2,0)']);
@@ -61,6 +66,7 @@ describe('Profil: Entwicklungsraster', () => {
     expect(index).toContain('Einstellung Version 1 · Hypothese Grundlagenbereich (bis U13) (Hypothese, nicht wissenschaftlich festgelegt) · Raster raster-1');
     expect(index).toContain('Grundlage: 10 Beobachtung(en) an 2 Tag(en)');
     expect(index).toContain('kein Talentwert');
+    expect(visibleText(q(fixture, '[data-testid="competence-index"]')!)).toContain('Wie stark jeder Bereich zählt, ist eine Annahme und nicht wissenschaftlich festgelegt.');
   });
 
   it('zu wenig Daten: „Kein Gesamtindex“ mit Grund', async () => {

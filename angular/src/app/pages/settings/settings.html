@@ -52,10 +52,10 @@
           />
         </label>
         <div class="muted">
-          Geht an <strong>{{ notifications.accountEmail() }}</strong>, wenn vergangene Trainings noch nicht bewertet sind. Gilt für dein Konto auf allen Geräten.
+          Geht an <strong>{{ notifications.accountEmail() }}</strong>, wenn vergangene Trainings noch nicht bewertet sind. Gilt für dein Konto auf allen Geräten. Die Adresse wird dafür nicht noch einmal gespeichert.
           <tk-info topic="Erinnerung per E-Mail">
             <p>Am Anfang ist der Schalter aus.</p>
-            <p>Wir nutzen die Adresse deines Kontos und speichern sie nicht noch einmal.</p>
+            <p>Wir nutzen die Adresse deines Kontos.</p>
             <p>Jede E-Mail enthält einen Abmeldelink.</p>
           </tk-info>
         </div>
@@ -282,7 +282,7 @@
     <div class="panel">
       <h2>Aktivitätsverlauf</h2>
       @if (workspace.activity().length === 0) {
-        <p class="muted">Noch keine Einträge.</p>
+        <p class="muted">Noch keine Einträge auf diesem Gerät.</p>
       } @else {
         <ul class="log">
           @for (item of workspace.activity(); track item.id) {

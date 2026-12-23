@@ -111,7 +111,7 @@ import { CompetenceObservationDialog } from './competence-observation-dialog';
                 @if (indexValue(); as idx) {
                   <div class="index" data-testid="competence-index">
                     <strong>Gesamtindex (optional): {{ decimal(idx.value) }} von {{ max }}</strong> – entspricht etwa „{{ stepLabel(idx.value) }}“.
-                    <p class="muted">Zusammenfassung für dieses Profil – kein Talentwert und kein Vergleich mit anderen Spielern.</p>
+                    <p class="muted">Zusammenfassung für dieses Profil – kein Talentwert und kein Vergleich mit anderen Spielern. Wie stark jeder Bereich zählt, ist eine Annahme und nicht wissenschaftlich festgelegt.</p>
                     <tk-disclosure summary="So entsteht der Gesamtindex">
                     <p>Gewichte: {{ weightsText(idx.weights) }}.</p>
                     <p>Einstellung Version {{ idx.configVersion }} · {{ profileLabel(idx.weightProfile) }} (Hypothese, nicht wissenschaftlich festgelegt) · Raster {{ idx.framework }}.</p>

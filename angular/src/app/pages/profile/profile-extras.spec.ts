@@ -4,6 +4,7 @@ import { BehaviorSubject } from 'rxjs';
 import { LayoutService } from '../../core/shell/layout.service';
 import { SessionService } from '../../core/auth/session.service';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
+import { visibleText } from '../../core/testing/visible-text';
 import { Profile } from './profile';
 import { clickByText, isMobile, q, qa, root, settle, text, typeInto, renderProfileExtras } from './testing/profile-fixture';
 
@@ -40,6 +41,16 @@ describe('Profile: Zusatzdaten', () => {
     expect(card).toContain('cm/Jahr');
     expect(card).toContain('Messqualität nicht dokumentiert');
     expect(qa(fixture, 'tk-growth-velocity-card tbody tr').length).toBeGreaterThan(0);
+  });
+
+  it('Wachstumsverlauf: fehlende Werte sind direkt am Diagramm erklärt (SCRUM-339)', async () => {
+    const fixture = await renderExtras('trainer', (f) => {
+      f.records.playerRecords.set('p1/measurements', new Map([
+        ['me1', { date: '2026-01-10', height: '150', weight: '40' }],
+        ['me2', { date: '2026-06-10', height: '153', weight: '42' }],
+      ]));
+    });
+    expect(visibleText(q(fixture, 'tk-growth-velocity-card')!)).toContain('Wo kein Balken steht, gibt es keinen Wert.');
   });
 
   it('die laufende Verletzung überlagert den Status und trennt Verfügbarkeit und Belastung', async () => {

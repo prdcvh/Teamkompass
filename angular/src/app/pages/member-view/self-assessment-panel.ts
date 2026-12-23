@@ -55,7 +55,7 @@ import { Card } from '../../ui/card/card';
                 <button tkButton type="submit" variant="primary" [disabled]="service.saving() || changes().size === 0">{{ service.saving() ? 'Wird gespeichert …' : 'Speichern' }}</button>
                 <small role="status">{{ saved() ? 'Gespeichert.' : '' }}</small>
               </div>
-              <small>Du kannst jede Antwort später ändern oder mit „keine Antwort“ löschen.</small>
+              <small>Du kannst jede Antwort später ändern oder mit „keine Antwort“ löschen. Gespeichert ist immer nur deine letzte Antwort.</small>
             }
             @case ('error') {
               <p class="error" role="alert">{{ service.error() }}</p>

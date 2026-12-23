@@ -5,6 +5,7 @@ import { TEAM_DATA_PREFIX } from '../../core/device/local-data';
 import { ThemeService } from '../../core/device/theme.service';
 import { WORKSPACE_KEY } from '../../core/device/workspace';
 import { Settings } from './settings';
+import { visibleText } from '../../core/testing/visible-text';
 
 describe('Settings (Einstellungen & Datenschutz)', () => {
   beforeEach(() => localStorage.clear());
@@ -25,7 +26,7 @@ describe('Settings (Einstellungen & Datenschutz)', () => {
     const fixture = await render();
     const headings = [...root(fixture).querySelectorAll('.page > tk-card h2')].map((h) => h.textContent);
     expect(headings).toEqual(['Darstellung', 'Daten auf diesem Gerät', 'Aktivitätsverlauf', 'Wettervorhersage']);
-    expect(root(fixture).textContent).toContain('Noch keine Einträge.');
+    expect(root(fixture).textContent).toContain('Noch keine Einträge auf diesem Gerät.');
   });
 
   it('erklärt den Datenschutz der Wettervorhersage (Open-Meteo)', async () => {
@@ -113,6 +114,7 @@ describe('Settings (Einstellungen & Datenschutz)', () => {
       expect(root(fixture).textContent).toContain('trainer@example.test');
       expect(root(fixture).querySelector('header')?.textContent).toContain('gelten nur für dieses Gerät');
       expect(toggle(fixture)?.closest('tk-card')?.textContent).toContain('Gilt für dein Konto auf allen Geräten');
+      expect(visibleText(root(fixture).querySelector('#email-erinnerung')!)).toContain('Die Adresse wird dafür nicht noch einmal gespeichert.');
       expect(firebase.notifications.docs.size).toBe(0);
     });
 

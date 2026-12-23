@@ -6,6 +6,7 @@ import { SessionService } from '../../core/auth/session.service';
 import { LayoutService } from '../../core/shell/layout.service';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
 import { MemberView } from './member-view';
+import { visibleText } from '../../core/testing/visible-text';
 
 const text = (element: Element | null | undefined) => element?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
 
@@ -46,6 +47,8 @@ describe('Spieleransicht: „So sehe ich mich“', () => {
     expect(root.querySelector<HTMLInputElement>('input[name="afterMistake"][value=""]')!.checked).toBe(true);
     expect(text(root.querySelector('[data-testid="self-assessment-visibility"]'))).toContain('du und deine Trainer');
     expect(text(root.querySelector('[data-testid="self-assessment-visibility"]'))).toContain('deine Eltern');
+    // Auskunft für Kinder und Eltern, was gespeichert wird (SCRUM-406, SCRUM-339).
+    expect(visibleText(panel()!)).toContain('Gespeichert ist immer nur deine letzte Antwort.');
     expect(panel()!.querySelector('textarea, input[type="text"]')).toBeNull();
     expect(save(root).disabled).toBe(true);
   });
