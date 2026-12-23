@@ -8,6 +8,11 @@ tk-learning-panel .learning {
   gap: var(--tk-space-3);
 }
 
+/* Absätze im Hilfetext mit Abstand (gegen das `p { margin: 0 }` oben). */
+tk-learning-panel tk-info p + p {
+  margin-top: var(--tk-space-2);
+}
+
 tk-learning-panel .title-row {
   display: flex;
   align-items: center;

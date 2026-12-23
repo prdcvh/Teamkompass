@@ -20,6 +20,10 @@ tk-self-report-panel legend {
 tk-self-report-panel h2:not(:where(tk-info) *) {
   font-size: var(--tk-text-lg, 18px);
 }
+/* Absätze im Hilfetext mit Abstand: die Regel in base.css liegt in `@layer base` und unterliegt dem `p { margin: 0 }` oben. */
+tk-self-report-panel tk-info p + p {
+  margin-top: var(--tk-space-2);
+}
 tk-self-report-panel .sr-title {
   display: flex;
   align-items: flex-start;
