@@ -232,7 +232,7 @@ describe('Profile (Spielerprofil)', () => {
     });
     expect(navigate).toHaveBeenCalledWith(['/profile', 'p2'], { replaceUrl: true });
     expect(text(q(fixture, '.who'))).toContain('Datennutzung: noch offen');
-    expect(text(root(fixture))).toContain('Für diesen Spieler gibt es noch keine Bewertungen.');
+    expect(qa(fixture, 'tk-section-head').map(text)).toContain('EventhistorieNoch keine Bewertung');
     expect(text(q(fixture, '.grade strong'))).toBe('–');
     expect(firebase.calls).toContain('watchRatingDoc:e1:p2');
   });

@@ -84,3 +84,22 @@ tk-section-head[data-kind][data-framed] {
 tk-section-head > :is(button, a) {
   flex: none;
 }
+
+/* Schmal: Titel über die ganze Breite, darunter Status und Aktion nebeneinander – sonst bricht der Titel mitten im Wort um. */
+@media (max-width: 600px) {
+  tk-section-head[data-kind] {
+    gap: 2px var(--tk-space-3);
+  }
+
+  tk-section-head[data-kind] > .text {
+    display: contents;
+  }
+
+  tk-section-head[data-kind] > .text > .title {
+    flex: 1 0 100%;
+  }
+
+  tk-section-head[data-kind] > .text > .status {
+    flex: 1 1 9rem;
+  }
+}

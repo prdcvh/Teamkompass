@@ -37,7 +37,7 @@ const KIND_LABELS: Readonly<Record<SectionStatusKind, string>> = {
         <ng-content select="tk-info" />
       </div>
       @if (status(); as text) {
-        <p class="status"><span class="marker" aria-hidden="true"></span>@if (label(); as word) {<b>{{ word }}:</b>{{ ' ' }}}{{ text }}</p>
+        <p class="status"><span class="marker" aria-hidden="true"></span>@if (label(); as word) {<strong>{{ word }}:</strong>{{ ' ' }}}{{ text }}</p>
       }
     </div>
     <ng-content />

@@ -66,10 +66,17 @@ describe('Profil: kompakte Darstellung (SCRUM-450)', () => {
     expect(infoButton(risk, 'Details zur Belastung')).not.toBeNull();
   });
 
-  it('Entwicklungsraster: Einleitung hinter „?“, ein Kurzstatus ohne Beobachtung, Kriterien in einer Aufklappzeile', async () => {
-    const { fixture } = await renderProfile();
+  it('Entwicklungsraster: Einleitung hinter „?“, ein Kurzstatus ohne aktuelle Beobachtung, Kriterien in einer Aufklappzeile', async () => {
+    const { fixture } = await renderProfile({
+      setup: (firebase) =>
+        firebase.competence.observations.set('p1', new Map([['alt', {
+          playerId: 'p1', framework: 'raster-1', criterionId: 'technique.passing', value: 3, date: '2024-01-20', occasion: 'training', eventId: null,
+          position: null, source: 'trainer', note: '', by: 'Trainer', byUid: 'uid-trainer', createdAt: '2024-01-20T18:00:00.000Z',
+        }]])),
+    });
     await settle(fixture);
     const card = q(fixture, '[data-testid="competence-card"]')!;
+    // Es gibt nur eine Beobachtung von vor über einem Jahr; ganz ohne Beobachtung bleibt nur die Statuszeile (SCRUM-482).
     expect(visible(card)).toContain('Nur für Trainer sichtbar');
     expect(visible(card.querySelector('tk-empty[data-testid="competence-basis"]'))).toBe('Noch keine Beobachtung im letzten Jahr – jeder Bereich „nicht erhoben“');
     expect(visible(card)).not.toContain('Je Kriterium zählen die letzten drei');
@@ -144,8 +151,9 @@ describe('Profil: kompakte Darstellung (SCRUM-450)', () => {
 
   it('Taktikdiagnostik ohne Szene: ein Kurzstatus mit Weg zu den Terminen, Erklärung hinter „?“', async () => {
     const card = await renderTactics();
-    const empty = card.querySelector('[data-testid="tactic-empty"]')!;
-    expect(visible(empty)).toMatch(/^Noch keine Szene erfasst\s*\?\s*Zu den Terminen$/);
+    const empty = card.querySelector('tk-section-head')!;
+    expect(visible(card)).toMatch(/^Taktikdiagnostik\s*\?\s*Noch keine Szene erfasst\s*Zu den Terminen$/);
+    expect(card.querySelector('tk-card')).toBeNull();
     // Erfasst wird beim Termin: der Kurzstatus führt direkt dorthin (Link, kein Formular hier).
     expect(text(empty.querySelector('a'))).toBe('Zu den Terminen');
     expect(text(empty)).toContain('Szenen erfasst du auf der Seite eines Termins');
@@ -161,8 +169,8 @@ describe('Profil: kompakte Darstellung (SCRUM-450)', () => {
     return q(fixture, '[data-testid="behavior-observations"]')!;
   };
 
-  it('Beobachtungen: ohne Einschätzung ein kompakter Leerzustand statt eines Kastens je Kriterium', async () => {
-    const { fixture } = await renderProfile();
+  it('Beobachtungen: ohne Einschätzung im heutigen Modell ein kompakter Leerzustand statt eines Kastens je Kriterium', async () => {
+    const { fixture } = await renderProfile({ setup: seedObservations({ alt: { criterionId: 'learning', value: 2, date: '2025-04-01', by: 'Früherer Trainer' } }) });
     const panel = await behavior(fixture);
     expect(panel.querySelectorAll('tk-empty')).toHaveLength(1);
     expect(visible(panel.querySelector('tk-empty'))).toContain('Noch nicht beobachtet: alle 4 Kriterien');
@@ -203,11 +211,18 @@ describe('Profil: kompakte Darstellung (SCRUM-450)', () => {
   });
 
   it('Beobachtungen bei widerrufener Einwilligung: Hinweis sichtbar, Kurzstatus ohne Erfassen-Knöpfe', async () => {
-    const { fixture } = await renderProfile({ id: 'p2', consent: 'revoked' });
+    const { fixture } = await renderProfile({
+      id: 'p2', consent: 'revoked',
+      setup: (firebase) => firebase.records.playerRecords.set('p2/behaviorObservations', new Map([['alt', { criterionId: 'learning', value: 2, date: '2025-04-01', by: 'Früherer Trainer' }]])),
+    });
     const panel = await behavior(fixture);
     expect(visible(panel)).toContain('keine neuen Beobachtungen');
     expect(panel.querySelector('[data-testid="behavior-unobserved"] .unobserved-list button')).toBeNull();
     const competence = q(fixture, '[data-testid="competence-card"]')!;
-    expect(visible(competence)).toContain('Einwilligung widerrufen');
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(visible(competence)).toContain('Nicht freigegeben: Einwilligung widerrufen');
+    });
+    expect(competence.querySelector('button:not(tk-info button)')).toBeNull();
   });
 });

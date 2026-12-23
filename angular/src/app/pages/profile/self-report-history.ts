@@ -103,9 +103,9 @@ export class SelfReportHistory implements OnInit {
     const signal = complaintSignal([...this.reports.wellness().values()], this.today);
     return signal.state === 'reported' ? complaintSignalText(signal) : null;
   });
-  /** Befinden oder Termine laden noch: dann nichts über fehlende Angaben sagen (SCRUM-482). */
+  /** Anstrengung, Befinden oder Termine laden noch: dann nichts über fehlende Angaben sagen (SCRUM-482). */
   protected readonly pending = computed(
-    () => !(this.reports.wellnessReadable() || this.reports.wellnessFailed()) || this.events.load() === 'idle' || this.events.load() === 'loading',
+    () => !this.reports.loaded() || !(this.reports.wellnessReadable() || this.reports.wellnessFailed()) || this.events.load() === 'idle' || this.events.load() === 'loading',
   );
   /** Gar keine Angabe und nichts zu melden: nur die Statuszeile. Beschwerden, Hinweise und Ladefehler bleiben ausführlich. */
   protected readonly empty = computed(

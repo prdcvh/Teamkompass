@@ -58,7 +58,7 @@ tk-extra-sessions-card .xs-import,
 tk-extra-sessions-card .xs {
   grid-template-columns: minmax(0, 1fr);
 }
-tk-extra-sessions-card .xs button {
+tk-extra-sessions-card .xs button:not(:where(tk-info > .trigger)) {
   max-width: 100%;
   white-space: normal;
   line-height: 1.25;
