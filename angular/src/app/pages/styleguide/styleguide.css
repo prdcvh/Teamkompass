@@ -2,9 +2,10 @@
 app-styleguide main {
   display: grid;
   gap: var(--tk-space-6);
-  max-width: 880px;
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 55rem;
   margin: 0 auto;
-  padding: var(--tk-space-6) var(--tk-space-4);
+  padding: var(--tk-gutter);
 }
 
 app-styleguide h1 {
@@ -44,4 +45,8 @@ app-styleguide h3 {
 app-styleguide .muted {
   margin: 0;
   color: var(--tk-muted);
+}
+
+app-styleguide .framed {
+  margin-top: var(--tk-space-4);
 }

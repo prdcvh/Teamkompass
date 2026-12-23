@@ -11,6 +11,7 @@ import { extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { closeServer, withCleanup, withTimeout } from './lifecycle-lib.mjs';
 import { checkDesktopDialog, checkPhoneSheet, checkReducedMotion } from './sheet-checks.mjs';
+import { measureDesign } from './design-measure-lib.mjs';
 
 const root = resolve(fileURLToPath(import.meta.url), '..', '..');
 const angular = join(root, 'angular');
@@ -30,7 +31,7 @@ function loadPlaywright() {
 export const WIDTHS = [320, 360, 390, 768, 1024, 1280, 1440, 1920];
 export const ROUTES = [
   '/start', '/kader', '/events', '/events/e1', '/events/e1/live', '/events/e2', '/events/e3', '/events/e4', '/planung', '/wissen', '/profile', '/profile/p1', '/teamanalyse',
-  '/gegneranalyse', '/aufstellung', '/suche', '/zugaenge', '/trainer-konto', '/scout-zugang', '/medizin-zugang', '/export', '/einstellungen', '/styleguide',
+  '/gegneranalyse', '/aufstellung', '/suche', '/zugaenge', '/trainer-konto', '/scout-zugang', '/medizin-zugang', '/export', '/einstellungen', '/anpassung', '/styleguide',
   '/anmelden?as=none', '/ansicht?as=player', '/ansicht?as=player-email', '/ansicht?as=physio', '/ansicht?as=scout',
   // Registrierung, Teamauswahl und Einstieg (SCRUM-181).
   '/registrieren?as=none&code=ABCDEFGHJKLMNPQR', '/team-waehlen?as=multi', '/willkommen?as=fresh',
@@ -378,7 +379,7 @@ test('Automatische Hinweise: Protokoll erst auf Abruf, Hinweise sichtbar (SCRUM-
       assert.ok(await panel.locator('[data-testid="alert-hint"]').first().isVisible(), `${route}: Hinweis nicht sichtbar`);
       const entry = panel.locator('[data-testid="alert-log-entry"]').first();
       assert.equal(await entry.isVisible(), false, `${route}: Protokoll nicht zugeklappt`);
-      await panel.getByRole('button', { name: /^Protokoll/ }).tap();
+      await panel.getByRole('button', { name: /^Verlauf/ }).tap();
       await entry.waitFor({ state: 'visible', timeout: 5_000 });
     }
     await context.close();
@@ -546,8 +547,8 @@ test('Eventbewertung am Desktop: erste Note ohne Scrollen, ein Scrollbereich, ni
 });
 
 // SCRUM-472: Bei stark vergrößerter Schrift darf die Karte „Entwicklungsraster“ die Seite nicht verbreitern. Die Schriftgrößen
-// der App stehen in px (ein größerer Wert am <html> wirkt nicht), deshalb verdoppelt der Test – wie die Textvergrößerung am
-// Handy – jede berechnete Schriftgröße. Gemessen wird auch der Text selbst: er darf nicht aus der Karte laufen.
+// der App stehen seit SCRUM-313 in rem; dieser Test verdoppelt trotzdem jede berechnete Schriftgröße einzeln, weil das strenger
+// ist: Abstände und Umbrüche wachsen hier nicht mit (die Geräteeinstellung selbst prüfen die Tests zu SCRUM-313 unten). Gemessen wird auch der Text selbst: er darf nicht aus der Karte laufen.
 test('Entwicklungsraster: kein seitliches Scrollen bei 200 % Schrift (390 px, SCRUM-472)', { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
   buildOnce();
   await withCleanup(async (cleanup) => {
@@ -632,6 +633,110 @@ test('Anmeldung und Registrierung am Handy: der Versionshinweis verdeckt keinen 
     }
   });
   assert.deepEqual(failures, [], `Vom Versionshinweis verdeckt:\n${failures.join('\n')}`);
+});
+
+// ---------- Design-Grundwerte (SCRUM-313) ----------
+
+/** Bewusst gekürzt: Bei Namen steht der volle Name im zugänglichen Namen und eine Ansicht weiter, bei Auswahlfeldern in der offenen Liste. */
+const SHORTENED = [
+  /^Text (abgeschnitten|läuft aus)[^:]*: (span\.first|button\.chip)/, // Kärtchen auf dem Spielfeld (SCRUM-429)
+  /^Text abgeschnitten: span\.name \(in span\)/, // Spielfeld auf der Startseite
+  /^Text abgeschnitten: strong \(in a\) „Maximilian Alexander von Hohenzollern/, // Kaderzeile: höchstens zwei Zeilen (SCRUM-309)
+  // Ein Auswahlfeld kann nicht umbrechen: Diese langen Einträge haben schon die volle Zeile und enden bei großer Schrift mit „…“.
+  /^Auswahl abgeschnitten: [^„]*„(Allgemeine Startelf|Eigene Aufstellung|Hypothese Aufbaubereich|Einwilligung dokumentiert|Bitte wählen …|nicht angegeben)/,
+];
+
+/**
+ * Öffnet alle Seiten (drei Fenster nebeneinander) und misst mit {@link measureDesign}. `text` = Schriftgröße in Prozent,
+ * `via`: „browser“ (Einstellung in Chrome/Android) oder „iphone“ (dort kommt nur die Schrift am <html> an, siehe base.css).
+ */
+async function measureAllPages({ width, dark = false, text = 100, via = 'browser', checks }) {
+  buildOnce();
+  const failures = [];
+  await withCleanup(async (cleanup) => {
+    const { base, browser } = await startServerAndBrowser(cleanup);
+    const queue = process.env.RESPONSIVE_ONLY ? ROUTES.filter((r) => r.includes(process.env.RESPONSIVE_ONLY)) : [...ROUTES];
+    const mobile = width < 768;
+    await Promise.all([1, 2, 3].map(async (worker) => {
+      const context = await browser.newContext({ viewport: { width, height: 844 }, isMobile: mobile, hasTouch: mobile, colorScheme: dark ? 'dark' : 'light', serviceWorkers: 'block' });
+      cleanup.add(`Context ${worker}`, () => context.close());
+      const page = await openPage(context);
+      if (text !== 100 && via === 'browser') {
+        const session = await context.newCDPSession(page);
+        await session.send('Page.enable');
+        await session.send('Page.setFontSizes', { fontSizes: { standard: Math.round(0.16 * text), fixed: Math.round(0.13 * text) } });
+      }
+      if (via === 'iphone') {
+        await context.addInitScript((size) => {
+          new MutationObserver((_, observer) => {
+            if (!document.head) return;
+            observer.disconnect();
+            const sheet = new CSSStyleSheet();
+            sheet.replaceSync(`html { font-size: ${size}px !important; }`);
+            document.adoptedStyleSheets = [sheet];
+          }).observe(document, { childList: true, subtree: true });
+        }, 0.17 * text);
+      }
+      for (let route = queue.shift(); route; route = queue.shift()) {
+        await page.goto(base + route);
+        await page.waitForSelector('main, form, h1');
+        await page.waitForSelector('#tk-splash', { state: 'detached' });
+        await page.waitForTimeout(150);
+        const [scroll, client] = await page.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+        const problems = scroll > client ? [`Seite scrollt seitlich (${scroll} statt ${client} px)`] : [];
+        problems.push(...(await page.evaluate(measureDesign, { checks })).filter((problem) => !SHORTENED.some((rule) => rule.test(problem))));
+        if (problems.length) failures.push(`${route}: ${problems.slice(0, 5).join('; ')}`);
+      }
+    }));
+  });
+  assert.deepEqual(failures, [], failures.join('\n'));
+}
+
+for (const [width, dark] of [[390, false], [390, true], [1440, false], [1440, true]]) {
+  test(`Grundwerte auf jeder Seite: Schrift ab 12 px, Kontrast, Flächen, ganze Texte (${width} px, ${dark ? 'dunkel' : 'hell'}, SCRUM-313)`, { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, () =>
+    measureAllPages({ width, dark, checks: ['schrift', 'ziffern', 'kontrast', 'flaechen', 'text'] }));
+}
+
+for (const [width, text, via] of [[390, 200, 'browser'], [390, 200, 'iphone'], [390, 100, 'iphone'], [320, 200, 'browser'], [1440, 200, 'browser']]) {
+  test(`Große Schrift: ${text} % (${via}) bei ${width} px, nichts überlappt, nichts abgeschnitten, kein seitliches Scrollen (SCRUM-313)`, { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, () =>
+    measureAllPages({ width, text, via, checks: ['schrift', 'text'] }));
+}
+
+test('Dialoge und Menüblatt: Schrift, Kontrast und ganze Texte, auch bei 200 % Schrift (390 px, SCRUM-313)', { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
+  buildOnce();
+  const failures = [];
+  const dialogs = [
+    ['/kader', (page) => page.locator('.cards .edit-btn').first()],
+    ['/events', (page) => page.locator('.fab')],
+    ['/start', (page) => page.locator('tk-tab-bar button')],
+    ['/wissen', (page) => page.getByRole('button', { name: 'Lernpfad anlegen' })],
+    ['/start', (page) => page.locator('tk-alerts-panel tk-info .trigger').first()],
+  ];
+  await withCleanup(async (cleanup) => {
+    const { base, browser } = await startServerAndBrowser(cleanup);
+    for (const [size, dark] of [[16, false], [16, true], [32, false]]) {
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, colorScheme: dark ? 'dark' : 'light', serviceWorkers: 'block' });
+      cleanup.add(`Context ${size}/${dark}`, () => context.close());
+      const page = await openPage(context);
+      const session = await context.newCDPSession(page);
+      await session.send('Page.enable');
+      await session.send('Page.setFontSizes', { fontSizes: { standard: size, fixed: 13 } });
+      for (const [route, button] of dialogs) {
+        await page.goto(base + route);
+        await page.waitForSelector('#tk-splash', { state: 'detached' });
+        await button(page).click();
+        await page.waitForSelector('dialog[open]');
+        await page.waitForTimeout(300);
+        const title = await page.locator('dialog[open] h2').first().textContent();
+        const problems = (await page.evaluate(measureDesign, { checks: ['schrift', 'ziffern', 'kontrast', 'text'] })).filter((problem) => !SHORTENED.some((rule) => rule.test(problem)));
+        const wide = await page.evaluate(() => [...document.querySelectorAll('dialog[open], dialog[open] form')].some((el) => el.scrollWidth > el.clientWidth + 1));
+        if (wide) problems.push('Inhalt breiter als der Dialog');
+        if (problems.length) failures.push(`„${title.trim()}“ (${size} px${dark ? ', dunkel' : ''}): ${problems.slice(0, 5).join('; ')}`);
+      }
+      await context.close();
+    }
+  });
+  assert.deepEqual(failures, [], failures.join('\n'));
 });
 
 // SCRUM-316: Blatt von unten im echten Browser, mit der echten CSP (die Kopie beim Schließen darf keine Styles verlieren).

@@ -1,23 +1,21 @@
 /* Globale Styles von <tk-clothing> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
 tk-clothing {
   display: block;
-  margin-top: 8px;
+  margin-top: var(--tk-space-2);
 }
 
 tk-clothing .box {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: var(--tk-space-4);
   flex-wrap: wrap;
-  padding: 12px;
-  background: var(--tk-surface-2);
-  border: 1px solid var(--tk-line);
-  border-radius: var(--tk-radius-md);
   color: var(--tk-ink);
+  padding: var(--tk-space-3) 0 0;
+  border-top: 1px solid var(--tk-line);
 }
 
 tk-clothing .figure {
-  width: 96px;
+  width: 6rem;
   height: auto;
   flex: none;
   stroke: var(--tk-ink);
@@ -61,32 +59,32 @@ tk-clothing .drop {
 
 tk-clothing .info {
   display: grid;
-  gap: 6px;
+  gap: var(--tk-space-2);
   min-width: 0;
-  flex: 1 1 180px;
+  flex: 1 1 11.25rem;
 }
 
 tk-clothing .text {
   margin: 0;
   font-weight: 600;
-  font-size: 14px;
+  font-size: var(--tk-text-sm);
 }
 
 tk-clothing .hint {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--tk-text-xs);
   color: var(--tk-muted);
 }
 
 tk-clothing .copy {
   justify-self: start;
   min-height: var(--tk-touch);
-  padding: 6px 12px;
+  padding: var(--tk-space-1) var(--tk-space-3);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--tk-text-sm);
   color: var(--tk-ink);
   background: var(--tk-surface);
-  border: 1px solid var(--tk-line);
   border-radius: var(--tk-radius-md);
   cursor: pointer;
+  border: 1px solid var(--tk-line-strong);
 }

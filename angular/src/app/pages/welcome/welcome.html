@@ -32,6 +32,7 @@
     @if (done()) {
       <span>Geschafft! Spieler und Eltern lädst du unter <a routerLink="/zugaenge">Spieler-Zugänge</a> ein.</span>
     }
+    <span>Du brauchst nicht alles? <a routerLink="/anpassung">App anpassen</a></span>
     <a class="to-start" routerLink="/start">{{ done() ? 'Zur Übersicht' : 'Später – zur Übersicht' }}</a>
   </p>
 </section>

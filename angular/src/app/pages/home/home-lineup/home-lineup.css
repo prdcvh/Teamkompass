@@ -20,7 +20,7 @@ app-home-lineup a:focus-visible {
 /* Aufstellung: Mini-Spielfeld (am Desktop quer, am Handy hochkant) */
 app-home-lineup .lineup {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 240px;
+  grid-template-columns: minmax(0, 1fr) 15rem;
   gap: var(--tk-space-5);
   align-items: center;
 }
@@ -85,17 +85,17 @@ app-home-lineup .marker {
   position: absolute;
   display: grid;
   justify-items: center;
-  gap: 3px;
+  gap: var(--tk-space-1);
   transform: translate(-50%, -30%);
 }
 
 app-home-lineup .shirt {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 2rem;
+  height: 2rem;
   color: var(--tk-on-red);
-  background: var(--tk-red);
+  background: var(--tk-red-fill);
   border: 2px solid rgba(255, 255, 255, 0.9);
   border-radius: 50%;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
@@ -110,9 +110,9 @@ app-home-lineup .keeper .shirt {
 }
 
 app-home-lineup .name {
-  max-width: 88px;
+  max-width: 5.5rem;
   overflow: hidden;
-  padding: 1px 6px;
+  padding: 0 var(--tk-space-2);
   color: #fff;
   background: rgba(0, 0, 0, 0.45);
   border-radius: var(--tk-radius-pill);
@@ -123,14 +123,14 @@ app-home-lineup .name {
 }
 
 app-home-lineup [data-variant='mobile'] .shirt {
-  width: 26px;
-  height: 26px;
+  width: 1.625rem;
+  height: 1.625rem;
   font-size: var(--tk-text-xs);
 }
 
 app-home-lineup [data-variant='mobile'] .name {
-  max-width: 64px;
-  font-size: 10px;
+  max-width: 4rem;
+  font-size: var(--tk-text-xs);
 }
 
 app-home-lineup .lineup-side {
@@ -139,24 +139,24 @@ app-home-lineup .lineup-side {
 }
 
 app-home-lineup .formation {
-  font-size: 40px;
+  font-size: var(--tk-text-title);
   font-weight: 800;
-  letter-spacing: -0.02em;
+  letter-spacing: var(--tk-track-display);
   line-height: 1;
 }
 
 app-home-lineup .lineup-rows {
   display: grid;
-  gap: 6px;
+  gap: var(--tk-space-2);
   margin: var(--tk-space-2) 0 0;
   padding: 0;
   list-style: none;
-  font-size: var(--tk-text-sm);
+  font-size: var(--tk-text-md);
 }
 
 app-home-lineup .lineup-rows li {
   display: grid;
-  grid-template-columns: 80px 1fr;
+  grid-template-columns: 5rem 1fr;
   gap: var(--tk-space-2);
 }
 

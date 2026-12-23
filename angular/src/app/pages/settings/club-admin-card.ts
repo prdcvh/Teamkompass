@@ -64,7 +64,7 @@ export class ClubAdminCard implements OnInit {
     try {
       this.patch(clubId, { logoUrl: await shrinkLogo(file) });
     } catch (error) {
-      this.logoError.set(error instanceof Error ? error.message : 'Das Bild konnte nicht gelesen werden.');
+      this.logoError.set(error instanceof Error ? error.message : 'Das Bild konnte nicht gelesen werden. Bitte wähle ein anderes.');
     } finally {
       this.reading.set(false);
     }

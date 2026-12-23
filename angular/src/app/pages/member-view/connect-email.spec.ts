@@ -73,7 +73,7 @@ describe('ConnectEmail', () => {
     (root(fixture).querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
     await vi.waitFor(async () => {
       await refresh(fixture);
-      expect(root(fixture).querySelector('[role="alert"]')?.textContent).toContain('bereits verwendet');
+      expect(root(fixture).querySelector('[role="alert"]')?.textContent).toContain('wird schon verwendet');
     });
     expect(root(fixture).querySelector('form')).not.toBeNull();
   });

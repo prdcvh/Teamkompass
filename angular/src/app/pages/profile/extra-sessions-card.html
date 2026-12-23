@@ -8,7 +8,7 @@
           <p>Belastung = echte Minuten × Anstrengung (0–10), wie bei den Terminen des Teams. Was nicht eingetragen ist, kennt die App nicht.</p>
         </tk-info>
         @if (ready() && service.canAdd() && !revoked() && !locked() && editing() === null) {
-          <button tkButton size="sm" variant="primary" type="button" data-testid="xs-add" (click)="openNew()">+ Einheit eintragen</button>
+          <button tkButton size="sm" variant="primary" type="button" data-testid="xs-add" (click)="openNew()">Einheit eintragen</button>
         }
       </tk-section-head>
 
@@ -17,7 +17,7 @@
           Die Einwilligung ist widerrufen. Einheiten außerhalb des Teams werden nicht gespeichert, nicht angezeigt und nicht zur Belastung gezählt.
         </p>
         @if (trainer() && service.failed()) {
-          <p class="xs-error" role="alert" data-testid="xs-revoked-failed">Ob noch Einträge gespeichert sind, konnte nicht geprüft werden.</p>
+          <p class="xs-error" role="alert" data-testid="xs-revoked-failed">Ob noch Einträge gespeichert sind, konnte nicht geprüft werden. Bitte lade die Seite neu.</p>
         }
         @if (trainer() && service.readable() && service.sessions().length > 0) {
           <div class="xs-actions">

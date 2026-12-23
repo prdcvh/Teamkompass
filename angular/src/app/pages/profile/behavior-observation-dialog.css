@@ -11,7 +11,7 @@ tk-behavior-observation-dialog .anchors {
 
 tk-behavior-observation-dialog .anchors legend {
   padding: 0;
-  margin-bottom: 4px;
+  margin-bottom: var(--tk-space-1);
 }
 
 tk-behavior-observation-dialog .anchor {
@@ -20,9 +20,9 @@ tk-behavior-observation-dialog .anchor {
   gap: var(--tk-space-2);
   align-items: start;
   padding: var(--tk-space-2) var(--tk-space-3);
-  border: 1px solid var(--tk-line);
   border-radius: var(--tk-radius-md);
   cursor: pointer;
+  border: 1px solid var(--tk-line-strong);
 }
 
 tk-behavior-observation-dialog .anchor[data-selected='true'] {
@@ -31,7 +31,7 @@ tk-behavior-observation-dialog .anchor[data-selected='true'] {
 }
 
 tk-behavior-observation-dialog .anchor input {
-  margin-top: 3px;
+  margin-top: var(--tk-space-1);
 }
 
 tk-behavior-observation-dialog .anchor .level {
@@ -41,7 +41,7 @@ tk-behavior-observation-dialog .anchor .level {
 
 tk-behavior-observation-dialog .anchor .text {
   display: grid;
-  gap: 2px;
+  gap: 0;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -51,7 +51,7 @@ tk-behavior-observation-dialog .anchor small {
   font-size: var(--tk-text-sm);
 }
 
-@media (max-width: 720px) {
+@media (max-width: 45em) {
   tk-behavior-observation-dialog .anchor {
     grid-template-columns: auto 1fr;
   }

@@ -111,7 +111,7 @@ describe('AlertsPanel (Wenn-dann-Regeln)', () => {
     const shown = visibleText(panel);
     expect(shown).toContain('2× Schmerzen mit Stärke');
     expect(shown).toContain('Einwilligung');
-    expect(shown).toContain('Protokoll (28 Tage) 3');
+    expect(shown).toContain('Verlauf (28 Tage) 3');
     expect(shown).not.toContain('läuft noch');
     expect(shown).not.toContain('aus den gespeicherten Daten berechnet');
     expect(panel.querySelector('tk-info')?.textContent).toContain('aus den gespeicherten Daten berechnet');

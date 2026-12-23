@@ -56,12 +56,14 @@
               </p>
 
               @if (v.historic) {
-                <p class="note" data-testid="development-historic">
-                  Der Zeitraum liegt in der Vergangenheit. Die Reife wird nur gezeigt, wenn die Angaben zum Ende des Zeitraums
-                  nachweislich schon so vorlagen; sonst steht „nicht eingeordnet – keine historische Einordnung vorhanden“. Die
-                  heutige Reife wird nicht rückwirkend unterstellt. Nachträglich eingetragene Messungen mit altem Datum lassen
-                  sich nicht erkennen.
-                </p>
+                <div class="note" data-testid="development-historic">
+                  Vergangener Zeitraum: Die Reife steht nur da, wo die Angaben laut Datum damals schon vorlagen. Wurde eine Messung
+                  erst später mit altem Datum eingetragen, erkennt die App das nicht.
+                  <tk-info topic="Reife in einem vergangenen Zeitraum">
+                    <p>Fehlt der Nachweis zum Ende des Zeitraums, steht „nicht eingeordnet – keine historische Einordnung vorhanden“. Die heutige Reife wird nicht rückwirkend unterstellt.</p>
+                    <p>Eine später eingetragene Messung mit altem Datum zählt also mit, als hätte sie damals schon vorgelegen.</p>
+                  </tk-info>
+                </div>
               }
 
               <dl class="coverage" data-testid="development-coverage">
@@ -162,8 +164,7 @@
                 </div>
               }
               <p class="muted">
-                Für einzelne Spieler und ihre Förderpläne öffnest du das Profil im <a routerLink="/kader">Kader</a>. Die
-                Ansicht ändert keine Noten, Aufstellungen oder Stammdaten.
+                Mehr zu einzelnen Spielern steht im Profil: <a routerLink="/kader">Zum Kader</a>
               </p>
             }
           }

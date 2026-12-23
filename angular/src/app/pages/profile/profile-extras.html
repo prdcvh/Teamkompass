@@ -17,7 +17,7 @@
     <!-- Ohne Einträge nur die Statuszeile (SCRUM-482); Kopf und Knopf bleiben dieselben Elemente. -->
     <tk-section-head class="block-head" heading="Förderpläne" headingId="plans-title" framed [status]="plans().length === 0 ? 'Noch kein Förderplan angelegt' : ''">
       @if (canEdit()) {
-        <button tkButton size="sm" type="button" (click)="openPlan(null)">+ Förderplan</button>
+        <button tkButton size="sm" type="button" (click)="openPlan(null)">Förderplan anlegen</button>
       }
     </tk-section-head>
     @if (plans().length > 0) {
@@ -75,7 +75,7 @@
   <section class="block" aria-labelledby="absences-title">
     <tk-section-head class="block-head" heading="Abwesenheiten und Verletzungen" headingId="absences-title" framed [kind]="healthKind()" [status]="absences().length === 0 ? healthStatus('Noch nichts eingetragen') : ''">
       @if (canEditHealth()) {
-        <button tkButton size="sm" type="button" (click)="openAbsence(null)">+ Eintrag</button>
+        <button tkButton size="sm" type="button" (click)="openAbsence(null)">Abwesenheit eintragen</button>
       }
     </tk-section-head>
     @if (absences().length > 0) {
@@ -106,13 +106,13 @@
   <section class="block" aria-labelledby="measurements-title">
     <tk-section-head class="block-head" heading="Messwerte" headingId="measurements-title" framed [kind]="healthKind()" [status]="measurementsNewestFirst().length === 0 ? healthStatus('Noch keine Messung von Größe und Gewicht') : ''">
       @if (canEditHealth()) {
-        <button tkButton size="sm" type="button" (click)="openMeasurement(null)">+ Messung</button>
+        <button tkButton size="sm" type="button" (click)="openMeasurement(null)">Messung eintragen</button>
       }
     </tk-section-head>
     @if (measurementsNewestFirst().length > 0) {
     <tk-card>
       @if (chart().enough) {
-        <svg class="chart" [attr.viewBox]="'0 0 ' + chart().width + ' ' + chart().height" role="img" [attr.aria-label]="'Verlauf von Größe, Gewicht und BMI der letzten 12 Monate: ' + chart().summary">
+        <svg appChartLabels class="chart" [attr.viewBox]="'0 0 ' + chart().width + ' ' + chart().height" role="img" [attr.aria-label]="'Verlauf von Größe, Gewicht und BMI der letzten 12 Monate: ' + chart().summary">
           @for (series of chart().series; track series.key) {
             <path [attr.d]="series.path" class="line" [attr.data-series]="series.key" />
             @for (point of series.points; track $index) {
@@ -139,7 +139,7 @@
           }
         </ul>
       } @else {
-        <p class="muted pad">Noch nicht genug Messwerte der letzten 12 Monate für einen Verlauf (mindestens 2 mit Größe und Gewicht nötig).</p>
+        <p class="muted pad">Für einen Verlauf fehlen noch Messwerte: mindestens 2 mit Größe und Gewicht aus den letzten 12 Monaten.</p>
       }
         <ul class="items">
           @for (measurement of measurementsNewestFirst(); track measurement.id) {
@@ -182,13 +182,13 @@
   </section>
 
   <!-- Feldtests (SCRUM-263): gleiche Sammlung und Sichtbarkeit wie die Messwerte; löschen nur Trainer. -->
-  <tk-field-test-card [canEdit]="canEdit()" [showDetails]="showDetails()" />
+  @if (modules.isVisible('fieldTests')) { <tk-field-test-card [canEdit]="canEdit()" [showDetails]="showDetails()" /> }
 
   <!-- Wachstumsgeschwindigkeit (SCRUM-254): gleiche Sichtbarkeit wie das Messwertdiagramm. -->
   <tk-growth-velocity-card />
 
   <!-- Reife-Kompass (SCRUM-190): nur Trainer und Medizin; die Karte blendet sich für andere Rollen selbst aus. -->
-  <tk-maturity-card [editable]="canEdit()" [healthLocked]="healthLocked()" />
+  @if (modules.isVisible('reifekompass')) { <tk-maturity-card [editable]="canEdit()" [healthLocked]="healthLocked()" /> }
   }
   }
 }

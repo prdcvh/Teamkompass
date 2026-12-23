@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { type FieldTestAttempt, type FieldTestEntry, type FieldTestGroup, methodLabel, surfaceLabel, valueText } from '../../core/records/field-test';
 import { DIRECTION_LABELS } from '../../core/records/field-test-protocols';
 import { FieldTestsService } from '../../core/records/field-tests.service';
-import { type ReferenceComparison, MIN_N_PERCENTILE, MIN_N_Z, compareWithReference } from '../../core/records/field-test-reference';
+import { type ReferenceComparison, type ReferenceGroup, MIN_N_PERCENTILE, MIN_N_Z, compareWithReference } from '../../core/records/field-test-reference';
 import { FieldTestReferenceService } from '../../core/records/field-test-reference.service';
 import { RecordsStateService } from '../../core/records/records-state.service';
 import { isConsentRevoked } from '../../core/player/player';
@@ -12,6 +12,7 @@ import { formatDate } from '../../core/shared/dates';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { Dialog } from '../../ui/dialog/dialog';
+import { Disclosure } from '../../ui/disclosure/disclosure';
 import { SectionHead } from '../../ui/section-head/section-head';
 
 /**
@@ -26,13 +27,13 @@ import { SectionHead } from '../../ui/section-head/section-head';
  */
 @Component({
   selector: 'tk-field-test-card',
-  imports: [Button, Card, Dialog, RouterLink, SectionHead],
+  imports: [Button, Card, Dialog, Disclosure, RouterLink, SectionHead],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="ft-block" aria-labelledby="field-tests-title">
       <tk-section-head heading="Feldtests" headingId="field-tests-title" framed [status]="service.history().length === 0 ? 'Noch kein Feldtest eingetragen' : ''">
         @if (canEdit()) {
-          <a tkButton size="sm" routerLink="/feldtests">+ Testtermin</a>
+          <a tkButton size="sm" routerLink="/feldtests">Feldtest eintragen</a>
         }
       </tk-section-head>
       @if (service.history().length > 0) {
@@ -59,27 +60,32 @@ import { SectionHead } from '../../ui/section-head/section-head';
                           } @else if (reference.state() === 'loading' || reference.state() === 'idle') {
                             <p class="small muted">Vergleich wird geladen …</p>
                           } @else if (reference.state() === 'error') {
-                            <p class="small error" role="alert">Vergleich konnte nicht geladen werden.</p>
+                            <p class="small error" role="alert">Vergleich konnte nicht geladen werden. Bitte lade die Seite neu.</p>
                           } @else {
                             @let ref = compare(entry);
                             @if (ref.group; as g) {
                               <dl class="ref-facts">
                                 <div>
-                                  <dt>z-Wert (richtungsbereinigt)</dt>
+                                  <dt>Abstand zum Schnitt (z-Wert)</dt>
                                   <dd>{{ ref.z === null ? ref.zMissing : zText(ref.z) + ' – positiv heißt besser als der Schnitt' }}</dd>
                                 </div>
                                 <div>
-                                  <dt>Normierter Index (50 + 10 · z, nicht gekappt – kein Perzentil)</dt>
+                                  <dt>Index (50 = Schnitt der Gruppe, kein Rang)</dt>
                                   <dd>{{ ref.index === null ? '–' : indexText(ref.index) }}</dd>
                                 </div>
                                 <div>
-                                  <dt>Perzentilrang (empirisch, Rang in dieser Gruppe)</dt>
+                                  <dt>Rang in der Gruppe (Perzentil)</dt>
                                   <dd>{{ ref.percentile === null ? ref.percentileMissing : percentileText(ref.percentile) }}</dd>
                                 </div>
                               </dl>
+                              <p class="small" data-testid="reference-limits">Verglichen mit {{ g.scope === 'birth-year' ? 'dem eigenen Jahrgang' : 'dem ganzen Team (alle Jahrgänge)' }}, zusammen {{ g.n }} Spieler. Nicht berücksichtigt: {{ notConsideredShort(g) }}.</p>
+                              <tk-disclosure summary="So wird verglichen" data-testid="reference-method">
+                              <p class="small">Der z-Wert zählt so, dass plus immer besser heißt. Der Index ist 50 + 10 · z, ohne Grenze nach oben oder unten – kein Perzentil.</p>
                               <p class="small">Referenzgruppe: n = {{ g.n }} · {{ g.scope === 'birth-year' ? 'eigener Jahrgang' : 'ganzes Team (alle Jahrgänge)' }} · Zeitraum {{ formatDate(g.from) }}–{{ formatDate(g.to) }}{{ ref.mean !== null ? ' · Mittelwert ' + valueText(ref.mean, entry.protocol) + ' ' + entry.result.unit + ' · SD ' + valueText(ref.sd ?? 0, entry.protocol) + ' ' + entry.result.unit : '' }} · Regeln Version {{ g.rulesVersion }}</p>
                               <p class="small muted">Filter: {{ g.criteria.join(' · ') }}</p>
                               <p class="small muted">Nicht berücksichtigt: {{ g.notConsidered.join(' · ') }}</p>
+                              <p class="small muted">z-Wert und Index ab {{ minZ }} Spielern, Perzentil ab {{ minPercentile }} Spielern.</p>
+                              </tk-disclosure>
                             } @else {
                               <p class="small">{{ ref.zMissing }}</p>
                             }
@@ -89,7 +95,7 @@ import { SectionHead } from '../../ui/section-head/section-head';
                             @if (reference.failed() > 0) {
                               <p class="small warning" role="note">Hinweis: Für {{ reference.failed() }} Spieler konnten die Daten nicht geladen werden – sie fehlen im Vergleich.</p>
                             }
-                            <p class="small muted">z-Wert und Index ab {{ minZ }} Spielern, Perzentilrang ab {{ minPercentile }} Spielern. Ein Vergleich ist kein Talentwert.</p>
+                            <p class="small muted">Ein Vergleich ist kein Talentwert.</p>
                           }
                         </div>
                       }
@@ -135,7 +141,7 @@ export class FieldTestCard {
   private readonly records = inject(RecordsStateService);
   private readonly squad = inject(SquadService);
 
-  /** Löschen und „+ Testtermin“ (nur Trainer im eigenen Profil-Bearbeitungsmodus). */
+  /** Löschen und „Feldtest eintragen“ (nur Trainer im eigenen Profil-Bearbeitungsmodus). */
   readonly canEdit = input(false);
   /** Tester und Bedingungen (Trainer und Medizin). */
   readonly showDetails = input(false);
@@ -170,6 +176,11 @@ export class FieldTestCard {
 
   protected compare(entry: FieldTestEntry): ReferenceComparison {
     return compareWithReference({ playerId: this.records.playerId() ?? '', birthdate: this.player()?.birthdate ?? '', result: entry.result }, this.reference.players());
+  }
+
+  /** Nur die Merkmale; die Begründung in Klammern steht unter „So wird verglichen“. */
+  protected notConsideredShort(group: ReferenceGroup): string {
+    return group.notConsidered.map((entry) => entry.split(' (')[0]).join(', ');
   }
 
   protected zText(z: number): string {

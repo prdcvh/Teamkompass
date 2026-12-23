@@ -35,17 +35,17 @@ tk-competence-card .domains {
 }
 tk-competence-card .domains > li {
   display: grid;
-  gap: 4px;
+  gap: var(--tk-space-1);
 }
 tk-competence-card .row {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 4px var(--tk-space-2);
-  font-size: var(--tk-text-sm);
+  gap: var(--tk-space-1) var(--tk-space-2);
+  font-size: var(--tk-text-md);
 }
 tk-competence-card .bar span {
-  background: var(--tk-blue);
+  background: var(--tk-blue-fill);
 }
 tk-competence-card [data-state='none'] .value,
 tk-competence-card [data-state='off'] .value {
@@ -58,7 +58,7 @@ tk-competence-card .list {
 }
 tk-competence-card .criteria-domain {
   display: grid;
-  gap: 2px;
+  gap: 0;
   padding: var(--tk-space-1) 0;
 }
 tk-competence-card .criteria-domain + .criteria-domain {
@@ -77,22 +77,21 @@ tk-competence-card .index.insufficient ul {
 }
 tk-competence-card .criteria {
   display: grid;
-  gap: 2px;
-  margin: 4px 0 0;
+  gap: 0;
+  margin: var(--tk-space-1) 0 0;
   padding: 0 0 0 var(--tk-space-3);
   list-style: none;
   font-size: var(--tk-text-sm);
 }
 tk-competence-card .index {
   margin-top: var(--tk-space-3);
-  padding: var(--tk-space-3);
-  background: var(--tk-surface-2);
-  border-radius: var(--tk-radius-md);
   font-size: var(--tk-text-sm);
+  padding: var(--tk-space-3) 0 0;
+  border-top: 1px solid var(--tk-line);
 }
 tk-competence-card .index p,
 tk-competence-card .index ul {
-  margin: 4px 0 0;
+  margin: var(--tk-space-1) 0 0;
 }
 tk-competence-card .observations {
   display: grid;

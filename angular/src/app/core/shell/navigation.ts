@@ -9,7 +9,7 @@ export interface NavItem {
 
 /** Hauptnavigation des Trainers (Desktop: Sidebar „Mannschaft“). */
 export const SIDEBAR_ITEMS: readonly NavItem[] = [
-  { path: '/start', label: 'Dashboard', icon: 'grid' },
+  { path: '/start', label: 'Start', icon: 'grid' },
   { path: '/kader', label: 'Kader', icon: 'users' },
   { path: '/events', label: 'Events', icon: 'calendar' },
   { path: '/planung', label: 'Planung', icon: 'calendar' },
@@ -32,7 +32,7 @@ export const TAB_ITEMS: readonly NavItem[] = [
 
 /** Verwaltungsbereiche: Quelle für Handy-„Mehr“-Blatt und Desktop-Sidebar, damit beide nicht auseinanderlaufen. */
 export const ADMIN_ITEMS: readonly NavItem[] = [
-  { path: '/suche', label: 'Suche', icon: 'search', hint: 'Spieler, Events, Gegner' },
+  { path: '/suche', label: 'Suche', icon: 'search', hint: 'Spieler, Events, Bereiche' },
   { path: '/zugaenge', label: 'Spieler-Zugänge', icon: 'key', hint: 'Einladungscodes verwalten' },
   { path: '/trainer-konto', label: 'Trainer-Konto anlegen', icon: 'user-plus' },
   { path: '/scout-zugang', label: 'Scout-Zugang anlegen', icon: 'user-plus', hint: 'Leistungsdaten, keine Gesundheitsdaten' },
@@ -64,5 +64,8 @@ export const MORE_GROUPS: readonly MoreGroup[] = [
     items: ADMIN_ITEMS,
   },
 ];
+
+/** Eigene Seite zum Ein- und Ausblenden optionaler Module (SCRUM-479); selbst nie ausblendbar. */
+export const CUSTOMIZE_ITEM: NavItem = { path: '/anpassung', label: 'Anpassung', icon: 'edit' };
 
 export const PRIVACY_ITEM: NavItem = { path: '/einstellungen', label: 'Einstellungen & Datenschutz', icon: 'shield' };

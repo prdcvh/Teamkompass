@@ -13,13 +13,13 @@ app-register .register {
 }
 
 app-register .register > .panel {
-  width: min(100%, 480px);
+  width: min(100%, 30rem);
 }
 
 app-register .head h1 {
   margin: var(--tk-space-1) 0 var(--tk-space-4);
-  font-size: 28px;
-  letter-spacing: -0.01em;
+  font-size: var(--tk-text-title);
+  letter-spacing: var(--tk-track-heading);
 }
 
 app-register .steps {
@@ -42,9 +42,9 @@ app-register .steps li {
 app-register .steps .dot {
   display: inline-grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
-  border: 2px solid var(--tk-line);
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 2px solid var(--tk-line-strong);
   border-radius: 50%;
   font-size: var(--tk-text-xs);
 }
@@ -55,7 +55,7 @@ app-register .steps .current {
 
 app-register .steps .current .dot {
   color: var(--tk-on-red);
-  background: var(--tk-red);
+  background: var(--tk-red-fill);
   border-color: var(--tk-red);
 }
 
@@ -67,7 +67,7 @@ app-register .steps .done .dot {
 app-register .card {
   padding: var(--tk-space-5);
   background: var(--tk-surface);
-  border: 1px solid var(--tk-line);
+  border: 0;
   border-top: 4px solid var(--tk-red);
   border-radius: var(--tk-radius-xl);
   box-shadow: var(--tk-shadow-card);
@@ -97,7 +97,7 @@ app-register .muted {
 
 app-register .code {
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  letter-spacing: 0.06em;
+  letter-spacing: var(--tk-track-eyebrow);
   text-transform: uppercase;
 }
 
@@ -111,7 +111,7 @@ app-register .password {
 }
 
 app-register .password .tk-input {
-  padding-right: 96px;
+  padding-right: calc(3 * var(--tk-space-6));
 }
 
 app-register .reveal {
@@ -177,7 +177,7 @@ app-register .foot a {
   color: var(--tk-red-dark);
 }
 
-@media (max-width: 600px) {
+@media (max-width: 37.5em) {
   app-register .register {
     padding: var(--tk-space-4);
   }
@@ -187,6 +187,6 @@ app-register .foot a {
   }
 
   app-register .head h1 {
-    font-size: 24px;
+    font-size: var(--tk-text-xl);
   }
 }

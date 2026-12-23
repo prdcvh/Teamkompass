@@ -7,6 +7,7 @@ import { FileOutput } from '../../core/export/file-output';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
 import { WeatherService } from '../../core/weather/weather.service';
 import { Events } from './events';
+import { visibleText } from '../../core/testing/visible-text';
 
 /** Kalenderdatei-Button auf der Events-Seite (SCRUM-179). */
 describe('Events: Kalenderdatei (SCRUM-179)', () => {
@@ -43,7 +44,8 @@ describe('Events: Kalenderdatei (SCRUM-179)', () => {
     it(`${role} sieht den Button und lädt nur kommende Termine ohne Personendaten`, async () => {
       const root = await render(role);
       const box = root.querySelector('[data-testid="calendar-export"]')!;
-      expect(box.textContent).toContain('aktualisiert sich nicht');
+      expect(visibleText(box)).toContain('Spätere Änderungen kommen nicht von selbst in deinen Kalender.');
+      expect(box.querySelector('tk-info')!.textContent).toContain('ändert sich danach nicht von selbst');
       box.querySelector('button')!.click();
       expect(saved).toHaveLength(1);
       expect(saved[0].name).toMatch(/^teamkompass-.+\.ics$/);

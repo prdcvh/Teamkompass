@@ -33,7 +33,7 @@ tk-load-curve-card .legend {
 tk-load-curve-card .legend li {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--tk-space-2);
 }
 
 tk-load-curve-card .legend strong {
@@ -42,7 +42,7 @@ tk-load-curve-card .legend strong {
 
 tk-load-curve-card .swatch {
   display: inline-block;
-  width: 18px;
+  width: 1.125rem;
   height: 3px;
   border-radius: 2px;
   background: currentcolor;

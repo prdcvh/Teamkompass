@@ -13,16 +13,15 @@ tk-install-hint .hint {
   padding: var(--tk-space-3) var(--tk-space-4);
   color: var(--tk-ink);
   background: var(--tk-surface);
-  border: 1px solid var(--tk-line);
   border-radius: var(--tk-radius-lg);
   box-shadow: var(--tk-shadow-card);
 }
 
 tk-install-hint .text {
   display: grid;
-  flex: 1 1 240px;
-  gap: 2px;
-  font-size: 14px;
+  flex: 1 1 15rem;
+  gap: 0;
+  font-size: var(--tk-text-sm);
 }
 
 tk-install-hint .text span {
@@ -53,14 +52,14 @@ tk-install-hint .symbol {
   display: grid;
   flex: none;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 2.5rem;
+  height: 2.5rem;
   color: var(--tk-red);
   background: var(--tk-soft-red);
   border-radius: 50%;
 }
 
 tk-install-hint .symbol tk-icon {
-  width: 22px;
-  height: 22px;
+  width: 1.375rem;
+  height: 1.375rem;
 }

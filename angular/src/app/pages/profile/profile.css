@@ -6,8 +6,7 @@ app-profile {
 app-profile .page {
   display: grid;
   gap: var(--tk-space-4);
-  max-width: 1100px;
-  padding: var(--tk-space-5);
+  max-width: 68.75rem;
 }
 
 app-profile .head:not(:where(tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-competence-card, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras, tk-extra-sessions-card, tk-load-explanation, tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
@@ -89,7 +88,7 @@ app-profile .sync[data-state='error'] {
 }
 
 app-profile .picker {
-  min-width: 220px;
+  min-width: 13.75rem;
 }
 
 app-profile .notice {
@@ -123,18 +122,18 @@ app-profile .header {
 app-profile .number {
   display: grid;
   place-items: center;
-  width: 56px;
-  height: 56px;
+  width: 3.5rem;
+  height: 3.5rem;
   color: var(--tk-red);
   background: var(--tk-soft-red);
   border-radius: 50%;
-  font-size: var(--tk-text-lg);
+  font-size: var(--tk-text-md);
   font-weight: 700;
 }
 
 app-profile .who {
   display: grid;
-  gap: 4px;
+  gap: var(--tk-space-1);
   min-width: 0;
 }
 
@@ -163,7 +162,7 @@ app-profile .grade {
 
 app-profile .grade strong {
   color: var(--tk-ink);
-  font-size: 32px;
+  font-size: var(--tk-text-title);
 }
 
 /* SCRUM-139: Belastungsprotokoll (PDF) im Kopfbereich. */

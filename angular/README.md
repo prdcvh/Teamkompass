@@ -69,6 +69,7 @@ core/            fachliche Logik und Dienste, nur Fachordner (keine losen Dateie
   firebase/      Datenbankzugriff, eine Zugriffsklasse je Thema (+ types.ts)
   motion/        Feder für Bewegungen (reine Rechnung)
   lineup/        Spielfeld/Formationen, automatische Aufstellung, Startelf
+  modules/       optionale App-Module: persönliche Auswahl je Trainer und Team (Seite „Anpassung“)
   opponents/     Gegnerprofile
   player/        Spieler-Modell, Kaderliste, Kader-Dienst
   profile/       Spielerprofil und Profilbericht
@@ -277,6 +278,24 @@ schmalen Fenster mit Maus.
   außerhalb eines Formulars und Suchfelder zählen nicht. Nachgefragt wird nur beim Wegziehen.
 - **Rechenregeln** (Schwung, Gummiband) in `sheet-physics.ts`, Feder in `core/motion/spring.ts`; das Zusammenspiel prüft
   `tests/sheet-checks.mjs` im echten Browser.
+
+## Design-Grundwerte (SCRUM-313)
+
+Alle Werte stehen in `src/styles/tokens.css`, sichtbar unter `/styleguide`. `tests/design-tokens.test.mjs` prüft die
+CSS-Dateien, `tests/responsive.test.mjs` misst die fertigen Seiten.
+
+- **Schrift:** sechs Stufen `--tk-text-xs` bis `--tk-text-title` in rem, nichts unter 12 px. Schriftfamilie nur in
+  `--tk-font`. **Abstände:** nur `--tk-space-1` bis `-6` (4/8/12/16/24/32); den Seitenrand `--tk-gutter` setzt allein die
+  Shell (`main`), Seiten bekommen keinen eigenen.
+- **Flächen:** Hintergrund, Karte (`--tk-shadow-card`), schwebend (`--tk-shadow-float`). Keine Karte in einer Karte:
+  Abschnitte mit Trennlinie `--tk-line`. Ränder von Feldern und Knöpfen: `--tk-line-strong` (3:1).
+- **Farben:** Neue Text-/Flächenpaare in `pages/styleguide/contrast.ts` eintragen; der Test rechnet hell und dunkel nach.
+- **Breakpoints in em** (`45em` = 720 px), Container-Abfragen in rem: Mit größerer Geräteschrift kommt das schmale Layout
+  früher. In TypeScript `maxWidth(px)` aus `core/shell/layout.service.ts`.
+- **Große Schrift:** `core/device/text-size.service.ts` setzt `data-large-text` am `<html>`, wenn kaum noch Text
+  nebeneinander passt; die Regeln dazu stehen gesammelt in `src/styles/large-text.css`.
+- **Diagramme:** `<svg appChartLabels>` hält Beschriftungen bei mindestens 12 px und blendet Datumsangaben aus, die sich
+  sonst überdecken.
 
 ## Wetter, Kleidung, Erinnerung
 

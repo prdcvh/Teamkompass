@@ -11,12 +11,14 @@ import { type GradedEvent, trendChart } from '../../core/profile/profile';
 import type { RatingScale } from '../../core/ratings/rating-scale';
 import { formatDate } from '../../core/shared/dates';
 import { Card } from '../../ui/card/card';
+import { maxWidth } from '../../core/shell/layout.service';
+import { ChartLabels } from '../../ui/chart-labels/chart-labels';
 import { EmptyState } from '../../ui/empty-state/empty-state';
 import { InfoButton } from '../../ui/info-button/info-button';
 import { SectionHead } from '../../ui/section-head/section-head';
 
 /** Gleicher Umbruch wie die Handy-Regeln in grade-trend-card.css (SCRUM-399). */
-const NARROW_QUERY = '(max-width: 600px)';
+const NARROW_QUERY = maxWidth(600);
 
 /**
  * Notenverlauf mit echter Zeitachse und Entwicklung im gewählten Beobachtungszeitraum (SCRUM-265). Profil (Trainer) und
@@ -24,7 +26,7 @@ const NARROW_QUERY = '(max-width: 600px)';
  */
 @Component({
   selector: 'tk-grade-trend-card',
-  imports: [Card, EmptyState, InfoButton, SectionHead],
+  imports: [Card, EmptyState, InfoButton, SectionHead, ChartLabels],
   template: `
     <tk-card [class.tk-compact]="empty()">
       <section class="trend" aria-labelledby="grade-trend-title" data-testid="grade-trend">
@@ -43,7 +45,7 @@ const NARROW_QUERY = '(max-width: 600px)';
         @if (!empty()) {
         <p class="range" data-testid="trend-range">{{ period().label }}: {{ formatDate(period().from) }} – {{ formatDate(period().to) }}</p>
         @if (chart().points.length > 0) {
-        <svg class="chart" [attr.viewBox]="'0 0 ' + chart().width + ' ' + chart().height" role="img" [attr.aria-label]="ariaLabel()">
+        <svg appChartLabels class="chart" [attr.viewBox]="'0 0 ' + chart().width + ' ' + chart().height" role="img" [attr.aria-label]="ariaLabel()">
           @for (line of chart().grid; track line.grade) {
             <line [attr.x1]="chart().plotLeft" [attr.y1]="line.y" [attr.x2]="chart().width - 24" [attr.y2]="line.y" class="grid" />
             <text [attr.x]="line.x" [attr.y]="line.y + 4" class="axis">{{ line.label }}</text>

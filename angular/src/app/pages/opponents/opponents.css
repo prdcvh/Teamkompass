@@ -6,8 +6,7 @@ app-opponents {
 app-opponents .page {
   display: grid;
   gap: var(--tk-space-4);
-  max-width: 1100px;
-  padding: var(--tk-space-5);
+  max-width: 68.75rem;
 }
 
 app-opponents .head {
@@ -64,7 +63,6 @@ app-opponents .list {
 app-opponents .opponent {
   display: grid;
   gap: var(--tk-space-3);
-  padding: var(--tk-space-4);
 }
 
 app-opponents .top {
@@ -76,12 +74,12 @@ app-opponents .top {
 
 app-opponents .who {
   display: grid;
-  gap: 2px;
+  gap: 0;
   min-width: 0;
 }
 
 app-opponents .who strong {
-  font-size: var(--tk-text-lg);
+  font-size: var(--tk-text-md);
 }
 
 app-opponents .who small {
@@ -91,7 +89,7 @@ app-opponents .who small {
 
 app-opponents .badge {
   justify-self: start;
-  padding: 2px var(--tk-space-3);
+  padding: 0 var(--tk-space-3);
   color: var(--tk-red);
   background: var(--tk-soft-red);
   border-radius: var(--tk-radius-pill);
@@ -117,7 +115,7 @@ app-opponents summary {
 
 app-opponents .detail-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.75rem), 1fr));
   gap: var(--tk-space-3);
   margin-top: var(--tk-space-3);
 }
@@ -138,13 +136,13 @@ app-opponents .detail-grid p {
 app-opponents .fab {
   position: fixed;
   right: var(--tk-space-4);
-  bottom: calc(76px + env(safe-area-inset-bottom));
+  bottom: calc(var(--tk-tabbar) + var(--tk-space-3) + env(safe-area-inset-bottom));
   display: grid;
   place-items: center;
-  width: 56px;
-  height: 56px;
+  width: 3.5rem;
+  height: 3.5rem;
   color: var(--tk-on-red);
-  background: var(--tk-red);
+  background: var(--tk-red-fill);
   border: 0;
   border-radius: 50%;
   box-shadow: var(--tk-shadow-fab);
@@ -152,8 +150,8 @@ app-opponents .fab {
 }
 
 app-opponents .fab tk-icon {
-  width: 24px;
-  height: 24px;
+  width: 1.5rem;
+  height: 1.5rem;
 }
 
 app-opponents .error:not(:where(tk-opponent-dialog *)) {
@@ -166,9 +164,9 @@ app-opponents .confirm-actions {
   gap: var(--tk-space-2);
 }
 
-@media (max-width: 720px) {
+@media (max-width: 45em) {
   app-opponents .page {
-    padding: var(--tk-space-4) var(--tk-space-4) 140px;
+    padding-bottom: var(--tk-fab-space);
   }
 
   app-opponents .top {
@@ -179,4 +177,4 @@ app-opponents .confirm-actions {
     min-height: var(--tk-touch);
   }
 }
-app-opponents .games { margin: 6px 0 0; padding-left: 18px; }
+app-opponents .games { margin: var(--tk-space-1) 0 0; padding-left: var(--tk-space-4); }

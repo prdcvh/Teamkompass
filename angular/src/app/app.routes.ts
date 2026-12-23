@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard, registerGuard, memberViewGuard, teamChoiceGuard, trainerGuard } from './core/auth/auth.guard';
+import { moduleGuard, modulesReadyGuard } from './core/modules/module.guard';
 import { Shell } from './shell/shell';
 
 export const routes: Routes = [
@@ -41,7 +42,7 @@ export const routes: Routes = [
   {
     path: '',
     component: Shell,
-    canActivate: [authGuard],
+    canActivate: [authGuard, modulesReadyGuard],
     children: [
       // Die eine Ansicht für Spieler, Eltern, Medizin und Scouts (Figma 01c/01d); der Trainer wird zur Übersicht geschickt.
       { path: 'ansicht', canActivate: [memberViewGuard], loadComponent: () => import('./pages/member-view/member-view').then((m) => m.MemberView) },
@@ -60,13 +61,13 @@ export const routes: Routes = [
           { path: 'events', loadComponent: () => import('./pages/events/events').then((m) => m.Events) },
           { path: 'events/:id', loadComponent: () => import('./pages/event-rating/event-rating').then((m) => m.EventRating) },
           { path: 'planung', loadComponent: () => import('./pages/planning/planning').then((m) => m.Planning) },
-          { path: 'wissen', loadComponent: () => import('./pages/knowledge/knowledge').then((m) => m.Knowledge) },
+          { path: 'wissen', canActivate: [moduleGuard('knowledge')], loadComponent: () => import('./pages/knowledge/knowledge').then((m) => m.Knowledge) },
           { path: 'messplan', loadComponent: () => import('./pages/measurement-plan/measurement-plan').then((m) => m.MeasurementPlan) },
-          { path: 'feldtests', loadComponent: () => import('./pages/field-tests/field-tests').then((m) => m.FieldTests) },
+          { path: 'feldtests', canActivate: [moduleGuard('fieldTests')], loadComponent: () => import('./pages/field-tests/field-tests').then((m) => m.FieldTests) },
           { path: 'profile', loadComponent: () => import('./pages/profile/profile').then((m) => m.Profile) },
           { path: 'profile/:id', loadComponent: () => import('./pages/profile/profile').then((m) => m.Profile) },
-          { path: 'teamanalyse', loadComponent: () => import('./pages/team-analysis/team-analysis').then((m) => m.TeamAnalysis) },
-          { path: 'gegneranalyse', loadComponent: () => import('./pages/opponents/opponents').then((m) => m.Opponents) },
+          { path: 'teamanalyse', canActivate: [moduleGuard('teamAnalysis')], loadComponent: () => import('./pages/team-analysis/team-analysis').then((m) => m.TeamAnalysis) },
+          { path: 'gegneranalyse', canActivate: [moduleGuard('opponents')], loadComponent: () => import('./pages/opponents/opponents').then((m) => m.Opponents) },
           { path: 'aufstellung', loadComponent: () => import('./pages/lineup/lineup').then((m) => m.Lineup) },
           { path: 'suche', loadComponent: () => import('./pages/search/search').then((m) => m.Search) },
           { path: 'zugaenge', loadComponent: () => import('./pages/access/access').then((m) => m.Access) },
@@ -74,6 +75,7 @@ export const routes: Routes = [
           { path: 'scout-zugang', loadComponent: () => import('./pages/staff-account/staff-account').then((m) => m.StaffAccount), data: { role: 'scout' } },
           { path: 'medizin-zugang', loadComponent: () => import('./pages/staff-account/staff-account').then((m) => m.StaffAccount), data: { role: 'physio' } },
           { path: 'export', loadComponent: () => import('./pages/export/export').then((m) => m.Export) },
+          { path: 'anpassung', loadComponent: () => import('./pages/customize/customize').then((m) => m.Customize) },
           { path: 'einstellungen', loadComponent: () => import('./pages/settings/settings').then((m) => m.Settings) },
         ],
       },

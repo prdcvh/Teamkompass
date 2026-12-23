@@ -2,6 +2,7 @@
 /* Gemeinsamer Diagramm-Stil (SCRUM-94): ruhige Farben, weiche Flächen, gestrichelte Hilfslinien, Werte per Fokus/Hover.
    Wird von Profil, Spieleransicht, Teamanalyse und Messwerten eingebunden (Komponenten-CSS ist gekapselt). */
 app-team-analysis .chart {
+  overflow: visible;
   width: 100%;
   height: auto;
 }
@@ -13,11 +14,11 @@ app-team-analysis .chart .grid {
 
 app-team-analysis .chart .axis {
   fill: var(--tk-muted);
-  font-size: 12px;
+  font-size: var(--tk-chart-text);
 }
 
 app-team-analysis .chart .axis.small {
-  font-size: 11px;
+  font-size: var(--tk-chart-text);
 }
 
 app-team-analysis .chart .area {
@@ -61,7 +62,7 @@ app-team-analysis .chart .dot:focus-visible:not(:where(tk-name-list, tk-developm
 
 app-team-analysis .chart .value {
   fill: var(--tk-ink);
-  font-size: 12px;
+  font-size: var(--tk-chart-text);
   font-weight: 700;
 }
 
@@ -81,5 +82,5 @@ app-team-analysis .chart .marker:not(:where(tk-name-list, tk-development-view-ca
 
 app-team-analysis .chart .marker-label {
   fill: var(--tk-muted);
-  font-size: 11px;
+  font-size: var(--tk-chart-text);
 }

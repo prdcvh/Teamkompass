@@ -6,6 +6,7 @@ import { LineupApi } from '../firebase/lineup.api';
 import { KnowledgeApi } from '../firebase/knowledge.api';
 import { LearningApi } from '../firebase/learning.api';
 import { PuzzlesApi } from '../firebase/puzzles.api';
+import { ModulePreferencesApi } from '../firebase/module-preferences.api';
 import { NotificationsApi } from '../firebase/notifications.api';
 import { OpponentsApi } from '../firebase/opponents.api';
 import { PlayerRecordsApi } from '../firebase/player-records.api';
@@ -48,6 +49,7 @@ import { FakeMeasurementPlanApi } from './fake-measurement-plan.api';
 import { MeasurementPlanApi } from '../firebase/measurement-plan.api';
 import { FakeLearningApi } from './fake-learning.api';
 import { FakePuzzlesApi } from './fake-puzzles.api';
+import { FakeModulePreferencesApi } from './fake-module-preferences.api';
 import { FakeNotificationsApi } from './fake-notifications.api';
 import { FakeOpponentsApi } from './fake-opponents.api';
 import { FakePlanningApi } from './fake-planning.api';
@@ -90,6 +92,8 @@ export class FakeFirebase {
   readonly maturity = new FakeMaturityApi();
   readonly settings = new FakeTeamSettingsApi(this.calls);
   readonly notifications = new FakeNotificationsApi(this.calls);
+  /** Persönliche Modulauswahl (SCRUM-479), eigene Aufrufliste. */
+  readonly modules = new FakeModulePreferencesApi();
   readonly planning =new FakePlanningApi(this.calls);
   readonly scout = new FakeScoutApi(this.calls);
   readonly selfReports = new FakeSelfReportsApi(this.calls);
@@ -137,6 +141,7 @@ export function provideFakeFirebase(fake: FakeFirebase): Provider[] {
     { provide: WeatherProvider, useClass: OfflineWeatherProvider },
     { provide: TeamSettingsApi, useValue: fake.settings },
     { provide: NotificationsApi, useValue: fake.notifications },
+    { provide: ModulePreferencesApi, useValue: fake.modules },
     { provide: PlanningApi, useValue: fake.planning },
     { provide: ScoutApi, useValue: fake.scout },
     { provide: SelfReportsApi, useValue: fake.selfReports },

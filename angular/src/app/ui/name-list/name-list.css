@@ -6,14 +6,14 @@ tk-name-list {
 tk-name-list > tk-disclosure > .panel > .names {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--tk-space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 tk-name-list > tk-disclosure > .panel > .names > li {
-  padding: 3px 10px;
+  padding: var(--tk-space-1) var(--tk-space-3);
   color: var(--tk-ink);
   background: var(--tk-surface-2);
   border: 1px solid var(--tk-line);

@@ -4,7 +4,7 @@
       <p class="tk-eyebrow">Mannschaft</p>
       <h1>Messplan</h1>
       <div class="muted">
-        Wann wer wieder gemessen wird. Der Dreimonatsrhythmus ist ein Vorschlag von uns und keine medizinische Frist.
+        Wann wer wieder gemessen wird – alle drei Monate ist unser Vorschlag, keine medizinische Frist.
         <tk-info topic="Messplan">
           <p>Der Plan sorgt dafür, dass für jeden teilnehmenden Spieler ein brauchbarer Verlauf entsteht.</p>
           <p>Du kannst den Rhythmus je Spieler ändern, einen Termin vorziehen oder verschieben und die Planung pausieren. Nur Trainer sehen diese Seite.</p>
@@ -71,7 +71,7 @@
         <div class="summary" role="status">
           <tk-chip tone="red">{{ plan.counts().overdue }} überfällig</tk-chip>
           <tk-chip tone="amber">{{ plan.counts().due }} fällig</tk-chip>
-          <tk-chip tone="blue">{{ plan.counts().baselineMissing }} ohne Baseline</tk-chip>
+          <tk-chip tone="blue">{{ plan.counts().baselineMissing }} ohne erste Messung</tk-chip>
           <button tkButton variant="primary" type="button" [disabled]="plan.queue().length === 0" (click)="startRound()">
             Messrunde starten ({{ plan.queue().length }})
           </button>

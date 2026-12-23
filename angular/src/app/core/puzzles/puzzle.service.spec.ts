@@ -46,7 +46,7 @@ describe('PuzzleService (SCRUM-419)', () => {
     firebase.puzzles.saveError = { code: 'permission-denied' };
     expect(service.savePuzzle(validDraft())).toEqual({});
     await vi.waitFor(() => expect(TestBed.inject(SyncService).state()).toBe('error'));
-    expect(TestBed.inject(SyncService).detail()).toContain('firestore.rules');
+    expect(TestBed.inject(SyncService).detail()).toContain('Fehlercode: permission-denied');
     expect(TestBed.inject(SyncService).detail()).not.toContain('Bitte melde dich bei deinem Trainer');
   });
 
@@ -55,7 +55,7 @@ describe('PuzzleService (SCRUM-419)', () => {
     firebase.puzzles.saveError = { code: 'permission-denied' };
     expect(service.deletePuzzle('r1')).toBe(true);
     await vi.waitFor(() => expect(TestBed.inject(SyncService).state()).toBe('error'));
-    expect(TestBed.inject(SyncService).detail()).toContain('firestore.rules');
+    expect(TestBed.inject(SyncService).detail()).toContain('Fehlercode: permission-denied');
     expect(TestBed.inject(SyncService).detail()).not.toContain('Bitte melde dich bei deinem Trainer');
   });
 
@@ -65,6 +65,6 @@ describe('PuzzleService (SCRUM-419)', () => {
     expect(service.answer('r1', 0)).toBe(true);
     await vi.waitFor(() => expect(service.answerError()).not.toBeNull());
     expect(service.answerError()).toContain('Bitte melde dich bei deinem Trainer');
-    expect(service.answerError()).not.toContain('firestore.rules');
+    expect(service.answerError()).not.toContain('Fehlercode: permission-denied');
   });
 });

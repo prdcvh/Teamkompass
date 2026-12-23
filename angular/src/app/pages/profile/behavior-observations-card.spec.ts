@@ -77,7 +77,7 @@ describe('Profil: Beobachtungen mit Verhaltensankern', () => {
     const { fixture, firebase } = await renderProfile({ setup: legacyOnly });
     TestBed.inject(SessionService).displayName.set('Pascal Trainer');
     await card(fixture);
-    const add = qa<HTMLButtonElement>(fixture, '[data-testid="criterion-communication"] button').find((button) => text(button).startsWith('+ Einschätzung'))!;
+    const add = qa<HTMLButtonElement>(fixture, '[data-testid="criterion-communication"] button').find((button) => text(button).startsWith('Eintragen'))!;
     add.click();
     await settle(fixture);
     const dialog = q(fixture, 'tk-behavior-observation-dialog')!;
@@ -115,7 +115,7 @@ describe('Profil: Beobachtungen mit Verhaltensankern', () => {
     const { fixture } = rendered;
     await card(fixture);
     const open = async () => {
-      qa<HTMLButtonElement>(fixture, '[data-testid="behavior-observations"] button').find((button) => text(button).startsWith('+ Beobachtung'))!.click();
+      qa<HTMLButtonElement>(fixture, '[data-testid="behavior-observations"] button').find((button) => text(button).startsWith('Beobachtung eintragen'))!.click();
       await settle(fixture);
     };
     await open();

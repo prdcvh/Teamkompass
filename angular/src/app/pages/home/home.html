@@ -2,7 +2,6 @@
   <header class="head">
     <p class="tk-eyebrow">{{ teamName() }}</p>
     <h1>Start</h1>
-    <p class="meta">Team-ID {{ teamId() }}</p>
   </header>
 
   <tk-break-notice />
@@ -35,6 +34,23 @@
       <!-- Wenn-dann-Regeln (SCRUM-195): automatische Hinweise mit Protokoll. -->
       <tk-alerts-panel />
 
+      @if (loadWatch().length > 0) {
+        <tk-card>
+          <div class="panel" data-testid="home-load-watch">
+            <h2>Belastung im Blick</h2>
+            <ul class="load-watch">
+              @for (entry of loadWatch(); track entry.player.id) {
+                <li>
+                  <a [routerLink]="['/profile', entry.player.id]">{{ entry.player.name }}</a>
+                  <span class="load-level" [attr.data-status]="entry.risk.status">{{ entry.risk.level }}</span>
+                  <small>{{ entry.line }}</small>
+                </li>
+              }
+            </ul>
+          </div>
+        </tk-card>
+      }
+
       <app-home-ranking [mobile]="mobile()" />
 
       <tk-card>
@@ -50,15 +66,12 @@
             <p class="muted">Diese Woche gab es noch kein Training.</p>
           }
           @if (warm.currentHint) {
-            <p class="warmup-hint" role="status" data-testid="warmup-hint-current">Diese Woche wurde noch kein Aufwärmprogramm eingetragen. Bitte im Training abhaken.</p>
+            <p class="warmup-hint" role="status" data-testid="warmup-hint-current">Diese Woche noch kein Aufwärmprogramm eingetragen. Bitte beim Training ankreuzen.</p>
           }
           @if (warm.previousHint) {
             <p class="warmup-hint" role="status" data-testid="warmup-hint-previous">Letzte Woche wurde kein Aufwärmprogramm gemacht ({{ warm.previousQuote }}).</p>
           }
-          <p class="muted">
-            Der Haken steht in den Event-Details des Trainings.
-            <a class="more" [href]="warm.url" target="_blank" rel="noopener noreferrer">Mehr zu FIFA 11+ Kids (öffnet in neuem Tab)</a>
-          </p>
+          <p><a class="more" [href]="warm.url" target="_blank" rel="noopener noreferrer">Mehr zu FIFA 11+ Kids (öffnet in neuem Tab)</a></p>
         </div>
       </tk-card>
 
@@ -71,7 +84,7 @@
             }
           </div>
           @if (lineup.load() === 'error') {
-            <p class="muted" role="status">Die Aufstellung konnte nicht geladen werden.</p>
+            <p class="muted" role="status">Die Aufstellung konnte nicht geladen werden. Bitte lade die Seite neu.</p>
           } @else if (lineup.load() !== 'ready') {
             <p class="muted" role="status">Aufstellung wird geladen …</p>
           } @else if (lineupSummary().empty) {
@@ -160,5 +173,11 @@
         </tk-card>
       </div>
     }
+
+    <a class="customize" routerLink="/anpassung">
+      <span class="customize-icon"><tk-icon name="edit" /></span>
+      App anpassen
+      <tk-icon name="chevron-right" />
+    </a>
   }
 </section>

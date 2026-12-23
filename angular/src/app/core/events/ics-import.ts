@@ -201,7 +201,7 @@ function collectEvents(text: string): Property[][] {
  * Abgesagte Termine (`STATUS:CANCELLED`) werden übergangen.
  */
 export function parseIcs(text: string, ownName: string): ParsedSchedule {
-  if (!looksLikeIcs(text)) return { fileError: 'Das ist keine Kalenderdatei (ICS). Sie muss mit „BEGIN:VCALENDAR“ beginnen.', rows: [] };
+  if (!looksLikeIcs(text)) return { fileError: 'Das ist keine gültige Kalenderdatei. Bitte lade sie neu herunter, z. B. bei fussball.de, und wähle sie noch einmal.', rows: [] };
   if (cleanText(ownName) === '') return { fileError: 'Bitte zuerst den Namen deiner Mannschaft eintragen, damit Heim und Gast erkannt werden.', rows: [] };
 
   const rows: ParsedRow[] = [];

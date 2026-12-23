@@ -9,17 +9,17 @@ app-login .form-area {
 }
 
 app-login .form-inner {
-  width: min(100%, 460px);
+  width: min(100%, 28.75rem);
 }
 
 app-login .form-inner > h2 {
   margin: 0;
-  font-size: 28px;
-  letter-spacing: -0.01em;
+  font-size: var(--tk-text-title);
+  letter-spacing: var(--tk-track-heading);
 }
 
 app-login .sub {
-  margin: 6px 0 var(--tk-space-5);
+  margin: var(--tk-space-1) 0 var(--tk-space-5);
   color: var(--tk-muted);
   font-size: var(--tk-text-md);
 }
@@ -63,7 +63,7 @@ app-login .reveal:focus-visible {
 app-login .card {
   padding: var(--tk-space-5);
   background: var(--tk-surface);
-  border: 1px solid var(--tk-line);
+  border: 0;
   border-top: 4px solid var(--tk-red);
   border-radius: var(--tk-radius-xl);
   box-shadow: var(--tk-shadow-card);
@@ -76,7 +76,7 @@ app-login form {
 
 app-login h3 {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--tk-text-lg);
 }
 
 app-login .hint {
@@ -91,7 +91,7 @@ app-login .password {
 }
 
 app-login .password .tk-input {
-  padding-right: 96px;
+  padding-right: calc(3 * var(--tk-space-6));
 }
 
 app-login .reveal {
@@ -116,8 +116,8 @@ app-login .reveal:hover {
 
 app-login .spinner {
   display: inline-block;
-  width: 14px;
-  height: 14px;
+  width: 0.875rem;
+  height: 0.875rem;
   margin-right: var(--tk-space-2);
   vertical-align: -2px;
   border: 2px solid currentcolor;

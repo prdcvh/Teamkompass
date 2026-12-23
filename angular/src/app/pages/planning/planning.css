@@ -6,8 +6,7 @@ app-planning {
 app-planning .page {
   display: grid;
   gap: var(--tk-space-4);
-  max-width: 900px;
-  padding: var(--tk-space-5);
+  max-width: 56.25rem;
 }
 
 app-planning .head {
@@ -76,17 +75,17 @@ app-planning .row {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--tk-space-2);
   align-items: center;
-  padding: var(--tk-space-3) var(--tk-space-1);
+  padding: var(--tk-space-3) 0;
 }
 
 app-planning .what {
   display: grid;
-  gap: 2px;
+  gap: 0;
   min-width: 0;
 }
 
 app-planning .what strong {
-  font-size: var(--tk-text-lg);
+  font-size: var(--tk-text-md);
   overflow-wrap: break-word;
 }
 
@@ -107,11 +106,7 @@ app-planning .confirm-actions {
   margin-top: var(--tk-space-4);
 }
 
-@media (max-width: 720px) {
-  app-planning .page {
-    padding: var(--tk-space-4) var(--tk-space-4) 100px;
-  }
-
+@media (max-width: 45em) {
   app-planning .head {
     flex-direction: column;
     align-items: stretch;
@@ -122,7 +117,7 @@ app-planning .run {
   padding: var(--tk-space-3);
   color: var(--tk-ink);
   background: var(--tk-field);
-  border-radius: var(--tk-radius-md, 8px);
+  border-radius: var(--tk-radius-md);
   font-size: var(--tk-text-sm);
 }
 
@@ -137,7 +132,7 @@ app-planning .preview:not(:where(tk-break-dialog *, tk-series-dialog *)) {
   padding: var(--tk-space-3);
   color: var(--tk-ink);
   background: var(--tk-field);
-  border-radius: var(--tk-radius-md, 8px);
+  border-radius: var(--tk-radius-md);
   font-size: var(--tk-text-sm);
   font-weight: 600;
 }

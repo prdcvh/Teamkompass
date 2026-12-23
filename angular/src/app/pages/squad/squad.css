@@ -6,8 +6,7 @@ app-squad {
 app-squad .page {
   display: grid;
   gap: var(--tk-space-4);
-  max-width: 1100px;
-  padding: var(--tk-space-5);
+  max-width: 68.75rem;
 }
 
 app-squad .head {
@@ -53,22 +52,22 @@ app-squad .metrics {
 
 app-squad .metrics > div {
   display: grid;
-  gap: 2px;
+  gap: 0;
   padding: var(--tk-space-4);
   background: var(--tk-surface);
-  border: 1px solid var(--tk-line);
   border-radius: var(--tk-radius-lg);
+  box-shadow: var(--tk-shadow-card);
 }
 
 app-squad .count {
-  font-size: 24px;
+  font-size: var(--tk-text-xl);
   font-weight: 700;
 }
 
 app-squad .label {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--tk-space-2);
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
@@ -80,13 +79,13 @@ app-squad .dot:not(:where(tk-status *)) {
   background: var(--tk-muted);
 }
 
-app-squad .dot[data-tone='green'] {background: var(--tk-green)}
-app-squad .dot[data-tone='amber'] {background: var(--tk-amber)}
-app-squad .dot[data-tone='red'] {background: var(--tk-red)}
+app-squad .dot[data-tone='green'] {background: var(--tk-green-fill)}
+app-squad .dot[data-tone='amber'] {background: var(--tk-amber-fill)}
+app-squad .dot[data-tone='red'] {background: var(--tk-red-fill)}
 
 app-squad .filters {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
   gap: var(--tk-space-3);
   align-items: center;
 }
@@ -158,13 +157,13 @@ app-squad .cards .edit-btn {
   display: grid;
   flex: none;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 2.75rem;
+  height: 2.75rem;
   color: var(--tk-ink);
   background: var(--tk-surface);
-  border: 1px solid var(--tk-line);
   border-radius: var(--tk-radius-md);
   cursor: pointer;
+  border: 1px solid var(--tk-line-strong);
 }
 
 app-squad .cards li + li {
@@ -179,7 +178,6 @@ app-squad .player-card {
   flex: 1;
   min-width: 0;
   min-height: 64px;
-  padding: var(--tk-space-3) var(--tk-space-1);
   color: var(--tk-ink);
   background: transparent;
   border: 0;
@@ -187,6 +185,7 @@ app-squad .player-card {
   text-align: left;
   text-decoration: none;
   cursor: pointer;
+  padding: var(--tk-space-3) 0;
 }
 
 app-squad .player-card:hover {
@@ -205,8 +204,8 @@ app-squad .name-link:hover strong {
 app-squad .number {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 2.75rem;
+  height: 2.75rem;
   color: var(--tk-red);
   background: var(--tk-soft-red);
   border-radius: 50%;
@@ -216,14 +215,14 @@ app-squad .number {
 app-squad .who,
 app-squad .access-card span {
   display: grid;
-  gap: 2px;
+  gap: 0;
   min-width: 0;
 }
 
 app-squad .who strong {
   display: -webkit-box;
   overflow: hidden;
-  font-size: var(--tk-text-lg);
+  font-size: var(--tk-text-md);
   overflow-wrap: break-word;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -254,27 +253,27 @@ app-squad .access-card {
   padding: var(--tk-space-3) var(--tk-space-4);
   color: var(--tk-ink);
   background: var(--tk-surface);
-  border: 1px solid var(--tk-line);
   border-radius: var(--tk-radius-lg);
   text-decoration: none;
+  box-shadow: var(--tk-shadow-card);
 }
 
 app-squad .access-card tk-icon,
 app-squad .fab tk-icon {
-  width: 24px;
-  height: 24px;
+  width: 1.5rem;
+  height: 1.5rem;
 }
 
 app-squad .fab {
   position: fixed;
   right: var(--tk-space-4);
-  bottom: calc(76px + env(safe-area-inset-bottom));
+  bottom: calc(var(--tk-tabbar) + var(--tk-space-3) + env(safe-area-inset-bottom));
   display: grid;
   place-items: center;
-  width: 56px;
-  height: 56px;
+  width: 3.5rem;
+  height: 3.5rem;
   color: var(--tk-on-red);
-  background: var(--tk-red);
+  background: var(--tk-red-fill);
   border: 0;
   border-radius: 50%;
   box-shadow: var(--tk-shadow-fab);
@@ -291,9 +290,9 @@ app-squad .confirm-actions {
   gap: var(--tk-space-2);
 }
 
-@media (max-width: 720px) {
+@media (max-width: 45em) {
   app-squad .page {
-    padding: var(--tk-space-4) var(--tk-space-4) 140px;
+    padding-bottom: var(--tk-fab-space);
   }
 
   app-squad .metrics {
@@ -301,15 +300,15 @@ app-squad .confirm-actions {
     gap: var(--tk-space-3) 0;
     padding: var(--tk-space-3);
     background: var(--tk-surface);
-    border: 1px solid var(--tk-line);
     border-radius: var(--tk-radius-lg);
+    box-shadow: var(--tk-shadow-card);
   }
 
   app-squad .metrics > div {
     padding: 0;
     text-align: center;
     background: transparent;
-    border: 0;
+    box-shadow: none;
   }
 
   app-squad .label {
@@ -317,8 +316,9 @@ app-squad .confirm-actions {
     font-size: var(--tk-text-xs);
   }
 
+  /* Zwei Felder je Zeile, solange der gewählte Text ganz hineinpasst. */
   app-squad .filters {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
   }
 
   app-squad .filters .search {

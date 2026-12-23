@@ -1,0 +1,174 @@
+/*
+ * Große Schrift (SCRUM-313): greift nur, wenn weniger als 19,5 Zeichenbreiten nebeneinander passen, z. B. 390 px bei 200 %.
+ * core/device/text-size.service.ts setzt dann `data-large-text`. Regel: untereinander statt nebeneinander, umbrechen statt
+ * abschneiden. Ohne große Schrift hat diese Datei keine Wirkung.
+ */
+html[data-large-text] body {
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+
+/* Spalten und Zeilen dürfen schmaler als ihr längstes Wort werden; das Wort bricht dann um. */
+html[data-large-text] :is(main, dialog) * {
+  min-width: 0;
+}
+
+html[data-large-text] .tk-button,
+html[data-large-text] :is(tk-chip, tk-status) {
+  max-width: 100%;
+  line-height: var(--tk-leading-tight);
+  white-space: normal;
+}
+
+html[data-large-text] .tk-button {
+  padding-block: var(--tk-space-1);
+}
+
+/* „?“-Knopf: Der große Punkt braucht seinen Platz, sonst liegt er auf dem Text daneben. */
+html[data-large-text] tk-info {
+  flex: none;
+}
+
+html[data-large-text] tk-info > .trigger {
+  margin: 0;
+  min-width: var(--tk-touch);
+}
+
+/* Kacheln und Tasten nebeneinander: weniger je Zeile. */
+html[data-large-text] app-squad .metrics {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+html[data-large-text] app-event-rating .stepper-nav {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Namen vollständig zeigen. */
+html[data-large-text] app-squad .who strong {
+  display: block;
+}
+
+html[data-large-text] app-squad .who .meta-part {
+  white-space: normal;
+}
+
+html[data-large-text] :is(app-squad .player-card, app-squad .access-card, app-lineup .bench button, app-lineup .pick button) {
+  column-gap: var(--tk-space-2);
+}
+
+html[data-large-text] app-home-board .board li {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+html[data-large-text] app-home-board .who {
+  flex: 1 1 6rem;
+}
+
+/* Aufstellung: Das Feld ist so breit wie der Schirm; Namen auf den Karten wachsen nur, soweit sie hineinpassen. */
+html[data-large-text] app-lineup :is(.chip, .slot) {
+  font-size: clamp(12px, 3.4vw, var(--tk-text-xs));
+}
+
+/* Live-Modus: Name über den Tasten, nicht dazwischen. */
+html[data-large-text] app-live .live {
+  --pad: min(3rem, 24vw);
+}
+
+html[data-large-text] app-live .player {
+  grid-template-columns: var(--pad) var(--pad);
+  justify-content: space-around;
+  row-gap: var(--tk-space-2);
+}
+
+html[data-large-text] app-live .player .who {
+  grid-row: 1;
+  grid-column: 1 / -1;
+}
+
+html[data-large-text] app-live h1 {
+  flex-basis: 100%;
+  display: block;
+}
+
+html[data-large-text] :is(app-member-view, app-profile) .badge {
+  flex: none;
+  min-width: 2.75rem;
+}
+
+/* Schmaler Rand im Dialog: Felder bekommen die Breite. */
+html[data-large-text] tk-dialog > dialog > .panel {
+  padding-inline: var(--tk-space-2);
+}
+
+html[data-large-text] tk-dialog .tools > .close {
+  flex: none;
+  min-width: var(--tk-touch);
+}
+
+html[data-large-text] tk-dialog .tools {
+  flex: none;
+}
+
+/* Knöpfe im scrollenden Formular: Im Raster zählt sonst nur die feste Mindesthöhe, nicht der umgebrochene Text. */
+html[data-large-text] tk-dialog form > .tk-button {
+  min-height: fit-content;
+  padding-block: var(--tk-space-2);
+}
+
+html[data-large-text] app-live .player .pad {
+  min-width: var(--pad);
+}
+
+html[data-large-text] tk-disclosure > .toggle > .tail {
+  flex: 0 1 auto;
+}
+
+html[data-large-text] app-lineup :is(.grade, .grip),
+html[data-large-text] tk-streak-panel .count {
+  flex: none;
+  min-width: auto;
+}
+
+html[data-large-text] :is(app-lineup .bench button, app-lineup .pick button) {
+  flex-wrap: wrap;
+}
+
+html[data-large-text] app-lineup .who {
+  flex: 1 1 5rem;
+}
+
+/* Skala 0 bis 10: elf Kästchen passen nicht mehr in eine Zeile. */
+html[data-large-text] tk-scale .scale-options {
+  grid-template-columns: repeat(auto-fill, minmax(2.25rem, 1fr));
+}
+
+html[data-large-text] tk-player-dialog .segmented {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Auswahlfelder brechen nicht um: volle Zeile, wenig Innenabstand; was dann noch zu lang ist, endet mit „…“. */
+html[data-large-text] :is(app-squad, app-events, app-knowledge) .filters,
+html[data-large-text] app-event-rating .rating-card .field.attendance {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+html[data-large-text] tk-development-view-card .filters label {
+  flex: 1 1 100%;
+}
+
+html[data-large-text] select {
+  padding-inline: var(--tk-space-2) 0;
+  text-overflow: ellipsis;
+}
+
+/* Kennzahl-Kacheln: schmaler Rand, damit Werte wie „1-0-0“ in einer Zeile bleiben. */
+html[data-large-text] :is(.stats, .cards) > :is(.stat, tk-card) {
+  padding: var(--tk-space-2);
+}
+
+/* Runder Plus-Knopf: Das Zeichen ist ein Bild, kein Text; doppelt so groß würde er nur Inhalt verdecken. */
+html[data-large-text] :is(app-squad, app-events, app-opponents, app-access) .fab {
+  width: 64px;
+  height: 64px;
+}

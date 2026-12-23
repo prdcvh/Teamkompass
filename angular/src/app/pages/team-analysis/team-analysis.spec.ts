@@ -60,7 +60,7 @@ describe('TeamAnalysis (Teamanalyse)', () => {
     const goal = root(fixture).querySelector('[data-testid="team-goal"]')!;
     expect(goal.querySelector('progress')?.getAttribute('value')).toBe('50');
     expect(goal.textContent).not.toContain('Ali');
-    expect(goal.textContent).toContain('keine Rangliste');
+    expect(goal.textContent).toContain('ohne Rangliste');
   });
 
   it('ohne Teamziel: Statuszeile „Nicht eingerichtet“ hinter den Auswertungen, erst nach dem Laden (SCRUM-482)', async () => {

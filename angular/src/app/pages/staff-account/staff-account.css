@@ -6,8 +6,7 @@ app-staff-account {
 app-staff-account .page {
   display: grid;
   gap: var(--tk-space-4);
-  max-width: 560px;
-  padding: var(--tk-space-5);
+  max-width: 35rem;
 }
 
 app-staff-account h1,
@@ -27,12 +26,11 @@ app-staff-account .muted {
 app-staff-account .form {
   display: grid;
   gap: var(--tk-space-4);
-  padding: var(--tk-space-4);
 }
 
 app-staff-account .field {
   display: grid;
-  gap: 6px;
+  gap: var(--tk-space-2);
   align-content: start;
 }
 
@@ -74,11 +72,7 @@ app-staff-account [aria-invalid='true'] {
   border-color: var(--tk-red);
 }
 
-@media (max-width: 720px) {
-  app-staff-account .page {
-    padding: var(--tk-space-4) var(--tk-space-4) 140px;
-  }
-
+@media (max-width: 45em) {
   app-staff-account .tk-input {
     min-height: var(--tk-touch);
   }

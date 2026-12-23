@@ -13,7 +13,7 @@ tk-invite-dialog p {
 
 tk-invite-dialog .field {
   display: grid;
-  gap: 6px;
+  gap: var(--tk-space-2);
   align-content: start;
 }
 
@@ -66,7 +66,7 @@ tk-invite-dialog select {
   touch-action: manipulation;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 45em) {
   tk-invite-dialog menu button.tk-button:not(:where(tk-dialog > dialog > .panel > header) *) {
     min-height: var(--tk-touch);
   }

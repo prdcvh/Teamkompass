@@ -15,7 +15,7 @@ tk-section-head > .text {
   flex: 1 1 9rem;
   flex-wrap: wrap;
   align-items: center;
-  gap: 2px var(--tk-space-4);
+  gap: 0 var(--tk-space-4);
   min-width: 0;
 }
 
@@ -39,7 +39,7 @@ tk-section-head > .text > .status {
   margin: 0;
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
-  line-height: 1.35;
+  line-height: var(--tk-leading-snug);
 }
 
 /* Leerer Kreis = „nichts da“; nie grün oder Häkchen, damit es nicht wie eine Entwarnung aussieht. */
@@ -59,12 +59,12 @@ tk-section-head:is([data-kind='missing'], [data-kind='blocked'], [data-kind='err
 
 tk-section-head[data-kind='missing'] > .text > .status > .marker,
 tk-section-head[data-kind='blocked'] > .text > .status > .marker {
-  background: var(--tk-amber);
+  background: var(--tk-amber-fill);
   border-color: var(--tk-amber);
 }
 
 tk-section-head[data-kind='error'] > .text > .status > .marker {
-  background: var(--tk-red);
+  background: var(--tk-red-fill);
   border-color: var(--tk-red);
 }
 
@@ -77,8 +77,8 @@ tk-section-head[data-kind][data-framed] {
   padding: var(--tk-space-2) var(--tk-space-4);
   min-height: 52px;
   background: var(--tk-surface);
-  border: 1px solid var(--tk-line);
   border-radius: var(--tk-radius-lg);
+  box-shadow: var(--tk-shadow-card);
 }
 
 tk-section-head > :is(button, a) {
@@ -86,9 +86,9 @@ tk-section-head > :is(button, a) {
 }
 
 /* Schmal: Titel über die ganze Breite, darunter Status und Aktion nebeneinander – sonst bricht der Titel mitten im Wort um. */
-@media (max-width: 600px) {
+@media (max-width: 37.5em) {
   tk-section-head[data-kind] {
-    gap: 2px var(--tk-space-3);
+    gap: 0 var(--tk-space-3);
   }
 
   tk-section-head[data-kind] > .text {

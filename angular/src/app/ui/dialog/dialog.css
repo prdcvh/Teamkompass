@@ -2,7 +2,7 @@
    Durchgehend Kindkombinator „>“: Der Dialog reicht fremde Inhalte durch (ng-content); die sollen von
    „header“, „h2“, „.panel“ usw. hier nicht getroffen werden – wie bisher mit der Emulated-Encapsulation. */
 tk-dialog > dialog {
-  width: min(560px, calc(100vw - 28px));
+  width: min(35rem, calc(100vw - 1.75rem));
   padding: 0;
   color: var(--tk-ink);
   background: transparent;
@@ -22,7 +22,7 @@ tk-dialog > dialog > .panel {
   padding: var(--tk-space-5);
   background: var(--tk-surface);
   border-radius: var(--tk-radius-lg);
-  box-shadow: 0 24px 80px rgb(0 0 0 / 28%);
+  box-shadow: var(--tk-shadow-float);
 }
 
 tk-dialog > dialog > .panel > header {
@@ -33,14 +33,17 @@ tk-dialog > dialog > .panel > header {
 }
 
 tk-dialog > dialog > .panel > header > h2 {
+  min-width: 0;
   margin: 0;
-  font-size: 20px;
+  font-size: var(--tk-text-xl);
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 tk-dialog > dialog > .panel > header > .tools {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--tk-space-1);
 }
 
 tk-dialog > dialog > .panel > header > .tools > .close {
@@ -51,7 +54,7 @@ tk-dialog > dialog > .panel > header > .tools > .close {
   background: transparent;
   border: 0;
   border-radius: 50%;
-  font-size: 24px;
+  font-size: var(--tk-text-xl);
   line-height: 1;
 }
 

@@ -96,7 +96,7 @@ tk-learning-paths .chips {
 }
 
 tk-learning-paths .path-title {
-  font-size: var(--tk-text-lg);
+  font-size: var(--tk-text-md);
   overflow-wrap: anywhere;
 }
 
@@ -133,14 +133,14 @@ tk-learning-paths .player-row {
 
 tk-learning-paths .who {
   display: grid;
-  gap: 4px;
+  gap: var(--tk-space-1);
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
 tk-learning-paths progress {
   width: 100%;
-  max-width: 260px;
+  max-width: 16.25rem;
   height: 8px;
   accent-color: var(--tk-green);
 }
@@ -159,7 +159,7 @@ tk-learning-paths .confirm-actions {
   margin-top: var(--tk-space-4);
 }
 
-@media (max-width: 720px) {
+@media (max-width: 45em) {
   tk-learning-paths .block-head {
     flex-direction: column;
     align-items: stretch;

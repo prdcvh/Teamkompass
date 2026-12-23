@@ -69,7 +69,7 @@ describe('Lernpfade im Tab „Wissen“ (SCRUM-192)', () => {
 
   it('legt einen Pfad an und übernimmt einen Link aus „Wissen“', async () => {
     const fixture = await render();
-    button(fixture, '+ Lernpfad anlegen')!.click();
+    button(fixture, 'Lernpfad anlegen')!.click();
     await fixture.whenStable();
     const field = (name: string) => root(fixture).querySelector(`[name="${name}"]`) as HTMLInputElement;
     // Ohne Angaben: Fehler, nichts gespeichert.
@@ -85,7 +85,7 @@ describe('Lernpfade im Tab „Wissen“ (SCRUM-192)', () => {
     type(field('levelKnowledge0') as unknown as HTMLSelectElement, 'k1', 'change');
     await fixture.whenStable();
     expect(field('levelUrl0').value).toBe('https://www.youtube.com/watch?v=abc');
-    button(fixture, '+ Stufe hinzufügen')!.click();
+    button(fixture, 'Stufe hinzufügen')!.click();
     await fixture.whenStable();
     type(field('levelTitle1'), 'Schulterblick');
     type(field('levelUnit1'), 'Vor dem Pass schauen');
@@ -114,6 +114,6 @@ describe('Lernpfade im Tab „Wissen“ (SCRUM-192)', () => {
   it('ohne veröffentlichte Regeln: Hinweis statt Fehler', async () => {
     const fixture = await render({ denied: true });
     await vi.waitFor(() => expect(root(fixture).textContent).toContain('Lernpfade sind in diesem Team noch nicht freigeschaltet'));
-    expect(button(fixture, '+ Lernpfad anlegen')).toBeUndefined();
+    expect(button(fixture, 'Lernpfad anlegen')).toBeUndefined();
   });
 });

@@ -17,6 +17,7 @@ import { effectiveStatus } from '../../core/records/availability';
 import { SessionService } from '../../core/auth/session.service';
 import { SyncService } from '../../core/shell/sync.service';
 import { TeamSettingsService } from '../../core/team-settings/team-settings.service';
+import { CurrentTeam } from '../../core/team/current-team.service';
 import { TeamService } from '../../core/team/team.service';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
@@ -33,6 +34,7 @@ type Target = { kind: 'zone'; zone: Zone; playerId: string | null } | { kind: 'b
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Lineup implements OnInit {
+  protected readonly trainerArea = inject(CurrentTeam).trainerArea;
   protected readonly team = inject(TeamService);
   protected readonly lineup = inject(LineupService);
   protected readonly sync = inject(SyncService);

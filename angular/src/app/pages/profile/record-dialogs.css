@@ -8,7 +8,7 @@
 
 :is(tk-absence-dialog, tk-behavior-observation-dialog, tk-competence-observation-dialog, tk-growth-review-dialog, tk-load-report-action, tk-measurement-dialog, tk-plan-dialog) .field {
   display: grid;
-  gap: 6px;
+  gap: var(--tk-space-2);
   align-content: start;
 }
 
@@ -54,7 +54,7 @@
   touch-action: manipulation;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 45em) {
   :is(tk-absence-dialog, tk-behavior-observation-dialog, tk-competence-observation-dialog, tk-growth-review-dialog, tk-load-report-action, tk-measurement-dialog, tk-plan-dialog) .grid {
     grid-template-columns: 1fr;
   }

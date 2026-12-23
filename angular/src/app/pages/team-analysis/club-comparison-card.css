@@ -8,18 +8,18 @@ tk-club-comparison-card h3,
 tk-club-comparison-card h4,
 tk-club-comparison-card p { margin: 0; }
     tk-club-comparison-card h2 { font-size: var(--tk-text-lg); }
-    tk-club-comparison-card h3 { font-size: var(--tk-text-md, 1rem); overflow-wrap: anywhere; }
+    tk-club-comparison-card h3 { font-size: var(--tk-text-md); overflow-wrap: anywhere; }
     tk-club-comparison-card h4 { font-size: var(--tk-text-sm); color: var(--tk-muted); font-weight: 600; }
     tk-club-comparison-card .muted,
 tk-club-comparison-card .stand { color: var(--tk-muted); font-size: var(--tk-text-sm); }
     tk-club-comparison-card .error { color: var(--tk-red); font-weight: 600; }
-    tk-club-comparison-card .teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: var(--tk-space-3); }
-    tk-club-comparison-card .team { display: grid; align-content: start; gap: var(--tk-space-2); min-width: 0; padding: var(--tk-space-4); border: 1px solid var(--tk-line); border-radius: var(--tk-radius-lg); background: var(--tk-surface); }
-    tk-club-comparison-card .team.own { border-color: var(--tk-green); }
+    tk-club-comparison-card .teams { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16.25rem), 1fr)); gap: var(--tk-space-4) var(--tk-space-6); }
+    tk-club-comparison-card .team { display: grid; align-content: start; gap: var(--tk-space-2); min-width: 0; padding: var(--tk-space-3) 0 0; border-top: 1px solid var(--tk-line); }
+    tk-club-comparison-card .team.own { border-top: 2px solid var(--tk-green); }
     tk-club-comparison-card .facts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--tk-space-2); margin: 0; }
     tk-club-comparison-card .facts div { min-width: 0; }
     tk-club-comparison-card dt { color: var(--tk-muted); font-size: var(--tk-text-sm); }
     tk-club-comparison-card dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
-    tk-club-comparison-card .keys { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+    tk-club-comparison-card .keys { display: grid; gap: var(--tk-space-1); margin: 0; padding: 0; list-style: none; }
     tk-club-comparison-card .keys li { display: flex; justify-content: space-between; gap: var(--tk-space-2); min-width: 0; overflow-wrap: anywhere; }
     tk-club-comparison-card .badge { flex: none; font-weight: 700; }

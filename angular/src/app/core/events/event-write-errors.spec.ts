@@ -60,7 +60,7 @@ describe('Eingaben an gelöschten Terminen', () => {
     const { ratings, sync } = await setup();
     firebase.ratings.saveRatingError = DENIED;
     ratings.setField('p1', 'attendance', 'present');
-    await detail(sync, 'Firestore-Regeln');
+    await detail(sync, 'Zugriff verweigert');
   });
 
   it('nimmt an einem Termin, der gerade gelöscht wird, nichts mehr an; „Termin behalten“ gibt ihn wieder frei', async () => {

@@ -172,9 +172,11 @@ describe('Home (Start-Dashboard)', () => {
       const fixture = await render();
       await vi.waitFor(() => {
         fixture.detectChanges();
-        expect(lists(fixture)).toHaveLength(2);
+        expect(lists(fixture)).toHaveLength(1);
       });
-      expect(text(fixture)).toContain('Noch keine Punkte in diesem Zeitraum');
+      // Ein gemeinsamer Leerzustand statt zweimal desselben Satzes (SCRUM-339).
+      expect(lists(fixture)[0].textContent?.match(/Noch keine Punkte/g)).toHaveLength(1);
+      expect(lists(fixture)[0].querySelector('h2')?.textContent).toBe('MVP der Woche und des Monats');
       expect(root(fixture).querySelector('app-home-ranking li')).toBeNull();
     });
 
