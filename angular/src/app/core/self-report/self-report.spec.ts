@@ -113,8 +113,9 @@ describe('self-report (Anstrengung der Spieler)', () => {
       expect(wellnessSum({ fatigue: 5, sleep: null, soreness: 4, stress: 7 })).toBeNull();
     });
 
-    it('schreibt Datum und Rolle mit (die Regeln prüfen beides)', () => {
-      expect(docFromSelfReport('p1', event(), 6, 'parent')).toEqual({ playerId: 'p1', eventId: 'e1', date: '2026-11-03', exertion: 6, by: 'parent' });
+    it('schreibt Datum, Rolle und Konto mit (die Regeln prüfen alles)', () => {
+      expect(docFromSelfReport('p1', event(), 6, 'parent', null)).toEqual({ playerId: 'p1', eventId: 'e1', date: '2026-11-03', exertion: 6, by: 'parent' });
+      expect(docFromSelfReport('p1', event(), 6, 'parent', 'u1')).toMatchObject({ by: 'parent', byUid: 'u1' });
     });
   });
 });

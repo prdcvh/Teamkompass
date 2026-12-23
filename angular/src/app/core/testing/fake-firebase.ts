@@ -21,6 +21,7 @@ import { RsvpApi } from '../firebase/rsvp.api';
 import { ScoutApi } from '../firebase/scout.api';
 import { SelfReportsApi } from '../firebase/self-reports.api';
 import { ExtraSessionsApi } from '../firebase/extra-sessions.api';
+import { SelfAssessmentsApi } from '../firebase/self-assessments.api';
 import { TeamSettingsApi } from '../firebase/team-settings.api';
 import { TeamsApi } from '../firebase/teams.api';
 import { RegistrationApi } from '../firebase/registration.api';
@@ -62,6 +63,7 @@ import { FakeRsvpApi } from './fake-rsvp.api';
 import { FakeScoutApi } from './fake-scout.api';
 import { FakeSelfReportsApi } from './fake-self-reports.api';
 import { FakeExtraSessionsApi } from './fake-extra-sessions.api';
+import { FakeSelfAssessmentsApi } from './fake-self-assessments.api';
 import { FakeTeamSettingsApi } from './fake-team-settings.api';
 
 /**
@@ -93,6 +95,8 @@ export class FakeFirebase {
   readonly selfReports = new FakeSelfReportsApi(this.calls);
   /** Zusätzliche Einheiten außerhalb des Teams (SCRUM-274), eigene Aufrufliste. */
   readonly extraSessions = new FakeExtraSessionsApi();
+  /** Selbsteinschätzung des Spielers (SCRUM-406), eigene Aufrufliste. */
+  readonly selfAssessments = new FakeSelfAssessmentsApi();
   readonly playerStats = new FakePlayerStatsApi(this.calls, this.events, this.ratings);
   readonly gradeReleases = new FakeGradeReleasesApi(this.calls);
   readonly playerView = new FakePlayerViewApi(this.calls, this.ratings);
@@ -137,6 +141,7 @@ export function provideFakeFirebase(fake: FakeFirebase): Provider[] {
     { provide: ScoutApi, useValue: fake.scout },
     { provide: SelfReportsApi, useValue: fake.selfReports },
     { provide: ExtraSessionsApi, useValue: fake.extraSessions },
+    { provide: SelfAssessmentsApi, useValue: fake.selfAssessments },
     { provide: PlayerStatsApi, useValue: fake.playerStats },
     { provide: GradeReleasesApi, useValue: fake.gradeReleases },
     { provide: PlayerViewApi, useValue: fake.playerView },

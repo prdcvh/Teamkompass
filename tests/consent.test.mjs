@@ -59,3 +59,17 @@ test("Beobachtungen mit Verhaltensankern (SCRUM-268): nur Trainer lesen, kein Sp
   assert.ok(!/allow (update|write)/.test(block), "Beobachtungen duerfen nicht geaendert werden");
   assert.ok(!/isClubAdminOfTeam|isScout|isPhysio|isPlayerFor/.test(block), "Nur Trainer duerfen Beobachtungen lesen");
 });
+
+test("Selbsteinschaetzung (SCRUM-406): Kriterien und Antworten in Regeln und App gleich, Eltern ausgeschlossen, Alter und Einwilligung geprueft", async () => {
+  const rules = await read("firestore.rules");
+  const block = rules.match(/match \/selfAssessments\/\{criterionId\} \{([\s\S]*?)\n        \}/)[1];
+  const app = await read("angular/src/app/core/self-assessment/self-assessment.ts");
+  const criteria = await read("angular/src/app/core/observations/behavior-observation.ts");
+  assert.deepEqual(ids(block.match(/criterionId in \[([^\]]*)\]/)[1]), [...criteria.matchAll(/^    id: '(\w+)'/gm)].map((match) => match[1]).sort());
+  assert.deepEqual(ids(block.match(/data\.answer in \[([^\]]*)\]/)[1]), ids(app.match(/SELF_ANSWERS = \[([^\]]*)\]/)[1]));
+  const age = app.match(/SELF_ASSESSMENT_MIN_AGE = (\d+)/)[1];
+  assert.ok(block.includes(`split('-')[0]) + ${age},`), "Altersgrenze in Regeln und App verschieden");
+  assert.match(block, /'consentStatus', 'pending'\) == 'granted'/);
+  assert.match(block, /memberDoc\(\)\.data\.role == 'player'/);
+  assert.ok(!/isPhysio|isScout|isClubAdminOfTeam|'parent'/.test(block), "Nur Trainer und der Spieler selbst");
+});

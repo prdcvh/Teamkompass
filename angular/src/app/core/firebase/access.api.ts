@@ -64,11 +64,15 @@ export class AccessApi {
     await batch.commit();
   }
 
-  /** Alle Zugänge (members) lesen. Die Regeln erlauben die Liste nur Trainern. */
-  async readMembers(): Promise<RawDoc[]> {
+  /**
+   * Alle Zugänge (members) lesen. Die Regeln erlauben die Liste nur Trainern. `server`: nie aus dem Zwischenspeicher –
+   * offline ein Fehler statt einer lückenhaften Liste (ein fehlender Zugang hieße sonst fälschlich „gelöscht“).
+   */
+  async readMembers(source: 'default' | 'server' = 'default'): Promise<RawDoc[]> {
     const { db } = await this.connection.get();
-    const { collection, getDocs } = await import('firebase/firestore');
-    const snapshot = await getDocs(collection(db, 'teams', this.team.id(), 'members'));
+    const { collection, getDocs, getDocsFromServer } = await import('firebase/firestore');
+    const read = source === 'server' ? getDocsFromServer : getDocs;
+    const snapshot = await read(collection(db, 'teams', this.team.id(), 'members'));
     return snapshot.docs.map((entry) => ({ id: entry.id, data: entry.data() }));
   }
 
