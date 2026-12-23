@@ -217,7 +217,8 @@ export class SquadService {
         const changed = previous
           ? previous.status !== player.status || previous.injuryUntil !== player.injuryUntil || previous.injuredSince !== player.injuredSince
           : player.status === 'Verletzt';
-        if (!changed) return;
+        // Inzwischen abgemeldet oder Team gewechselt: keine Termine des neuen Teams holen (SCRUM-520).
+        if (!changed || !this.absences.isCurrent(startedAt)) return;
         const wasOpen = isOpenInjury(previous);
         const open = isOpenInjury(player);
         const events = await this.injector.get(EventsService).whenLoaded();

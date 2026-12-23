@@ -275,7 +275,7 @@ export class PlanningService {
    * Neu angelegte Serien-Trainings: Spieler mit Abwesenheit oder Verletzung an dem Tag gleich als „Fehlt“ vorbelegen
    * (SCRUM-159/SCRUM-164). Die Abwesenheiten werden je Spieler nur einmal gelesen.
    */
-  private async prefillAbsences(created: readonly { readonly id: string; readonly data: Readonly<Record<string, unknown>> }[], players: readonly Player[], startedAt: number): Promise<void> {
+  private async prefillAbsences(created: readonly { readonly id: string; readonly data: Readonly<Record<string, unknown>> }[], players: readonly Player[], startedAt: string): Promise<void> {
     if (created.length === 0) return;
     await this.absenceSync.reconcileEvents(created.map((entry) => eventFromDoc(entry.id, entry.data)), players, { fresh: true, startedAt });
   }

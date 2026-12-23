@@ -68,8 +68,10 @@ describe('AbsenceSyncService – Hinweisliste bei Teamwechsel und Abmelden', () 
     expect(squad.save({ ...draftFromPlayer(player), injuryUntil: '' })).toEqual({});
     if (how !== 'Ohne Wechsel') await leave[how]();
     release();
-    await vi.waitFor(() => expect(reconcile).toHaveBeenCalled());
-    await reconcile.mock.results[0].value;
+    await new Promise((resolve) => setTimeout(resolve));
+    // Nach einem Wechsel startet der Abgleich gar nicht mehr (SCRUM-520).
+    expect(reconcile).toHaveBeenCalledTimes(how === 'Ohne Wechsel' ? 1 : 0);
+    await reconcile.mock.results[0]?.value;
     expect(sync.lockedSkips()).toEqual(how === 'Ohne Wechsel' ? [{ id: 'p1', name: 'Gast Spieler' }] : []);
   });
 
