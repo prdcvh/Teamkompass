@@ -9,8 +9,7 @@
             <p class="tk-eyebrow">Team ansehen · nur lesen</p>
             <h1>{{ title(detail.team) }}</h1>
             <p class="muted">
-              Du siehst das Team wie ein Trainer, kannst aber nichts ändern. Gesundheitsdaten (Verletzungen, Abwesenheiten mit
-              Grund, Messwerte, Befinden) sind für Vereinsadmins gesperrt.
+              Du kannst nichts ändern. Gesundheitsdaten (Verletzungen, Abwesenheiten mit Grund, Messwerte, Befinden) sind für Vereinsadmins gesperrt.
             </p>
           </header>
 
@@ -94,8 +93,7 @@
       <p class="tk-eyebrow">Verein</p>
       <h1>Vereinsübersicht</h1>
       <p class="muted">
-        Alle Teams deines Vereins. Du kannst in jedes Team hineinschauen (nur lesen) sowie Trainer und weitere Vereinsadmins
-        einladen und entfernen. Gesundheitsdaten siehst du nicht.
+        Alle Teams deines Vereins zum Ansehen – Gesundheitsdaten siehst du nicht.
       </p>
       @if (withoutTeam()) {
         <p class="muted">
@@ -107,7 +105,7 @@
     @switch (overview.state()) {
       @case ('ready') {
         @for (club of overview.clubs(); track club.clubId) {
-          <h2 class="club-name">{{ club.name || club.clubId }}</h2>
+          <h2 class="club-name">{{ club.name || 'Dein Verein' }}</h2>
           <!-- Vereinsvergleich (SCRUM-197): Opt-in je Verein, Standard aus. -->
           <tk-card>
             <div class="panel comparison" data-testid="comparison-toggle">
@@ -145,7 +143,7 @@
                     <a tkButton [routerLink]="['/verein', team.teamId]" [attr.aria-label]="'Team ' + title(team) + ' ansehen'">Ansehen</a>
                   </div>
                   @if (team.failed) {
-                    <p class="error">Dieses Team konnte nicht geladen werden.</p>
+                    <p class="error">Dieses Team konnte nicht geladen werden. Bitte lade die Seite neu.</p>
                   } @else {
                     <dl class="facts">
                       <div>

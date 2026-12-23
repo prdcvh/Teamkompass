@@ -28,6 +28,7 @@ import { Card } from '../../ui/card/card';
 import { Icon } from '../../ui/icon/icon';
 import { BreakNotice } from '../../ui/break-notice/break-notice';
 import { WeatherService } from '../../core/weather/weather.service';
+import { InfoButton } from '../../ui/info-button/info-button';
 import { Weather } from '../../ui/weather/weather';
 import { WEATHER_ATTRIBUTION, berlinNow } from '../../core/weather/weather';
 import { EventDeleteDialog, type EventDeleted } from './event-delete-dialog';
@@ -40,7 +41,7 @@ import { ScheduleImportDialog } from './schedule-import-dialog';
  */
 @Component({
   selector: 'app-events',
-  imports: [NgTemplateOutlet, RouterLink, Button, Card, Icon, EventDialog, EventDeleteDialog, ScheduleImportDialog, Weather, BreakNotice],
+  imports: [NgTemplateOutlet, RouterLink, Button, Card, Icon, InfoButton, EventDialog, EventDeleteDialog, ScheduleImportDialog, Weather, BreakNotice],
   templateUrl: './events.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -53,6 +54,7 @@ export class Events implements OnInit {
   private readonly squad = inject(SquadService);
   private readonly files = inject(FileOutput);
   private readonly team = inject(CurrentTeam);
+  protected readonly trainerArea = this.team.trainerArea;
   protected readonly planning = inject(PlanningService);
   private readonly narrow = injectNarrowViewport();
   /** Kartenliste statt Tabelle: auf dem Handy und überall, wo die Tabelle nicht neben das Seitenmenü passt (SCRUM-134). */

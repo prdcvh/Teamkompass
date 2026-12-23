@@ -3,7 +3,7 @@
     <div>
       <h2 id="puzzles-title">Situationsrätsel</h2>
       <div class="muted">
-        Die Rätsel-Wertung sehen nur der Spieler selbst, seine Eltern und du. Es gibt keine Rangliste.
+        Die Rätsel-Wertung sehen nur der Spieler selbst, seine Eltern und die Trainer – ohne Rangliste.
         <tk-info topic="Situationsrätsel">
           <p>Eine Spielszene als Bild oder Video-Link mit Zeitmarke, dazu „Wohin passt du?“ mit 2–4 Antworten und einer kurzen Erklärung.</p>
           <p>Spieler beantworten jedes Rätsel einmal und sehen danach sofort die Erklärung. Daraus entsteht eine eigene Rätsel-Wertung (Start 1000).</p>
@@ -11,14 +11,14 @@
       </div>
     </div>
     @if (puzzles.load() === 'ready') {
-      <button tkButton variant="primary" type="button" (click)="openNew()">+ Rätsel anlegen</button>
+      <button tkButton variant="primary" type="button" (click)="openNew()">Rätsel anlegen</button>
     }
   </div>
 
   @switch (puzzles.load()) {
     @case ('denied') {
       <div class="notice" role="status">
-        <p>Situationsrätsel sind in diesem Team noch nicht freigeschaltet. Sie gehen, sobald die neuen Zugriffsregeln veröffentlicht sind.</p>
+        <p>Situationsrätsel sind in diesem Team noch nicht freigeschaltet.</p>
       </div>
     }
     @case ('error') {
@@ -32,7 +32,7 @@
         <tk-card>
           <div class="empty">
             <p>Noch kein Rätsel angelegt.</p>
-            <button tkButton variant="primary" type="button" (click)="openNew()">+ Rätsel anlegen</button>
+            <button tkButton variant="primary" type="button" (click)="openNew()">Rätsel anlegen</button>
           </div>
         </tk-card>
       } @else {
@@ -98,7 +98,7 @@
             </button>
             @if (ratingsOpen()) {
               <div id="puzzle-ratings">
-                <p class="muted">Nur für dich: nach Rückennummer, nicht nach Höhe. Jeder Spieler sieht nur seine eigene Wertung.</p>
+                <p class="muted">Nach Rückennummer sortiert. Jeder Spieler sieht nur seine eigene Wertung.</p>
                 <ul class="rating-list" data-testid="puzzle-ratings">
                   @for (row of ratings(); track row.player.id) {
                     <li>

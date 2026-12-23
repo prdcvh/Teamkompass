@@ -3,14 +3,14 @@ import type { SnapshotMeta } from '../firebase/types';
 
 /**
  * idle: noch nichts geladen
- * saved: Stand ist mit der Cloud abgeglichen
+ * saved: Stand ist mit der Datenbank abgeglichen
  * syncing: lokale Änderungen warten auf Bestätigung
  * offline: Stand stammt aus dem Zwischenspeicher des Geräts
  * error: Laden oder Speichern ist fehlgeschlagen
  */
 export type SyncState = 'idle' | 'saved' | 'syncing' | 'offline' | 'error';
 
-/** Sichtbarer Synchronisierungsstatus (Texte wie in der bisherigen App, SCRUM-19). */
+/** Sichtbarer Synchronisierungsstatus (Wortlaut: docs/wortliste.md, SCRUM-339). */
 @Injectable({ providedIn: 'root' })
 export class SyncService {
   readonly state = signal<SyncState>('idle');
@@ -25,14 +25,14 @@ export class SyncService {
     switch (this.state()) {
       case 'saved': {
         const at = this.lastSyncedAt();
-        return at ? `Cloud synchronisiert ${at.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })}` : 'Cloud synchronisiert';
+        return at ? `Gespeichert · Stand ${at.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr` : 'Gespeichert';
       }
       case 'syncing':
         return 'Wird gespeichert …';
       case 'offline':
-        return 'Offline – Änderungen werden gesendet, sobald die Verbindung steht';
+        return 'Offline – Änderungen werden erst gespeichert, wenn du wieder Netz hast';
       case 'error':
-        return this.failKind() === 'load' ? 'Laden fehlgeschlagen – erneut versuchen' : 'Speichern fehlgeschlagen – erneut versuchen';
+        return this.failKind() === 'load' ? 'Laden fehlgeschlagen – bitte erneut versuchen' : 'Nicht gespeichert – bitte erneut versuchen';
       default:
         return 'Verbinde …';
     }

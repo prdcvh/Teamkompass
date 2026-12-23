@@ -49,13 +49,13 @@ describe('AuthService – Spieler-Konto mit E-Mail (SCRUM-114)', () => {
     expect(session.role()).toBe('player');
     expect(session.email()).toBeNull();
     expect(auth.notice()).toContain('Zugang ist angelegt');
-    expect(auth.notice()).toContain('bereits verwendet');
+    expect(auth.notice()).toContain('wird schon verwendet');
     expect(firebase.access.invites.has('abc')).toBe(false);
   });
 
   it('verbindet nichts, wenn der Code ungültig ist', async () => {
     await auth.signInWithCode('falsch', account);
-    expect(auth.error()).toBe('Dieser Code ist ungültig.');
+    expect(auth.error()).toBe('Dieser Code ist ungültig. Bitte prüfe ihn oder frag nach einem neuen.');
     expect(firebase.calls.some((call) => call.startsWith('link:'))).toBe(false);
   });
 

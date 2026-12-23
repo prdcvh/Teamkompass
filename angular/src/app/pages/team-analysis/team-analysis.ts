@@ -12,6 +12,7 @@ import { SessionService } from '../../core/auth/session.service';
 import { AppModulesService } from '../../core/modules/app-modules.service';
 import { SyncService } from '../../core/shell/sync.service';
 import { duplicateEventsHint } from '../../core/analysis/counted-sessions';
+import { CurrentTeam } from '../../core/team/current-team.service';
 import { leaders, isPastOrToday } from '../../core/team/team';
 import { TeamService } from '../../core/team/team.service';
 import { TeamSettingsService } from '../../core/team-settings/team-settings.service';
@@ -55,6 +56,7 @@ export function formatGoals(record: { goalsFor: number; goalsAgainst: number }):
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TeamAnalysis implements OnInit {
+  protected readonly trainerArea = inject(CurrentTeam).trainerArea;
   protected readonly team = inject(TeamService);
   protected readonly sync = inject(SyncService);
   protected readonly mobile = inject(LayoutService).isMobile;

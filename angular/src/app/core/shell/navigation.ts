@@ -9,7 +9,7 @@ export interface NavItem {
 
 /** Hauptnavigation des Trainers (Desktop: Sidebar „Mannschaft“). */
 export const SIDEBAR_ITEMS: readonly NavItem[] = [
-  { path: '/start', label: 'Dashboard', icon: 'grid' },
+  { path: '/start', label: 'Start', icon: 'grid' },
   { path: '/kader', label: 'Kader', icon: 'users' },
   { path: '/events', label: 'Events', icon: 'calendar' },
   { path: '/planung', label: 'Planung', icon: 'calendar' },

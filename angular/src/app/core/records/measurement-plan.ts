@@ -27,7 +27,7 @@ export const GRACE_DAYS = 14;
 export type PlanStatus = 'baseline-missing' | 'planned' | 'due' | 'overdue' | 'paused' | 'no-consent';
 
 export const PLAN_STATUS_LABELS: Readonly<Record<PlanStatus, string>> = {
-  'baseline-missing': 'Baseline fehlt',
+  'baseline-missing': 'Erste Messung fehlt',
   planned: 'Geplant',
   due: 'Fällig',
   overdue: 'Überfällig',

@@ -377,7 +377,7 @@ test('Automatische Hinweise: Protokoll erst auf Abruf, Hinweise sichtbar (SCRUM-
       assert.ok(await panel.locator('[data-testid="alert-hint"]').first().isVisible(), `${route}: Hinweis nicht sichtbar`);
       const entry = panel.locator('[data-testid="alert-log-entry"]').first();
       assert.equal(await entry.isVisible(), false, `${route}: Protokoll nicht zugeklappt`);
-      await panel.getByRole('button', { name: /^Protokoll/ }).tap();
+      await panel.getByRole('button', { name: /^Verlauf/ }).tap();
       await entry.waitFor({ state: 'visible', timeout: 5_000 });
     }
     await context.close();

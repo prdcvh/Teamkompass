@@ -1,7 +1,7 @@
 <section class="page" [attr.data-variant]="mobile() ? 'mobile' : 'desktop'">
   <header class="head">
     <div>
-      <p class="tk-eyebrow">{{ mobile() ? 'Mannschaft' : '1. FC Königstein / Trainerbereich' }}</p>
+      <p class="tk-eyebrow">{{ mobile() ? 'Mannschaft' : trainerArea() }}</p>
       <h1>Spielerprofil</h1>
     </div>
     @if (players().length > 0) {
@@ -76,9 +76,14 @@
 
         <tk-card>
           <!-- Bisheriges Modell (SCRUM-266): Schnitt der vier Eventnoten, nicht das Entwicklungsraster. -->
-          <tk-section-head heading="Eventnoten im Schnitt" [status]="graded().length === 0 ? 'Noch kein benoteter Termin' : ''" />
+          <tk-section-head heading="Eventnoten im Schnitt" [status]="graded().length === 0 ? 'Noch kein benoteter Termin' : ''">
+            <tk-info topic="Eventnoten im Schnitt">
+              <!-- SCRUM-268: Eventnoten haben keinen Verhaltensanker und keine Beobachtungszahl. Kurz steht das sichtbar über den Balken. -->
+              <p data-testid="grades-uncalibrated">{{ legacyLabel }} sind historisch/unkalibriert: Es gibt keine festen Beschreibungen je Note, und die Zahl der Beobachtungen fehlt.</p>
+            </tk-info>
+          </tk-section-head>
           @if (graded().length > 0) {
-          <p class="muted model-note" data-testid="legacy-model-note">{{ legacyLabel }} – Schnitt der Momentaufnahmen je Termin, kein Entwicklungsprofil.</p>
+          <p class="muted model-note" data-testid="legacy-model-note">Schnitt der Noten je Termin, kein Entwicklungsprofil. Bisherige Bewertungsart: Es ist nicht festgelegt, wofür jede Note steht, und nicht bekannt, auf wie vielen Beobachtungen sie beruht.</p>
           <ul class="bars">
             @for (skill of skills(); track skill.field) {
               <li>
@@ -87,8 +92,6 @@
               </li>
             }
           </ul>
-          <!-- SCRUM-268: Eventnoten haben keinen Verhaltensanker und keine Beobachtungszahl. -->
-          <p class="muted" data-testid="grades-uncalibrated">Bisherige Eventnoten: historisch/unkalibriert, ohne Verhaltensanker und Beobachtungszahl.</p>
           }
           <!-- Bestätigte Lernpfad-Stufen (SCRUM-192). -->
           <tk-learning-summary [player]="p" />

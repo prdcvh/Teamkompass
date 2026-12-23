@@ -146,9 +146,9 @@ export class MemberView implements OnInit {
   });
   protected readonly intro = computed(() => {
     const role = this.role();
-    if (role === 'scout') return 'Lesezugang: Kompetenzprofil, Notenverlauf und Statistik.';
-    if (role === 'physio') return 'Lesezugang: Status, Abwesenheiten, Verletzungen und Messwerte.';
-    if (role === 'parent') return 'Lesezugang zum Profil, zu Einsätzen, veröffentlichten Noten und zum Förderplan.';
+    if (role === 'scout') return 'Nur ansehen: Kompetenzprofil, Notenverlauf und Statistik.';
+    if (role === 'physio') return 'Nur ansehen: Status, Abwesenheiten, Verletzungen und Messwerte.';
+    if (role === 'parent') return 'Profil, Einsätze, veröffentlichte Noten und Förderplan.';
     return 'Deine Einsätze, deine veröffentlichten Noten, dein Förderplan und deine Entwicklung.';
   });
 

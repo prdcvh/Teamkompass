@@ -139,7 +139,7 @@ export class AuthService {
         return;
       }
       if (!invite) {
-        this.error.set('Dieser Code ist ungültig.');
+        this.error.set('Dieser Code ist ungültig. Bitte prüfe ihn oder frag nach einem neuen.');
         await this.abandon();
         return;
       }

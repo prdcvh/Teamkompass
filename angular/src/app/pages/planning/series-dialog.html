@@ -112,9 +112,9 @@
 
     <div class="place" aria-live="polite">
       @if (draft().locationCoords; as coords) {
-        <p class="place-chosen">Ort gewählt: <strong>{{ coords.name }}</strong> – Koordinaten gespeichert, das Wetter kann angezeigt werden.</p>
+        <p class="place-chosen">Ort gewählt: <strong>{{ coords.name }}</strong> – das Wetter kann angezeigt werden.</p>
       } @else {
-        <p class="hint">Ohne gewählten Ort zeigt das Wetter den Standardort {{ homeName }}. Für andere Orte „Ort suchen“ nutzen.</p>
+        <p class="hint">Ohne gewählten Ort gilt das Wetter für {{ homeName }} – sonst „Ort suchen“.</p>
       }
       <div class="place-actions">
         <button tkButton type="button" variant="neutral" class="search-place" [disabled]="!canSearch()" (click)="searchPlaces()">
@@ -132,7 +132,7 @@
       }
       @if (searchState() === 'done' && !searchError()) {
         @if (places().length === 0) {
-          <p class="hint no-places">Kein Treffer. Der Ort bleibt als Text gespeichert; versuche es mit dem Ortsnamen.</p>
+          <p class="hint no-places">Kein Treffer. Versuche es mit dem Ortsnamen. Dein Text bleibt als Ort stehen.</p>
         } @else {
           <ul class="places" aria-label="Treffer der Ortssuche">
             @for (place of places(); track $index) {
@@ -184,7 +184,7 @@
         }
       </div>
     </div>
-    <p class="hint">Eine Serie läuft höchstens {{ limits.months }} Monate. Beim Speichern werden die künftigen Trainings in der Eventliste angelegt, angepasst oder entfernt.</p>
+    <p class="hint">Höchstens {{ limits.months }} Monate. Beim Speichern werden künftige Trainings in der Eventliste angelegt, geändert oder gelöscht.</p>
     @if (preview(); as plan) {
       <p class="preview" role="status" data-testid="series-preview">{{ plan.text }}</p>
     }

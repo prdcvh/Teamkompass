@@ -99,7 +99,7 @@ describe('AccountService', () => {
 
     it('meldet eine bereits vergebene E-Mail verständlich und lässt den Zugang unverändert', async () => {
       firebase.auth.linkError = { code: 'auth/email-already-in-use' };
-      expect(await account.connectEmail('a@b.de', good, good)).toEqual({ ok: false, message: 'Diese E-Mail wird bereits verwendet.' });
+      expect(await account.connectEmail('a@b.de', good, good)).toEqual({ ok: false, message: 'Diese E-Mail-Adresse wird schon verwendet. Bitte melde dich damit an oder nimm eine andere.' });
       expect(session.email()).toBeNull();
       expect(session.role()).toBe('player');
     });

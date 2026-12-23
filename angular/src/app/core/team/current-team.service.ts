@@ -43,6 +43,8 @@ export class CurrentTeam {
   readonly choices = signal<readonly TeamChoice[]>([]);
   /** „Verein · Team“ für Kopfzeilen. */
   readonly title = computed(() => [this.clubName(), this.label()].filter(Boolean).join(' · '));
+  /** Zeile über dem Seitentitel am Desktop (SCRUM-339); ohne Vereinsnamen nur „Trainerbereich“. */
+  readonly trainerArea = computed(() => [this.clubName(), 'Trainerbereich'].filter(Boolean).join(' / '));
   /**
    * Logo: aus der Datenbank, sonst das mitgelieferte Vereinslogo – aber nur für die Vereine, für die es gebaut wurde
    * (ein neuer Verein bekommt nicht das Logo des 1. FC Königstein).

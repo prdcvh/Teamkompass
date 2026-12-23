@@ -19,7 +19,7 @@ import { Card } from '../../ui/card/card';
   template: `
     @if (isPlayer()) {
       @if (email(); as address) {
-        <p class="connect-done" role="status">Angemeldet mit <strong>{{ address }}</strong>. Auf jedem Gerät mit dieser E-Mail und deinem Passwort anmelden.</p>
+        <p class="connect-done" role="status">Angemeldet mit <strong>{{ address }}</strong></p>
       } @else {
         <tk-card>
           <section class="connect" aria-labelledby="connect-title">
@@ -28,8 +28,7 @@ import { Card } from '../../ui/card/card';
               <p class="connect-warning" role="alert">{{ auth.notice() }}</p>
             } @else {
               <p class="connect-text">
-                Du bist nur mit dem Einladungscode angemeldet. Nach dem Abmelden oder auf einem anderen Gerät brauchst du sonst einen neuen Code.
-                Mit E-Mail und Passwort bleibt dein Profil auf jedem Gerät erreichbar.
+                Du bist nur mit dem Einladungscode angemeldet. Ohne E-Mail und Passwort brauchst du nach dem Abmelden oder auf einem anderen Gerät einen neuen Code.
               </p>
             }
             @if (!open()) {

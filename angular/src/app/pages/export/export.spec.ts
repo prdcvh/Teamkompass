@@ -90,7 +90,7 @@ describe('Export (Daten exportieren)', () => {
     expect(data.events.find((e: { title: string }) => e.title === 'Spiel gegen Eppstein').ratings.p1.attendance).toBe('present');
     expect(data.developmentPlans.p1[0].focus).toBe('Kopfball');
     expect(data.opponents[0].name).toBe('SG Eppstein');
-    expect(TestBed.inject(WorkspaceService).activity()[0].action).toBe('Teamdaten als JSON exportiert');
+    expect(TestBed.inject(WorkspaceService).activity()[0].action).toBe('Sicherung heruntergeladen');
     await settle(fixture);
     expect(root(fixture).textContent).toContain('Die Sicherung wurde heruntergeladen.');
   });

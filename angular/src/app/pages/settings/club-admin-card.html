@@ -1,7 +1,7 @@
 @for (club of admin.clubs(); track club.clubId) {
   <tk-card>
     <div class="panel">
-      <h2>Verein: {{ club.name || club.clubId }}</h2>
+      <h2>Verein: {{ club.name || 'ohne Namen' }}</h2>
       <p>
         <a tkButton variant="primary" routerLink="/verein">Vereinsübersicht öffnen</a>
       </p>
@@ -23,7 +23,7 @@
           }
         </div>
       </div>
-      <p class="muted">PNG, JPG oder WebP. Das Bild wird automatisch auf höchstens 256 Pixel verkleinert (höchstens 100 KB).</p>
+      <p class="muted">PNG, JPG oder WebP. Große Bilder werden automatisch verkleinert.</p>
       @if (logoError()) {
         <p class="error" role="alert">{{ logoError() }}</p>
       }

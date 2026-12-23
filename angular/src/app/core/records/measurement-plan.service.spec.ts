@@ -126,7 +126,7 @@ describe('MeasurementPlanService (SCRUM-255)', () => {
     firebase.measurementPlan.saveError = { code: 'permission-denied' };
     expect(plan.setPaused('p1', true)).toBe('');
     await vi.waitFor(() => expect(TestBed.inject(SyncService).state()).toBe('error'));
-    expect(TestBed.inject(SyncService).detail()).toContain('firestore.rules');
+    expect(TestBed.inject(SyncService).detail()).toContain('Fehlercode: permission-denied');
   });
 
   it('Abmelden verwirft Daten', async () => {

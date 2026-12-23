@@ -4,6 +4,7 @@ import { BehaviorSubject } from 'rxjs';
 import { LayoutService } from '../../core/shell/layout.service';
 import { SessionService } from '../../core/auth/session.service';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
+import { visibleText } from '../../core/testing/visible-text';
 import { Profile } from './profile';
 import { clickByText, isMobile, q, qa, root, settle, text, typeInto, renderProfileExtras } from './testing/profile-fixture';
 
@@ -40,6 +41,16 @@ describe('Profile: Zusatzdaten', () => {
     expect(card).toContain('cm/Jahr');
     expect(card).toContain('Messqualität nicht dokumentiert');
     expect(qa(fixture, 'tk-growth-velocity-card tbody tr').length).toBeGreaterThan(0);
+  });
+
+  it('Wachstumsverlauf: fehlende Werte sind direkt am Diagramm erklärt (SCRUM-339)', async () => {
+    const fixture = await renderExtras('trainer', (f) => {
+      f.records.playerRecords.set('p1/measurements', new Map([
+        ['me1', { date: '2026-01-10', height: '150', weight: '40' }],
+        ['me2', { date: '2026-06-10', height: '153', weight: '42' }],
+      ]));
+    });
+    expect(visibleText(q(fixture, 'tk-growth-velocity-card')!)).toContain('Wo kein Balken steht, gibt es keinen Wert.');
   });
 
   it('die laufende Verletzung überlagert den Status und trennt Verfügbarkeit und Belastung', async () => {
@@ -112,7 +123,7 @@ describe('Profile: Zusatzdaten', () => {
 
   it('legt einen Förderplan an und prüft Pflichtfelder', async () => {
     const fixture = await renderExtras();
-    clickByText(fixture, 'tk-profile-extras .block-head button', '+ Förderplan');
+    clickByText(fixture, 'tk-profile-extras .block-head button', 'Förderplan anlegen');
     await settle(fixture);
     const dialog = q<HTMLElement>(fixture, 'tk-plan-dialog')!;
     (dialog.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
@@ -129,7 +140,7 @@ describe('Profile: Zusatzdaten', () => {
 
   it('trägt eine Abwesenheit ein; ein offenes Ende geht nur bei einer Verletzung', async () => {
     const fixture = await renderExtras();
-    clickByText(fixture, 'tk-profile-extras .block-head button', '+ Eintrag');
+    clickByText(fixture, 'tk-profile-extras .block-head button', 'Abwesenheit eintragen');
     await settle(fixture);
     const dialog = q<HTMLElement>(fixture, 'tk-absence-dialog')!;
     typeInto(dialog.querySelector<HTMLSelectElement>('select[name="reason"]')!, 'Klassenfahrt', 'change');
@@ -147,7 +158,7 @@ describe('Profile: Zusatzdaten', () => {
 
   it('trägt eine Messung ein und prüft die Werte', async () => {
     const fixture = await renderExtras();
-    clickByText(fixture, 'tk-profile-extras .block-head button', '+ Messung');
+    clickByText(fixture, 'tk-profile-extras .block-head button', 'Messung eintragen');
     await settle(fixture);
     const dialog = q<HTMLElement>(fixture, 'tk-measurement-dialog')!;
     (dialog.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit'));
@@ -181,7 +192,7 @@ describe('Profile: Zusatzdaten', () => {
 
   it('Sitzhöhe mit Sitzkasten und Korrektur einer Bestandsmessung mit Grund', async () => {
     const fixture = await renderExtras();
-    clickByText(fixture, 'tk-profile-extras .block-head button', '+ Messung');
+    clickByText(fixture, 'tk-profile-extras .block-head button', 'Messung eintragen');
     await settle(fixture);
     const dialog = q<HTMLElement>(fixture, 'tk-measurement-dialog')!;
     typeInto(dialog.querySelector<HTMLInputElement>('input[name="height1"]')!, '156');

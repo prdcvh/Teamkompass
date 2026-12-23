@@ -89,7 +89,7 @@ export class ClubAdminService {
       return false;
     }
     if (logoUrl !== null && !isLogoDataUrl(logoUrl)) {
-      this.error.set('Das Logo ist zu groß oder hat ein unbekanntes Format.');
+      this.error.set('Das Logo ist zu groß oder hat ein unbekanntes Format. Bitte wähle ein anderes Bild.');
       return false;
     }
     this.busy.set(true);

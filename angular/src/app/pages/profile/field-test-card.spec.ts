@@ -1,4 +1,5 @@
 import { qa, q, renderProfileExtras, settle, text } from './testing/profile-fixture';
+import { visibleText } from '../../core/testing/visible-text';
 
 const sprint = (id: string, date: string, method: string, attempts: { n: number; value: number | null; valid: boolean }[]) => ({
   kind: 'fieldTest',
@@ -89,8 +90,13 @@ describe('Profil: Feldtests (SCRUM-263)', () => {
     });
     const reference = text(q(fixture, '[data-protocol="sprint-10"] [data-testid="field-test-reference"]'));
     // 1,85 s ist die schnellste Zeit → positiver z-Wert (umgepolt), Index über 50.
-    expect(reference).toMatch(/z-Wert \(richtungsbereinigt\) ?\+1,\d – positiv heißt besser/);
-    expect(reference).toContain('Normierter Index (50 + 10 · z, nicht gekappt – kein Perzentil)6');
+    expect(reference).toMatch(/Abstand zum Schnitt \(z-Wert\) ?\+1,\d – positiv heißt besser als der Schnitt/);
+    expect(reference).toMatch(/Index \(50 = Schnitt der Gruppe, kein Rang\) ?6/);
+    // Mit wem verglichen wird und was fehlt, steht ohne Aufklappen da (SCRUM-339).
+    const shown = visibleText(q(fixture, '[data-protocol="sprint-10"] [data-testid="field-test-reference"]')!);
+    expect(shown).toContain('Verglichen mit dem eigenen Jahrgang, zusammen 5 Spieler. Nicht berücksichtigt: Position, Reifestatus, Leistungsniveau.');
+    expect(shown).not.toContain('Regeln Version');
+    expect(reference).toContain('Der Index ist 50 + 10 · z, ohne Grenze nach oben oder unten – kein Perzentil.');
     expect(reference).toContain('Perzentilrang erst ab 10 Spielern (jetzt 5).');
     expect(reference).toContain('eigener Jahrgang · Zeitraum 20.11.2026–20.11.2026');
     expect(reference).toContain('Messmethode Lichtschranke');

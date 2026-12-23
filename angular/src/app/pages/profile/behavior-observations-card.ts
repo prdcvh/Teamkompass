@@ -54,7 +54,7 @@ const QUALITY_TONES: Readonly<Record<Quality, Tone>> = { none: 'neutral', limite
                 </p>
               </tk-info>
             @if (canAdd()) {
-              <button tkButton size="sm" type="button" (click)="openDialog('')">+ Beobachtung</button>
+              <button tkButton size="sm" type="button" (click)="openDialog('')">Beobachtung eintragen</button>
             }
           </tk-section-head>
           @if (!empty()) {
@@ -94,7 +94,7 @@ const QUALITY_TONES: Readonly<Record<Quality, Tone>> = { none: 'neutral', limite
                       </ul>
                     }
                     @if (canAdd()) {
-                      <button tkButton size="sm" variant="neutral" type="button" class="add" [attr.aria-label]="'Einschätzung zu ' + summary.criterion.label + ' eintragen'" (click)="openDialog(summary.criterion.id)">+ Einschätzung</button>
+                      <button tkButton size="sm" variant="neutral" type="button" class="add" [attr.aria-label]="'Einschätzung zu ' + summary.criterion.label + ' eintragen'" (click)="openDialog(summary.criterion.id)">Eintragen</button>
                     }
                   </li>
                 }
@@ -109,7 +109,7 @@ const QUALITY_TONES: Readonly<Record<Quality, Tone>> = { none: 'neutral', limite
                         <li [attr.data-testid]="'criterion-' + summary.criterion.id" [attr.data-quality]="summary.quality">
                           <span>{{ summary.criterion.label }}</span>
                           @if (canAdd()) {
-                            <button tkButton size="sm" variant="neutral" type="button" class="add" [attr.aria-label]="'Einschätzung zu ' + summary.criterion.label + ' eintragen'" (click)="openDialog(summary.criterion.id)">+ Einschätzung</button>
+                            <button tkButton size="sm" variant="neutral" type="button" class="add" [attr.aria-label]="'Einschätzung zu ' + summary.criterion.label + ' eintragen'" (click)="openDialog(summary.criterion.id)">Eintragen</button>
                           }
                         </li>
                       }
