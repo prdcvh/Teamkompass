@@ -1,16 +1,26 @@
 @if (checkIn() || lernen()) {
   <tk-card>
     <section class="streak" aria-labelledby="streak-title" data-testid="streaks">
-      <h2 id="streak-title">{{ parent() ? 'Serien von ' + player().name : 'Deine Serien' }}</h2>
+      <div class="title-row">
+        <h2 id="streak-title">{{ parent() ? 'Serien von ' + player().name : 'Deine Serien' }}</h2>
+        <!-- SCRUM-468: Zählweise und Pause-Schutz auf Abruf; Sichtbarkeit bleibt unten stehen. -->
+        <tk-info topic="Wie zählen die Serien?">
+          @if (checkIn()) {
+            <p><strong>Check-ins in Folge:</strong> Termine in Folge, bei denen die Anstrengung angegeben wurde.</p>
+          }
+          @if (lernen()) {
+            <p><strong>Wochen mit Lernfortschritt:</strong> Wochen, in denen der Trainer mindestens eine Stufe im Lernpfad bestätigt hat.</p>
+          }
+          <p>In Ferien, Pausen oder bei Abwesenheit ruht die Serie. Sie reißt nicht und geht danach einfach weiter.</p>
+        </tk-info>
+      </div>
       @if (checkIn(); as c) {
         <article class="item" data-testid="check-in-streak">
           <strong class="count">{{ c.current }}</strong>
           <div class="text">
             <span class="label">Check-ins in Folge</span>
             @if (c.current === 0) {
-              <small class="muted">{{ parent() ? 'Die Serie startet mit dem nächsten Check-in nach einem Termin.' : 'Starte deine Serie mit dem nächsten Check-in nach einem Termin.' }}</small>
-            } @else {
-              <small class="muted">Termine in Folge, bei denen die Anstrengung angegeben wurde.</small>
+              <small class="muted">{{ parent() ? 'Startet mit dem nächsten Check-in.' : 'Starte mit dem nächsten Check-in.' }}</small>
             }
           </div>
         </article>
@@ -20,12 +30,11 @@
           <strong class="count">{{ l.current }}</strong>
           <div class="text">
             <span class="label">{{ l.current === 1 ? 'Woche' : 'Wochen' }} mit Lernfortschritt in Folge</span>
-            <small class="muted">Wochen, in denen der Trainer mindestens eine Stufe im Lernpfad bestätigt hat.</small>
           </div>
         </article>
       }
       @if (checkIn()?.pausedToday || lernen()?.pausedToday) {
-        <p class="pause" data-testid="streak-pause" role="status">Pause: Deine Serie ruht gerade (Ferien, Pause oder Abwesenheit). Sie reißt nicht und geht danach einfach weiter.</p>
+        <p class="pause" data-testid="streak-pause" role="status">Pause: {{ parent() ? 'Die' : 'Deine' }} Serie ruht gerade und reißt nicht.</p>
       }
       <small class="muted">Nur für dich sichtbar. Es gibt keine Rangliste.</small>
     </section>

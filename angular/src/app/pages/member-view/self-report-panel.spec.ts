@@ -6,6 +6,7 @@ import { ProfileService } from '../../core/profile/profile.service';
 import { RecordsStateService } from '../../core/records/records-state.service';
 import { SelfReportsService } from '../../core/self-report/self-reports.service';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
+import { visibleText } from '../../core/testing/visible-text';
 import { SelfReportPanel } from './self-report-panel';
 
 /** Einen Wert der antippbaren Skala wählen (SCRUM-270) – wie ein Tipp bzw. Klick auf das Kästchen. */
@@ -122,12 +123,39 @@ describe('SelfReportPanel: Anstrengung und Befinden nach dem Termin', () => {
     expect(radios[7].getAttribute('aria-label')).toBe('7 · anstrengend bis sehr anstrengend');
     const group = root.querySelector('tk-scale[name="exertion"] [role="radiogroup"]')!;
     expect(text(root.querySelector('#' + group.getAttribute('aria-labelledby')))).toBe('Deine Anstrengung (Spielerwert, 0–10)');
-    expect(text(root.querySelector('#' + group.getAttribute('aria-describedby')))).toContain('Gemeint ist nur diese Einheit vom 03.11.2026');
+    expect(text(root.querySelector('#' + group.getAttribute('aria-describedby')))).toBe('Nur diese Einheit – so, wie sie sich für dich angefühlt hat.');
     const legend = (name: string) => [...root.querySelector(`input[name="${name}"]`)!.closest('tk-scale')!.querySelectorAll('.scale-legend li')].map(text);
     expect(legend('exertion')).toEqual(['0 Ruhe', '2 leicht', '4 mäßig', '6 anstrengend', '8 sehr anstrengend', '10 maximal']);
     // Befinden: je Frage 7 Werte und „keine Angabe“, Endpunkte beschriftet.
     expect(root.querySelectorAll('input[type="radio"][name="fatigue"]')).toHaveLength(8);
     expect(legend('fatigue')).toEqual(['1 völlig erschöpft', '4 normal', '7 sehr frisch']);
+  });
+
+  // SCRUM-468: kurze Primäransicht; Rechenweg und Einzelheiten hinter dem Info-Knopf, Datenschutzhinweis bleibt sichtbar.
+  it('Einzelheiten und Rechenweg stehen hinter den Info-Knöpfen, der Datenschutzhinweis bleibt sichtbar', async () => {
+    const { root } = await render('player');
+    const visible = visibleText(root);
+    expect(visible).toContain('Sie sehen nur du, dein Trainerteam und ggf. die medizinische Betreuung.');
+    expect(visible).toContain('Die Fragen zum Befinden sind freiwillig.');
+    expect(visible).toContain('mit welchem Zugang die Angaben eingetragen wurden.');
+    expect(visible).toContain('Nur Termine dieses Teams');
+    expect(visible).toContain('Offen bis Mittwoch, 04.11. um 24 Uhr.');
+    for (const moved of ['Minuten × Anstrengung', 'nicht der Plan', 'Am besten bald', 'bis dahin ändern']) expect(visible).not.toContain(moved);
+    const [event, week] = [...root.querySelectorAll('tk-info .body')].map(text);
+    expect(event).toContain('Gemeint ist nur diese Einheit vom 03.11.2026, wie sie tatsächlich gelaufen ist – nicht der ganze Tag und nicht der Plan.');
+    expect(event).toContain('Du kannst deine Angabe bis dahin ändern.');
+    expect(week).toContain('Belastung = Minuten × Anstrengung.');
+    expect(week).toContain('zählt dein Wert, sonst der des Trainerteams.');
+    expect([...root.querySelectorAll('tk-info .trigger')].map((button) => button.getAttribute('aria-label'))).toEqual([
+      'Erklärung zur Anstrengung: Training Dienstag, 03.11.2026, 18:00 Uhr · Training',
+      'Erklärung: Wie wird die Belastung berechnet?',
+    ]);
+  });
+
+  it('Eltern: Kurzfassung und Rechenweg beziehen sich auf das Kind', async () => {
+    const { root } = await render('parent');
+    expect(visibleText(root)).toContain('so, wie sie sich für dein Kind angefühlt hat.');
+    expect(text(root)).toContain('Wurde für Jonas Keller eine Anstrengung angegeben, zählt dieser Wert, sonst der des Trainerteams.');
   });
 
   it('ohne gewählte Anstrengung: Hinweis, nichts gespeichert', async () => {

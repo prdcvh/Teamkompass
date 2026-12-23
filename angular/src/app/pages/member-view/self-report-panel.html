@@ -4,7 +4,15 @@
       <section class="sr" [attr.aria-labelledby]="'sr-' + item.event.id">
         <div class="sr-head">
           <div>
-            <h2 [id]="'sr-' + item.event.id">{{ question() }}</h2>
+            <div class="sr-title">
+              <h2 [id]="'sr-' + item.event.id">{{ question() }}</h2>
+              <!-- SCRUM-468: sichtbar bleibt die Kurzfassung an der Skala, die Einzelheiten stehen hier. -->
+              <tk-info topic="Welche Anstrengung ist gemeint?" [label]="'Erklärung zur Anstrengung: ' + title(item.event) + ', ' + detail(item.event)">
+                <p>{{ exertionDetails(item.event) }}</p>
+                <p>Am besten bald nach dem Ende angeben.</p>
+                <p>{{ until(item.event) }}. Du kannst deine Angabe bis dahin ändern.</p>
+              </tk-info>
+            </div>
             <small>{{ title(item.event) }} · {{ detail(item.event) }}</small>
           </div>
           @if (exertionOf(item.event) !== null) {
@@ -17,7 +25,7 @@
             name="exertion"
             kind="exertion"
             [label]="exertionHeading()"
-            [hint]="exertionHint(item.event)"
+            [hint]="exertionHint()"
             [options]="exertions"
             [value]="exertionOf(item.event)"
           />
@@ -76,7 +84,7 @@
           }
           <div class="sr-actions">
             <button tkButton variant="primary" type="submit" [disabled]="reports.saving()">Speichern</button>
-            <small class="sr-label">{{ until(item.event) }}. Du kannst deine Angabe bis dahin ändern.</small>
+            <small class="sr-label">{{ until(item.event) }}.</small>
           </div>
         </form>
       </section>
@@ -86,7 +94,13 @@
   @if (week(); as w) {
     <tk-card>
       <section class="sr" aria-labelledby="sr-week">
-        <h2 id="sr-week">{{ parent() ? 'Belastung diese Woche' : 'Deine Belastung diese Woche' }}</h2>
+        <div class="sr-title">
+          <h2 id="sr-week">{{ parent() ? 'Belastung diese Woche' : 'Deine Belastung diese Woche' }}</h2>
+          <tk-info topic="Wie wird die Belastung berechnet?">
+            <p>Belastung = Minuten × Anstrengung.</p>
+            <p>{{ parent() ? 'Wurde für ' + player().name + ' eine Anstrengung angegeben, zählt dieser Wert, sonst der des Trainerteams.' : 'Hast du deine Anstrengung angegeben, zählt dein Wert, sonst der des Trainerteams.' }}</p>
+          </tk-info>
+        </div>
         <div class="sr-week">
           <article class="stat"><span>{{ w.total ? 'Letzte 7 Tage, alles Bekannte' : 'Letzte 7 Tage' }}</span><strong>{{ number(w.load) }}</strong></article>
           <article class="stat"><span>Schnitt der 3 Wochen davor</span><strong>{{ number(w.baseline) }}</strong></article>
@@ -95,7 +109,6 @@
           <p class="sr-hint" data-test="week-split">Davon dieses Team {{ number(w.team) }} · außerhalb des Teams {{ number(w.extra) }}.</p>
         }
         <p class="sr-hint" data-test="week-scope">{{ w.scopeText }}</p>
-        <p class="sr-hint">Belastung = Minuten × Anstrengung. Hast du deine Anstrengung angegeben, zählt dein Wert, sonst der des Trainerteams.</p>
       </section>
     </tk-card>
   }

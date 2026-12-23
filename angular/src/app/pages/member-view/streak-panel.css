@@ -9,12 +9,20 @@ tk-streak-panel .streak {
   gap: var(--tk-space-3);
   min-width: 0;
 }
-tk-streak-panel h2,
+/* Die Überschrift im Dialog eines Info-Knopfs behält ihre eigene Gestaltung (SCRUM-468). */
+tk-streak-panel h2:not(:where(tk-info) *),
 tk-streak-panel p {
   margin: 0;
 }
-tk-streak-panel h2 {
+tk-streak-panel h2:not(:where(tk-info) *) {
   font-size: var(--tk-text-lg, 18px);
+}
+tk-streak-panel .title-row {
+  display: flex;
+  align-items: center;
+  gap: var(--tk-space-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 tk-streak-panel .item {
   display: flex;

@@ -1,6 +1,12 @@
 @if (views().length > 0) {
   <section class="learning" aria-labelledby="learning-title">
-    <h2 id="learning-title" class="title">{{ parent() ? 'Lernpfad von ' + player().name : 'Dein Lernpfad' }}</h2>
+    <div class="title-row">
+      <h2 id="learning-title" class="title">{{ parent() ? 'Lernpfad von ' + player().name : 'Dein Lernpfad' }}</h2>
+      <tk-info topic="Wann ist eine Stufe geschafft?">
+        <p>Der Trainer bestätigt im Training, wenn die Stufe sitzt.</p>
+        <p>Dann wird sie abgehakt, und die nächste Stufe ist dran.</p>
+      </tk-info>
+    </div>
     @for (view of views(); track view.path.id) {
       <tk-card>
         <div class="path" data-testid="learning-path">
@@ -27,7 +33,6 @@
               @if (next.level.homeTask) {
                 <p><span class="label">Aufgabe für zu Hause:</span> {{ next.level.homeTask }}</p>
               }
-              <small class="muted">Der Trainer bestätigt im Training, wenn die Stufe sitzt.</small>
             </div>
           } @else {
             <p class="all-done">Alle Stufen geschafft – stark!</p>
