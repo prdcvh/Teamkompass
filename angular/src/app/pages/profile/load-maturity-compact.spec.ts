@@ -35,9 +35,9 @@ describe('Profil: Belastung, Wachstum und Reife kompakt (SCRUM-451)', () => {
     it('ohne Belastung ein kurzer Status in Bernstein statt eines Absatzes', async () => {
       const { fixture } = await renderProfile({ withData: false });
       await settle(fixture);
-      const empty = q(fixture, 'tk-load-curve-card [data-test="load-curve-empty"]')!;
-      expect(visible(empty)).toBe('Noch keine Belastung eingetragen');
-      expect(empty.getAttribute('data-tone')).toBe('missing');
+      const head = q(fixture, 'tk-load-curve-card tk-section-head')!;
+      expect(visible(head.querySelector('.status'))).toBe('Noch keine Belastung eingetragen');
+      expect(head.getAttribute('data-kind')).toBe('missing');
       expect(q(fixture, 'tk-load-curve-card svg')).toBeNull();
     });
   });
@@ -168,6 +168,18 @@ describe('Profil: Belastung, Wachstum und Reife kompakt (SCRUM-451)', () => {
         fixture.detectChanges();
         expect(q(fixture, '[data-test="maturity-missing"]')).not.toBeNull();
       });
+      // Zunächst nur die Statuszeile (SCRUM-482); „Angaben ergänzen“ klappt den Inhalt auf.
+      const head = q(fixture, 'tk-maturity-card tk-section-head')!;
+      expect(head.getAttribute('data-kind')).toBe('missing');
+      expect(visible(head.querySelector('.status'))).toBe('Kein Wert, Angaben fehlen · nur für Trainer und Medizin sichtbar');
+      expect(q<HTMLElement>(fixture, '#maturity-body')!.hidden).toBe(true);
+      const open = q<HTMLButtonElement>(fixture, '[data-test="maturity-open"]')!;
+      expect(text(open)).toBe('Angaben ergänzen');
+      open.focus();
+      open.click();
+      fixture.detectChanges();
+      expect(q<HTMLElement>(fixture, '#maturity-body')!.hidden).toBe(false);
+      expect(open.getAttribute('aria-expanded')).toBe('true');
       const missing = q(fixture, '[data-test="maturity-missing"]')!;
       expect(visible(missing.querySelector('.text'))).toBe('Kein Wert berechnet – es fehlt: Geschlecht für die Berechnung, Einverständnis der Eltern zur Speicherung ihrer Größe');
       expect(missing.querySelector('tk-info button[aria-label="Erklärung: Warum gibt es keinen Wert?"]')).not.toBeNull();

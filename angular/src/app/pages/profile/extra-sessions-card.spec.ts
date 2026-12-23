@@ -65,7 +65,7 @@ describe('ExtraSessionsCard', () => {
 
   it('Trainer trägt ein Spiel ein: 60 Minuten × Anstrengung 8 = 480, Autor Trainerteam', async () => {
     const { firebase, root, settle } = await render('trainer');
-    expect(text(root.querySelector('[data-testid="xs-empty"]'))).toContain('Noch keine Einheit');
+    expect(text(root.querySelector('tk-section-head .status'))).toContain('Noch keine Einheit');
     root.querySelector<HTMLButtonElement>('[data-testid="xs-add"]')!.click();
     await settle(() => expect(root.querySelector('[data-testid="xs-form"]')).not.toBeNull());
     fill(root, { date: '2026-12-14', kind: 'match', setting: 'selection', minutes: '60', exertion: 8 });
@@ -100,7 +100,7 @@ describe('ExtraSessionsCard', () => {
     button('Löschen').click();
     await settle(() => expect(text(button('Wirklich'))).toBe('Wirklich löschen?'));
     button('Wirklich').click();
-    await settle(() => expect(root.querySelector('[data-testid="xs-empty"]')).not.toBeNull());
+    await settle(() => expect(text(root.querySelector('tk-section-head .status'))).toContain('Noch keine Einheit'));
     expect(firebase.extraSessions.docs.get('p1')!.size).toBe(0);
   });
 

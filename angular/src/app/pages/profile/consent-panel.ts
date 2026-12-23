@@ -1,13 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { PROFILE_KINDS, RevokedStoredHealth } from '../../core/alerts/revoked-stored-health';
 import { ExtraSessionsService } from '../../core/analysis/extra-sessions.service';
 import { formatDate } from '../../core/events/event';
-import { FileOutput } from '../../core/export/file-output';
 import {
-  CONSENT_PRINT_CSS,
-  CONSENT_SIGNATURE_LINE,
-  CONSENT_TITLE,
-  consentPrintHtml,
-  consentTextParagraphs,
   hasHealthFields,
   healthLockedMessage,
   mayStoreHealth,
@@ -29,6 +24,7 @@ import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { Dialog } from '../../ui/dialog/dialog';
 import { ComplaintConsent } from './complaint-consent';
+import { ConsentDocument } from './consent-document';
 import { HealthReasonsTask } from './health-reasons-task';
 import { SelfAssessmentRemoval } from './self-assessment-removal';
 
@@ -41,7 +37,8 @@ type Pending = 'grant' | 'status' | 'absences' | 'measurements' | 'maturity' | '
  */
 @Component({
   selector: 'tk-consent-panel',
-  imports: [Button, Card, ComplaintConsent, Dialog, HealthReasonsTask, SelfAssessmentRemoval],
+  imports: [Button, Card, ComplaintConsent, ConsentDocument, Dialog, HealthReasonsTask, SelfAssessmentRemoval],
+  providers: [RevokedStoredHealth],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <tk-card>
@@ -57,7 +54,7 @@ type Pending = 'grant' | 'status' | 'absences' | 'measurements' | 'maturity' | '
           <div class="task" role="region" aria-labelledby="task-title">
             <h3 id="task-title">Aufgabe: Gesundheitsdaten prüfen und löschen</h3>
             <p>Die Einwilligung ist widerrufen. Spieler, Eltern und Medizin sehen diese Daten nicht mehr – du schon. Bitte prüfen und löschen, was nicht aus einem anderen Grund aufbewahrt werden muss. Gelöscht wird erst nach deiner Bestätigung.</p>
-            @if (!records.ready() || !maturityLoaded() || !reviewsLoaded() || !extraLoaded()) {
+            @if (loading()) {
               <p class="muted" role="status">Daten werden geladen …</p>
             } @else if (nothingLeft()) {
               <p class="done">Keine Gesundheitsdaten mehr gespeichert (Status, Abwesenheiten, Messwerte, Befinden, Angaben für den Reife-Kompass, Prüfungen „Wachstum und Belastung“, Einheiten außerhalb des Teams).</p>
@@ -106,6 +103,9 @@ type Pending = 'grant' | 'status' | 'absences' | 'measurements' | 'maturity' | '
                   </li>
                 }
               </ul>
+              @if (records.error()) {
+                <p class="error" role="alert">Abwesenheiten und Messwerte konnten nicht geladen werden.</p>
+              }
               @if (extraSessions.failed()) {
                 <p class="error" role="alert">Die Einheiten außerhalb des Teams konnten nicht gelesen werden.</p>
               }
@@ -118,6 +118,9 @@ type Pending = 'grant' | 'status' | 'absences' | 'measurements' | 'maturity' | '
               @if (maturity.state() === 'error') {
                 <p class="error" role="alert">{{ maturity.error() }}</p>
               }
+              @if (unchecked().length > 0) {
+                <p class="error" role="alert" data-test="consent-task-unchecked">Nicht geprüft: {{ unchecked().join(', ') }}. Es können noch Daten gespeichert sein. Bitte Verbindung prüfen.</p>
+              }
             }
             <tk-health-reasons-task [player]="player()" />
             <tk-self-assessment-removal [player]="player()" />
@@ -126,16 +129,7 @@ type Pending = 'grant' | 'status' | 'absences' | 'measurements' | 'maturity' | '
         @if (player().consentStatus !== 'granted') {
           <button tkButton size="sm" type="button" variant="primary" (click)="ask('grant')">Einwilligung liegt vor – als dokumentiert eintragen</button>
         }
-        <details class="text">
-          <summary>Einwilligungstext anzeigen</summary>
-          <h3>{{ title }}</h3>
-          @for (paragraph of paragraphs(); track $index) {
-            <p>{{ paragraph }}</p>
-          }
-          <p class="muted">{{ signature }}</p>
-          <p class="muted">Hinweis: Der Text sollte vom Verein oder dem Datenschutzbeauftragten geprüft werden.</p>
-        </details>
-        <button tkButton size="sm" type="button" (click)="print()">Einwilligung drucken</button>
+        <tk-consent-document [player]="player()" />
         @if (!revoked()) { <tk-complaint-consent [player]="player()" /> }
       </section>
     </tk-card>
@@ -155,6 +149,7 @@ type Pending = 'grant' | 'status' | 'absences' | 'measurements' | 'maturity' | '
 export class ConsentPanel {
   private readonly squad = inject(SquadService);
   protected readonly records = inject(RecordsStateService);
+  private readonly stored = inject(RevokedStoredHealth);
   private readonly absences = inject(AbsencesService);
   private readonly measurements = inject(MeasurementsService);
   private readonly fieldTests = inject(FieldTestsService);
@@ -163,13 +158,9 @@ export class ConsentPanel {
   protected readonly selfReports = inject(SelfReportsService);
   protected readonly extraSessions = inject(ExtraSessionsService);
   private readonly team = inject(CurrentTeam);
-  private readonly files = inject(FileOutput);
 
   readonly player = input.required<Player>();
 
-  protected readonly title = CONSENT_TITLE;
-  protected readonly signature = CONSENT_SIGNATURE_LINE;
-  protected readonly paragraphs = computed(() => consentTextParagraphs(this.team.title()));
   protected readonly revoked = computed(() => this.player().consentStatus === 'revoked');
   protected readonly locked = computed(() => !mayStoreHealth(this.player(), this.team.id()));
   protected readonly lockText = computed(() => healthLockedMessage(this.player().name));
@@ -191,12 +182,33 @@ export class ConsentPanel {
     const tests = this.records.fieldTests().length;
     return `${this.records.measurementList().length} Messwert(e)${tests > 0 ? ` und ${tests} Feldtest-Ergebnis(se)` : ''}`;
   });
+  /** Abwesenheiten und Messwerte geladen – oder nicht ladbar (dann steht eine Fehlermeldung da)? */
+  private readonly recordsLoaded = computed(() => this.records.playerId() === this.player().id && !this.records.loading());
+  protected readonly loading = computed(
+    () =>
+      !this.recordsLoaded() ||
+      !this.maturityLoaded() ||
+      !this.reviewsLoaded() ||
+      !this.wellnessLoaded() ||
+      !this.extraLoaded() ||
+      !this.stored.answered(this.player().id, PROFILE_KINDS),
+  );
+  /** Nicht prüfbar (ohne Internet oder abgelehnt): weder „gespeichert“ noch „nichts gespeichert“. */
+  protected readonly unchecked = computed(() => [
+    ...this.stored.unchecked(this.player().id, PROFILE_KINDS),
+    ...(this.maturityUnconfirmed() ? ['Angaben für den Reife-Kompass'] : []),
+  ]);
+  /** Die Reife-Angaben liest der {@link MaturityService}: leer nur aus dem Zwischenspeicher ist nicht „keine“. */
+  private readonly maturityUnconfirmed = computed(() => this.maturityLoaded() && this.maturity.state() === 'ready' && !this.maturityStored() && this.maturity.fromCache());
   protected readonly nothingLeft = computed(
     () =>
+      this.stored.allEmpty(this.player().id, PROFILE_KINDS) &&
+      !this.records.error() &&
       !this.statusStored() &&
       this.records.absences().length === 0 &&
       this.measurementCount() === 0 &&
       !this.maturityStored() &&
+      !this.maturityUnconfirmed() &&
       this.maturity.state() !== 'error' &&
       this.reviews.reviews().length === 0 &&
       this.reviews.state() !== 'error' &&
@@ -263,6 +275,7 @@ export class ConsentPanel {
       const revoked = this.revoked();
       untracked(() => {
         if (revoked) this.maturity.start(id);
+        this.stored.reconcile(revoked ? [id] : [], PROFILE_KINDS);
       });
     });
   }
@@ -309,9 +322,5 @@ export class ConsentPanel {
     for (const measurement of [...this.records.measurementList()]) if (!(await this.measurements.deleteMeasurement(measurement.id, { recalculate: false }))) return false;
     for (const result of [...this.records.fieldTests()]) if (!(await this.fieldTests.deleteResult(result.id))) return false;
     return true;
-  }
-
-  protected print(): void {
-    this.files.print(consentPrintHtml(this.team.title(), this.player().name), CONSENT_PRINT_CSS);
   }
 }

@@ -35,6 +35,8 @@ export const ROUTES = [
   '/registrieren?as=none&code=ABCDEFGHJKLMNPQR', '/team-waehlen?as=multi', '/willkommen?as=fresh',
   // Feldtests (SCRUM-263).
   '/feldtests',
+  // Statuszeilen leerer Abschnitte: neuer Spieler, Team ohne Vereinsvergleich, leeres Team (SCRUM-482).
+  '/profile/p15?leer=1', '/teamanalyse?verein=aus', '/teamanalyse?as=fresh',
 ];
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };

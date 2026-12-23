@@ -15,6 +15,11 @@ describe('Profil: Beobachtungen mit Verhaltensankern', () => {
   const seed = (entries: Record<string, Record<string, unknown>>) => (firebase: FakeFirebase) => {
     firebase.records.playerRecords.set('p1/behaviorObservations', new Map(Object.entries(entries)));
   };
+  /** Nur ein Eintrag aus dem alten Modell: Alle Kriterien stehen ausführlich da. Ganz ohne Eintrag gibt es nur die Statuszeile (SCRUM-482). */
+  const legacyOnly = (firebase: FakeFirebase) => {
+    firebase.records.playerRecords.set('p1/behaviorObservations', new Map([['alt', { criterionId: 'learning', value: 2, date: '2025-04-01', by: 'Früherer Trainer' }]]));
+  };
+  const newEntries = (firebase: FakeFirebase) => [...(firebase.records.playerRecords.get('p1/behaviorObservations') ?? new Map()).entries()].filter(([id]) => id !== 'alt').map(([, data]) => data);
   const card = async (fixture: Awaited<ReturnType<typeof renderProfile>>['fixture']) => {
     await vi.waitFor(() => {
       fixture.detectChanges();
@@ -24,7 +29,7 @@ describe('Profil: Beobachtungen mit Verhaltensankern', () => {
   };
 
   it('zeigt alle Kriterien; ohne Beobachtung „noch nicht beobachtet“; Eventnoten als historisch/unkalibriert gekennzeichnet', async () => {
-    const { fixture } = await renderProfile();
+    const { fixture } = await renderProfile({ setup: legacyOnly });
     const panel = await card(fixture);
     expect(qa(fixture, '[data-testid^="criterion-"]')).toHaveLength(4);
     expect(text(panel)).toContain('Noch nicht beobachtet');
@@ -69,7 +74,7 @@ describe('Profil: Beobachtungen mit Verhaltensankern', () => {
   });
 
   it('Beobachtung eintragen: Anker wählen, Zeitraum und Gelegenheiten; gespeichert mit Datum, Quelle und eigenem Konto', async () => {
-    const { fixture, firebase } = await renderProfile();
+    const { fixture, firebase } = await renderProfile({ setup: legacyOnly });
     TestBed.inject(SessionService).displayName.set('Pascal Trainer');
     await card(fixture);
     const add = qa<HTMLButtonElement>(fixture, '[data-testid="criterion-communication"] button').find((button) => text(button).startsWith('+ Einschätzung'))!;
@@ -84,16 +89,16 @@ describe('Profil: Beobachtungen mit Verhaltensankern', () => {
     dialog.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'));
     await settle(fixture);
     expect(text(dialog)).toContain('Bitte die Beschreibung wählen');
-    expect(firebase.records.playerRecords.get('p1/behaviorObservations')).toBeUndefined();
+    expect(newEntries(firebase)).toHaveLength(0);
     anchors[3].dispatchEvent(new Event('change'));
     typeInto(dialog.querySelector<HTMLInputElement>('input[name="opportunities"]')!, '7');
     typeInto(dialog.querySelector<HTMLTextAreaElement>('textarea[name="evidence"]')!, 'Spricht Standards ab');
     dialog.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'));
     await vi.waitFor(() => {
       fixture.detectChanges();
-      expect([...(firebase.records.playerRecords.get('p1/behaviorObservations')?.values() ?? [])]).toHaveLength(1);
+      expect(newEntries(firebase)).toHaveLength(1);
     });
-    const saved = [...firebase.records.playerRecords.get('p1/behaviorObservations')!.values()][0];
+    const saved = newEntries(firebase)[0];
     expect(saved).toMatchObject({
       playerId: 'p1', framework: 'anker-1', criterionId: 'communication', value: 4, date: '2026-11-24', periodFrom: '2026-10-28', periodTo: '2026-11-24',
       opportunities: 7, eventId: null, evidence: 'Spricht Standards ab', source: 'trainer', by: 'Pascal Trainer', byUid: 'uid-trainer',
@@ -106,7 +111,7 @@ describe('Profil: Beobachtungen mit Verhaltensankern', () => {
 
   // SCRUM-491 (Vorgänger SCRUM-408): Passt der gewählte Termin nicht mehr zum Zeitraum, muss die Anzeige zum gespeicherten Wert passen.
   const chooseEventInDialog = async () => {
-    const rendered = await renderProfile();
+    const rendered = await renderProfile({ setup: legacyOnly });
     const { fixture } = rendered;
     await card(fixture);
     const open = async () => {
@@ -133,7 +138,7 @@ describe('Profil: Beobachtungen mit Verhaltensankern', () => {
       dialog.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'));
       await settle(fixture);
     };
-    const saved = () => [...(rendered.firebase.records.playerRecords.get('p1/behaviorObservations')?.values() ?? [])];
+    const saved = () => newEntries(rendered.firebase);
     await type('periodFrom', '2026-09-01');
     await choose('e2');
     return { ...rendered, dialog, open, type, choose, select, notice, save, saved };
@@ -204,7 +209,10 @@ describe('Profil: Beobachtungen mit Verhaltensankern', () => {
   });
 
   it('bei widerrufener Einwilligung keine neuen Beobachtungen', async () => {
-    const { fixture } = await renderProfile({ id: 'p2', consent: 'revoked' });
+    const { fixture } = await renderProfile({
+      id: 'p2', consent: 'revoked',
+      setup: (firebase) => firebase.records.playerRecords.set('p2/behaviorObservations', new Map([['alt', { criterionId: 'learning', value: 2, date: '2025-04-01', by: 'Früherer Trainer' }]])),
+    });
     await card(fixture);
     const panel = text(q(fixture, '[data-testid="behavior-observations"]'));
     expect(panel).toContain('keine neuen Beobachtungen');
@@ -212,7 +220,7 @@ describe('Profil: Beobachtungen mit Verhaltensankern', () => {
   });
 
   it('ohne Trainerrolle wird nichts geladen und nichts gezeigt', async () => {
-    const { fixture, firebase } = await renderProfile();
+    const { fixture, firebase } = await renderProfile({ setup: legacyOnly });
     TestBed.inject(SessionService).role.set('physio');
     await settle(fixture);
     expect(q(fixture, '[data-testid="behavior-observations"]')).toBeNull();

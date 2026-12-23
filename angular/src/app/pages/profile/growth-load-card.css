@@ -29,14 +29,6 @@ tk-growth-load-card .pad {
   padding: var(--tk-space-3) var(--tk-space-1);
 }
 
-/* Kompakt seit SCRUM-451: Erklärungen hinter „?“, Wachstumshinweis und Tabelle zum Aufklappen. */
-tk-growth-load-card .title-row {
-  display: flex;
-  align-items: center;
-  gap: var(--tk-space-2);
-  min-width: 0;
-}
-
 tk-growth-load-card tk-info p {
   margin: 0;
   color: var(--tk-ink);

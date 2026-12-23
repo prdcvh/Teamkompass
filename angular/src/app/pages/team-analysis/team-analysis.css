@@ -355,3 +355,8 @@ app-team-analysis .bar.amber span:not(:where(tk-name-list, tk-development-view-c
 app-team-analysis progress {
   width: 100%;
 }
+
+/* Leere Abschnitte (SCRUM-482) nehmen nicht die Höhe der gefüllten Nachbarkarte an. */
+app-team-analysis .columns > tk-card.tk-compact {
+  align-self: start;
+}

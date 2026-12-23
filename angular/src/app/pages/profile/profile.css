@@ -27,6 +27,19 @@ app-profile h2:not(:where(tk-status, tk-complaint-signal, tk-load-report-action,
   font-size: var(--tk-text-lg);
 }
 
+/* Mehrere Abschnitte in einer Karte („Eventnoten“, „Verfügbarkeit“): Abstand wie bisher bei der Überschrift. */
+app-profile .columns > tk-card > tk-section-head {
+  margin: 0 0 var(--tk-space-3);
+}
+
+app-profile .columns > tk-card > * + tk-section-head {
+  margin-top: var(--tk-space-4);
+}
+
+app-profile .columns > tk-card > tk-section-head[data-kind] > .text > .title > h2 {
+  font-size: var(--tk-text-lg);
+}
+
 app-profile .section-title:not(:where(tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-competence-card, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras, tk-extra-sessions-card, tk-load-explanation, tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   margin: var(--tk-space-2) 0 calc(var(--tk-space-2) * -1);
 }

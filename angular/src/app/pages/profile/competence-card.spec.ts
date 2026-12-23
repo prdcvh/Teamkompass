@@ -35,10 +35,9 @@ describe('Profil: Entwicklungsraster', () => {
     expect(text(q(fixture, '[data-testid="legacy-model-note"]'))).toContain('Eventnoten (bisheriges Modell)');
     const legacy = qa(fixture, '.bars')[0];
     expect([...legacy.querySelectorAll('.bar')].map((bar) => bar.getAttribute('aria-label'))).toEqual(['Einsatz gut (2,0)', 'Fehlerquote gut (2,0)', 'Spielwirkung gut (2,0)', 'Lernfähigkeit gut (2,0)']);
-    // Ohne Beobachtung: jeder Bereich „nicht erhoben“, obwohl es Eventnoten gibt (keine Umrechnung, keine 0).
-    expect(domainState(fixture)).toEqual({
-      technique: 'nicht erhoben', tactics: 'nicht erhoben', physical: 'nicht erhoben', psychological: 'nicht erhoben', social: 'nicht erhoben',
-    });
+    // Ohne Beobachtung nur die Statuszeile, obwohl es Eventnoten gibt (keine Umrechnung, keine 0; SCRUM-482).
+    expect(domainState(fixture)).toEqual({});
+    expect(text(q(fixture, '[data-testid="competence-card"] .status'))).toBe('Noch keine Beobachtung · nur für Trainer sichtbar');
     expect(q(fixture, '[data-testid="competence-card"] .bar')).toBeNull();
     expect(q(fixture, '[data-testid="competence-index"]')).toBeNull(); // Index standardmäßig aus
   });

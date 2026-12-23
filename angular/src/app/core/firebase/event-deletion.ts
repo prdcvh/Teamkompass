@@ -178,10 +178,13 @@ async function deleteIfUnrated(context: DeletionContext, id: string): Promise<bo
   return true;
 }
 
-/** Löscht die unbewerteten unter diesen Terminen. Rückgabe: die IDs der Termine, die bleiben, weil sie inzwischen bewertet sind. */
-export async function deleteUnratedEvents(context: DeletionContext, ids: readonly string[]): Promise<string[]> {
+/**
+ * Löscht die unbewerteten unter diesen Terminen. Rückgabe: die IDs der Termine, die bleiben, weil sie inzwischen bewertet sind.
+ * Sagt `current` false (Abmelden, Teamwechsel, SCRUM-523), beginnt keine weitere Gruppe.
+ */
+export async function deleteUnratedEvents(context: DeletionContext, ids: readonly string[], current: () => boolean = () => true): Promise<string[]> {
   const kept: string[] = [];
-  for (let offset = 0; offset < ids.length; offset += PARALLEL) {
+  for (let offset = 0; offset < ids.length && current(); offset += PARALLEL) {
     const group = ids.slice(offset, offset + PARALLEL);
     const results = await Promise.allSettled(group.map((id) => deleteIfUnrated(context, id)));
     results.forEach((result, index) => {

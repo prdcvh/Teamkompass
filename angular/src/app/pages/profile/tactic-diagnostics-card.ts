@@ -19,8 +19,8 @@ import { Button } from '../../ui/button/button';
 import { RouterLink } from '@angular/router';
 import { Card } from '../../ui/card/card';
 import { Disclosure } from '../../ui/disclosure/disclosure';
-import { EmptyState } from '../../ui/empty-state/empty-state';
 import { InfoButton } from '../../ui/info-button/info-button';
+import { SectionHead } from '../../ui/section-head/section-head';
 
 /**
  * Taktikdiagnostik im Spielerprofil (SCRUM-267): Entscheidungsqualität und Ausführungsquote aus den kodierten
@@ -29,7 +29,7 @@ import { InfoButton } from '../../ui/info-button/info-button';
  */
 @Component({
   selector: 'tk-tactic-diagnostics-card',
-  imports: [Button, Card, Disclosure, EmptyState, InfoButton, RouterLink],
+  imports: [Button, Card, Disclosure, InfoButton, RouterLink, SectionHead],
   templateUrl: './tactic-diagnostics-card.html',
   providers: [TacticScenesStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -39,6 +39,8 @@ export class TacticDiagnosticsCard {
 
   protected readonly store = inject(TacticScenesStore);
   protected readonly metrics = computed(() => sceneMetrics(this.store.scenes()));
+  /** Geladen und keine Szene: nur die Statuszeile (SCRUM-482). */
+  protected readonly empty = computed(() => this.store.state() === 'ready' && this.metrics().scenes === 0);
   protected readonly tables = computed(() => {
     const scenes = this.store.scenes();
     return [

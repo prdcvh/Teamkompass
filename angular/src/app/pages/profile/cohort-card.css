@@ -1,5 +1,7 @@
 /* Globale Styles von <tk-cohort-card> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
 tk-cohort-card { display: block; }
+/* Nichts zu vergleichen oder ausgeschaltet: keine Lücke im Raster der Seite (SCRUM-482). */
+tk-cohort-card:empty { display: none; }
 tk-cohort-card .panel { display: grid; gap: var(--tk-space-3); min-width: 0; }
 tk-cohort-card h2,
 tk-cohort-card p { margin: 0; }

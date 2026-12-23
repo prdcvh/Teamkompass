@@ -9,6 +9,7 @@ import { BioBandingService } from '../../core/records/bio-banding.service';
 import { percentText } from '../../core/records/maturity';
 import { Button } from '../../ui/button/button';
 import { Icon } from '../../ui/icon/icon';
+import { InfoButton } from '../../ui/info-button/info-button';
 
 /** Angaben, die der kompakte Seitenkopf am Desktop zeigt (siehe `EventRating.headFacts`). */
 const HEAD_FACTS: ReadonlySet<string> = new Set(['Typ', 'Titel', 'Datum', 'Startzeit', 'Dauer', 'Ort', 'Ergebnis']);
@@ -20,7 +21,7 @@ const HEAD_FACTS: ReadonlySet<string> = new Set(['Typ', 'Titel', 'Datum', 'Start
  */
 @Component({
   selector: 'tk-event-details',
-  imports: [Button, Icon],
+  imports: [Button, Icon, InfoButton],
   templateUrl: './event-details.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

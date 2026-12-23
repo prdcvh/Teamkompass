@@ -61,13 +61,15 @@ describe('DevelopmentViewCard (Entwicklungsansicht, SCRUM-258)', () => {
   it('lädt nichts, solange die Ansicht nicht geöffnet ist (kein Zugriff auf Reifedaten)', async () => {
     const { fixture, firebase } = await render('trainer');
     expect(text(fixture)).toContain('Entwicklungsansicht öffnen');
-    expect(root(fixture).querySelector('[data-testid="development-comparison-note"]')?.textContent?.trim()).toBe(TEAM_COMPARISON_NOTE);
+    // Geschlossen eine Zeile (SCRUM-482); die Einordnung steht geöffnet direkt über den Zahlen.
+    expect(root(fixture).querySelector('tk-card')?.classList.contains('tk-compact')).toBe(true);
     expect(firebase.maturity.calls.filter((call) => call.startsWith('readMaturity'))).toEqual([]);
   });
 
   it('zeigt Spieler und Minuten je Gruppe, Datenabdeckung und Erläuterung; widerrufene Spieler werden nicht berechnet', async () => {
     const { fixture, firebase } = await render('trainer');
     await open(fixture);
+    expect(root(fixture).querySelector('[data-testid="development-comparison-note"]')?.textContent?.trim()).toBe(TEAM_COMPARISON_NOTE);
     expect(cell(fixture, 'earlier')).toContain('1 Spieler 70 Min.');
     expect(cell(fixture, 'similar')).toContain('10 Spieler 20 Min.');
     // p3 (widerrufen, 40 Min.) und p4 (ohne Angaben) sind „nicht eingeordnet“ – die Reife des widerrufenen Spielers wird nie gelesen.

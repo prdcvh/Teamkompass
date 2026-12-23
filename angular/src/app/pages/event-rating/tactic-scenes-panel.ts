@@ -26,6 +26,7 @@ import { TacticScenesStore } from '../../core/tactics/tactic-scenes.store';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { Chip, type Tone } from '../../ui/chip/chip';
+import { InfoButton } from '../../ui/info-button/info-button';
 
 /**
  * Taktikdiagnostik am Termin (SCRUM-267): Trainer erfasst einzelne Spielszenen je Spieler und ordnet Entscheidung und
@@ -34,7 +35,7 @@ import { Chip, type Tone } from '../../ui/chip/chip';
  */
 @Component({
   selector: 'tk-tactic-scenes-panel',
-  imports: [RouterLink, Button, Card, Chip],
+  imports: [RouterLink, Button, Card, Chip, InfoButton],
   templateUrl: './tactic-scenes-panel.html',
   providers: [TacticScenesStore],
   changeDetection: ChangeDetectionStrategy.OnPush,

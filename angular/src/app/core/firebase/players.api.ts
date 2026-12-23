@@ -125,16 +125,18 @@ export class PlayersApi {
 
   /** Legt einen Spieler an oder aktualisiert ihn (merge: unbekannte Felder älterer Versionen bleiben erhalten). */
   async savePlayer(id: string, data: Readonly<Record<string, unknown>>): Promise<void> {
+    const teamId = this.team.id(); // beim Aufruf, nicht erst nach dem Warten (SCRUM-523)
     const { db } = await this.connection.get();
     const { doc, setDoc } = await import('firebase/firestore');
-    await setDoc(doc(db, 'teams', this.team.id(), 'players', id), data, { merge: true });
+    await setDoc(doc(db, 'teams', teamId, 'players', id), data, { merge: true });
   }
 
   /** Löscht den Spieler samt Unterdaten, Bewertungen, internen Notizen und Zu-/Absagen in allen Events und Zusammenfassung (in Blöcken, Limit 500 je Schreibvorgang). */
   async deletePlayer(id: string): Promise<void> {
+    const teamId = this.team.id(); // beim Aufruf, nicht erst nach dem Warten (SCRUM-523)
     const { db } = await this.connection.get();
     const { collection, deleteDoc, doc, getDocs, query, where, writeBatch } = await import('firebase/firestore');
-    const base = ['teams', this.team.id()] as const;
+    const base = ['teams', teamId] as const;
     const [events, invites, members, ...children] = await Promise.all([
       getDocs(collection(db, ...base, 'events')),
       getDocs(query(collection(db, ...base, 'invites'), where('playerId', '==', id))),

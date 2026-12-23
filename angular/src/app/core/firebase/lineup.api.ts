@@ -47,13 +47,13 @@ export class LineupApi {
 
   /**
    * Entfernt die Aufstellung eines Spiels (`byEvent.<id>`) – wie die Live-App (cloudDeleteEventLineup). Gibt es das
-   * Dokument noch gar nicht, ist nichts zu löschen (kein Fehler).
+   * Dokument noch gar nicht, ist nichts zu löschen (kein Fehler). `teamId`: das Team, in dem der Termin gelöscht wurde.
    */
-  async deleteEventLineup(eventId: string): Promise<void> {
+  async deleteEventLineup(eventId: string, teamId: string = this.team.id()): Promise<void> {
     const { db } = await this.connection.get();
     const { doc, updateDoc, deleteField } = await import('firebase/firestore');
     try {
-      await updateDoc(doc(db, 'teams', this.team.id(), 'meta', 'lineup'), { [`byEvent.${eventId}`]: deleteField() });
+      await updateDoc(doc(db, 'teams', teamId, 'meta', 'lineup'), { [`byEvent.${eventId}`]: deleteField() });
     } catch (error) {
       if ((error as { code?: string } | null)?.code !== 'not-found') throw error;
     }

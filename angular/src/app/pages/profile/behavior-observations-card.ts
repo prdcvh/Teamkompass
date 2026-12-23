@@ -22,6 +22,7 @@ import { Chip, type Tone } from '../../ui/chip/chip';
 import { Disclosure } from '../../ui/disclosure/disclosure';
 import { EmptyState } from '../../ui/empty-state/empty-state';
 import { InfoButton } from '../../ui/info-button/info-button';
+import { SectionHead } from '../../ui/section-head/section-head';
 import { BehaviorObservationDialog } from './behavior-observation-dialog';
 
 const QUALITY_TONES: Readonly<Record<Quality, Tone>> = { none: 'neutral', limited: 'amber', sufficient: 'green', conflicting: 'blue' };
@@ -33,15 +34,13 @@ const QUALITY_TONES: Readonly<Record<Quality, Tone>> = { none: 'neutral', limite
  */
 @Component({
   selector: 'tk-behavior-observations-card',
-  imports: [Card, Button, Chip, Disclosure, EmptyState, InfoButton, BehaviorObservationDialog],
+  imports: [Card, Button, Chip, Disclosure, EmptyState, InfoButton, SectionHead, BehaviorObservationDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (service.visible()) {
-      <tk-card>
+      <tk-card [class.tk-compact]="empty()">
         <section class="panel" data-testid="behavior-observations" aria-labelledby="behavior-title">
-          <div class="head">
-            <div class="title-row">
-              <h2 id="behavior-title">Beobachtungen mit Verhaltensankern</h2>
+            <tk-section-head heading="Beobachtungen mit Verhaltensankern" headingId="behavior-title" [kind]="revoked() ? 'blocked' : 'none'" [status]="emptyStatus()">
               <!-- Erklärung auf Abruf (SCRUM-450); die Kurzfassung und „Nur für Trainer sichtbar“ bleiben darunter sichtbar. -->
               <tk-info topic="Wie sind die Beobachtungen zu lesen?" data-testid="behavior-intro">
                 <p>
@@ -54,11 +53,11 @@ const QUALITY_TONES: Readonly<Record<Quality, Tone>> = { none: 'neutral', limite
                   Gelegenheiten – das ist eine Faustregel, keine statistische Sicherheit.
                 </p>
               </tk-info>
-            </div>
             @if (canAdd()) {
               <button tkButton size="sm" type="button" (click)="openDialog('')">+ Beobachtung</button>
             }
-          </div>
+          </tk-section-head>
+          @if (!empty()) {
           <p class="muted" data-testid="behavior-short">Beobachtetes Verhalten, keine Diagnose, kein Mittelwert über Trainer. Nur für Trainer sichtbar.</p>
           @if (revoked()) {
             <p class="notice" role="status">Die Datennutzung wurde widerrufen: keine neuen Beobachtungen. Vorhandene bleiben lesbar, bis du sie löschst.</p>
@@ -170,7 +169,7 @@ const QUALITY_TONES: Readonly<Record<Quality, Tone>> = { none: 'neutral', limite
               <p class="muted" role="status">Beobachtungen werden geladen …</p>
             }
           }
-
+          }
         </section>
       </tk-card>
       <tk-behavior-observation-dialog [open]="dialogOpen()" [criterionId]="dialogCriterion()" [events]="evidenceEvents()" (closed)="dialogOpen.set(false)" />
@@ -192,6 +191,12 @@ export class BehaviorObservationsCard {
   protected readonly canAdd = computed(() => this.service.state() === 'ready' && !this.revoked());
   /** Kriterien mit mindestens einer Einschätzung: je eine Karte. */
   protected readonly observed = computed(() => this.service.summaries().filter((summary) => summary.quality !== 'none'));
+  /** Geladen und kein einziger Eintrag, auch kein alter: nur die Statuszeile (SCRUM-482); das Kriterium wählt man im Dialog. */
+  protected readonly empty = computed(() => this.service.state() === 'ready' && this.observed().length === 0 && this.service.history().length === 0 && this.service.legacy().length === 0);
+  protected readonly emptyStatus = computed(() => {
+    if (!this.empty()) return '';
+    return this.revoked() ? 'Einwilligung widerrufen, keine neuen Beobachtungen' : 'Noch keine Beobachtung · nur für Trainer sichtbar';
+  });
   /** Kriterien ohne Einschätzung: zusammen in einem kompakten Leerzustand (SCRUM-450). */
   protected readonly unobserved = computed(() => this.service.summaries().filter((summary) => summary.quality === 'none'));
   protected readonly unobservedText = computed(() => {

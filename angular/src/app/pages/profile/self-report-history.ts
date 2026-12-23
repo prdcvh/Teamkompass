@@ -11,6 +11,7 @@ import { exertionPairs, lighterHint, wellnessRisk, wellnessStatus } from '../../
 import { SelfReportsService } from '../../core/self-report/self-reports.service';
 import { todayIso } from '../../core/shared/dates';
 import { Card } from '../../ui/card/card';
+import { SectionHead } from '../../ui/section-head/section-head';
 
 interface Row {
   readonly event: TeamEvent;
@@ -33,7 +34,7 @@ const SHOWN = 8;
  */
 @Component({
   selector: 'tk-self-report-history',
-  imports: [Card],
+  imports: [Card, SectionHead],
   templateUrl: './self-report-history.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -101,6 +102,19 @@ export class SelfReportHistory implements OnInit {
     if (!this.compare()) return null;
     const signal = complaintSignal([...this.reports.wellness().values()], this.today);
     return signal.state === 'reported' ? complaintSignalText(signal) : null;
+  });
+  /** Anstrengung, Befinden oder Termine laden noch: dann nichts über fehlende Angaben sagen (SCRUM-482). */
+  protected readonly pending = computed(
+    () => !this.reports.loaded() || !(this.reports.wellnessReadable() || this.reports.wellnessFailed()) || this.events.load() === 'idle' || this.events.load() === 'loading',
+  );
+  /** Gar keine Angabe und nichts zu melden: nur die Statuszeile. Beschwerden, Hinweise und Ladefehler bleiben ausführlich. */
+  protected readonly empty = computed(
+    () => !this.pending() && !this.reports.failed() && this.reports.reports().size === 0 && this.reports.wellness().size === 0,
+  );
+  /** Fehlende Angaben sind für Trainer und Medizin keine Entwarnung; nicht lesbares Befinden wird benannt. */
+  protected readonly emptyText = computed(() => {
+    if (!this.compare()) return 'Noch keine Angaben';
+    return this.reports.wellnessReadable() ? 'Noch keine Angaben, das ist keine Entwarnung' : 'Noch keine Anstrengung; Befinden nicht freigegeben oder nicht lesbar';
   });
   protected readonly complaintAction = COMPLAINT_ACTION;
   protected readonly insufficientMeaning = LOAD_STATUS.insufficient.meaning;

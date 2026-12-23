@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { SessionService } from '../../core/auth/session.service';
+import { ClubComparisonService } from '../../core/club/club-comparison.service';
 import { CLUB_COMPARISON_VERSION } from '../../core/club/club-comparison';
 import { CurrentTeam } from '../../core/team/current-team.service';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
@@ -60,20 +61,23 @@ describe('ClubComparisonCard (Vereinsvergleich in der Teamanalyse, SCRUM-197)', 
     expect((fixture.nativeElement as HTMLElement).querySelector('b')).toBeNull();
   });
 
-  it('ausgeschaltet: Hinweis auf den Vereinsadmin, keine Werte', async () => {
+  it('ausgeschaltet: der Bereich erscheint gar nicht, auch nicht kurz beim Laden (SCRUM-482)', async () => {
     const fixture = await render(false);
+    expect(text(fixture).trim()).toBe('');
     await vi.waitFor(() => {
       fixture.detectChanges();
-      expect(text(fixture)).toContain('ausgeschaltet');
+      expect(TestBed.inject(ClubComparisonService).state()).toBe('off');
     });
-    expect(text(fixture)).not.toContain('U15');
+    fixture.detectChanges();
+    expect(text(fixture).trim()).toBe('');
   });
 
   it('ohne Verein: Hinweis', async () => {
     const fixture = await render(true, null);
     await vi.waitFor(() => {
       fixture.detectChanges();
-      expect(text(fixture)).toContain('zu keinem Verein');
+      expect(text(fixture)).toContain('Nicht eingerichtet: Dein Team gehört noch zu keinem Verein');
     });
+    expect((fixture.nativeElement as HTMLElement).querySelector('tk-section-head')?.getAttribute('data-kind')).toBe('setup');
   });
 });

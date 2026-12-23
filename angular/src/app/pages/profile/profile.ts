@@ -40,6 +40,7 @@ import { SquadService } from '../../core/player/squad.service';
 import { SyncService } from '../../core/shell/sync.service';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
+import { SectionHead } from '../../ui/section-head/section-head';
 import { Status } from '../../ui/status/status';
 import { GrowthLoadCard } from './growth-load-card';
 import { GrowthReviewsService } from '../../core/records/growth-reviews.service';
@@ -63,7 +64,7 @@ import { healthLockedMessage, mayStoreHealth } from '../../core/player/consent';
 /** Spielerprofil (Figma: Profil Desktop/Handy): Kopfbereich, Notenverlauf, Kompetenzprofil, Verfügbarkeit, Statistik, Eventhistorie. */
 @Component({
   selector: 'app-profile',
-  imports: [Button, Card, Status, ProfileExtras, LoadReportAction, LoadCurveCard, GrowthLoadCard, ConsentPanel, GradeReleasePanel, SelfReportHistory, LearningSummary, CohortCard, GradeTrendCard, CompetenceCard, TacticDiagnosticsCard, BehaviorObservationsCard, ComplaintSignal, LoadExplanationCard, ExtraSessionsCard, SelfAssessmentCard],
+  imports: [Button, Card, Status, ProfileExtras, LoadReportAction, LoadCurveCard, GrowthLoadCard, ConsentPanel, GradeReleasePanel, SelfReportHistory, LearningSummary, CohortCard, GradeTrendCard, CompetenceCard, TacticDiagnosticsCard, BehaviorObservationsCard, ComplaintSignal, LoadExplanationCard, ExtraSessionsCard, SelfAssessmentCard, SectionHead],
   templateUrl: './profile.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -116,6 +117,9 @@ export class Profile implements OnInit {
   protected readonly events = computed(() => this.profile.items().map((item) => item.event));
   protected readonly legacyLabel = LEGACY_MODEL_LABEL;
   protected readonly attendance = computed(() => availability(this.profile.items(), this.today));
+  /** Mindestens ein gewerteter Termin mit Anwesenheitsangabe; sonst stünde dort „0/1“, obwohl nichts erfasst ist (SCRUM-482). */
+  protected readonly attendanceRecorded = computed(() => this.attendance().some((row) => row.percent > 0));
+  protected readonly statsRecorded = computed(() => this.attendanceRecorded() || this.figures().ratedEvents > 0);
   /** Trainingspunkte (SCRUM-104) sieht nur der Trainer. Verlauf neueste zuerst, wie die Eventhistorie. */
   protected readonly pointsVisible = computed(() => this.session.role() === 'trainer');
   private readonly pointsAll = computed(() => pointsHistory(this.profile.pointItems()));
@@ -152,6 +156,9 @@ export class Profile implements OnInit {
     return playerLoadCurve(this.profile.items(), this.today, extra);
   });
 
+  /** Kurve ist nur deshalb leer, weil die Einheiten außerhalb des Teams noch laden (SCRUM-482). */
+  protected readonly curvePending = computed(() => this.loadCurve().length === 0 && !this.extraSessions.readable() && !this.extraSessions.failed());
+
   /** Einheiten außerhalb des Teams für Belastungsprotokoll und Hinweis „Wachstum und Belastung“ (SCRUM-463); null = nicht geladen. */
   protected readonly extraSessionList = computed(() => {
     const player = this.player();
@@ -176,9 +183,9 @@ export class Profile implements OnInit {
       { label: 'Ø Anstrengung zuletzt', value: numberLabel(f.recentIntensity) },
       { label: 'Entwicklung Saison', value: f.development.label },
       { label: 'Bestes Event', value: f.best ? `${this.gradeLabel(f.best.grade)} · ${f.best.event.type}` : '–' },
-      { label: 'Einsatzquote', value: `${g.appearanceRate}%` },
+      { label: 'Einsatzquote', value: g.games ? `${g.appearanceRate}%` : '–' },
       { label: 'Scorer/Spiel', value: numberLabel(g.scorersPerGame) },
-      { label: 'Tore + Vorlagen', value: `${g.goals} + ${g.assists}` },
+      { label: 'Tore + Vorlagen', value: g.games ? `${g.goals} + ${g.assists}` : '–' },
       { label: 'Min./Spiel', value: g.minutesPerGame ? String(g.minutesPerGame) : '–' },
       { label: 'Min./Scorerpunkt', value: g.minutesPerScorer === null ? '–' : String(g.minutesPerScorer) },
     ];

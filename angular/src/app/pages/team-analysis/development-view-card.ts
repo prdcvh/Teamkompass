@@ -17,6 +17,8 @@ import { addDays, formatDate, isIsoDate, todayIso } from '../../core/shared/date
 import { TeamService } from '../../core/team/team.service';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
+import { InfoButton } from '../../ui/info-button/info-button';
+import { SectionHead } from '../../ui/section-head/section-head';
 
 /**
  * Entwicklungsansicht in der Teamanalyse (SCRUM-258, nur Trainer): Spieler, Einsatzminuten und Verfügbarkeit je
@@ -25,7 +27,7 @@ import { Card } from '../../ui/card/card';
  */
 @Component({
   selector: 'tk-development-view-card',
-  imports: [RouterLink, Button, Card],
+  imports: [RouterLink, Button, Card, InfoButton, SectionHead],
   templateUrl: './development-view-card.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
