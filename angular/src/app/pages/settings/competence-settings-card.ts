@@ -58,7 +58,7 @@ function draftOf(config: CompetenceConfig): ConfigDraft {
               <div class="muted">
                 Die Profile sind Hypothesen, keine wissenschaftlich festgelegten Gewichte.
                 <tk-info topic="Gewichte anpassen">
-                  <p>Jedes Gewicht darf um höchstens {{ tolerance }} Prozentpunkte vom Profil abweichen; zusammen 100 %.</p>
+                  <p>Das Profil wird anteilig auf die erhobenen Bereiche hochgerechnet. Jedes Gewicht darf um höchstens {{ tolerance }} Prozentpunkte von diesem Vorschlag abweichen; zusammen 100 %.</p>
                 </tk-info>
               </div>
               <fieldset>
@@ -135,7 +135,7 @@ export class CompetenceSettingsCard {
   }
 
   protected bounds(domain: CompetenceDomain): readonly [number, number] {
-    return weightBounds(this.draft().weightProfile ?? '', domain);
+    return weightBounds(this.draft().weightProfile ?? '', domain, this.draft().domains);
   }
 
   protected patch(change: Partial<ConfigDraft>): void {

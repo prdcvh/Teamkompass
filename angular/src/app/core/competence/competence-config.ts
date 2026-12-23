@@ -111,7 +111,7 @@ export function configAt(configs: readonly CompetenceConfig[], isoDate: string):
 
 /**
  * Vorschlag: Profilgewichte nur für die erhobenen Bereiche, anteilig auf 100 hochgerechnet (ganze Zahlen; der Rest
- * der Rundung geht an den ersten Bereich), dann in die erlaubten Grenzen gesetzt.
+ * der Rundung geht an den ersten Bereich).
  */
 export function suggestedWeights(profileId: string, domains: readonly CompetenceDomain[]): Partial<Record<CompetenceDomain, number>> {
   const profile = weightProfileById(profileId);
@@ -120,21 +120,18 @@ export function suggestedWeights(profileId: string, domains: readonly Competence
   const total = active.reduce((sum, domain) => sum + profile.weights[domain], 0);
   const weights: Partial<Record<CompetenceDomain, number>> = {};
   for (const domain of active) {
-    const [min, max] = weightBounds(profileId, domain);
-    const raw = total > 0 ? Math.round((profile.weights[domain] / total) * 100) : Math.round(100 / active.length);
-    weights[domain] = Math.min(max, Math.max(min, raw));
+    weights[domain] = total > 0 ? Math.round((profile.weights[domain] / total) * 100) : Math.round(100 / active.length);
   }
   const sum = active.reduce((acc, domain) => acc + (weights[domain] ?? 0), 0);
   const first = active[0];
-  const [min, max] = weightBounds(profileId, first);
-  weights[first] = Math.min(max, Math.max(min, (weights[first] ?? 0) + 100 - sum));
+  weights[first] = (weights[first] ?? 0) + 100 - sum;
   return weights;
 }
 
-/** Erlaubter Bereich eines Gewichts im Profil: ±WEIGHT_TOLERANCE, nie unter 0. */
-export function weightBounds(profileId: string, domain: CompetenceDomain): readonly [number, number] {
-  const base = weightProfileById(profileId)?.weights[domain] ?? 0;
-  return [Math.max(0, base - WEIGHT_TOLERANCE), base + WEIGHT_TOLERANCE];
+/** Erlaubter Bereich eines Gewichts: ±WEIGHT_TOLERANCE um den hochgerechneten Vorschlag, begrenzt auf 0–100. */
+export function weightBounds(profileId: string, domain: CompetenceDomain, domains: readonly CompetenceDomain[]): readonly [number, number] {
+  const base = suggestedWeights(profileId, domains)[domain] ?? 0;
+  return [Math.max(0, base - WEIGHT_TOLERANCE), Math.min(100, base + WEIGHT_TOLERANCE)];
 }
 
 export interface ConfigDraft {
@@ -155,7 +152,7 @@ export function validateConfigDraft(draft: ConfigDraft): string[] {
   let sum = 0;
   for (const domain of domains) {
     const weight = draft.weights[domain];
-    const [min, max] = weightBounds(draft.weightProfile, domain);
+    const [min, max] = weightBounds(draft.weightProfile, domain, domains);
     if (typeof weight !== 'number' || !Number.isInteger(weight)) {
       errors.push(`Gewicht für „${DOMAIN_LABELS[domain]}“ fehlt.`);
       continue;
