@@ -134,7 +134,7 @@ type Pending = 'grant' | 'status' | 'absences' | 'measurements' | 'maturity' | '
                 <p class="error" role="alert">{{ maturity.error() }}</p>
               }
               @if (unchecked().length > 0) {
-                <p class="error" role="alert" data-test="consent-task-unchecked">Nicht geprüft: {{ unchecked().join(', ') }}. Es können noch Daten gespeichert sein. Bitte mit Internet verbinden.</p>
+                <p class="error" role="alert" data-test="consent-task-unchecked">Nicht geprüft: {{ unchecked().join(', ') }}. Es können noch Daten gespeichert sein. Bitte Verbindung prüfen.</p>
               }
             }
             <tk-health-reasons-task [player]="player()" />
