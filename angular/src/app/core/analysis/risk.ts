@@ -254,7 +254,7 @@ export function duplicateSessions(items: readonly EventRating[]) {
 }
 
 /** Die Termine, die in die Belastung eingehen können: ohne die nicht gezählten Doppeleinträge. */
-function countedSessions(items: readonly EventRating[]): EventRating[] {
+export function countedSessions(items: readonly EventRating[]): EventRating[] {
   const { dropped } = duplicateSessions(items);
   return items.filter((item) => !dropped.has(item));
 }
