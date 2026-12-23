@@ -29,15 +29,13 @@
  *   und in matuR, z. B. 13,2 → 13,0; 13,3 → 13,5). Angezeigt wird der Reifestand nur für 12- bis 15-Jährige
  *   (PO-Entscheidung 02.11.2026, wie die Premier League): Dezimalalter ≥ 12 und < 16.
  *
- * EINORDNUNG (PO-Entscheidung 02.11.2026)
- *   unter 85 % = spät entwickelt, 85–95 % = im Schnitt, über 95 % = früh entwickelt – geprüft am auf eine
- *   Nachkommastelle gerundeten Prozentwert (so, wie er angezeigt wird). Fachliche Prüfung der Grenzen: SCRUM-251.
- *   Achtung: Die Grenzen sind nicht altersbezogen und damit kein belegtes Reifetempo (früh/spät im Vergleich zu
- *   Gleichaltrigen); Entscheidungsvorlage für den PO in docs/reife-kompass-methoden.md, Abschnitt 4.
+ * EINORDNUNG (PO-Entscheidung 22.12.2026, SCRUM-386)
+ *   Der Rechner ordnet nicht mehr selbst ein. „früher / ähnlich / später“ entsteht nur im Vergleich zur eigenen
+ *   Mannschaft (maturity-comparison.ts); die früheren festen Grenzen 85/95 % sind entfallen.
  *
  * METHODENPRÜFUNG (SCRUM-251)
  *   Methodenmatrix, Quellen, Fehlergrenzen, Übertragbarkeit und Regeln für Verlaufshinweise:
- *   docs/reife-kompass-methoden.md. Referenzfälle dazu in maturity.spec.ts („Methodenversion 1.0“).
+ *   docs/reife-kompass-methoden.md. Referenzfälle dazu in maturity.spec.ts („Methodenversion 1.1“).
  */
 import type { ConsentStatus } from '../player/player';
 import { isIsoDate } from '../shared/dates';
@@ -119,7 +117,7 @@ export const KHAMIS_ROCHE_COEFFICIENTS: Readonly<Record<MaturitySex, readonly Co
  * Version der Methodenspezifikation (docs/reife-kompass-methoden.md), nach der dieser Rechner geprüft ist. Jede
  * Änderung an Formel, Tabelle, Altersregel oder Einordnung erhöht sie zusammen mit dem Dokument.
  */
-export const MATURITY_METHOD_VERSION = '1.0';
+export const MATURITY_METHOD_VERSION = '1.1';
 
 export const CM_PER_INCH = 2.54;
 export const KG_PER_POUND = 0.45359237;
@@ -127,10 +125,6 @@ export const KG_PER_POUND = 0.45359237;
 /** Anzeige nur für 12- bis 15-Jährige (PO, 02.11.2026): Dezimalalter ≥ 12 und < 16. */
 export const MATURITY_MIN_AGE = 12;
 export const MATURITY_MAX_AGE_EXCLUSIVE = 16;
-
-/** Grenzen der Einordnung (PO, 02.11.2026): unter 85 % spät, 85–95 % im Schnitt, über 95 % früh. */
-export const LATE_BELOW_PERCENT = 85;
-export const EARLY_ABOVE_PERCENT = 95;
 
 /** Erlaubte Größe eines Elternteils (cm); gleiche Grenzen in firestore.rules (maturity). */
 export const MIN_PARENT_HEIGHT_CM = 100;
@@ -162,25 +156,9 @@ export function predictedAdultHeightCm(sex: MaturitySex, age: number, heightCm: 
   return inches * CM_PER_INCH;
 }
 
-export type MaturityBand = 'late' | 'average' | 'early';
-
-export const MATURITY_BAND_LABELS: Readonly<Record<MaturityBand, string>> = {
-  late: 'spät entwickelt',
-  average: 'im Schnitt',
-  early: 'früh entwickelt',
-};
-
-/** Prozentwert auf eine Nachkommastelle (so wird er angezeigt und eingeordnet). */
+/** Prozentwert auf eine Nachkommastelle (so wird er angezeigt). */
 export function roundPercent(percent: number): number {
   return Math.round(percent * 10) / 10;
-}
-
-/** Einordnung am gerundeten Prozentwert: < 85 spät, 85–95 im Schnitt, > 95 früh. */
-export function maturityBand(percent: number): MaturityBand {
-  const rounded = roundPercent(percent);
-  if (rounded < LATE_BELOW_PERCENT) return 'late';
-  if (rounded > EARLY_ABOVE_PERCENT) return 'early';
-  return 'average';
 }
 
 /** Worauf eine Elterngröße beruht (SCRUM-303): gemessen oder nur angegeben. Fehlt die Angabe, ist sie nicht bekannt. */
@@ -233,7 +211,6 @@ export interface MaturityPoint {
   readonly predictedAdultCm: number;
   /** Ungerundet; Anzeige über {@link roundPercent}. */
   readonly percent: number;
-  readonly band: MaturityBand;
 }
 
 /**
@@ -307,7 +284,7 @@ export function maturityAt(measurement: Measurement, birthdate: string, inputs: 
   const predicted = predictedAdultHeightCm(inputs.sex, age, measurement.height, measurement.weight, midParent);
   if (predicted === null || !(predicted > 0)) return null;
   const percent = (measurement.height / predicted) * 100;
-  return { date: measurement.date, age, heightCm: measurement.height, predictedAdultCm: predicted, percent, band: maturityBand(percent) };
+  return { date: measurement.date, age, heightCm: measurement.height, predictedAdultCm: predicted, percent };
 }
 
 /** Verlauf: Reifestand je Messung mit Größe und Gewicht im Alter 12–15, älteste zuerst. */

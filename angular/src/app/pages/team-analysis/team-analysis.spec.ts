@@ -96,7 +96,7 @@ describe('TeamAnalysis (Teamanalyse)', () => {
     expect(root(fixture).querySelectorAll('svg.chart .dot')).toHaveLength(2);
     // Überschriften der Seite; die Info-Fenster (SCRUM-452) bringen eigene Überschriften mit und zählen nicht.
     const headings = [...root(fixture).querySelectorAll('h2')].filter((h) => !h.closest('dialog')).map((h) => h.textContent);
-    expect(headings.filter((heading) => !heading?.startsWith('Teamziel'))).toEqual(['Teamform', 'Nützliche Kennzahlen', 'Geburtsquartale', 'Positionsabdeckung', 'Trainingsfokus', 'Entwicklungsansicht: Geburtsquartal und Reifegruppe', 'Vereinsvergleich']);
+    expect(headings.filter((heading) => !heading?.startsWith('Teamziel'))).toEqual(['Teamform', 'Nützliche Kennzahlen', 'Geburtsquartale', 'Positionsabdeckung', 'Trainingsfokus', 'Entwicklungsansicht: Geburtsquartal und Reife', 'Vereinsvergleich']);
     expect(text(fixture)).toContain('Umschalten (Einheiten)');
     // Knapp besetzte Positionen (SCRUM-452): Anzahl sichtbar, alle Positionen aufklappbar, neutral markiert.
     const thin = root(fixture).querySelector('[data-insight="kaderstruktur"] tk-name-list');

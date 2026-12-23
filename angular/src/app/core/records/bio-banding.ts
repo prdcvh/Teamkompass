@@ -6,11 +6,11 @@
  *   (Sport for Life 2017): Spieler werden nach dem Anteil der erwarteten Erwachsenengröße (Khamis-Roche, siehe
  *   maturity.ts) in Bänder gelegt. Üblich sind: unter 85 %, 85–90 %, 90–95 %, über 95 %.
  *
- * ZUORDNUNG (am auf eine Nachkommastelle gerundeten Wert, so wie er im Profil steht; bei 85 und 95 gleiche Grenze
- * wie die Einordnung in maturity.ts)
+ * ZUORDNUNG (am auf eine Nachkommastelle gerundeten Wert, so wie er im Profil steht). Die Bänder sind reine
+ * Prozentgruppen, keine Aussage „früh“ oder „spät“ (die gibt es nur im Team-Vergleich, maturity-comparison.ts).
  *   unter 85 %          → Band 1
  *   85 % bis unter 90 % → Band 2
- *   90 % bis 95 %       → Band 3 (95,0 gehört noch dazu, erst darüber ist „früh entwickelt“)
+ *   90 % bis 95 %       → Band 3 (95,0 gehört noch dazu)
  *   über 95 %           → Band 4
  *
  * Der Vorschlag ist nur eine Hilfe, der Trainer entscheidet. Er nutzt die jüngste Messung je Spieler (nur Spieler
@@ -112,7 +112,7 @@ export function suggestBioBanding(players: readonly BioBandingPlayer[], data: Re
       withoutValue += 1;
       continue;
     }
-    if (assessment.status === 'classified') {
+    if (assessment.status === 'usable') {
       members[bioBand(assessment.latest.percent)].push({ id: player.id, name: player.name, point: assessment.latest });
     } else {
       unclassified.push({ id: player.id, name: player.name, status: assessment.status, statusText: assessment.statusText, causes: assessment.causes });

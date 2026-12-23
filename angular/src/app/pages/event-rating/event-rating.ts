@@ -11,7 +11,6 @@ import { checkMatchConsistency } from '../../core/ratings/match-consistency';
 import { type Player, consentRevokedMessage, isConsentRevoked } from '../../core/player/player';
 import { CurrentTeam } from '../../core/team/current-team.service';
 import { healthLockedMessage, mayStoreHealth } from '../../core/player/consent';
-import { AbsenceSyncService } from '../../core/records/absence-sync.service';
 import {
   ATTENDANCES,
   ATTENDANCE_LABELS,
@@ -46,8 +45,10 @@ import { Chip, type Tone } from '../../ui/chip/chip';
 import { Weather } from '../../ui/weather/weather';
 import { EventDeleteDialog, type EventDeleted } from '../events/event-delete-dialog';
 import { EventDialog } from '../events/event-dialog';
+import { DeletingNotice } from './deleting-notice';
 import { EventDetails } from './event-details';
 import { MatchCheck } from './match-check';
+import { SkippedConsentNotice } from './skipped-consent-notice';
 import { TacticScenesPanel } from './tactic-scenes-panel';
 
 /** Spaltenköpfe der Matrix: lange Wörter mit weichen Trennstellen, damit sie in schmalen Spalten umbrechen statt abgeschnitten zu werden. */
@@ -65,7 +66,7 @@ const GRADE_HEADERS: Readonly<Record<GradeField, string>> = {
  */
 @Component({
   selector: 'app-event-rating',
-  imports: [RouterLink, Button, Card, Chip, Weather, EventDetails, EventDialog, EventDeleteDialog, MatchCheck, TacticScenesPanel],
+  imports: [RouterLink, Button, Card, Chip, Weather, EventDetails, DeletingNotice, EventDialog, EventDeleteDialog, MatchCheck, TacticScenesPanel, SkippedConsentNotice],
   templateUrl: './event-rating.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -83,8 +84,6 @@ export class EventRating implements OnInit {
   private readonly lineupService = inject(LineupService);
   private readonly rsvp = inject(RsvpService);
   private readonly team = inject(CurrentTeam);
-  /** Automatisches „Fehlt“, das wegen fehlender Einwilligung übersprungen wurde (SCRUM-245). */
-  protected readonly skippedAbsences = inject(AbsenceSyncService).lockedSkips;
   private readonly layoutMobile = inject(LayoutService).isMobile;
   private readonly narrow = injectNarrowViewport();
   /** Einzelkarten-Ansicht (Handy und alles unter TABLE_MIN_WIDTH); sonst die Matrix mit allen Spalten. */

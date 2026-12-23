@@ -8,7 +8,7 @@
           {{ ev.type }} · {{ formatDate(ev.date) }}@if (resultText(ev); as result) { · Ergebnis {{ result }}}@if (isGame()) { · {{ ratings.matchDuration() }} Min.}
         </p>
         <tk-weather [event]="ev" [showSource]="true" [showClothing]="true" />
-        @if (ev.type === 'Training' && ratings.canWrite()) {
+        @if (ev.type === 'Training' && ratings.canWrite() && !ev.deleting) {
           <a tkButton variant="primary" class="live-start" [routerLink]="['/events', ev.id, 'live']">Live-Modus</a>
         }
       } @else {
@@ -24,13 +24,8 @@
     }
   </p>
 
-  @for (skip of skippedAbsences(); track skip.id) {
-    <!-- SCRUM-245: automatisches „Fehlt“ mit Grund ohne dokumentierte Einwilligung übersprungen. -->
-    <p class="consent-chip skipped" role="status">
-      Für {{ skip.name }} fehlt die dokumentierte Einwilligung: „Fehlt“ mit Grund wurde nicht automatisch eingetragen.
-      <a [routerLink]="['/profile', skip.id]" fragment="einwilligung">Zum Profil</a>
-    </p>
-  }
+  <!-- SCRUM-245/485: übersprungene automatische „Fehlt“-Einträge, als eine Sammelmeldung. -->
+  <tk-skipped-consent-notice />
 
   @if (failed()) {
     <div class="notice" role="alert">
@@ -46,6 +41,8 @@
         <a tkButton routerLink="/events">Zu den Events</a>
       </div>
     </tk-card>
+  } @else if (event()?.deleting) {
+    <tk-deleting-notice [event]="event()!" (resumeRequested)="askDelete(event()!)" />
   } @else {
     @if (event(); as ev) {
       <tk-event-details [event]="ev" [canEdit]="eventsService.canWrite()" (editRequested)="startEdit()" />

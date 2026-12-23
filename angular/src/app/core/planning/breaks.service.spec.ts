@@ -30,7 +30,7 @@ describe('PlanningService: Pausen (SCRUM-148, SCRUM-474)', () => {
     // Derselbe Löschablauf wie beim einzelnen Termin (samt Bewertungen und Aufstellung), nicht das bloße Event-Dokument.
     expect(firebase.calls).toContain(`deleteEvent:${ratedId}`);
     expect(firebase.calls).toContain(`deleteEventLineup:${ratedId}`);
-    expect(firebase.calls.some((call) => call.startsWith('deleteEventsBatch'))).toBe(false);
+    expect(firebase.calls.some((call) => call.startsWith('deleteUnratedEvents'))).toBe(false);
     // Kein Merker „von Hand gelöscht“: Beim Löschen der Pause dürfen die Serien-Trainings wieder entstehen.
     expect(firebase.planning.skipped).toEqual({});
   });

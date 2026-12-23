@@ -9,7 +9,6 @@ import {
   decimalAge,
   docFromMaturityInputs,
   maturityAt,
-  maturityBand,
   maturityHistory,
   maturityInputsFromDoc,
   parentHeightBasisText,
@@ -92,7 +91,6 @@ describe('Reife-Kompass: Khamis-Roche (SCRUM-190)', () => {
       const point = maturityAt(measurement('2025-07-02', 172.5, 55), birthdate, inputs())!;
       expect(point.predictedAdultCm).toBeCloseTo(184.7, 1);
       expect(percentText(point.percent)).toBe('93,4 %');
-      expect(point.band).toBe('average');
     });
 
     it('zeigt nur 12- bis 15-Jährige (Dezimalalter ≥ 12 und < 16)', () => {
@@ -122,17 +120,6 @@ describe('Reife-Kompass: Khamis-Roche (SCRUM-190)', () => {
       expect(history.map((point) => point.date)).toEqual(['2025-07-02', '2026-01-10']);
       expect(history[1].percent).toBeGreaterThan(history[0].percent);
     });
-  });
-
-  it('ordnet am angezeigten (gerundeten) Prozentwert ein: < 85 spät, 85–95 im Schnitt, > 95 früh', () => {
-    expect(maturityBand(80)).toBe('late');
-    expect(maturityBand(84.94)).toBe('late');
-    expect(maturityBand(84.96)).toBe('average');
-    expect(maturityBand(85)).toBe('average');
-    expect(maturityBand(95)).toBe('average');
-    expect(maturityBand(95.04)).toBe('average');
-    expect(maturityBand(95.06)).toBe('early');
-    expect(maturityBand(98)).toBe('early');
   });
 
   describe('Angaben der Eltern', () => {
@@ -211,13 +198,13 @@ describe('Reife-Kompass: Khamis-Roche (SCRUM-190)', () => {
 });
 
 /**
- * Referenzfälle der Methodenprüfung (SCRUM-251, docs/reife-kompass-methoden.md, Methodenversion 1.0).
+ * Referenzfälle der Methodenprüfung (SCRUM-251, docs/reife-kompass-methoden.md; seit Version 1.1 ohne feste Einordnung).
  * Die erwarteten Zahlen sind unabhängig von der App von Hand in Zoll/Pfund nachgerechnet (Koeffizienten als Literale aus
  * der erratum-korrigierten Tabelle des UW-MSK-Rechners), nicht aus der App-Funktion abgeleitet.
  */
-describe('Reife-Kompass: Referenzfälle Methodenversion 1.0 (SCRUM-251)', () => {
+describe('Reife-Kompass: Referenzfälle Methodenversion 1.1 (SCRUM-251)', () => {
   it('Methodenversion passt zum Dokument', () => {
-    expect(MATURITY_METHOD_VERSION).toBe('1.0');
+    expect(MATURITY_METHOD_VERSION).toBe('1.1');
   });
 
   describe('Einheiten', () => {
@@ -301,9 +288,8 @@ describe('Reife-Kompass: Referenzfälle Methodenversion 1.0 (SCRUM-251)', () => 
     });
   });
 
-  it('%PAH steigt bei normal wachsenden Kindern mit dem Alter – Grundlage der Entscheidungsvorlage (Dokument 4)', () => {
-    // Erfundener Junge, der jedes Jahr normal wächst (Mittelelterngröße 170 cm): die heutige Einordnung wechselt allein
-    // durch das Älterwerden von „spät“ zu „früh“. Ändert der PO die Einordnung, ändert sich nur die Band-Erwartung.
+  it('%PAH steigt bei normal wachsenden Kindern mit dem Alter – deshalb rechnet der Team-Vergleich das Alter heraus (Dokument 4)', () => {
+    // Erfundener Junge, der jedes Jahr normal wächst (Mittelelterngröße 170 cm).
     const born = '2010-01-01';
     const boy = { sex: 'm' as const, parentsConsent: true, motherHeight: 165, fatherHeight: 175 };
     const history = maturityHistory(
@@ -312,6 +298,5 @@ describe('Reife-Kompass: Referenzfälle Methodenversion 1.0 (SCRUM-251)', () => 
       boy,
     );
     expect(history.map((point) => percentText(point.percent))).toEqual(['84,1 %', '87,9 %', '92,1 %', '95,7 %']);
-    expect(history.map((point) => point.band)).toEqual(['late', 'average', 'average', 'early']);
   });
 });
