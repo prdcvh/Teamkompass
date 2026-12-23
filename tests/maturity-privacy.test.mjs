@@ -38,6 +38,9 @@ const ALLOWED = {
   "core/firebase/players.api.ts": "Spieler loeschen loescht maturity mit",
   "core/records/maturity.ts": "Angaben aus maturity/parents, liest auch die Wachstumsspitze (SCRUM-388)",
   "core/records/maturity.service.ts": "nur Trainer/Medizin",
+  "core/records/maturity-data.ts": "einmaliges Lesen der Angaben und Messwerte fuer Bio-Banding, Entwicklungsansicht und Team-Vergleich (deren Rollen gelten)",
+  "core/records/maturity-comparison.ts": "Team-Vergleich (SCRUM-386), rechnet ueber maturityInputsForCalculation, nur erteilte Einwilligung",
+  "core/records/maturity-comparison.service.ts": "nur Trainer/Medizin, nur Spieler mit erteilter Einwilligung",
   "core/records/maturity-assessment.ts": "Erklaerung der Einordnung (SCRUM-256), rechnet nur mit den Angaben aus maturityInputsForCalculation",
   "core/records/bio-banding.ts":"Vorschlag, rechnet ueber maturityInputsForCalculation",
   "core/records/bio-banding.service.ts": "nur Trainer/Medizin, ohne widerrufene Spieler",
@@ -47,6 +50,7 @@ const ALLOWED = {
   "core/export/export.ts": "Datensicherung (SCRUM-280, PO 04.11.2026): Reife-Angaben je Spieler, Export nur fuer Trainer",
   "pages/export/export.ts": "liest die Reife-Angaben fuer Sicherung und Einspielen (nur Trainer)",
   "pages/event-rating/event-details.ts": "Bio-Banding bei Trainings, nur Trainer/Medizin",
+  "pages/team-analysis/development-view-card.ts": "nur Trainer; Hinweistext zum Team-Vergleich (SCRUM-386)",
   "pages/profile/maturity-card.ts": "Karte im Profil, nur Trainer/Medizin",
   "pages/profile/growth-spurt-entry.ts": "Wachstumsspitze von Hand (SCRUM-388) in der Karte, nur Trainer/Medizin",
   "pages/profile/maturity-explanation.ts": "Erklaerung in der Karte (SCRUM-256), bekommt die fertige Einschaetzung von der Karte",
@@ -58,7 +62,9 @@ test("Reifedaten werden nur an den bekannten Stellen verwendet (Datensicherung n
   const found = [];
   for (const file of await sourceFiles(root)) {
     const text = await readFile(file, "utf8");
-    if (MATURITY_IMPORT.test(text) || MATURITY_PATH.test(text)) found.push(relative(root, file).split("\\").join("/"));
+    // Team-Vergleich (SCRUM-386): seine Module zählen mit.
+    const comparison = /from '[^']*\/(maturity-data|maturity-comparison|maturity-comparison\.service)'/.test(text);
+    if (comparison || MATURITY_IMPORT.test(text) || MATURITY_PATH.test(text)) found.push(relative(root, file).split("\\").join("/"));
   }
   assert.deepEqual(found.sort(), Object.keys(ALLOWED).sort());
 });
@@ -94,6 +100,16 @@ test("Entwicklungsansicht (SCRUM-258): nur Trainer, Widerruf und Rechenweg ueber
   assert.match(service, /role\(\) === 'trainer'/);
   assert.ok(!/physio/.test(service), "Medizin bekommt die Teamauswertung nicht");
   assert.match(service, /\.filter\(\(player\) => !isConsentRevoked\(player\)\)/);
+});
+
+test("Team-Vergleich (SCRUM-386): nur Trainer/Medizin lesen Werte anderer, nur mit erteilter Einwilligung", async () => {
+  const logic = await read("angular/src/app/core/records/maturity-comparison.ts");
+  const service = await read("angular/src/app/core/records/maturity-comparison.service.ts");
+  assert.match(logic, /consentStatus !== 'granted'/);
+  assert.match(logic, /maturityInputsForCalculation\(/);
+  assert.match(service, /role\(\) === 'trainer' \|\| this\.session\.role\(\) === 'physio'/);
+  assert.match(service, /if \(!this\.visible\(\)\) return;/);
+  assert.match(service, /consentStatus === 'granted'/);
 });
 
 test("Hinweise (SCRUM-304): Reife-Angaben nur fuer Trainer und nur bei widerrufener Einwilligung laden", async () => {
