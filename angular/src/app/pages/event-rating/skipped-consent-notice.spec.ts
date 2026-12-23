@@ -96,4 +96,22 @@ describe('Übersprungene Abwesenheiten in der Eventbewertung (SCRUM-485)', () =>
     fixture.detectChanges();
     expect(text(root(fixture).querySelector('.rating-card'))).toContain('Einwilligung fehlt – bitte keine Gesundheitsangaben');
   });
+
+  it('nennt Spieler nicht mehr, sobald gespeichert werden darf oder sie nicht mehr im Kader sind (SCRUM-519)', async () => {
+    const fixture = await render(3);
+    const squad = TestBed.inject(SquadService);
+    const names = () => all(fixture, 'tk-skipped-consent-notice li .name').map(text);
+    const [first, second, third] = [...squad.players()].sort((a, b) => a.number - b.number);
+    expect(names()).toEqual(['Testspieler 1', 'Testspieler 2', 'Testspieler 3']);
+
+    // Einwilligung im Profil nachgetragen bzw. Spieler aus dem Kader entfernt.
+    squad.players.set([{ ...first, consentStatus: 'granted' }, third]);
+    fixture.detectChanges();
+    expect(names()).toEqual(['Testspieler 3']);
+    expect(text(toggle(notices(fixture)[0]))).toContain('1 Spieler:');
+
+    squad.players.set([{ ...first, consentStatus: 'granted' }, { ...second, consentStatus: 'granted' }]);
+    fixture.detectChanges();
+    expect(notices(fixture)).toHaveLength(0);
+  });
 });

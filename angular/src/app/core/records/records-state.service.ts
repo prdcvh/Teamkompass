@@ -123,11 +123,17 @@ export class RecordsStateService {
     }
   }
 
-  write(text: string, action: () => Promise<void>): void {
+  /** `current` = false nach dem Schreiben (Abmelden, Teamwechsel, SCRUM-520): das Ergebnis betrifft die Anzeige nicht mehr. */
+  write(text: string, action: () => Promise<void>, current: () => boolean = () => true): void {
     this.markSyncing();
     void action()
-      .then(() => this.sync.clearError())
-      .catch((error) => this.failWrite(error, text));
+      .then(() => {
+        if (current()) this.sync.clearError();
+      })
+      .catch((error) => {
+        if (current()) this.failWrite(error, text);
+        else console.error(error);
+      });
   }
 
   markSyncing(): void {

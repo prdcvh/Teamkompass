@@ -9,7 +9,8 @@ import { Disclosure } from '../../ui/disclosure/disclosure';
  * Sammelmeldung für automatische „Fehlt“-Einträge, die wegen der Einwilligung übersprungen wurden (SCRUM-245/485):
  * statt eines langen Absatzes je Spieler eine Zeile mit Anzahl, die Namen mit Profillink klappen darunter auf.
  * Fehlende und widerrufene Einwilligung bleiben getrennte Meldungen. Nur Anzeige: was übersprungen wird, entscheidet
- * `AbsenceSyncService`; die Warnung am einzelnen Spieler bleibt bei seiner Bewertung.
+ * `AbsenceSyncService`; die Warnung am einzelnen Spieler bleibt bei seiner Bewertung. Genannt wird nur, wer im Kader
+ * ist und für wen weiterhin nichts gespeichert werden darf (SCRUM-519).
  */
 @Component({
   selector: 'tk-skipped-consent-notice',
@@ -18,8 +19,16 @@ import { Disclosure } from '../../ui/disclosure/disclosure';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SkippedConsentNotice {
-  private readonly skips = inject(AbsenceSyncService).lockedSkips;
+  private readonly sync = inject(AbsenceSyncService);
   private readonly squad = inject(SquadService);
+
+  private readonly skips = computed(() => {
+    const players = new Map(this.squad.players().map((player) => [player.id, player]));
+    return this.sync.lockedSkips().flatMap(({ id }) => {
+      const player = players.get(id);
+      return player && !this.sync.mayStore(player) ? [{ id, name: player.name }] : [];
+    });
+  });
 
   protected readonly groups = computed(() => {
     const revoked = new Set(this.squad.players().filter(isConsentRevoked).map((player) => player.id));

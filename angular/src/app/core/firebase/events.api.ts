@@ -63,9 +63,10 @@ export class EventsApi {
 
   /** Gibt es das Event noch, und wird es gerade gelöscht? Frisch vom Server. */
   async readEventState(id: string): Promise<EventState> {
+    const teamId = this.team.id(); // beim Aufruf, nicht erst nach dem Warten (SCRUM-520)
     const { db } = await this.connection.get();
     const { doc, getDocFromServer } = await import('firebase/firestore');
-    const snapshot = await getDocFromServer(doc(db, 'teams', this.team.id(), 'events', id));
+    const snapshot = await getDocFromServer(doc(db, 'teams', teamId, 'events', id));
     if (!snapshot.exists()) return 'missing';
     return (snapshot.data()[DELETING_FIELD] ?? null) === null ? 'active' : 'deleting';
   }

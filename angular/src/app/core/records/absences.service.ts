@@ -41,9 +41,10 @@ export class AbsencesService {
   }
 
   async deleteAbsence(id: string): Promise<boolean> {
+    const startedAt = this.absenceSync.stamp();
     const playerId = this.state.writablePlayer();
     const ok = await this.state.remove('absences', id, 'Abwesenheit konnte nicht gelöscht werden.', (list) => this.state.absences.set(list as Absence[]), this.state.absences());
-    if (ok && playerId) void this.reconcileAbsences(playerId, this.state.absences());
+    if (ok && playerId) void this.reconcileAbsences(playerId, this.state.absences(), startedAt);
     return ok;
   }
 
@@ -54,24 +55,28 @@ export class AbsencesService {
    * Abgleich jede Bewertung einzeln aus der Datenbank, damit nichts Unbekanntes überschrieben wird und trotzdem nichts
    * verloren geht (SCRUM-164). Rückgabe: Anzahl geänderter Bewertungen.
    */
-  async reconcileAbsences(playerId: string, absences: readonly Absence[]): Promise<number> {
+  async reconcileAbsences(playerId: string, absences: readonly Absence[], startedAt: string = this.absenceSync.stamp()): Promise<number> {
+    const current = () => this.absenceSync.isCurrent(startedAt);
+    if (!current()) return 0;
     const player = (await this.squad.whenLoaded()).find((entry) => entry.id === playerId);
-    if (!player) return 0;
+    if (!player || !current()) return 0;
     // Fremder Verein ohne Einwilligung (SCRUM-245): wie der allgemeine Abgleich – „Fehlt“ mit Grund überspringen.
     if (this.profile.playerId() !== playerId || this.profile.loading() || this.profile.error() || !this.absenceSync.mayStore(player)) {
-      return this.absenceSync.reconcilePlayer(player, await this.events.whenLoaded(), { absences });
+      return this.absenceSync.reconcilePlayer(player, await this.events.whenLoaded(), { absences, startedAt });
     }
     let changed = 0;
     for (const { event, rating } of this.profile.items()) {
       if (event.deleting) continue; // nimmt keine Bewertungen mehr an (SCRUM-513)
       // Widerrufene Einwilligung: nur „Fehlt“ ohne Grund (SCRUM-248, siehe AbsenceSyncService.allowedReason).
-      const reason = this.absenceSync.allowedReason(player, unavailabilityReason(player, absences, event.date));
+      const reason = this.absenceSync.allowedReason(player, unavailabilityReason(player, absences, event.date), startedAt);
       if (reason === 'skip') continue;
       const next = autoAbsenceRating(rating, reason);
       if (!next) continue;
       changed += 1;
-      this.state.write('Abwesenheit konnte nicht in die Event-Bewertung übernommen werden.', () =>
-        this.ratingsApi.saveRating(event.id, playerId, docFromRating(next, { clearAuto: true }), rating ? docFromRating(rating) : null),
+      this.state.write(
+        'Abwesenheit konnte nicht in die Event-Bewertung übernommen werden.',
+        () => this.ratingsApi.saveRating(event.id, playerId, docFromRating(next, { clearAuto: true }), rating ? docFromRating(rating) : null, current),
+        current,
       );
     }
     return changed;

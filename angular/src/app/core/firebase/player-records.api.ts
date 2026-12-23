@@ -92,9 +92,10 @@ export class PlayerRecordsApi {
 
   /** Einmaliges Lesen einer Unterkollektion eines Spielers (Förderpläne, Abwesenheiten, Messwerte). */
   async readPlayerRecords(playerId: string, name: PlayerRecordKind): Promise<RawDoc[]> {
+    const teamId = this.team.id(); // beim Aufruf, nicht erst nach dem Warten (SCRUM-520)
     const { db } = await this.connection.get();
     const { collection, getDocs } = await import('firebase/firestore');
-    const snapshot = await getDocs(collection(db, 'teams', this.team.id(), 'players', playerId, name));
+    const snapshot = await getDocs(collection(db, 'teams', teamId, 'players', playerId, name));
     return snapshot.docs.map((entry) => ({ id: entry.id, data: entry.data() }));
   }
 
