@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { RevokedStoredHealth, type StoredHealthKind } from '../../core/alerts/revoked-stored-health';
 import { ExtraSessionsService } from '../../core/analysis/extra-sessions.service';
 import { formatDate } from '../../core/events/event';
 import { FileOutput } from '../../core/export/file-output';
@@ -32,6 +33,16 @@ import { ComplaintConsent } from './complaint-consent';
 import { HealthReasonsTask } from './health-reasons-task';
 import { SelfAssessmentRemoval } from './self-assessment-removal';
 
+/** Alles, was leer und vom Server bestätigt sein muss, bevor die Aufgabe „nichts mehr gespeichert“ meldet (SCRUM-509). */
+const CHECKED: readonly (readonly [StoredHealthKind, string])[] = [
+  ['absences', 'Abwesenheiten'],
+  ['measurements', 'Messwerte'],
+  ['wellness', 'Befinden'],
+  ['maturity', 'Angaben für den Reife-Kompass'],
+  ['growthReviews', 'Prüfungen „Wachstum und Belastung“'],
+  ['extraSessions', 'Einheiten außerhalb des Teams'],
+];
+
 type Pending = 'grant' | 'status' | 'absences' | 'measurements' | 'maturity' | 'growthReviews' | 'wellness' | 'extraSessions';
 
 /**
@@ -42,6 +53,7 @@ type Pending = 'grant' | 'status' | 'absences' | 'measurements' | 'maturity' | '
 @Component({
   selector: 'tk-consent-panel',
   imports: [Button, Card, ComplaintConsent, Dialog, HealthReasonsTask, SelfAssessmentRemoval],
+  providers: [RevokedStoredHealth],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <tk-card>
@@ -57,7 +69,7 @@ type Pending = 'grant' | 'status' | 'absences' | 'measurements' | 'maturity' | '
           <div class="task" role="region" aria-labelledby="task-title">
             <h3 id="task-title">Aufgabe: Gesundheitsdaten prüfen und löschen</h3>
             <p>Die Einwilligung ist widerrufen. Spieler, Eltern und Medizin sehen diese Daten nicht mehr – du schon. Bitte prüfen und löschen, was nicht aus einem anderen Grund aufbewahrt werden muss. Gelöscht wird erst nach deiner Bestätigung.</p>
-            @if (!records.ready() || !maturityLoaded() || !reviewsLoaded() || !extraLoaded()) {
+            @if (loading()) {
               <p class="muted" role="status">Daten werden geladen …</p>
             } @else if (nothingLeft()) {
               <p class="done">Keine Gesundheitsdaten mehr gespeichert (Status, Abwesenheiten, Messwerte, Befinden, Angaben für den Reife-Kompass, Prüfungen „Wachstum und Belastung“, Einheiten außerhalb des Teams).</p>
@@ -106,6 +118,9 @@ type Pending = 'grant' | 'status' | 'absences' | 'measurements' | 'maturity' | '
                   </li>
                 }
               </ul>
+              @if (records.error()) {
+                <p class="error" role="alert">Abwesenheiten und Messwerte konnten nicht geladen werden.</p>
+              }
               @if (extraSessions.failed()) {
                 <p class="error" role="alert">Die Einheiten außerhalb des Teams konnten nicht gelesen werden.</p>
               }
@@ -117,6 +132,9 @@ type Pending = 'grant' | 'status' | 'absences' | 'measurements' | 'maturity' | '
               }
               @if (maturity.state() === 'error') {
                 <p class="error" role="alert">{{ maturity.error() }}</p>
+              }
+              @if (unchecked().length > 0) {
+                <p class="error" role="alert" data-test="consent-task-unchecked">Nicht geprüft: {{ unchecked().join(', ') }}. Es können noch Daten gespeichert sein. Bitte mit Internet verbinden.</p>
               }
             }
             <tk-health-reasons-task [player]="player()" />
@@ -155,6 +173,7 @@ type Pending = 'grant' | 'status' | 'absences' | 'measurements' | 'maturity' | '
 export class ConsentPanel {
   private readonly squad = inject(SquadService);
   protected readonly records = inject(RecordsStateService);
+  private readonly stored = inject(RevokedStoredHealth);
   private readonly absences = inject(AbsencesService);
   private readonly measurements = inject(MeasurementsService);
   private readonly fieldTests = inject(FieldTestsService);
@@ -191,8 +210,23 @@ export class ConsentPanel {
     const tests = this.records.fieldTests().length;
     return `${this.records.measurementList().length} Messwert(e)${tests > 0 ? ` und ${tests} Feldtest-Ergebnis(se)` : ''}`;
   });
+  /** Abwesenheiten und Messwerte geladen – oder nicht ladbar (dann steht eine Fehlermeldung da)? */
+  private readonly recordsLoaded = computed(() => this.records.playerId() === this.player().id && !this.records.loading());
+  protected readonly loading = computed(
+    () =>
+      !this.recordsLoaded() ||
+      !this.maturityLoaded() ||
+      !this.reviewsLoaded() ||
+      !this.wellnessLoaded() ||
+      !this.extraLoaded() ||
+      CHECKED.some(([kind]) => this.stored.answer(this.player().id, kind) === undefined),
+  );
+  /** Nicht prüfbar (ohne Internet oder abgelehnt): weder „gespeichert“ noch „nichts gespeichert“. */
+  protected readonly unchecked = computed(() => CHECKED.filter(([kind]) => this.stored.answer(this.player().id, kind) === null).map(([, label]) => label));
   protected readonly nothingLeft = computed(
     () =>
+      CHECKED.every(([kind]) => this.stored.answer(this.player().id, kind) === false) &&
+      !this.records.error() &&
       !this.statusStored() &&
       this.records.absences().length === 0 &&
       this.measurementCount() === 0 &&
@@ -263,6 +297,7 @@ export class ConsentPanel {
       const revoked = this.revoked();
       untracked(() => {
         if (revoked) this.maturity.start(id);
+        this.stored.reconcile(revoked ? [id] : [], CHECKED.map(([kind]) => kind));
       });
     });
   }
