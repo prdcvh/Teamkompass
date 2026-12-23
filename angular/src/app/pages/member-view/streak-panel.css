@@ -17,10 +17,6 @@ tk-streak-panel p {
 tk-streak-panel h2:not(:where(tk-info) *) {
   font-size: var(--tk-text-lg, 18px);
 }
-/* Absätze im Hilfetext mit Abstand (gegen das `p { margin: 0 }` oben). */
-tk-streak-panel tk-info p + p {
-  margin-top: var(--tk-space-2);
-}
 tk-streak-panel .title-row {
   display: flex;
   align-items: center;
