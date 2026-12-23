@@ -24,6 +24,8 @@ export class MaturityService {
   readonly inputs = signal<MaturityInputs>(EMPTY_MATURITY_INPUTS);
   readonly state = signal<'idle' | 'loading' | 'ready' | 'error'>('idle');
   readonly error = signal('');
+  /** Stand noch nicht vom Server bestätigt: „nichts gespeichert“ gilt dann nicht (SCRUM-509). */
+  readonly fromCache = signal(false);
 
   /** Rollen, die den Reifestand sehen: Trainer und Medizin. */
   readonly visible = computed(() => this.session.role() === 'trainer' || this.session.role() === 'physio');
@@ -55,8 +57,9 @@ export class MaturityService {
     this.api
       .watchMaturity(
         playerId,
-        (data) => {
+        (data, meta) => {
           if (generation !== this.generation) return;
+          this.fromCache.set(meta.fromCache);
           this.inputs.set(maturityInputsFromDoc(data));
           this.state.set('ready');
         },
@@ -81,6 +84,7 @@ export class MaturityService {
     this.inputs.set(EMPTY_MATURITY_INPUTS);
     this.state.set('idle');
     this.error.set('');
+    this.fromCache.set(false);
   }
 
   retry(): void {
