@@ -24,6 +24,9 @@ describe('Profile (Spielerprofil)', () => {
   it('zeigt den ersten Spieler mit Kopfbereich, Schnitt und Datennutzung', async () => {
     const fixture = await render();
     expect(text(q(fixture, '.who strong'))).toBe('Jonas Keller');
+    // SCRUM-488: derselbe Platzhalter wie in der Kaderliste, groß, dekorativ, mit Rückennummer darunter.
+    expect(text(q(fixture, '.header tk-player-initials[data-size="lg"][aria-hidden="true"]'))).toBe('JoKel');
+    expect(text(q(fixture, '.header .number'))).toBe('1');
     expect(text(q(fixture, '.who'))).toContain('TW');
     expect(text(q(fixture, '.who'))).toContain('Verletzt (ca. bis 01.12.2026)');
     expect(text(q(fixture, '.who'))).toContain('Datennutzung: dokumentiert am 01.09.2026');

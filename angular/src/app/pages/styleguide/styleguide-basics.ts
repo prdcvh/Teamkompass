@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { ThemeService } from '../../core/device/theme.service';
+import { PlayerInitials } from '../../ui/player-initials/player-initials';
 import { contrastRatio } from './contrast';
 
 /** Farbpaar im Vergleich: Text oder Rand auf einer Fläche, mit dem geforderten Mindestwert (Text 4,5, Rand 3). */
@@ -13,6 +14,7 @@ interface Pair {
 /** Design-Grundwerte als lebende Referenz (SCRUM-313): Alles hier liest die Werte aus styles/tokens.css, nichts ist abgetippt. */
 @Component({
   selector: 'tk-styleguide-basics',
+  imports: [PlayerInitials],
   templateUrl: './styleguide-basics.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -44,6 +46,7 @@ export class StyleguideBasics {
     { label: 'Angeschlagen (Gelb) auf Karte', front: '--tk-amber', back: '--tk-surface', min: 4.5 },
     { label: 'Angeschlagen (Gelb) auf Hellgelb', front: '--tk-amber', back: '--tk-soft-amber', min: 4.5 },
     { label: 'Beobachten (Blau) auf Hellblau', front: '--tk-blue', back: '--tk-soft-blue', min: 4.5 },
+    { label: 'Kürzel auf dem Spieler-Platzhalter', front: '--tk-red', back: '--tk-soft-red', min: 4.5 },
     { label: 'Rand von Feldern und Knöpfen', front: '--tk-line-strong', back: '--tk-surface', min: 3 },
   ];
 

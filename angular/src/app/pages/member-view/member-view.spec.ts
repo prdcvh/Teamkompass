@@ -103,6 +103,7 @@ describe('MemberView (Ansicht für Spieler, Eltern und Medizin)', () => {
       await settled(fixture, () => expect(text(fixture, '.grade strong')).toBe('gut (2,0)'));
       expect(text(fixture, 'h1')).toBe('Mein Profil');
       expect(text(fixture, '.who strong')).toBe('Jonas Keller');
+      expect(text(fixture, '.header tk-player-initials')).toBe('JoKel');
       // Keine Spielerauswahl (nur die Zeitraumwahl des Notenverlaufs, SCRUM-265).
       expect(root(fixture).querySelector('select:not([data-testid="trend-period"])')).toBeNull();
       expect(text(fixture)).toContain('Notenverlauf');

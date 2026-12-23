@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { playerInitials } from '../../core/player/initials';
 import { CurrentTeam } from '../../core/team/current-team.service';
 import { formatDate, resultText } from '../../core/events/event';
 import { LayoutService } from '../../core/shell/layout.service';
@@ -72,7 +73,7 @@ export class Home implements OnInit {
       trendText: entry.trend ? TREND_TEXT[entry.trend] : '',
       gradeText: this.gradeText(entry.grade),
       tone: entry.grade <= 2 ? 'good' : entry.grade <= 3 ? 'ok' : 'weak',
-      initials: entry.player.name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase(),
+      initials: playerInitials(entry.player.name),
     })),
   );
   private readonly modules = inject(AppModulesService);
