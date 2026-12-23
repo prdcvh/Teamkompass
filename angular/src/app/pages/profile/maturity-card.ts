@@ -239,6 +239,10 @@ export class MaturityCard {
         else this.service.stop();
       });
     });
+    // Angaben vorhanden: offen vormerken, damit die Karte beim Löschen der letzten Angabe nicht unter der Hand zuklappt.
+    effect(() => {
+      if (this.service.state() === 'ready' && !this.empty()) this.opened.set(true);
+    });
     // Formular mit den gespeicherten Angaben füllen (neu bei jedem Laden/Spielerwechsel). Ändert sich nur die
     // Wachstumsspitze (SCRUM-388), bleiben noch nicht gespeicherte Eingaben stehen.
     const formInputs = computed(() => this.service.inputs(), { equal: (a, b) => JSON.stringify({ ...a, growthSpurt: null }) === JSON.stringify({ ...b, growthSpurt: null }) });

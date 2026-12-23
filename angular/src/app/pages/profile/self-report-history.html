@@ -76,6 +76,8 @@
         @if (rows().length > shown().length) {
           <button type="button" class="sr-more" (click)="all.set(true)">Alle {{ rows().length }} anzeigen</button>
         }
+      } @else if (!compare() && !pending() && !reports.failed()) {
+        <p class="sr-hint">Noch keine Angaben.</p>
       }
       }
     </section>
