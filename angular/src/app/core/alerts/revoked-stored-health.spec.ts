@@ -1,0 +1,85 @@
+import { TestBed } from '@angular/core/testing';
+import { SessionService } from '../auth/session.service';
+import type { RawDoc, SnapshotMeta } from '../firebase/types';
+import { addDays, todayIso } from '../shared/dates';
+import { FakeFirebase, provideFakeFirebase } from '../testing/fake-firebase';
+import { AlertsService } from './alerts.service';
+import { RevokedStoredHealth } from './revoked-stored-health';
+
+/** Auch alte Einträge zählen nach einem Widerruf, und „nicht geprüft“ ist nicht „nichts gespeichert“ (SCRUM-509). */
+describe('Hinweis nach Widerruf: ältere Einträge', () => {
+  const old = addDays(todayIso(), -800);
+  const denied = new Error('permission-denied');
+
+  async function setup(mutate: (firebase: FakeFirebase) => void, consentStatus = 'revoked') {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const firebase = new FakeFirebase();
+    firebase.players.players.set('p1', { name: 'Ali Adler', positions: ['ST'], number: 9, birthdate: '2012-05-05', status: 'Fit', consentStatus });
+    mutate(firebase);
+    TestBed.configureTestingModule({ providers: [...provideFakeFirebase(firebase)] });
+    TestBed.inject(SessionService).role.set('trainer');
+    const service = TestBed.inject(AlertsService);
+    service.start();
+    await vi.waitFor(() => expect(service.ready()).toBe(true));
+    const details = () => service.result().hints.filter((hint) => hint.ruleId === 'consentRevoked').map((hint) => hint.detail);
+    return { firebase, details };
+  }
+
+  const record = (name: string, data: Record<string, unknown>) => (fb: FakeFirebase) => void fb.records.playerRecords.set(`p1/${name}`, new Map([['x1', data]]));
+
+  it.each([
+    ['Abwesenheit', record('absences', { kind: 'injury', label: 'Verletzung', from: old, to: old })],
+    ['Messwert', record('measurements', { date: old, height: '150', weight: '40' })],
+    ['Befinden', (fb: FakeFirebase) => fb.selfReports.set('p1', 'wellness', 'e1', { playerId: 'p1', eventId: 'e1', date: old, fatigue: 3, by: 'player' })],
+  ])('nur noch alt gespeichert (%s): der Hinweis erscheint', async (_name, mutate) => {
+    const { details } = await setup(mutate);
+    expect(details()).toEqual(['Gesundheitsdaten prüfen und löschen']);
+  });
+
+  it('verschwindet nach dem Löschen und fragt mit Einwilligung nichts zusätzlich ab', async () => {
+    const stored = record('absences', { kind: 'injury', label: 'Verletzung', from: old, to: old });
+    const revoked = await setup(stored);
+    await revoked.firebase.records.deletePlayerRecord('p1', 'absences', 'x1');
+    await vi.waitFor(() => expect(revoked.details()).toEqual([]));
+
+    TestBed.resetTestingModule();
+    const granted = await setup(stored, 'granted');
+    expect(granted.details()).toEqual([]);
+    expect(granted.firebase.records.calls.filter((call) => call.startsWith('watchAny'))).toEqual([]);
+    expect(granted.firebase.selfReports.calls.filter((call) => call.startsWith('watchAny'))).toEqual([]);
+  });
+
+  it('leer nur aus dem Zwischenspeicher oder abgelehnt ist keine Entwarnung', async () => {
+    let answer = (): void => undefined;
+    const { details } = await setup((fb) => {
+      fb.selfReports.watchErrors.set('wellness', denied);
+      vi.spyOn(fb.records, 'watchAnyRecord').mockImplementation(async (_id, name, onData) => {
+        onData([], { fromCache: true, hasPendingWrites: false });
+        if (name === 'absences') answer = () => onData([], { fromCache: false, hasPendingWrites: false });
+        return () => undefined;
+      });
+    });
+    expect(details()).toEqual(['Gesundheitsdaten prüfen und löschen · Abwesenheiten, Messwerte und Befinden-Angaben konnten nicht geprüft werden']);
+    answer();
+    await vi.waitFor(() => expect(details()).toEqual(['Gesundheitsdaten prüfen und löschen · Messwerte und Befinden-Angaben konnten nicht geprüft werden']));
+  });
+
+  it('verspätete Antworten nach Abmelden oder Teamwechsel landen nicht in der Anzeige', async () => {
+    const firebase = new FakeFirebase();
+    let late = (): void => undefined;
+    let stopped = 0;
+    vi.spyOn(firebase.records, 'watchAnyRecord').mockImplementation(async (_id, _name, onData: (docs: RawDoc[], meta: SnapshotMeta) => void) => {
+      late = () => onData([{ id: 'x1', data: {} }], { fromCache: false, hasPendingWrites: false });
+      return () => void (stopped += 1);
+    });
+    TestBed.configureTestingModule({ providers: [...provideFakeFirebase(firebase)] });
+    const stored = TestBed.inject(RevokedStoredHealth);
+    stored.reconcile(['p1'], ['absences']);
+    await Promise.resolve();
+    TestBed.inject(SessionService).clear();
+    late();
+    expect(stored.answer('p1', 'absences')).toBeUndefined();
+    stored.reconcile([], []);
+    expect(stopped).toBe(1);
+  });
+});
