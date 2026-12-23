@@ -113,7 +113,7 @@ app-login .points li {
   align-items: center;
 }
 
-app-login .dot {
+app-login .points .dot {
   flex: none;
   width: 10px;
   height: 10px;
