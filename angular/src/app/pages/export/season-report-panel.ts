@@ -16,6 +16,7 @@ import { CurrentTeam } from '../../core/team/current-team.service';
 import { TeamService } from '../../core/team/team.service';
 import { Button } from '../../ui/button/button';
 import { Dialog } from '../../ui/dialog/dialog';
+import { InfoButton } from '../../ui/info-button/info-button';
 
 /**
  * Saisonbericht als PDF (SCRUM-196), baut auf dem Druckweg des Belastungsprotokolls (SCRUM-139) auf: für einen Spieler
@@ -25,7 +26,7 @@ import { Dialog } from '../../ui/dialog/dialog';
  */
 @Component({
   selector: 'tk-season-report-panel',
-  imports: [Button, Dialog],
+  imports: [Button, Dialog, InfoButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (allowed()) {
@@ -74,7 +75,7 @@ import { Dialog } from '../../ui/dialog/dialog';
             @if (scope() === 'one') {
               <label class="tk-label">
                 Kommentar des Trainers (optional)
-                <textarea class="tk-input" name="comment" [maxLength]="maxComment" [value]="commentOf(selectedId())" (input)="setComment(selectedId(), value($event))"></textarea>
+                <textarea class="tk-input" name="comment" aria-describedby="season-comment-hint" [maxLength]="maxComment" [value]="commentOf(selectedId())" (input)="setComment(selectedId(), value($event))"></textarea>
               </label>
             } @else {
               <details>
@@ -82,17 +83,30 @@ import { Dialog } from '../../ui/dialog/dialog';
                 @for (player of players(); track player.id) {
                   <label class="tk-label">
                     {{ player.name }}
-                    <textarea class="tk-input" [attr.name]="'comment-' + player.id" [maxLength]="maxComment" [value]="commentOf(player.id)" (input)="setComment(player.id, value($event))"></textarea>
+                    <textarea class="tk-input" [attr.name]="'comment-' + player.id" aria-describedby="season-comment-hint" [maxLength]="maxComment" [value]="commentOf(player.id)" (input)="setComment(player.id, value($event))"></textarea>
                   </label>
                 }
               </details>
             }
-            <p class="muted">Der Kommentar wird nur für diesen Bericht geschrieben und nicht gespeichert. Private Trainer-Notizen und die Rückmeldungen zu einzelnen Terminen stehen nie im Bericht.</p>
+            <!-- SCRUM-471: je Datenschutzhinweis ein kurzer Satz sichtbar am Feld, das Ausführliche hinter „?“. -->
+            <div class="muted hint">
+              <span id="season-comment-hint">Der Kommentar wird nicht gespeichert; private Notizen und Rückmeldungen kommen nie in den Bericht.</span>&ngsp;
+              <tk-info topic="Was steht vom Trainer im Bericht?">
+                <p>Den Kommentar schreibst du nur für diesen Bericht. Er wird nicht gespeichert: Beim nächsten Öffnen ist das Feld wieder leer.</p>
+                <p>Private Trainer-Notizen und die Rückmeldungen zu einzelnen Terminen stehen nie im Bericht.</p>
+              </tk-info>
+            </div>
             <label class="check">
-              <input type="checkbox" name="health" [checked]="includeHealth()" (change)="includeHealth.set(checked($event))" />
+              <input type="checkbox" name="health" aria-describedby="season-health-hint" [checked]="includeHealth()" (change)="includeHealth.set(checked($event))" />
               Verletzungen und Abwesenheitsgründe einschließen
             </label>
-            <p class="muted">Ohne Häkchen (Standard) enthält der Bericht keine Gesundheitsdaten. Nur aktivieren, wenn die Empfänger sie ausdrücklich erhalten sollen.</p>
+            <div class="muted hint">
+              <span id="season-health-hint">Nur ankreuzen, wenn die Empfänger diese Gesundheitsdaten ausdrücklich erhalten sollen.</span>&ngsp;
+              <tk-info topic="Gesundheitsdaten im Bericht">
+                <p>Ohne Häkchen (Standard) enthält der Bericht keine Gesundheitsdaten.</p>
+                <p>Mit Häkchen stehen die Verletzungen und Abwesenheitsgründe aus dem gewählten Zeitraum mit Datum im Bericht.</p>
+              </tk-info>
+            </div>
             @if (revoked()) {
               <p class="warn" role="alert">{{ revoked() }} Trotzdem erstellen?</p>
             }
