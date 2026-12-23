@@ -51,7 +51,15 @@ export class FakeMaturityApi implements Pick<MaturityApi, keyof MaturityApi> {
   async saveMaturity(playerId: string, data: Readonly<Record<string, unknown>>): Promise<void> {
     this.calls.push(`saveMaturity:${playerId}`);
     if (this.saveError) throw this.saveError;
-    this.set(playerId, { ...data });
+    // Wie die echte API (mergeFields): die Einordnung zur Wachstumsspitze bleibt stehen.
+    const kept = this.docs.get(playerId);
+    this.set(playerId, { ...data, ...(kept && 'growthSpurt' in kept ? { growthSpurt: kept['growthSpurt'] } : {}) });
+  }
+
+  async saveGrowthSpurt(playerId: string, entry: Parameters<MaturityApi['saveGrowthSpurt']>[1]): Promise<void> {
+    this.calls.push(`saveGrowthSpurt:${playerId}`);
+    if (this.saveError) throw this.saveError;
+    this.set(playerId, { ...this.docs.get(playerId), playerId, growthSpurt: entry ? { ...entry, at: new Date().toISOString() } : null });
   }
 
   deleteError: unknown = null;

@@ -4,6 +4,7 @@
  * trainingFocusCounts, renderTeamAnalysis). Noten sind Schulnoten: kleiner ist besser.
  */
 import { type TeamEvent, TRAINING_FOCUSES } from '../events/event';
+import { countedEvents, countedSchedule } from './counted-sessions';
 import { type Player, parsePositions } from '../player/player';
 import { type PlotChart, plotChart } from '../profile/profile';
 import { evaluableGrade } from '../ratings/evaluable';
@@ -45,7 +46,9 @@ export interface TeamStats {
 
 export { isPastOrToday };
 
-export function teamStats(events: readonly TeamEvent[], ratings: RatingsByEvent, today: string): TeamStats {
+/** Doppelt eingetragene Termine zählen einmal (SCRUM-497). */
+export function teamStats(allEvents: readonly TeamEvent[], allRatings: RatingsByEvent, today: string): TeamStats {
+  const { events, ratings } = countedSchedule(allEvents, allRatings);
   const past = events.filter((event) => isPastOrToday(event, today));
   const eventGrades = past.map((event) => eventTeamGrade(event, ratings.get(event.id), today)).filter((grade): grade is number => grade !== null);
   const attendances = past
@@ -95,7 +98,7 @@ export function thinPositions(coverage: readonly [string, number][], limit = 6):
  */
 export function trainingFocusCounts(events: readonly TeamEvent[], today: string): Record<string, number> {
   const counts: Record<string, number> = Object.fromEntries(TRAINING_FOCUSES.map((focus) => [focus, 0]));
-  for (const event of events) {
+  for (const event of countedEvents(events)) {
     if (event.type !== 'Training' || !isPastOrToday(event, today)) continue;
     const focus = event.trainingFocus || TRAINING_FOCUSES[0];
     counts[focus] = (counts[focus] ?? 0) + 1;
@@ -104,7 +107,8 @@ export function trainingFocusCounts(events: readonly TeamEvent[], today: string)
 }
 
 /** Teamnote je Event bis heute (älteste links); Spiele und Trainings sind unterscheidbar (`kind`). */
-export function teamTrend(events: readonly TeamEvent[], ratings: RatingsByEvent, today: string): PlotChart {
+export function teamTrend(allEvents: readonly TeamEvent[], allRatings: RatingsByEvent, today: string): PlotChart {
+  const { events, ratings } = countedSchedule(allEvents, allRatings);
   const points = events
     .filter((event) => isPastOrToday(event, today))
     .sort((a, b) => a.date.localeCompare(b.date) || a.title.localeCompare(b.title, 'de'))

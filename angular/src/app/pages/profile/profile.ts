@@ -11,6 +11,7 @@ import {
   availability,
   gradeToPercent,
   gradedEvents,
+  gradedHistory,
   noteWord,
   numberLabel,
   profileFigures,
@@ -25,6 +26,7 @@ import { RecordsStateService } from '../../core/records/records-state.service';
 import { SelfReportsService } from '../../core/self-report/self-reports.service';
 import { ComplaintSignal } from './complaint-signal';
 import { LoadExplanationCard } from './load-explanation';
+import { duplicateItemsHint } from '../../core/analysis/counted-sessions';
 import { extraLoads, injuryRisk, playerLoadCurve } from '../../core/analysis/risk';
 import { loadSplitText, loadWeekLabel } from '../../core/analysis/extra-sessions';
 import { ExtraSessionsService } from '../../core/analysis/extra-sessions.service';
@@ -52,6 +54,7 @@ import { ConsentPanel } from './consent-panel';
 import { GradeReleasePanel } from './grade-release-panel';
 import { GradeTrendCard } from './grade-trend-card';
 import { BehaviorObservationsCard } from './behavior-observations-card';
+import { SelfAssessmentCard } from './self-assessment-card';
 import { TacticDiagnosticsCard } from './tactic-diagnostics-card';
 import { CompetenceCard } from './competence-card';
 import { LEGACY_MODEL_LABEL } from '../../core/competence/competence-catalog';
@@ -61,7 +64,7 @@ import { healthLockedMessage, mayStoreHealth } from '../../core/player/consent';
 /** Spielerprofil (Figma: Profil Desktop/Handy): Kopfbereich, Notenverlauf, Kompetenzprofil, Verfügbarkeit, Statistik, Eventhistorie. */
 @Component({
   selector: 'app-profile',
-  imports: [Button, Card, Status, ProfileExtras, LoadReportAction, LoadCurveCard, GrowthLoadCard, ConsentPanel, GradeReleasePanel, SelfReportHistory, LearningSummary, CohortCard, GradeTrendCard, CompetenceCard, TacticDiagnosticsCard, BehaviorObservationsCard, ComplaintSignal, InfoButton, LoadExplanationCard, ExtraSessionsCard],
+  imports: [Button, Card, Status, ProfileExtras, LoadReportAction, LoadCurveCard, GrowthLoadCard, ConsentPanel, GradeReleasePanel, SelfReportHistory, LearningSummary, CohortCard, GradeTrendCard, CompetenceCard, TacticDiagnosticsCard, BehaviorObservationsCard, ComplaintSignal, InfoButton, LoadExplanationCard, ExtraSessionsCard, SelfAssessmentCard],
   templateUrl: './profile.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -105,8 +108,10 @@ export class Profile implements OnInit {
 
   protected readonly today = todayIso();
   protected readonly graded = computed(() => gradedEvents(this.profile.items(), this.today));
-  protected readonly history = computed(() => [...this.graded()].reverse());
+  protected readonly history = computed(() => gradedHistory(this.profile.items(), this.today).reverse());
   protected readonly figures = computed(() => profileFigures(this.profile.items(), this.today));
+  /** Doppelt eingetragene Termine zählen in der Statistik einmal (SCRUM-497); nur der Trainer kann sie bereinigen. */
+  protected readonly duplicateHint = computed(() => (this.trainer() ? duplicateItemsHint(this.profile.items(), this.today) : ''));
   protected readonly skills = computed(() => skillAverages(this.graded()));
   /** Termine für den Dialog „Beobachtung eintragen“ (SCRUM-266). */
   protected readonly events = computed(() => this.profile.items().map((item) => item.event));

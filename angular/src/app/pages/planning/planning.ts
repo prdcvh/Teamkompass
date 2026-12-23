@@ -99,10 +99,9 @@ export class Planning implements OnInit {
   protected askDeleteBreak(entry: PlanningBreak): void {
     this.breakDialogOpen.set(false);
     this.deletingBreak.set(entry);
-    void this.breaksService.loadBreakProtection(null, entry);
   }
 
-  /** Was beim Löschen der Pause mit den Serien-Trainings passiert; null, solange geprüft wird. */
+  /** Was beim Löschen der Pause mit den Serien-Trainings passiert; null, solange die Events geladen werden. */
   protected deleteBreakPreview(entry: PlanningBreak | null): string | null {
     return entry ? this.breaksService.deleteBreakPreview(entry.id) : null;
   }

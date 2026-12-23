@@ -1,6 +1,6 @@
-// Emulator-Tests: Beschwerden im Check-in (SCRUM-273) unter players/{playerId}/wellness/{eventId} (Felder complaint und
-// painArea). Nur mit dokumentierter Einwilligung UND gesonderter Zusatz-Einwilligung (complaintConsent) speicherbar,
-// nur feste Werte, Stelle nur bei Schmerzen. Lesen und Loeschen wie das uebrige Befinden. Starten: siehe
+// Emulator-Tests: Beschwerden im Check-in (SCRUM-273) unter players/{playerId}/wellness/{eventId} (Felder complaint,
+// painArea und painLevel = Schmerzstaerke 0-10, SCRUM-296). Nur mit dokumentierter Einwilligung UND gesonderter Zusatz-Einwilligung (complaintConsent) speicherbar,
+// nur feste Werte, Stelle und Staerke nur bei Schmerzen. Lesen und Loeschen wie das uebrige Befinden. Starten: siehe
 // tests/rules/README.md. Es werden nur erfundene Testdaten im Emulator verwendet.
 import { test, before, after, beforeEach } from "node:test";
 import { readFileSync } from "node:fs";
@@ -68,6 +68,24 @@ test("Beschwerden: keine anderen Werte, keine Stelle ohne Schmerzen, kein Freite
   await assertFails(setDoc(wellness("pl1"), answers("player", { painArea: "knee" })));
   for (const area of ["Knie links", "kopf", 3]) await assertFails(setDoc(wellness("pl1"), answers("player", { complaint: "pain", painArea: area })));
   await assertFails(setDoc(wellness("pl1"), answers("player", { complaint: "pain", note: "seit Montag" })));
+});
+
+test("Schmerzstaerke (SCRUM-296): freiwillig, ganze Zahl 0-10, nur bei Schmerzen", async () => {
+  for (const level of [0, 1, 6, 10]) await assertSucceeds(setDoc(wellness("pl1"), answers("player", { complaint: "pain", painLevel: level })));
+  await assertSucceeds(setDoc(wellness("pl1"), answers("player", { complaint: "pain", painArea: "knee", painLevel: 7 })));
+  await assertSucceeds(setDoc(wellness("parent1"), answers("parent", { complaint: "pain", painLevel: 3 })));
+  await assertSucceeds(setDoc(wellness("pl1"), answers("player", { complaint: "pain", painLevel: null })));
+  for (const level of [-1, 11, 5.5, "7", true]) await assertFails(setDoc(wellness("pl1"), answers("player", { complaint: "pain", painLevel: level })));
+  for (const complaint of ["ill", "none"]) await assertFails(setDoc(wellness("pl1"), answers("player", { complaint, painLevel: 7 })));
+  await assertFails(setDoc(wellness("pl1"), answers("player", { painLevel: 7 })));
+});
+
+test("Schmerzstaerke: ohne Zusatz-Einwilligung, bei Widerruf oder von anderen nicht speicherbar", async () => {
+  for (const [uid, p] of [["pl2", "p2"], ["pl4", "p4"], ["pl3", "p3"]]) {
+    await assertFails(setDoc(wellness(uid, p), answers("player", { complaint: "pain", painLevel: 7 }, p)));
+    await assertFails(setDoc(wellness(uid, p), answers("player", { painLevel: 7 }, p)));
+  }
+  for (const uid of [null, "coach", "medic", "scout", "pl2"]) await assertFails(setDoc(wellness(uid), answers("player", { complaint: "pain", painLevel: 7 })));
 });
 
 test("Ohne Zusatz-Einwilligung keine Beschwerden – die übrigen Befindensfragen gehen weiter", async () => {

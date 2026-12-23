@@ -1,10 +1,11 @@
 /**
  * Beschwerden im Check-in (SCRUM-273): eine kurze freiwillige Frage „Hast du gerade Schmerzen oder fühlst du dich
- * krank?“ und – nur bei Schmerzen, ebenfalls freiwillig – die grobe Stelle aus einer festen Liste. Bewusst ohne
- * Schmerzskala, Freitext oder Diagnose (Datensparsamkeit, Gesundheitsdaten Minderjähriger).
+ * krank?“ und – nur bei Schmerzen, beides ebenfalls freiwillig – die grobe Stelle aus einer festen Liste und die Stärke
+ * 0–10 (SCRUM-296, PO-Entscheidung 22.12.2026: wer keine Schmerzen meldet, bekommt keine zusätzliche Frage). Bewusst
+ * ohne Freitext oder Diagnose (Datensparsamkeit, Gesundheitsdaten Minderjähriger).
  *
- * Gespeichert im Befinden (`players/{id}/wellness/{eventId}`, Felder `complaint` und `painArea`), also mit denselben
- * Lese-, Frist- und Löschregeln wie die vier Befindensfragen; zusätzlich nur mit der gesonderten Zusatz-Einwilligung
+ * Gespeichert im Befinden (`players/{id}/wellness/{eventId}`, Felder `complaint`, `painArea` und `painLevel`), also mit
+ * denselben Lese-, Frist- und Löschregeln wie die vier Befindensfragen; zusätzlich nur mit der gesonderten Zusatz-Einwilligung
  * im Spielerdokument (`complaintConsent`, firestore.rules). Löschen nach Widerruf: Das Befinden wird als Ganzes
  * gelöscht (SCRUM-281), die Beschwerden damit auch.
  *
@@ -14,8 +15,11 @@
  *   überstimmt und ändert beides nicht automatisch: kein automatisches „fit“, keine Diagnose, keine Sperre. Schmerzen
  *   zählen für die Belastungsstufe nur zusammen mit einem anderen Hinweis (Regelwerk 2.0, SCRUM-272, risk.ts).
  * - Keine Antwort → „keine Angabe“, nie „schmerzfrei“.
- * Normaler Muskelkater bleibt die eigene Befindensfrage (Hooper, SCRUM-138) und löst diesen Hinweis nicht aus.
+ * Normaler Muskelkater bleibt die eigene Befindensfrage (Hooper, SCRUM-138) und löst diesen Hinweis nicht aus – auch
+ * nicht „Schmerz wiederholt“ (alert-rules.ts), das nur die gemeldete Stärke zählt. Die Belastungsstufe (risk.ts) nutzt
+ * die Stärke nicht.
  */
+import type { ScaleOption } from '../events/exertion';
 import { type Absence, absenceCoversDate, isInjuryAbsence } from '../records/absence';
 import { addDays, formatDate } from '../shared/dates';
 
@@ -46,29 +50,51 @@ export const PAIN_AREA_LABELS: Readonly<Record<PainArea, string>> = {
 export const COMPLAINT_QUESTION = 'Hast du gerade Schmerzen oder fühlst du dich krank?';
 export const PAIN_AREA_QUESTION = 'Wo? (nur bei Schmerzen)';
 
+/** Stärke der Schmerzen (SCRUM-296): ganze Zahl von 0 bis 10. */
+export const PAIN_LEVEL_MAX = 10;
+export const PAIN_LEVEL_QUESTION = 'Wie stark sind die Schmerzen? (freiwillig)';
+export const PAIN_LEVEL_HINT = '0 = tut gar nicht weh, 10 = stärkster Schmerz, den man sich vorstellen kann.';
+const PAIN_LEVEL_WORDS: Readonly<Record<number, string>> = { 0: 'keine', 5: 'mittel', 10: 'stärkste vorstellbare' };
+export const PAIN_LEVEL_OPTIONS: readonly ScaleOption[] = Array.from({ length: PAIN_LEVEL_MAX + 1 }, (_, value) => {
+  const word = PAIN_LEVEL_WORDS[value] ?? '';
+  return { value, label: word ? `${value} · ${word}` : `${value} von ${PAIN_LEVEL_MAX}`, word, anchor: word !== '' };
+});
+
 export interface ComplaintAnswer {
   readonly complaint: Complaint | null;
   readonly painArea: PainArea | null;
+  readonly painLevel: number | null;
 }
-export const NO_COMPLAINT: ComplaintAnswer = { complaint: null, painArea: null };
+export const NO_COMPLAINT: ComplaintAnswer = { complaint: null, painArea: null, painLevel: null };
+
+const painLevelValue = (value: unknown) => (Number.isInteger(value) && (value as number) >= 0 && (value as number) <= PAIN_LEVEL_MAX ? (value as number) : null);
 
 export function complaintFromDoc(data: Readonly<Record<string, unknown>>): ComplaintAnswer {
   const complaint = COMPLAINTS.find((value) => value === data['complaint']) ?? null;
   const painArea = complaint === 'pain' ? (PAIN_AREAS.find((value) => value === data['painArea']) ?? null) : null;
-  return { complaint, painArea };
+  const painLevel = complaint === 'pain' ? painLevelValue(data['painLevel']) : null;
+  return { complaint, painArea, painLevel };
 }
 
-/** Felder für das Befinden-Dokument: nur Beantwortetes (die Stelle nur bei Schmerzen). */
+/** Felder für das Befinden-Dokument: nur Beantwortetes (Stelle und Stärke nur bei Schmerzen). */
 export function docFromComplaint(answer: ComplaintAnswer): Record<string, unknown> {
   if (answer.complaint === null) return {};
-  return answer.complaint === 'pain' && answer.painArea ? { complaint: 'pain', painArea: answer.painArea } : { complaint: answer.complaint };
+  if (answer.complaint !== 'pain') return { complaint: answer.complaint };
+  const painLevel = painLevelValue(answer.painLevel);
+  return { complaint: 'pain', ...(answer.painArea ? { painArea: answer.painArea } : {}), ...(painLevel !== null ? { painLevel } : {}) };
+}
+
+/** „Schmerzen“, „Schmerzen (Knie)“, „Schmerzen (Knie, Stärke 7 von 10)“ – überall gleich. */
+function painText(painArea: PainArea | null | undefined, painLevel: number | null | undefined): string {
+  const details = [painArea ? PAIN_AREA_LABELS[painArea] : '', typeof painLevel === 'number' ? `Stärke ${painLevel} von ${PAIN_LEVEL_MAX}` : ''].filter(Boolean).join(', ');
+  return details ? `Schmerzen (${details})` : 'Schmerzen';
 }
 
 /** Kurztext einer Antwort für Verläufe, z. B. „Schmerzen (Knie)“; null = keine Angabe. */
 export function complaintLabel(answer: Partial<ComplaintAnswer>): string | null {
   switch (answer.complaint) {
     case 'pain':
-      return answer.painArea ? `Schmerzen (${PAIN_AREA_LABELS[answer.painArea]})` : 'Schmerzen';
+      return painText(answer.painArea, answer.painLevel);
     case 'ill':
       return 'fühlt sich krank';
     case 'none':
@@ -88,7 +114,7 @@ export const COMPLAINT_NO_DECISION =
   'Kein automatisches Okay und keine automatische Sperre: Über Training und Einsatz entscheiden Trainerteam bzw. medizinische Betreuung.';
 
 export type ComplaintSignal =
-  | { readonly state: 'reported'; readonly complaint: 'pain' | 'ill'; readonly painArea: PainArea | null; readonly date: string }
+  | { readonly state: 'reported'; readonly complaint: 'pain' | 'ill'; readonly painArea: PainArea | null; readonly painLevel: number | null; readonly date: string }
   | { readonly state: 'none'; readonly date: string }
   | { readonly state: 'unknown' };
 
@@ -106,12 +132,13 @@ export function complaintSignal(
     .sort((a, b) => b.date.localeCompare(a.date) || (b.updatedAt?.getTime() ?? 0) - (a.updatedAt?.getTime() ?? 0))[0];
   if (!latest) return { state: 'unknown' };
   if (latest.complaint === 'none') return { state: 'none', date: latest.date };
-  return { state: 'reported', complaint: latest.complaint as 'pain' | 'ill', painArea: latest.complaint === 'pain' ? (latest.painArea ?? null) : null, date: latest.date };
+  const pain = latest.complaint === 'pain';
+  return { state: 'reported', complaint: latest.complaint as 'pain' | 'ill', painArea: pain ? (latest.painArea ?? null) : null, painLevel: pain ? (latest.painLevel ?? null) : null, date: latest.date };
 }
 
-/** „Schmerzen (Knie) gemeldet am 28.11.2026“ bzw. „Krankheitsgefühl gemeldet am …“. */
+/** „Schmerzen (Knie, Stärke 7 von 10) gemeldet am 28.11.2026“ bzw. „Krankheitsgefühl gemeldet am …“. */
 export function complaintSignalText(signal: Extract<ComplaintSignal, { state: 'reported' }>): string {
-  const what = signal.complaint === 'pain' ? (signal.painArea ? `Schmerzen (${PAIN_AREA_LABELS[signal.painArea]})` : 'Schmerzen') : 'Krankheitsgefühl';
+  const what = signal.complaint === 'pain' ? painText(signal.painArea, signal.painLevel) : 'Krankheitsgefühl';
   return `${what} gemeldet am ${formatDate(signal.date)}`;
 }
 

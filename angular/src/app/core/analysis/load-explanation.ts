@@ -15,6 +15,7 @@
  *   das Alter erzeugt keinen Grund, keine Prüfung, keine Freigabe und keine Diagnose.
  * Keine Prozentzahl, keine Wahrscheinlichkeit und kein Vergleich zwischen Spielern.
  */
+import { DUPLICATE_CHECK } from './duplicate-sessions';
 import { type InjuryRisk, SPIKE_RATIO } from './risk';
 import { LOAD_STATUS, type LoadSignal, type LoadSignalKey } from './load-status';
 
@@ -120,7 +121,7 @@ export const PLAIN_SIGNALS: Readonly<Record<LoadSignalKey, PlainSignal>> = {
   },
   'duplicate-entry': {
     text: (signal) => `${signal.label}.`,
-    check: 'Unter „Events“ prüfen, ob ein Termin doppelt angelegt ist, und den überzähligen löschen.',
+    check: DUPLICATE_CHECK,
   },
 };
 

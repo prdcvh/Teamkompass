@@ -4,7 +4,9 @@
  * profileSkillAverages, profileAvailability, playerGameStats, renderAnalyticsCards). Noten sind Schulnoten:
  * kleiner ist besser. Wichtig für die Kernzahlen (siehe CLAUDE.md „wrong core numbers“): Anwesenheits- und
  * Einsatzquote zählen nur Events, die nicht in der Zukunft liegen und deren Anwesenheit schon gesetzt ist (SCRUM-20).
+ * Ein doppelt eingetragener Termin zählt in allen Kennzahlen einmal (SCRUM-497, `countedItems`).
  */
+import { countedItems } from '../analysis/counted-sessions';
 import { type TeamEvent } from '../events/event';
 import { evaluableGrade } from '../ratings/evaluable';
 import { GRADE_FIELDS, GRADE_LABELS, type GradeField, type Rating, roundGrade } from '../ratings/rating';
@@ -27,9 +29,14 @@ export interface GradedEvent {
 /**
  * Benotete und auswertbare Events bis zum Stichtag `today` (JJJJ-MM-TT), älteste zuerst (SCRUM-261, `evaluableGrade`):
  * nur Events mit gültigem Datum bis heute, Anwesenheit „Anwesend“/„Teilweise“ und Gesamtnote. Künftige, undatierte und
- * noch offene Bewertungen zählen nicht, ebenso wenig „Fehlt“ und „Nicht im Kader“.
+ * noch offene Bewertungen zählen nicht, ebenso wenig „Fehlt“ und „Nicht im Kader“. Doppelt eingetragene Termine einmal.
  */
 export function gradedEvents(items: readonly EventRating[], today: string): GradedEvent[] {
+  return gradedHistory(countedItems(items), today);
+}
+
+/** Wie {@link gradedEvents}, aber jeder Eintrag einzeln, auch Doppeleinträge – für Listen, nicht für Kennzahlen. */
+export function gradedHistory(items: readonly EventRating[], today: string): GradedEvent[] {
   const graded: GradedEvent[] = [];
   for (const { event, rating } of items) {
     const grade = evaluableGrade(event, rating, today);
@@ -88,7 +95,7 @@ export interface AvailabilityRow {
 }
 
 export function availability(items: readonly EventRating[], today: string): AvailabilityRow[] {
-  const relevant = items.filter(({ event, rating }) => countsForStats(event, rating, today)).map(({ rating }) => rating!.attendance);
+  const relevant = countedItems(items).filter(({ event, rating }) => countsForStats(event, rating, today)).map(({ rating }) => rating!.attendance);
   const total = Math.max(relevant.length, 1);
   const row = (label: string, key: string): AvailabilityRow => {
     const count = relevant.filter((value) => value === key).length;
@@ -103,7 +110,7 @@ export function availability(items: readonly EventRating[], today: string): Avai
  * Zukunft und Events ohne Datum zählen nicht; „Offen“, „Fehlt“ und „Nicht im Kader“ ebenfalls nicht.
  */
 export function attendanceCount(items: readonly EventRating[], today: string): number {
-  return items.filter(({ event, rating }) => countsForStats(event, rating, today) && (rating!.attendance === 'present' || rating!.attendance === 'limited')).length;
+  return countedItems(items).filter(({ event, rating }) => countsForStats(event, rating, today) && (rating!.attendance === 'present' || rating!.attendance === 'limited')).length;
 }
 
 export interface GameStats {
@@ -121,7 +128,7 @@ export interface GameStats {
 
 /** Spielstatistik; „Nicht im Kader“ zählt weder als mögliche Einsatzzeit noch als Spiel. */
 export function gameStats(items: readonly EventRating[], today: string): GameStats {
-  const games = items.filter(({ event, rating }) => event.type === 'Spiel' && countsForStats(event, rating, today) && rating!.attendance !== 'excluded');
+  const games = countedItems(items).filter(({ event, rating }) => event.type === 'Spiel' && countsForStats(event, rating, today) && rating!.attendance !== 'excluded');
   const played = games.filter(({ rating }) => rating!.attendance !== 'absent');
   const appearances = played.filter(({ rating }) => (rating!.minutes ?? 0) > 0 || rating!.attendance === 'present' || rating!.attendance === 'limited').length;
   const sum = (pick: (rating: Rating) => number | null) => played.reduce((total, { rating }) => total + (pick(rating!) ?? 0), 0);

@@ -7,7 +7,7 @@
 import { test, before, after, beforeEach } from "node:test";
 import { readFileSync } from "node:fs";
 import { initializeTestEnvironment, assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
-import { collection, collectionGroup, deleteDoc, doc, getDoc, getDocs, query, setDoc, where, writeBatch } from "firebase/firestore";
+import { Timestamp, collection, collectionGroup, deleteDoc, deleteField, doc, getDoc, getDocs, query, serverTimestamp, setDoc, where, writeBatch } from "firebase/firestore";
 
 const OWN = "U17";
 const OTHER_OWN = "U15";
@@ -229,4 +229,142 @@ test("Sicherung einspielen (SCRUM-416 + SCRUM-280): Widerruf nur in der Datenban
   foreign.set(doc(db, `teams/${FOREIGN}/players/p2`), { name: "p2 neu", number: 2 }, { merge: true });
   await assertSucceeds(foreign.commit());
   await assertFails(setDoc(doc(db, path(FOREIGN, "p2")), valid("p2", { motherHeight: null, fatherHeight: null })));
+});
+
+// -------------------------------------------------------------------------------------------------
+// SCRUM-388: Wachstumsspitze von Hand (Feld growthSpurt). Geschrieben wird genau wie in der App: nur die eigenen Felder
+// (mergeFields), Zeitpunkt vom Server.
+// -------------------------------------------------------------------------------------------------
+
+// Konten mit E-Mail: Der Name im Vermerk muss der Teil vor dem "@" sein.
+const account = (uid) => env.authenticatedContext(uid, { email: `${uid}@example.test` }).firestore();
+const entry = (uid, change = {}) => ({ status: "mid", reason: "Wachstumskurve angesehen", by: uid, byUid: uid, at: serverTimestamp(), ...change });
+const writeSpurt = (uid, growthSpurt, team = OWN, playerId = "p1") =>
+  setDoc(doc(account(uid), path(team, playerId)), { playerId, growthSpurt }, { mergeFields: ["playerId", "growthSpurt"] });
+// Speichern der Angaben wie in der App: alle Angaben-Felder, fehlende werden entfernt.
+const FIELDS = ["playerId", "sex", "parentsConsent", "motherHeight", "fatherHeight", "motherHeightSource", "fatherHeightSource", "parentsConsentDate", "parentsConsentBy", "parentsConsentByUid", "updatedAt"];
+const saveParents = (data, team = OWN, playerId = "p1") =>
+  setDoc(doc(account("coach"), path(team, playerId)), Object.fromEntries(FIELDS.map((f) => [f, f in data ? data[f] : deleteField()])), { mergeFields: FIELDS });
+const stored = async (team = OWN, playerId = "p1") => {
+  let data;
+  await env.withSecurityRulesDisabled(async (ctx) => { data = (await getDoc(doc(ctx.firestore(), path(team, playerId)))).data(); });
+  return data;
+};
+const seed = (team, playerId, data) => env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), path(team, playerId)), data));
+const oldEntry = (change = {}) => ({ status: "pre", reason: "frueher", by: "coach", byUid: "coach", at: Timestamp.fromDate(new Date("2026-11-01T10:00:00Z")), ...change });
+
+test("Wachstumsspitze: Trainer und Medizin tragen ein, aendern und entfernen; es gilt der letzte Eintrag", async () => {
+  await assertSucceeds(writeSpurt("coach", entry("coach", { status: "pre" })));
+  await assertSucceeds(writeSpurt("medic", entry("medic", { status: "post", reason: "Kurve flacht ab" })));
+  const data = await stored();
+  if (data.growthSpurt.by !== "medic" || data.growthSpurt.status !== "post") throw new Error("letzter Eintrag gilt");
+  // Die Angaben der Eltern bleiben dabei unveraendert.
+  if (data.motherHeight !== 167.6 || data.sex !== "m") throw new Error("Angaben duerfen sich nicht aendern");
+  await assertSucceeds(writeSpurt("medic", null));
+  await assertSucceeds(writeSpurt("coach", entry("coach")));
+  await assertSucceeds(writeSpurt("coach", null));
+});
+
+test("Wachstumsspitze: auch ohne vorhandenes Dokument (nur playerId + growthSpurt)", async () => {
+  await env.withSecurityRulesDisabled((ctx) => deleteDoc(doc(ctx.firestore(), path(OWN, "p1"))));
+  await assertFails(writeSpurt("medic", null));
+  await assertSucceeds(writeSpurt("medic", entry("medic")));
+  // Danach speichert der Trainer die Angaben - die Einordnung bleibt.
+  await assertSucceeds(saveParents(valid("p1", { parentsConsentDate: "2026-12-22", parentsConsentBy: "coach@example.test", parentsConsentByUid: "coach" })));
+  if ((await stored()).growthSpurt.by !== "medic") throw new Error("Einordnung weg");
+  // Unbekannter Spieler: nichts anlegen.
+  await assertFails(writeSpurt("coach", entry("coach"), OWN, "gibtesnicht"));
+});
+
+test("Wachstumsspitze: Spieler, Eltern, Scouts, Vereinsadmin und andere Trainer weder lesen noch schreiben", async () => {
+  await assertSucceeds(writeSpurt("coach", entry("coach")));
+  for (const uid of ["pl1", "parent1", "scout", "oldMedical", "clubadmin", "otherCoach", "stranger"]) {
+    await assertFails(getDoc(doc(account(uid), path(OWN, "p1"))));
+    await assertFails(writeSpurt(uid, entry(uid)));
+    await assertFails(writeSpurt(uid, null));
+  }
+});
+
+test("Wachstumsspitze: Konto, Name, Zeitpunkt und Format prueft der Server", async () => {
+  for (const uid of ["coach", "medic"]) {
+    const other = uid === "coach" ? "medic" : "coach";
+    for (const change of [
+      { byUid: other },
+      { by: other },
+      { by: "Dr. Erfunden" },
+      { at: Timestamp.fromDate(new Date("2026-01-01T00:00:00Z")) },
+      { at: Timestamp.fromDate(new Date("2099-01-01T00:00:00Z")) },
+      { at: "2026-12-22T10:00:00.000Z" },
+      { status: "during" },
+      { reason: "" },
+      { reason: "   " },
+      { reason: "x".repeat(301) },
+      { reason: 7 },
+      { extra: true },
+    ]) {
+      await assertFails(writeSpurt(uid, entry(uid, change)));
+    }
+    const { reason, ...withoutReason } = entry(uid);
+    await assertFails(writeSpurt(uid, withoutReason));
+    await assertFails(writeSpurt(uid, "mid"));
+    await assertSucceeds(writeSpurt(uid, entry(uid, { reason: "x".repeat(300) })));
+  }
+  // Einen fremden Eintrag nur "weitergeben" (unveraendert) geht nicht als neuer Eintrag.
+  await seed(OWN, "p1", { ...valid("p1"), growthSpurt: oldEntry() });
+  await assertFails(writeSpurt("medic", oldEntry({ reason: "umgeschrieben", by: "coach" })));
+});
+
+test("Wachstumsspitze: Medizin aendert sonst nichts im Dokument", async () => {
+  const ref = doc(account("medic"), path(OWN, "p1"));
+  await assertFails(setDoc(ref, { playerId: "p1", growthSpurt: entry("medic"), motherHeight: 170 }, { mergeFields: ["playerId", "growthSpurt", "motherHeight"] }));
+  await assertFails(setDoc(ref, { sex: "f" }, { merge: true }));
+  await assertFails(setDoc(ref, { playerId: "p1", growthSpurt: entry("medic") })); // ganzes Dokument ersetzen
+  await assertFails(deleteDoc(ref));
+  // Auch der Trainer mischt beides nicht in einem Schreibvorgang.
+  await assertFails(setDoc(doc(account("coach"), path(OWN, "p1")), { ...valid("p1", { sex: "f" }), growthSpurt: entry("coach") }));
+});
+
+test("Speichern der Angaben loescht die Einordnung nicht - auch nicht durch eine aeltere App-Version", async () => {
+  await seed(OWN, "p3", { ...valid("p3", { motherHeightSource: "measured" }), growthSpurt: oldEntry() });
+  await assertSucceeds(saveParents(valid("p3", { motherHeight: 170 }), OWN, "p3"));
+  const data = await stored(OWN, "p3");
+  if (data.growthSpurt?.reason !== "frueher" || data.motherHeight !== 170 || "motherHeightSource" in data) throw new Error("Zusammenfuehren falsch");
+  // Ganzes Dokument ohne das Feld ueberschreiben (alte App): abgelehnt statt still geloescht.
+  await assertFails(setDoc(doc(account("coach"), path(OWN, "p3")), valid("p3")));
+  // Veraendert mitschreiben geht nicht, unveraendert (Sicherung einspielen) schon.
+  await assertFails(setDoc(doc(account("coach"), path(OWN, "p3")), { ...valid("p3"), growthSpurt: oldEntry({ status: "post" }) }));
+  await assertFails(setDoc(doc(account("coach"), path(OWN, "p3")), { ...valid("p3"), growthSpurt: null }));
+  await assertSucceeds(setDoc(doc(account("coach"), path(OWN, "p3")), { ...valid("p3"), growthSpurt: oldEntry() }));
+  // Nach dem Entfernen (null) speichert die App weiter normal.
+  await assertSucceeds(writeSpurt("coach", null, OWN, "p3"));
+  await assertSucceeds(saveParents(valid("p3"), OWN, "p3"));
+  // Alte Dokumente ohne das Feld bleiben gueltig, auch mit vollstaendigem Ueberschreiben.
+  await assertSucceeds(setDoc(doc(account("coach"), path(OWN, "p1")), valid("p1", { motherHeight: 171 })));
+  await assertSucceeds(saveParents(valid("p1")));
+});
+
+test("Wachstumsspitze nach Widerruf: nichts Neues; Medizin gar nicht, der Trainer kann entfernen und loeschen", async () => {
+  await seed(OWN, "p2", { ...valid("p2"), growthSpurt: oldEntry() });
+  await assertFails(getDoc(doc(account("medic"), path(OWN, "p2"))));
+  await assertFails(writeSpurt("medic", entry("medic"), OWN, "p2"));
+  await assertFails(writeSpurt("medic", null, OWN, "p2"));
+  await assertFails(writeSpurt("coach", entry("coach"), OWN, "p2"));
+  await assertSucceeds(writeSpurt("coach", null, OWN, "p2"));
+  await assertSucceeds(deleteDoc(doc(account("coach"), path(OWN, "p2"))));
+  // Widerruf im selben Schreibvorgang.
+  const db = account("coach");
+  const batch = writeBatch(db);
+  batch.set(doc(db, `teams/${OWN}/players/p1`), { name: "p1", number: 1, status: "Fit", consentStatus: "revoked" });
+  batch.set(doc(db, path(OWN, "p1")), { playerId: "p1", growthSpurt: entry("coach") }, { mergeFields: ["playerId", "growthSpurt"] });
+  await assertFails(batch.commit());
+});
+
+test("Wachstumsspitze in fremden Vereinen: nur mit dokumentierter Einwilligung", async () => {
+  for (const uid of ["coach", "medic"]) {
+    await assertFails(writeSpurt(uid, entry(uid), FOREIGN, "p1"));
+    await assertSucceeds(writeSpurt(uid, entry(uid), FOREIGN, "p3"));
+  }
+  // Entfernen geht auch ohne Einwilligung.
+  await seed(FOREIGN, "p1", { ...valid("p1"), growthSpurt: oldEntry() });
+  await assertSucceeds(writeSpurt("medic", null, FOREIGN, "p1"));
 });

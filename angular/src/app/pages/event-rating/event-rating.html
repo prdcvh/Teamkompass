@@ -8,7 +8,7 @@
           {{ ev.type }} · {{ formatDate(ev.date) }}@if (resultText(ev); as result) { · Ergebnis {{ result }}}@if (isGame()) { · {{ ratings.matchDuration() }} Min.}
         </p>
         <tk-weather [event]="ev" [showSource]="true" [showClothing]="true" />
-        @if (ev.type === 'Training' && ratings.canWrite()) {
+        @if (ev.type === 'Training' && ratings.canWrite() && !ev.deleting) {
           <a tkButton variant="primary" class="live-start" [routerLink]="['/events', ev.id, 'live']">Live-Modus</a>
         }
       } @else {
@@ -46,6 +46,8 @@
         <a tkButton routerLink="/events">Zu den Events</a>
       </div>
     </tk-card>
+  } @else if (event()?.deleting) {
+    <tk-deleting-notice [event]="event()!" (resumeRequested)="askDelete(event()!)" />
   } @else {
     @if (event(); as ev) {
       <tk-event-details [event]="ev" [canEdit]="eventsService.canWrite()" (editRequested)="startEdit()" />

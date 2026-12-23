@@ -316,9 +316,13 @@ test("interne Trainer-Notizen liegen in einem eigenen, nur für Trainer lesbaren
   const rules = await read("firestore.rules");
   const block = rules.match(/match \/privateNotes\/\{playerId\} \{([\s\S]*?)\n        \}/);
   assert.ok(block, "Regel für events/{eventId}/privateNotes fehlt");
-  assert.match(block[1], /allow read, write: if isTrainer\(\);/);
-  assert.doesNotMatch(block[1], /isPlayerFor|isMedical|isTeamMember|"player"|"parent"/);
-
+  // Vollstaendige Liste aller Freigaben: jede verlangt den Trainer, keine weitere darf dazukommen. Anlegen/Aendern geht
+  // zusaetzlich nur an einem Termin, den es gibt und der nicht gerade geloescht wird (SCRUM-513).
+  assert.deepEqual(block[1].match(/allow [^;]+;/g), [
+    "allow read, delete: if isTrainer();",
+    "allow create, update: if isTrainer() && eventActive(eventId);"
+  ]);
+  assert.doesNotMatch(block[1], /isPlayerFor|isMedical|isTeamMember|"player"|"parent"|\|\|/);
 });
 
 test("Taktikdiagnostik: Szenen und Videolinks liest und schreibt nur der Trainer (SCRUM-267)", async () => {
@@ -326,13 +330,19 @@ test("Taktikdiagnostik: Szenen und Videolinks liest und schreibt nur der Trainer
   const block = rules.match(/match \/tacticScenes\/\{sceneId\} \{([\s\S]*?)\n      \}/);
   assert.ok(block, "Regel für tacticScenes fehlt");
   assert.match(block[1], /allow read: if isTrainer\(\);/);
+  assert.match(block[1], /allow create: if isTrainer\(\)\s+&& validTacticScene/);
   assert.match(block[1], /allow update: if false;/);
+  assert.match(block[1], /allow delete: if isTrainer\(\);/);
+  assert.equal(block[1].match(/allow /g).length, 4, "weitere Freigabe für tacticScenes");
   assert.doesNotMatch(block[1], /isPlayerFor|isClubAdminOfTeam|isTeamMember\(\)|isPhysio|isScout|"player"|"parent"/);
   const players = await read("angular/src/app/core/firebase/players.api.ts");
   assert.match(players, /\['puzzleAnswers', 'tacticScenes'\]/, "Szenen bleiben beim Löschen eines Spielers zurück");
+  // Ablauf des Löschens seit SCRUM-513 in event-deletion.ts; EventsApi.deleteEvent ruft ihn auf.
   const events = await read("angular/src/app/core/firebase/events.api.ts");
-  const start = events.indexOf("async deleteEvent(");
-  assert.match(events.slice(start), /'tacticScenes'\), where\('eventId', '==', id\)/, "Szenen bleiben beim Löschen eines Termins zurück");
+  assert.match(events.slice(events.indexOf("async deleteEvent(")), /^[^}]*deleteEventCompletely\(/, "deleteEvent nutzt den gemeinsamen Löschablauf nicht");
+  const deletion = await read("angular/src/app/core/firebase/event-deletion.ts");
+  const removal = deletion.slice(deletion.indexOf("async function removeRecords("), deletion.indexOf("async function finishDeletion("));
+  assert.match(removal, /'tacticScenes'\), sdk\.where\('eventId', '==', id\)/, "Szenen bleiben beim Löschen eines Termins zurück");
 });
 
 test("copy-team: Pfad-Mapping mein-team -> U14 und Schutz vor fremden Pfaden", () => {
@@ -371,7 +381,7 @@ test("copy-team: Service-Account-Schluessel sind per .gitignore ausgeschlossen",
 
 test("Angular: Spieler loeschen entfernt Entwicklungsplaene, Abwesenheiten, Messwerte und Beobachtungen", async () => {
   const service = await read("angular/src/app/core/firebase/players.api.ts");
-  assert.match(service, /PLAYER_SUBCOLLECTIONS = \['developmentPlans', 'absences', 'measurements', 'growthReviews', 'selfReports', 'wellness', 'maturity', 'competenceObservations', 'behaviorObservations', 'extraSessions'\]/);
+  assert.match(service, /PLAYER_SUBCOLLECTIONS = \['developmentPlans', 'absences', 'measurements', 'growthReviews', 'selfReports', 'wellness', 'maturity', 'competenceObservations', 'behaviorObservations', 'selfAssessments', 'extraSessions'\]/);
   const start = service.indexOf("async deletePlayer(");
   const body = service.slice(start, service.indexOf("\n  }\n", start));
   assert.match(body, /PLAYER_SUBCOLLECTIONS\.map\(\(name\) => getDocs\(collection\(db, \.\.\.base, 'players', id, name\)\)\)/);

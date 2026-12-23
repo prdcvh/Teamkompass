@@ -220,3 +220,19 @@ test("Wer die Einwilligung dokumentiert, trägt sich selbst ein", async () => {
     await assertFails(setDoc(doc(as("pl2"), p(team, "players/p2")), { consentStatus: "granted", consentByUid: "pl2" }, { merge: true }));
   }
 });
+
+test("U19 ist ein eigenes Team (SCRUM-507): bei offener Einwilligung alles wie bisher", async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, "teams/U19/members/coach"), { role: "trainer" });
+    await setDoc(doc(db, "teams/U19/members/pl2"), { role: "player", playerId: "p2", expiresAt: null });
+    await setDoc(doc(db, "teams/U19/events/e1"), { title: "Training" });
+    await setDoc(doc(db, "teams/U19/players/p2"), { name: "p2", number: 1, consentStatus: "pending" });
+  });
+  const db = as("coach");
+  await assertSucceeds(setDoc(doc(db, p("U19", "players/p2")), { status: "Verletzt", injuryUntil: "2027-01-01" }, { merge: true }));
+  await assertSucceeds(setDoc(doc(db, p("U19", "players/p2/absences/a1")), { playerId: "p2", label: "Grippe" }));
+  await assertSucceeds(setDoc(doc(db, p("U19", "players/p2/measurements/m1")), { playerId: "p2", weight: 70 }));
+  await assertSucceeds(setDoc(doc(db, p("U19", "players/p9")), { name: "neu", status: "Angeschlagen", consentStatus: "pending" }));
+  await assertSucceeds(setDoc(doc(as("pl2"), p("U19", "events/e1/responses/p2")), { ...answer("no", "player", "krank"), playerId: "p2" }));
+});

@@ -111,11 +111,3 @@ textarea {
 .page h1 {
   overflow-wrap: anywhere;
 }
-
-/*
- * Mehrere Absätze im Hilfetext eines Info-Knopfs (<tk-info>, SCRUM-453): Seiten setzen meist `p { margin: 0 }`, dann
- * klebten die Absätze im Dialog aneinander. `:not(.tk-x)` hebt die Spezifität über die Seitenregel.
- */
-tk-info p + p:not(.tk-x) {
-  margin-block-start: var(--tk-space-2);
-}

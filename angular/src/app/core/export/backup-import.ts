@@ -45,6 +45,11 @@ export interface Backup {
   /** Angaben für den Reife-Kompass je Spieler (SCRUM-280); bei widerrufener Einwilligung ohne Größen der Eltern. */
   readonly maturity: Readonly<Record<string, Doc>>;
   /**
+   * Von Hand eingeordnete Wachstumsspitzen in der Datei (SCRUM-388). Sie werden nicht eingespielt (Name, Konto und
+   * Zeitpunkt prüfen die Regeln, sie ließen sich nur erfinden), nur für den Hinweis gezählt. Vorhandene bleiben.
+   */
+  readonly growthSpurts: number;
+  /**
    * Anstrengung und Befinden (SCRUM-138) so, wie sie in der Datei stehen (Rohdokumente je Spieler). Sie werden nicht
    * eingespielt (SCRUM-417), nur für den Hinweis gezählt: skippedReportsText.
    */
@@ -86,9 +91,11 @@ export function parseBackup(raw: Record<string, unknown>, today: string, newId: 
   const lineup = normalizeLineup(raw['lineup'], playerIds);
   const revoked = new Set(list(raw['players']).filter((doc) => isConsentRevoked(playerFromDoc(String(doc['id']), doc))).map((doc) => String(doc['id'])));
   const maturity: Record<string, Doc> = {};
+  let growthSpurts = 0;
   for (const [playerId, doc] of Object.entries((raw['maturity'] as Record<string, Doc> | undefined) ?? {})) {
     if (!playerIds.has(playerId)) continue;
     let inputs = maturityInputsFromDoc(doc);
+    if (inputs.growthSpurt) growthSpurts += 1;
     // Widerruf (SCRUM-252): die Regeln lassen dann keine Größen der Eltern mehr zu; Geschlecht und Häkchen bleiben.
     if (revoked.has(playerId)) inputs = { ...inputs, motherHeight: null, fatherHeight: null, motherHeightSource: null, fatherHeightSource: null };
     if (hasMaturityData(inputs)) maturity[playerId] = docFromMaturityInputs(playerId, inputs, inputs.updatedAt ?? '');
@@ -109,6 +116,7 @@ export function parseBackup(raw: Record<string, unknown>, today: string, newId: 
     measurements: group('measurements', 'me', (id, data) => (isFieldTestDoc(data) ? { id, ...docFromFieldTest(fieldTestFromDoc(id, data)) } : docFromMeasurement(measurementFromDoc(id, data, today)))),
     opponents: list(raw['opponents']).map((doc) => docFromOpponent(opponentFromDoc(idOf(doc, 'o'), doc))),
     maturity,
+    growthSpurts,
     selfReports: reports('selfReports'),
     wellness: reports('wellness'),
     growthReviews: restorableReviews(parseObservations(raw, 'growthReviews', playerIds), today),
@@ -176,6 +184,8 @@ export interface BackupSummary {
   readonly measurements: Split;
   /** Reife-Angaben (SCRUM-280): ohne Nachweis des Einverständnisses der Eltern lassen die Regeln kein Einspielen zu. */
   readonly maturity: { readonly restorable: number; readonly skipped: number };
+  /** Von Hand eingeordnete Wachstumsspitzen in der Datei, die nicht eingespielt werden (SCRUM-388). */
+  readonly growthSpurts: number;
   /** Wachstums-Prüfungen, Verhaltens- und Kompetenzbeobachtungen (SCRUM-411): neu angelegt bzw. aus welchem Grund nicht. */
   readonly observations: ObservationSummary;
   /** Einheiten außerhalb des Teams (SCRUM-274): fertige Zeilen für die Zusammenfassung. */
@@ -216,6 +226,7 @@ export function summarizeBackup(current: CurrentIds, file: Backup, today: string
       restorable: Object.keys(backup.maturity).filter((playerId) => canRestoreMaturity(backup.maturity[playerId], current.maturity?.get(playerId) ?? null)).length,
       skipped: Object.keys(backup.maturity).filter((playerId) => !canRestoreMaturity(backup.maturity[playerId], current.maturity?.get(playerId) ?? null)).length,
     },
+    growthSpurts: backup.growthSpurts,
     observations: observationSummary(backup, current.observations, current.revoked),
     extraSessions: extraSessionLines(backup, current.extraSessions, current.revoked, today),
     lineup: backup.lineup !== null,
@@ -252,6 +263,7 @@ export function summaryLines(summary: BackupSummary): string[] {
     line('Messungen', summary.measurements),
     summary.maturity.restorable ? `Reife-Angaben: ${summary.maturity.restorable} Spieler` : '',
     summary.maturity.skipped ? `Reife-Angaben ohne Nachweis des Einverständnisses der Eltern: ${summary.maturity.skipped} Spieler werden nicht eingespielt (bitte im Profil neu eintragen)` : '',
+    summary.growthSpurts ? `Einordnung zur Wachstumsspitze: ${summary.growthSpurts} Spieler werden nicht eingespielt – vorhandene Einträge bleiben, sonst bitte im Profil neu eintragen` : '',
     ...observationLines(summary.observations),
     ...summary.extraSessions,
     summary.lineup ? 'Startelf: wird aus der Sicherung übernommen' : '',
@@ -293,7 +305,8 @@ export function backupOperations(
     ops.push({ path: ['players', String(player['id'])], data, merge: true });
   }
   for (const event of backup.events) {
-    ops.push({ path: ['events', event.id], data: event.meta, merge: true });
+    // `deleting: null` (SCRUM-513): Ein Termin, dessen Löschen hängen blieb, nimmt nach dem Einspielen wieder Bewertungen an.
+    ops.push({ path: ['events', event.id], data: { ...event.meta, deleting: null }, merge: true });
     for (const [playerId, rating] of Object.entries(event.ratings)) {
       ops.push({ path: ['events', event.id, 'ratings', playerId], data: { ...rating, playerId }, merge: true });
       // Kopien für die Spieleransicht (SCRUM-115) wie beim Speichern einer Bewertung; die Noten mit neuem Zeitpunkt.
@@ -315,6 +328,8 @@ export function backupOperations(
     const existing = options.existingMaturity?.get(playerId) ?? null;
     if (!canRestoreMaturity(maturity, existing)) continue;
     const data: Doc = { ...maturity };
+    // Vorhandene Wachstumsspitze (SCRUM-388) unverändert mitschreiben – die Regeln lassen sie nicht einfach wegfallen.
+    if (existing && 'growthSpurt' in existing) data['growthSpurt'] = existing['growthSpurt'];
     if (maturity['parentsConsent'] === true) {
       const keep = existing?.['parentsConsent'] === true;
       for (const key of ['parentsConsentDate', 'parentsConsentBy', 'parentsConsentByUid']) {

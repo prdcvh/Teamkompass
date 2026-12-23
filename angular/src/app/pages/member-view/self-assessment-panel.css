@@ -1,0 +1,86 @@
+/* Globale Styles von <tk-self-assessment-panel> (SCRUM-406): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-self-assessment-panel {
+  display: block;
+}
+
+tk-self-assessment-panel .sa {
+  display: grid;
+  gap: var(--tk-space-3);
+  min-width: 0;
+}
+
+tk-self-assessment-panel h2,
+tk-self-assessment-panel p {
+  margin: 0;
+}
+
+tk-self-assessment-panel h2 {
+  font-size: var(--tk-text-lg);
+}
+
+tk-self-assessment-panel small {
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+}
+
+tk-self-assessment-panel .who {
+  padding: var(--tk-space-3);
+  background: var(--tk-soft-blue);
+  border-radius: var(--tk-radius-md);
+}
+
+tk-self-assessment-panel fieldset {
+  display: grid;
+  gap: var(--tk-space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+tk-self-assessment-panel legend {
+  padding: 0 0 var(--tk-space-2);
+  font-weight: 600;
+}
+
+tk-self-assessment-panel .options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tk-space-2);
+}
+
+tk-self-assessment-panel .options label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tk-space-2);
+  min-height: var(--tk-touch, 44px);
+  padding: 0 var(--tk-space-3);
+  border: 1px solid var(--tk-line);
+  border-radius: var(--tk-radius-md);
+  cursor: pointer;
+}
+
+tk-self-assessment-panel .options label:has(input:checked) {
+  background: var(--tk-soft-blue);
+  border-color: var(--tk-blue);
+}
+
+tk-self-assessment-panel .options .none {
+  color: var(--tk-muted);
+}
+
+tk-self-assessment-panel input {
+  margin: 0;
+  accent-color: var(--tk-blue);
+}
+
+tk-self-assessment-panel .actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tk-space-3);
+}
+
+tk-self-assessment-panel .error {
+  color: var(--tk-red);
+}

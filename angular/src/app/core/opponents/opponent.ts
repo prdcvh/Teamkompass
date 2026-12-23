@@ -3,6 +3,7 @@
  * Das Dokument `teams/{teamId}/opponents/{id}` ist mit der bisherigen App identisch
  * (siehe Alt-App app.js: normalizeOpponent, saveOpponent). Nur Trainer dürfen Gegner lesen und schreiben.
  */
+import { countedEvents } from '../analysis/counted-sessions';
 import type { TeamEvent } from '../events/event';
 import { formatDate, isIsoDate, todayIso } from '../shared/dates';
 
@@ -191,10 +192,10 @@ export interface OpponentRecord {
   readonly goalsAgainst: number;
 }
 
-/** Bilanz gegen einen Gegner: nur Spiele mit Ergebnis, die nicht in der Zukunft liegen; neueste zuerst. */
+/** Bilanz gegen einen Gegner: nur Spiele mit Ergebnis, die nicht in der Zukunft liegen; neueste zuerst. Doppelt eingetragene einmal (SCRUM-497). */
 export function opponentRecord(opponent: Opponent, events: readonly TeamEvent[], opponents: readonly Opponent[], today: string = todayIso()): OpponentRecord {
   const games: OpponentGame[] = [];
-  for (const event of events) {
+  for (const event of countedEvents(events)) {
     if (event.goalsFor === null || event.goalsAgainst === null || (event.date && event.date > today)) continue;
     if (opponentForEvent(event, opponents)?.id !== opponent.id) continue;
     const outcome = event.goalsFor > event.goalsAgainst ? 'Sieg' : event.goalsFor < event.goalsAgainst ? 'Niederlage' : 'Unentschieden';

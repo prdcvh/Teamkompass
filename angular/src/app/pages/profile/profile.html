@@ -170,6 +170,9 @@
       <!-- Beobachtungen mit Verhaltensankern (SCRUM-268): nur Trainer, je Trainer getrennt, kein Mittelwert. -->
       <tk-behavior-observations-card [player]="p" [items]="profile.items()" />
 
+      <!-- Selbsteinschätzung des Spielers (SCRUM-406): eigene Karte, nie mit den Beobachtungen verrechnet. -->
+      <tk-self-assessment-card [player]="p" />
+
       <!-- Einheiten außerhalb des Teams (SCRUM-274): zählen zur Belastung; Trainer und Spieler/Eltern tragen ein. -->
       <tk-extra-sessions-card [player]="p" />
 
@@ -184,6 +187,9 @@
           <article class="stat"><span>{{ card.label }}</span><strong>{{ card.value }}</strong></article>
         }
       </section>
+      @if (duplicateHint(); as hint) {
+        <p class="muted" data-testid="stats-duplicate-hint">{{ hint }}</p>
+      }
 
       @if (pointsVisible()) {
         <details class="fold points-fold">
