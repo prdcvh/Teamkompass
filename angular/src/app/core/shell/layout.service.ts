@@ -31,12 +31,13 @@ export const TABLE_MIN_WIDTH = 1280;
 
 /**
  * Signal, das wahr ist, solange das Fenster schmaler als {@link TABLE_MIN_WIDTH} ist. Muss im Injektionskontext
- * (Feld einer Komponente) aufgerufen werden; ohne matchMedia (Tests) bleibt es falsch.
+ * (Feld einer Komponente) aufgerufen werden; ohne matchMedia (Tests) bleibt es falsch. Eine Seite mit kompakterer
+ * Tabelle kann eine eigene Media-Query mitgeben.
  */
-export function injectNarrowViewport(): Signal<boolean> {
+export function injectNarrowViewport(media = `(max-width: ${TABLE_MIN_WIDTH - 1}px)`): Signal<boolean> {
   const narrow = signal(false);
   if (typeof matchMedia !== 'function') return narrow;
-  const query = matchMedia(`(max-width: ${TABLE_MIN_WIDTH - 1}px)`);
+  const query = matchMedia(media);
   narrow.set(query.matches);
   const onChange = (event: MediaQueryListEvent) => narrow.set(event.matches);
   query.addEventListener('change', onChange);

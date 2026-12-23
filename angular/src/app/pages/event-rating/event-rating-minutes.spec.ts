@@ -34,6 +34,8 @@ describe('EventRating: tatsächliche Trainingsminuten (SCRUM-271)', () => {
       expect(fixture.nativeElement.querySelector('.toolbar, .notice, .empty')).not.toBeNull();
     });
     const root = fixture.nativeElement as HTMLElement;
+    if (!mobile) root.querySelectorAll<HTMLButtonElement>('.columns button')[1].click();
+    fixture.detectChanges();
     const enter = (field: HTMLInputElement, value: string) => {
       field.value = value;
       field.dispatchEvent(new Event('change'));
@@ -43,7 +45,7 @@ describe('EventRating: tatsächliche Trainingsminuten (SCRUM-271)', () => {
   }
 
   it('Matrix: Minutenspalte beim Training; gespeichert wird der eingetragene Wert, ein Wert über der Dauer nicht', async () => {
-    const { firebase, root, enter } = await render({ duration: 90 });
+    const { firebase, root, enter } = await render({ duration: 90 }); // Spalten „Minuten & Punkte“ gewählt (SCRUM-480)
     expect([...root.querySelectorAll('th')].map(text)).toContain('Min.');
     const input = root.querySelector<HTMLInputElement>('input[aria-label="Trainingsminuten: Jonas Keller"]')!;
     expect(input.value).toBe('70');

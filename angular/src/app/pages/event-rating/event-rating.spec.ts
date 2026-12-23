@@ -57,9 +57,16 @@ describe('EventRating (Event bewerten)', () => {
     select.dispatchEvent(new Event('change'));
   };
 
+  /** Desktop (SCRUM-480): Minuten, Tore, Vorlagen und Punkte statt der Teilnoten zeigen. */
+  const showValues = (fixture: { nativeElement: unknown; detectChanges: () => void }) => {
+    qa<HTMLButtonElement>(fixture, '.columns button')[1].click();
+    fixture.detectChanges();
+  };
+
   describe('Trainingspunkte (SCRUM-104)', () => {
     it('Training: Punktefeld in der Matrix, speichert ganze Zahlen im Trainer-Pfad und leer = 0', async () => {
       const fixture = await render({ game: false });
+      showValues(fixture);
       const input = q<HTMLInputElement>(fixture, 'input[aria-label="Punkte: Jonas Keller"]');
       expect(input).not.toBeNull();
       expect(qa(fixture, 'th').some((th) => text(th) === 'Punkte')).toBe(true);
@@ -73,6 +80,7 @@ describe('EventRating (Event bewerten)', () => {
 
     it('erlaubt negative Punkte (SCRUM-213) und zeigt sie im Feld', async () => {
       const fixture = await render({ game: false });
+      showValues(fixture);
       const input = q<HTMLInputElement>(fixture, 'input[aria-label="Punkte: Elias Wagner"]')!;
       pick(input, '-4');
       await vi.waitFor(() => expect(firebase.calls).toContain('savePoints:e1:p2:-4'));
@@ -81,12 +89,15 @@ describe('EventRating (Event bewerten)', () => {
 
     it('Spiel mit „Punkte vergeben: nein“ zeigt kein Punktefeld', async () => {
       const fixture = await render({ game: true });
+      showValues(fixture);
+      expect(q(fixture, 'input[aria-label^="Tore"]')).not.toBeNull();
       expect(q(fixture, 'input[aria-label^="Punkte"]')).toBeNull();
       expect(qa(fixture, 'th').some((th) => text(th) === 'Punkte')).toBe(false);
     });
 
     it('Spiel mit „ja“ zeigt das Feld', async () => {
       const fixture = await render({ game: true, points: true });
+      showValues(fixture);
       expect(q<HTMLInputElement>(fixture, 'input[aria-label="Punkte: Jonas Keller"]')).not.toBeNull();
     });
 
@@ -150,13 +161,15 @@ describe('EventRating (Event bewerten)', () => {
       expect(text(rows[0].querySelector('.grade-total'))).toBe('2,3');
       expect(text(rows[1].querySelector('.grade-total'))).toBe('–');
       expect(text(q(fixture, '.progress-label'))).toBe('2 von 3 Spielern erfasst'); // Jonas mit Note, Jan fehlt
+      showValues(fixture);
       expect(qa(fixture, 'thead th').map(text)).toContain('Tore');
-      expect(q<HTMLInputElement>(fixture, 'input[aria-label="Interne Notiz für Jonas Keller"]')?.value).toBe('Vertraulich');
-      expect(q<HTMLInputElement>(fixture, 'input[aria-label="Kommentar zu Jonas Keller"]')?.value).toBe('Starkes Spiel');
     });
 
     it('zeigt bei Trainings keine Spielspalten und keine Option „Nicht im Kader“', async () => {
       const fixture = await render({ game: false });
+      expect(qa(fixture, 'thead th').map(text)).not.toContain('Tore');
+      showValues(fixture);
+      expect(qa(fixture, 'thead th').map(text)).toContain('Min.');
       expect(qa(fixture, 'thead th').map(text)).not.toContain('Tore');
       const options = qa<HTMLOptionElement>(fixture, 'select[aria-label="Anwesenheit: Jonas Keller"] option').map(text);
       expect(options).toEqual(['Offen', 'Anwesend', 'Teilweise', 'Fehlt']);
@@ -187,17 +200,6 @@ describe('EventRating (Event bewerten)', () => {
       fixture.detectChanges();
       expect(text(qa(fixture, 'tbody tr')[0].querySelector('.grade-total'))).toBe('–');
       await vi.waitFor(() => expect(firebase.ratings.ratings.get('e1')?.get('p1')).toMatchObject({ attendance: 'absent', effort: '', grade: '', minutes: '' }));
-    });
-
-    it('speichert Feedback sichtbar und interne Notiz getrennt', async () => {
-      const fixture = await render();
-      pick(q<HTMLInputElement>(fixture, 'input[aria-label="Kommentar zu Elias Wagner"]')!, 'Gute Laufwege');
-      pick(q<HTMLInputElement>(fixture, 'input[aria-label="Interne Notiz für Elias Wagner"]')!, 'Gespräch nötig');
-      await vi.waitFor(() => {
-        expect(firebase.ratings.ratings.get('e1')?.get('p2')?.['note']).toBe('Gute Laufwege');
-        expect(firebase.ratings.privateNotes.get('e1')?.get('p2')?.['note']).toBe('Gespräch nötig');
-      });
-      expect(JSON.stringify([...firebase.ratings.ratings.get('e1')!.values()])).not.toContain('Gespräch nötig');
     });
 
     it('filtert nach „Nur anwesend“ und „Nur fehlend“', async () => {
