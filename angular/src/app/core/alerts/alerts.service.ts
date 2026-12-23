@@ -31,8 +31,10 @@ const EMPTY: AlertResult = { hints: [], log: [] };
  *   Bewertungen und Teameinstellungen darf Medizin nicht lesen: Sie bekommt nur die beiden Befindens-Regeln, immer
  *   eingeschaltet.
  * Ist das Befinden eines Spielers nicht lesbar, schweigen die Befindens-Regeln für ihn.
+ * Nach einem Widerruf gilt nicht Lesbares nie als „nichts gespeichert“: Der Hinweis nennt, was nicht geprüft werden
+ * konnte (SCRUM-500, Einheiten außerhalb des Teams: SCRUM-464).
  * - Trainer zusätzlich: die Trainerprüfungen „Wachstum und Belastung“ (SCRUM-257) je Spieler, damit ein geprüfter
- *   Hinweis nicht wieder erscheint. Nicht lesbar = keine Prüfung bekannt (der Hinweis bleibt sichtbar).
+ *   Hinweis nicht wieder erscheint. Nicht lesbar = keine Prüfung bekannt (der Wachstumshinweis bleibt sichtbar).
  */
 @Injectable({ providedIn: 'root' })
 export class AlertsService {
@@ -53,12 +55,14 @@ export class AlertsService {
   /** Befinden je Spieler (fehlt, solange nicht geladen oder nicht lesbar). */
   private readonly wellness = signal<ReadonlyMap<string, readonly WellnessEntry[]>>(new Map());
   private readonly failed = signal<ReadonlySet<string>>(new Set());
-  /** Trainerprüfungen je Spieler (nur Trainer); ein Eintrag (auch leer) heißt: Antwort da oder nicht lesbar. */
-  private readonly reviews = signal<ReadonlyMap<string, readonly GrowthReview[]>>(new Map());
+  /** Befinden nur leer aus dem Zwischenspeicher: noch nicht geprüft, ob etwas gespeichert ist. */
+  private readonly unconfirmed = signal<ReadonlySet<string>>(new Set());
+  /** Trainerprüfungen je Spieler (nur Trainer); ein Eintrag heißt: Antwort da, `null` = nicht prüfbar. */
+  private readonly reviews = signal<ReadonlyMap<string, readonly GrowthReview[] | null>>(new Map());
 
   /**
    * Reife-Kompass-Angaben je Spieler mit widerrufener Einwilligung (SCRUM-304, nur Trainer; Medizin darf das Dokument
-   * nicht lesen). Ein Eintrag (auch leer) heißt: Antwort da oder nicht lesbar.
+   * nicht lesen). Ein Eintrag heißt: Antwort da, `null` = nicht prüfbar.
    */
   private readonly maturity = signal<ReadonlyMap<string, MaturityInputs | null>>(new Map());
 
@@ -115,12 +119,22 @@ export class AlertsService {
         growthReviews: reviews.get(entry.player.id) ?? null,
         maturity: maturity.get(entry.player.id) ?? null,
         storedExtraSessions: this.revokedExtra.counts().get(entry.player.id),
+        uncheckedHealth: isConsentRevoked(entry.player) ? this.uncheckedHealth(entry.player.id) : [],
       }));
       return evaluateAlerts(players, this.team.events(), this.settings.alertSwitches(), 'trainer', today);
     }
     const players: AlertPlayerData[] = this.squad.players().map((player) => ({ player, items: null, absences: [], measurements: [], wellness: wellness.get(player.id) ?? null }));
     return evaluateAlerts(players, [], DEFAULT_ALERT_SWITCHES, 'physio', today);
   });
+
+  /** Nach einem Widerruf: was nicht geprüft werden konnte (Wortlaut im Hinweis). */
+  private uncheckedHealth(playerId: string): string[] {
+    return [
+      this.maturity().get(playerId) === null ? 'Angaben für den Reife-Kompass' : '',
+      this.reviews().get(playerId) === null ? 'Prüfungen „Wachstum und Belastung“' : '',
+      this.failed().has(playerId) || this.unconfirmed().has(playerId) ? 'Befinden-Angaben' : '',
+    ].filter(Boolean);
+  }
 
   private readonly unsubscribers = new Map<string, () => void>();
   /** Abos, deren Start (Promise) noch läuft. */
@@ -186,12 +200,13 @@ export class AlertsService {
     this.active.set(false);
     this.wellness.set(new Map());
     this.failed.set(new Set());
+    this.unconfirmed.set(new Set());
     this.reviews.set(new Map());
     this.maturity.set(new Map());
     this.revokedExtra.reconcile([]);
   }
 
-  /** Reife-Kompass-Angaben der Spieler mit widerrufener Einwilligung abonnieren (nur Trainer). Fehler: als „keine Angaben bekannt“ behandeln. */
+  /** Reife-Kompass-Angaben der Spieler mit widerrufener Einwilligung abonnieren (nur Trainer). Fehler oder nur leer aus dem Zwischenspeicher: nicht prüfbar. */
   private reconcileMaturity(ids: readonly string[]): void {
     const keep = new Set(ids);
     for (const [id, unsubscribe] of this.maturityUnsubscribers) {
@@ -215,9 +230,10 @@ export class AlertsService {
       this.maturityApi
         .watchMaturity(
           playerId,
-          (data) => {
+          (data, meta) => {
             if (generation !== this.generation) return;
-            this.maturity.update((map) => new Map(map).set(playerId, data ? maturityInputsFromDoc(data) : null));
+            // Leer aus dem Zwischenspeicher heißt nicht „nichts gespeichert“ (wie bei den Einheiten, SCRUM-464).
+            this.maturity.update((map) => new Map(map).set(playerId, !data && meta.fromCache ? null : maturityInputsFromDoc(data)));
           },
           fail,
         )
@@ -233,7 +249,7 @@ export class AlertsService {
     }
   }
 
-  /** Trainerprüfungen je Spieler abonnieren (nur Trainer). Fehler: als „keine Prüfung bekannt“ behandeln. */
+  /** Trainerprüfungen je Spieler abonnieren (nur Trainer). Fehler oder nur leer aus dem Zwischenspeicher: nicht prüfbar. */
   private reconcileReviews(ids: readonly string[]): void {
     const keep = new Set(ids);
     for (const [id, unsubscribe] of this.reviewUnsubscribers) {
@@ -249,16 +265,16 @@ export class AlertsService {
       const fail = (error: unknown) => {
         if (generation !== this.generation) return;
         console.warn('Prüfungen Wachstum und Belastung nicht lesbar', error);
-        this.reviews.update((map) => new Map(map).set(playerId, []));
+        this.reviews.update((map) => new Map(map).set(playerId, null));
       };
       this.recordsApi
         .watchPlayerRecords(
           playerId,
           'growthReviews',
-          (docs) => {
+          (docs, meta) => {
             if (generation !== this.generation) return;
             const list = docs.map((entry) => growthReviewFromDoc(entry.id, entry.data)).filter((entry): entry is GrowthReview => entry !== null);
-            this.reviews.update((map) => new Map(map).set(playerId, list));
+            this.reviews.update((map) => new Map(map).set(playerId, docs.length === 0 && meta.fromCache ? null : list));
           },
           fail,
         )
@@ -282,6 +298,7 @@ export class AlertsService {
       this.unsubscribers.delete(id);
       this.wellness.update((map) => without(map, id));
       this.failed.update((set) => withoutKey(set, id));
+      this.unconfirmed.update((set) => withoutKey(set, id));
     }
     const generation = this.generation;
     for (const id of ids) {
@@ -292,9 +309,10 @@ export class AlertsService {
         .watchSelfReports(
           id,
           'wellness',
-          (docs) => {
+          (docs, meta) => {
             if (generation !== this.generation) return;
             this.wellness.update((map) => new Map(map).set(id, docs.map((entry) => wellnessFromDoc(entry.id, entry.data))));
+            this.unconfirmed.update((set) => (docs.length === 0 && meta.fromCache ? new Set(set).add(id) : withoutKey(set, id)));
             this.failed.update((set) => withoutKey(set, id));
           },
           (error) => {
