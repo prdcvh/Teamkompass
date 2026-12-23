@@ -8,15 +8,18 @@
  * - Spiele gegen verschiedene (eingetragene) Gegner zählen alle, z. B. ein Turnier, bei dem jedes Spiel mit der
  *   Turnier-Anfangszeit angelegt ist. Der Trainer sieht trotzdem den Hinweis.
  * - Einheiten außerhalb des Teams (extra-sessions.ts) haben ihre eigene Doppelregel und bleiben hier außen vor.
+ * Spielstatistik, Anwesenheit und Noten nutzen dieselbe Regel (counted-sessions.ts, SCRUM-497).
  * „Zwei sehr harte Einheiten“ (hard-sessions.ts) bekommt weiter alle Einträge und behandelt gleichzeitige als einen Block.
  */
 import type { TeamEvent } from '../events/event';
 import type { EventRating } from '../profile/profile';
 import { formatDate } from '../shared/dates';
 
-export interface DuplicateSessions {
+export interface DuplicateSessions<T = EventRating> {
   /** Diese Einträge gehen nicht in die Belastung ein. */
-  readonly dropped: ReadonlySet<EventRating>;
+  readonly dropped: ReadonlySet<T>;
+  /** Nicht gezählter Eintrag → der Eintrag, der für ihn zählt. */
+  readonly replacedBy: ReadonlyMap<T, T>;
   /** Zeitpunkte mit mehreren Einträgen; `merged`: mindestens einer davon zählt nicht. Neueste zuerst. */
   readonly slots: readonly { readonly type: TeamEvent['type']; readonly date: string; readonly startTime: string; readonly merged: boolean }[];
 }
@@ -24,9 +27,9 @@ export interface DuplicateSessions {
 const opponent = (event: TeamEvent) => (event.type === 'Spiel' ? (event.opponent ?? '').trim().toLowerCase() : '');
 const sameOpponent = (a: TeamEvent, b: TeamEvent) => !opponent(a) || !opponent(b) || opponent(a) === opponent(b);
 
-/** @param measure Belastung und Minuten eines Eintrags; `null` ohne Teilnahme (zählt ohnehin nicht). */
-export function findDuplicateSessions(items: readonly EventRating[], measure: (item: EventRating) => { load: number; minutes: number } | null): DuplicateSessions {
-  const bySlot = new Map<string, { item: EventRating; load: number; minutes: number }[]>();
+/** @param measure Belastung und Minuten eines Eintrags; `null`, wenn er ohnehin nicht zählt (z. B. ohne Teilnahme). */
+export function findDuplicateSessions<T extends { readonly event: TeamEvent }>(items: readonly T[], measure: (item: T) => { load: number; minutes: number } | null): DuplicateSessions<T> {
+  const bySlot = new Map<string, { item: T; load: number; minutes: number }[]>();
   for (const item of items) {
     const { date, startTime, type } = item.event;
     const measured = startTime ? measure(item) : null;
@@ -34,24 +37,28 @@ export function findDuplicateSessions(items: readonly EventRating[], measure: (i
     const key = `${date}|${startTime}|${type}`;
     bySlot.set(key, [...(bySlot.get(key) ?? []), { item, ...measured }]);
   }
-  const dropped = new Set<EventRating>();
+  const replacedBy = new Map<T, T>();
   const slots: DuplicateSessions['slots'][number][] = [];
   for (const entries of bySlot.values()) {
     if (entries.length < 2) continue;
-    const kept: EventRating[] = [];
+    const kept: T[] = [];
     for (const { item } of [...entries].sort((a, b) => b.load - a.load || b.minutes - a.minutes || a.item.event.id.localeCompare(b.item.event.id))) {
-      if (kept.some((other) => sameOpponent(other.event, item.event))) dropped.add(item);
+      const same = kept.find((other) => sameOpponent(other.event, item.event));
+      if (same) replacedBy.set(item, same);
       else kept.push(item);
     }
     const { type, date, startTime } = entries[0].item.event;
     slots.push({ type, date, startTime: startTime!, merged: kept.length < entries.length });
   }
   slots.sort((a, b) => b.date.localeCompare(a.date) || b.startTime.localeCompare(a.startTime));
-  return { dropped, slots };
+  return { dropped: new Set(replacedBy.keys()), replacedBy, slots };
 }
 
 /** So viele Zeitpunkte nennt der Hinweis höchstens, der Rest als Anzahl. */
 const NAMED_SLOTS = 2;
+
+/** Was der Trainer bei einem Doppeleintrag prüfen kann – gleicher Wortlaut bei Belastung und Statistik. */
+export const DUPLICATE_CHECK = 'Unter „Events“ prüfen, ob ein Termin doppelt angelegt ist, und den überzähligen löschen.';
 
 /** Hinweistext für den Trainer; leer, wenn es nichts Doppeltes gibt. */
 export function duplicateSessionsText(slots: DuplicateSessions['slots']): string {

@@ -9,6 +9,7 @@ import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { Dialog } from '../../ui/dialog/dialog';
 import { Icon } from '../../ui/icon/icon';
+import { InfoButton } from '../../ui/info-button/info-button';
 import { InviteDialog } from './invite-dialog';
 
 export type AccessTab = 'players' | 'scouts' | 'physios';
@@ -31,7 +32,7 @@ export function tabOf(entry: AccessEntry): AccessTab {
  */
 @Component({
   selector: 'app-access',
-  imports: [RouterLink, Button, Card, Dialog, Icon, InviteDialog],
+  imports: [RouterLink, Button, Card, Dialog, Icon, InfoButton, InviteDialog],
   templateUrl: './access.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

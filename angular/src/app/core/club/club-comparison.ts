@@ -12,6 +12,7 @@
  */
 import { TRAINING_FOCUSES, type TeamEvent } from '../events/event';
 import { teamStats, trainingFocusCounts, isPastOrToday } from '../analysis/analysis';
+import { countedEvents, countedItems } from '../analysis/counted-sessions';
 import { averageGrade, gradedEvents } from '../profile/profile';
 import type { PlayerData, RatingsByEvent } from '../team/team';
 import { roundGrade } from '../ratings/rating';
@@ -83,7 +84,7 @@ function rate(attended: number, total: number): number | null {
 
 /** Teilnahmequote eines Spielers: wie `teamStats` (ohne „Offen“ und „Nicht im Kader“, nur Termine bis heute). */
 export function playerAttendanceRate(items: PlayerData['items'], today: string): number | null {
-  const set = items
+  const set = countedItems(items)
     .filter(({ event, rating }) => rating && isPastOrToday(event, today) && rating.attendance !== 'excluded' && rating.attendance !== 'open')
     .map(({ rating }) => rating!.attendance);
   return rate(set.filter((attendance) => attendance === 'present' || attendance === 'limited').length, set.length);
@@ -132,7 +133,7 @@ export function comparisonFromTeam(
       attendanceRate: hasAttendance ? stats.attendanceRate : null,
       avgExertion: stats.avgIntensity,
       avgGrade: stats.avgGrade,
-      trainings: past.filter((event) => event.type === 'Training').length,
+      trainings: countedEvents(past).filter((event) => event.type === 'Training').length,
       games: stats.games,
       focus: Object.fromEntries(TRAINING_FOCUSES.map((name) => [name, focus[name] ?? 0])),
     },

@@ -45,6 +45,25 @@ describe('Profile (Spielerprofil)', () => {
     expect(labels(qa(fixture, '.bars')[1])).toEqual(['Anwesend 2/2', 'Teilweise 0/2', 'Fehlt 0/2', 'Nicht im Kader 0/2']);
   });
 
+  it('doppelt eingetragenes Spiel: Statistik zählt einmal, Hinweis für den Trainer, Historie zeigt beide (SCRUM-497)', async () => {
+    const stats = (fixture: Parameters<typeof qa>[0]) => Object.fromEntries(qa(fixture, '.stat').map((el) => [text(el.querySelector('span')), text(el.querySelector('strong'))]));
+    const fixture = await render({
+      setup: (fb) => {
+        const game = { ...fb.events.events.get('e2'), startTime: '15:00' };
+        fb.events.events.set('e2', game);
+        fb.events.events.set('e2b', game);
+        fb.ratings.ratings.set('e2b', new Map(fb.ratings.ratings.get('e2')));
+      },
+    });
+    expect(stats(fixture)).toMatchObject({ 'Bewertete Events': '2', Teilnahmen: '2', 'Tore + Vorlagen': '2 + 1', 'Min./Spiel': '80' });
+    expect(text(q(fixture, '[data-testid="stats-duplicate-hint"]'))).toBe('Möglicher Doppeleintrag (Spiel am 08.09.2026, 15:00 Uhr): nur einmal gezählt. Unter „Events“ prüfen, ob ein Termin doppelt angelegt ist, und den überzähligen löschen.');
+    expect(text(q(fixture, '.history-fold summary'))).toBe('Eventhistorie · 3');
+  });
+
+  it('ohne Doppeleintrag kein Hinweis bei der Statistik (SCRUM-497)', async () => {
+    expect(q(await render(), '[data-testid="stats-duplicate-hint"]')).toBeNull();
+  });
+
   it('zeigt die Belastungskurve (Müdigkeit, Fitness, Form) und den Hinweis, dass die Ampel keine Verletzungswahrscheinlichkeit ist (SCRUM-176)', async () => {
     const fixture = await render();
     const card = q(fixture, 'tk-load-curve-card');
