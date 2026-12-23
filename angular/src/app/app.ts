@@ -8,10 +8,11 @@ import { SplashService } from './core/device/splash.service';
 import { TextSizeService } from './core/device/text-size.service';
 import { LiveOutboxService } from './core/live/live-outbox.service';
 import { Button } from './ui/button/button';
+import { Toast } from './ui/toast/toast';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, Button],
+  imports: [RouterOutlet, Button, Toast],
   templateUrl: './app.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

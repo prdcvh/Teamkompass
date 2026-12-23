@@ -1,0 +1,71 @@
+<section data-testid="sg-list">
+  <h2>Gruppierte Liste und Listenzeile</h2>
+  <div class="stack groups">
+    <tk-list-group heading="Kader" [level]="3" note="Die ganze Zeile ist antippbar.">
+      <button tkRow note="Mittelfeld" [number]="8" value="2,1">Spieler A</button>
+      <button tkRow note="Sturm" [number]="11">Spieler mit einem sehr langen Namen, der nicht in eine Zeile passt<tk-status label="Verletzt" /></button>
+      @if (visible()) {
+        <div><button tkRow note="Mit Menü für seltene Aktionen" [number]="4" [arrow]="false">Spieler C</button><tk-menu label="Aktionen für Spieler C" [items]="actions" /></div>
+      }
+    </tk-list-group>
+    <tk-list-group heading="App" [level]="3">
+      <a tkRow href="/styleguide" icon="shield">Datenschutz</a>
+      <label tkRow icon="calendar">Erinnerungen<input tkSwitch checked /></label>
+      <div tkRow icon="users" value="18 Spieler">Nur Anzeige</div>
+      <button tkRow icon="logout" [danger]="true" [arrow]="false">Abmelden</button>
+    </tk-list-group>
+    <tk-list-group heading="Zustände" [level]="3">
+      <button tkRow icon="user">Normal</button>
+      <button tkRow icon="user" sgShow="pressed">Gedrückt</button>
+      <button tkRow icon="user" sgShow="focus">Mit Fokus</button>
+      <button tkRow icon="user" note="Noch nicht verfügbar" disabled>Deaktiviert</button>
+      <button tkRow icon="user" error="Nicht gespeichert. Tippen, um es erneut zu versuchen.">Mit Fehler</button>
+    </tk-list-group>
+  </div>
+</section>
+
+<section data-testid="sg-menu">
+  <h2>Menü „…“</h2>
+  <div class="states">
+    <div><span class="note">Normal</span><tk-menu label="Weitere Aktionen" [items]="actions" /></div>
+    <div><span class="note">Gedrückt</span><tk-menu label="Weitere Aktionen, gedrückt" sgShow="pressed" sgOn="button" [items]="actions" /></div>
+    <div><span class="note">Mit Fokus</span><tk-menu label="Weitere Aktionen, mit Fokus" sgShow="focus" sgOn="button" [items]="actions" /></div>
+    <div><span class="note">Deaktiviert</span><tk-menu label="Weitere Aktionen, deaktiviert" disabled [items]="actions" /></div>
+  </div>
+</section>
+
+<section data-testid="sg-toast">
+  <h2>Kurzmeldung</h2>
+  <div class="row">
+    <button tkButton type="button" (click)="toast.show('Gespeichert')">„Gespeichert“</button>
+    <button tkButton type="button" (click)="remove()">„Gelöscht – Rückgängig“</button>
+    <button tkButton type="button" (click)="toast.show('Nicht gespeichert', { tone: 'error', action: { label: 'Erneut versuchen', run: retry } })">Fehler</button>
+  </div>
+</section>
+
+<section data-testid="sg-status">
+  <h2>Abzeichen, Status, Fortschritt</h2>
+  <div class="row">
+    <tk-chip>Ø 2,1</tk-chip>
+    <tk-chip tone="green">Fit</tk-chip>
+    <tk-chip tone="amber">Angeschlagen</tk-chip>
+    <tk-chip tone="blue">Beobachten</tk-chip>
+    <tk-chip tone="red">Verletzt</tk-chip>
+  </div>
+  <div class="row">
+    @for (status of statuses; track status) {
+      <tk-status [label]="status" />
+    }
+    <tk-status label="Gesperrt" tone="red" />
+  </div>
+  <div class="stack">
+    <tk-progress label="Bewertung" [text]="done() + ' von 18 bewertet'" [value]="done()" [max]="18" />
+    <tk-progress label="Noch nichts erfasst" [value]="0" />
+    <tk-progress label="Kapazität" text="fast voll" tone="amber" [value]="92" />
+  </div>
+</section>
+
+<section data-testid="sg-empty">
+  <h2>Leerer Zustand</h2>
+  <tk-empty icon="calendar" text="Noch keine Events geplant." actionLabel="Event anlegen" [allowAction]="true" (action)="toast.show('Aktion ausgelöst')" />
+</section>

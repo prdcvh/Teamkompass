@@ -297,6 +297,30 @@ CSS-Dateien, `tests/responsive.test.mjs` misst die fertigen Seiten.
 - **Diagramme:** `<svg appChartLabels>` hält Beschriftungen bei mindestens 12 px und blendet Datumsangaben aus, die sich
   sonst überdecken.
 
+## Bausteine (SCRUM-314)
+
+Unter `src/app/ui/`, alle Zustände unter `/styleguide`. Erst hier nachsehen, bevor eine Seite eigene Zeilen, Filter oder
+Schalter baut; die Nutzung steht als Beispiel über jeder Klasse.
+
+| Wofür | Baustein |
+|---|---|
+| Knopf | `tkButton` mit `variant` `primary`, `neutral`, `ghost` (dezent) oder `danger` (löscht/entzieht), `size="icon"` (mit `aria-label`), `[loading]`, `truncate` |
+| Zeile, ganz antippbar | `tkRow` auf `a`, `button`, `label` (Zeile mit Schalter) oder `div` (nur Anzeige) |
+| Zeilen in einer Fläche | `<tk-list-group heading="…">`, in Karte oder Dialog `flat` |
+| Eine von 2–5 Möglichkeiten | `<tk-segmented>`; wechselt er ganze Bereiche, `panel` setzen (dann Reiter) |
+| Mehrere Filter an/aus | `<tk-filter-chips>` |
+| An/aus, gilt sofort | `<input tkSwitch>` |
+| Eingabe mit Hilfetext und Fehler | `<tk-field>` mit `tkInput` oder `<tk-segmented>` |
+| Leere Liste oder Seite | `<tk-empty icon="…">`; ohne `icon` die kleine Zeile |
+| „Gespeichert“, „Gelöscht – Rückgängig“ | `ToastService.show()`, erst nachdem ein Dialog zu ist |
+| Seltene Aktionen | `<tk-menu>` neben der Zeile |
+| Abzeichen, Status, Fortschritt | `<tk-chip>`, `<tk-status>`, `<tk-progress>` |
+
+„Gedrückt“ und „Mit Fokus“ im CSS als `:is(:active, [data-show='pressed'])` und `:is(:focus-visible, [data-show='focus'])`
+schreiben: `data-show` setzt nur der Styleguide (`sgShow`). `tests/ui-checks.mjs` prüft im Browser Tippflächen (44 × 44 px),
+Tastatur, Rollen und Namen. Der Test für den CSS-Bezug trennt an jedem Komma: Selektorlisten ausschreiben, statt sie in
+`:is()` mit Komma an den Baustein zu hängen, wenn ein Teil nicht mit dem Baustein beginnt.
+
 ## Wetter, Kleidung, Erinnerung
 
 Architektur, Blaze-/Budget-Hinweis, geplantes Function-Deployment und die Schwellenwerte der Kleidungsempfehlung:

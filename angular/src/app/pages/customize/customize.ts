@@ -7,14 +7,15 @@ import { CurrentTeam } from '../../core/team/current-team.service';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { InfoButton } from '../../ui/info-button/info-button';
+import { Switch } from '../../ui/switch/switch';
 
 /**
  * „Anpassung“ (SCRUM-479, Figma „08 App anpassen“): optionale Module ein- und ausblenden, je Trainer und Team. Jeder
- * Haken gilt sofort. Wer ein ausgeblendetes Modul direkt aufruft, landet mit einem Hinweis hier (`moduleGuard`).
+ * Schalter gilt sofort. Wer ein ausgeblendetes Modul direkt aufruft, landet mit einem Hinweis hier (`moduleGuard`).
  */
 @Component({
   selector: 'app-customize',
-  imports: [Button, Card, InfoButton, RouterLink],
+  imports: [Button, Card, InfoButton, RouterLink, Switch],
   templateUrl: './customize.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -35,7 +36,7 @@ export class Customize {
   protected async toggle(id: ModuleId, event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
     await this.modules.setVisible(id, input.checked);
-    // Schlägt das Speichern sofort fehl, sieht die Bindung keine Änderung: Haken von Hand auf den gültigen Stand setzen.
+    // Schlägt das Speichern sofort fehl, sieht die Bindung keine Änderung: Schalter von Hand auf den gültigen Stand setzen.
     input.checked = this.modules.isVisible(id);
   }
 }

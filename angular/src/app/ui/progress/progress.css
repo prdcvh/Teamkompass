@@ -1,0 +1,56 @@
+/* Globale Styles von <tk-progress> (SCRUM-314): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-progress {
+  display: grid;
+  gap: var(--tk-space-1);
+}
+
+tk-progress > .head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--tk-space-3);
+  justify-content: space-between;
+  font-size: var(--tk-text-sm);
+}
+
+tk-progress > .head > .label {
+  font-weight: 600;
+}
+
+tk-progress > .head > .value {
+  color: var(--tk-muted);
+}
+
+/* Der Rand hält die leere Bahn sichtbar (3 : 1), auch bei 0 %. */
+tk-progress > .track {
+  display: block;
+  height: 0.625rem;
+  overflow: hidden;
+  background: var(--tk-surface);
+  border: 1px solid var(--tk-line-strong);
+  border-radius: var(--tk-radius-pill);
+}
+
+tk-progress > .track > .fill {
+  display: block;
+  height: 100%;
+  background: var(--tk-green-fill);
+}
+
+tk-progress[data-tone='red'] > .track > .fill {
+  background: var(--tk-red-fill);
+}
+
+tk-progress[data-tone='amber'] > .track > .fill {
+  background: var(--tk-amber-fill);
+}
+
+tk-progress[data-tone='blue'] > .track > .fill {
+  background: var(--tk-blue-fill);
+}
+
+@media (forced-colors: active) {
+  tk-progress > .track > .fill {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+}

@@ -1,0 +1,37 @@
+/* Globale Styles von <tk-field> (SCRUM-314): Regel in angular/README.md, „Styles: global statt in der Komponente“.
+   Kindkombinator „>“, weil der Baustein fremde Inhalte (das Bedienelement) durchreicht. */
+tk-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--tk-space-1);
+}
+
+tk-field > .label {
+  justify-self: start;
+  font-size: var(--tk-text-sm);
+  font-weight: 600;
+}
+
+tk-field > :is(.hint, .error) {
+  margin: 0;
+  font-size: var(--tk-text-sm);
+  line-height: var(--tk-leading-snug);
+}
+
+tk-field > .hint {
+  color: var(--tk-muted);
+}
+
+tk-field > .error {
+  color: var(--tk-red);
+  font-weight: 600;
+}
+
+tk-field > .tk-input[aria-invalid='true'] {
+  border: 2px solid var(--tk-red);
+}
+
+tk-field > .tk-input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
