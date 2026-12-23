@@ -134,8 +134,8 @@ test("Kennzeichen und Termine aendern nur Trainer; eine Teilaenderung legt einen
   }
   const coach = as("coachA");
   await assertSucceeds(setDoc(doc(coach, t("events/neu")), event(), { merge: true }));
-  await assertSucceeds(setDoc(doc(coach, t("events/neu")), { warmup: "FIFA 11+ Kids" }, { merge: true }));
-  await assertFails(setDoc(doc(coach, t("events/nie")), { warmup: "FIFA 11+ Kids" }, { merge: true }));
+  await assertSucceeds(setDoc(doc(coach, t("events/neu")), { warmup: "11+ Kids" }, { merge: true }));
+  await assertFails(setDoc(doc(coach, t("events/nie")), { warmup: "11+ Kids" }, { merge: true }));
   await assertSucceeds(updateDoc(doc(coach, t("events/weg")), { deleting: deleteField() }));
   await assertSucceeds(saveRating(coach, "weg", "p1"));
 });
@@ -182,7 +182,7 @@ test("Tab ohne Netz sendet erst nach dem Loeschen: abgelehnt, lokal zurueckgenom
   await getDoc(doc(tab, t("events/e1")));
   await disableNetwork(tab);
   const outcome = (pending) => pending.then(() => "gespeichert", (error) => error.code);
-  const late = [saveRating(tab, "e1", "p1"), saveNote(tab, "e1", "p1"), scene(tab, "e1"), updateDoc(doc(tab, t("events/e1")), { title: "Neu" }), setDoc(doc(tab, t("events/e1")), { warmup: "FIFA 11+ Kids" }, { merge: true })].map(outcome);
+  const late = [saveRating(tab, "e1", "p1"), saveNote(tab, "e1", "p1"), scene(tab, "e1"), updateDoc(doc(tab, t("events/e1")), { title: "Neu" }), setDoc(doc(tab, t("events/e1")), { warmup: "11+ Kids" }, { merge: true })].map(outcome);
   await deleteEventCompletely(context(as("coachA")), "e1");
   await enableNetwork(tab);
   const codes = await Promise.all(late);

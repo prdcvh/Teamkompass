@@ -104,6 +104,16 @@ describe('PlanningService: Serie ändern und löschen', () => {
     expect(futureIds()).toHaveLength(5);
   });
 
+  it('behält einen Termin, der erst nach der Prüfung bewertet wurde, und sagt das (SCRUM-513)', async () => {
+    const { planning, saved } = await setup();
+    const rated = seriesEventId(saved.id, '2026-11-10');
+    firebase.events.ratedMeanwhile.add(rated);
+    planning.saveSeries({ ...base, id: saved.id, endDate: '2026-11-03' });
+    await finished(planning);
+    expect(planning.run().text).toBe('7 Termine wurden entfernt. 1 Termin blieb unverändert, weil er bewertet oder von Hand geändert wurde.');
+    expect(firebase.events.events.has(rated)).toBe(true);
+  });
+
   it('wechselt den Wochentag: alte künftige Termine weg, neue am neuen Tag', async () => {
     const { planning, saved } = await setup();
     planning.saveSeries({ ...base, id: saved.id, weekday: 4, endDate: '2026-11-12' });
