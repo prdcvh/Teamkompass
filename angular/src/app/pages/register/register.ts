@@ -5,6 +5,7 @@ import { MIN_PASSWORD_LENGTH } from '../../core/access/access';
 import { AGE_GROUPS, formatInviteCode, normalizeInviteCode, suggestTeamName } from '../../core/registration/registration';
 import { RegistrationService } from '../../core/registration/registration.service';
 import { Button } from '../../ui/button/button';
+import { InfoButton } from '../../ui/info-button/info-button';
 
 const ACCOUNT_PARAM = 'konto';
 const ACCOUNT_EXISTING = 'bestehend';
@@ -15,7 +16,7 @@ const ACCOUNT_EXISTING = 'bestehend';
  */
 @Component({
   selector: 'app-register',
-  imports: [FormsModule, RouterLink, Button],
+  imports: [FormsModule, RouterLink, Button, InfoButton],
   templateUrl: './register.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

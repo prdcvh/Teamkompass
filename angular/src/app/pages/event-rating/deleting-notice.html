@@ -1,0 +1,17 @@
+<section class="deleting" role="status" aria-label="Löschen läuft" data-testid="deleting-notice">
+  <h2>Dieser Termin wird gelöscht</h2>
+  <p>Er nimmt keine Bewertungen, Notizen und Rückmeldungen mehr an.</p>
+  @if (events.canWrite()) {
+    <p>
+      Bleibt dieser Hinweis stehen, wurde das Löschen unterbrochen. Dann kannst du es fortsetzen oder den Termin behalten. Schon
+      gelöschte Bewertungen und Notizen kommen dabei nicht zurück.
+    </p>
+    @if (failed()) {
+      <p class="deleting-error" role="alert">Das hat nicht geklappt. Bitte Verbindung prüfen und erneut versuchen.</p>
+    }
+    <div class="deleting-actions">
+      <button tkButton variant="primary" type="button" (click)="resumeRequested.emit()">Löschen fortsetzen</button>
+      <button tkButton type="button" [disabled]="busy()" (click)="keep()">{{ busy() ? 'Wird freigegeben …' : 'Termin behalten' }}</button>
+    </div>
+  }
+</section>

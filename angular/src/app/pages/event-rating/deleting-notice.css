@@ -1,0 +1,26 @@
+tk-deleting-notice .deleting {
+  display: grid;
+  gap: var(--tk-space-3);
+  padding: var(--tk-space-4);
+  background: var(--tk-soft-red);
+  border-radius: var(--tk-radius-lg);
+}
+
+tk-deleting-notice .deleting h2,
+tk-deleting-notice .deleting p {
+  margin: 0;
+}
+
+tk-deleting-notice .deleting h2 {
+  font-size: var(--tk-text-lg);
+}
+
+tk-deleting-notice .deleting-error {
+  color: var(--tk-red);
+}
+
+tk-deleting-notice .deleting-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tk-space-3);
+}

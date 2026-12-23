@@ -29,11 +29,15 @@ import {
   PAIN_AREAS,
   PAIN_AREA_LABELS,
   PAIN_AREA_QUESTION,
+  PAIN_LEVEL_HINT,
+  PAIN_LEVEL_OPTIONS,
+  PAIN_LEVEL_QUESTION,
   type PainArea,
 } from '../../core/self-report/complaint';
 import { addDays } from '../../core/shared/dates';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
+import { InfoButton } from '../../ui/info-button/info-button';
 import { Scale } from '../../ui/scale/scale';
 
 /**
@@ -43,7 +47,7 @@ import { Scale } from '../../ui/scale/scale';
  */
 @Component({
   selector: 'tk-self-report-panel',
-  imports: [Button, Card, Scale],
+  imports: [Button, Card, InfoButton, Scale],
   templateUrl: './self-report-panel.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -70,6 +74,11 @@ export class SelfReportPanel {
   protected readonly painAreaQuestion = PAIN_AREA_QUESTION;
   protected readonly complaintOptions = COMPLAINTS.map((value) => ({ value, label: COMPLAINT_OPTIONS[value] }));
   protected readonly painAreas = PAIN_AREAS.map((value) => ({ value, label: PAIN_AREA_LABELS[value] }));
+  protected readonly painLevelQuestion = PAIN_LEVEL_QUESTION;
+  protected readonly painLevelHint = PAIN_LEVEL_HINT;
+  protected readonly painLevels = PAIN_LEVEL_OPTIONS;
+  /** Im Formular gewählte Antwort je Termin – die Stärke wird nur bei „Schmerzen“ gefragt (SCRUM-296). */
+  private readonly chosenComplaint = signal<ReadonlyMap<string, string>>(new Map());
   protected readonly complaintNote = 'Freiwillig. Bei Schmerzen oder wenn du dich krank fühlst, sag es bitte auch direkt deinem Trainerteam. Die App stellt keine Diagnose.';
   protected readonly notice = computed(() => (this.showWellness() ? `${SELF_REPORT_NOTICE} ${WELLNESS_NOTICE} ${ORIGIN_NOTICE}` : `${SELF_REPORT_NOTICE} ${ORIGIN_NOTICE}`));
   protected readonly open = computed(() => (this.reports.loaded() ? openReportItems(this.profile.items(), this.now()) : []));
@@ -122,10 +131,12 @@ export class SelfReportPanel {
     return [formatDate(event.date) + (event.startTime ? `, ${event.startTime} Uhr` : ''), event.type].join(' · ');
   }
 
-  /** Bezug auf die tatsächlich absolvierte Einheit und den Zeitpunkt der Angabe (SCRUM-270). */
-  protected exertionHint(event: TeamEvent): string {
-    const whom = this.parent() ? 'so, wie sie sich für dein Kind angefühlt hat' : 'so, wie sie sich für dich angefühlt hat';
-    return `Gemeint ist nur diese Einheit vom ${formatDate(event.date)}, wie sie tatsächlich gelaufen ist – ${whom}, nicht der ganze Tag und nicht der Plan. Am besten bald nach dem Ende angeben.`;
+  /** Kurzfassung unter der Skala (SCRUM-468): Bezug auf diese Einheit (SCRUM-270). */
+  protected readonly exertionHint = computed(() => `Nur diese Einheit – so, wie sie sich für ${this.parent() ? 'dein Kind' : 'dich'} angefühlt hat.`);
+
+  /** Ausführlich hinter dem Info-Knopf: die tatsächlich absolvierte Einheit, nicht Tag oder Plan (SCRUM-270). */
+  protected exertionDetails(event: TeamEvent): string {
+    return `Gemeint ist nur diese Einheit vom ${formatDate(event.date)}, wie sie tatsächlich gelaufen ist – nicht der ganze Tag und nicht der Plan.`;
   }
 
   /** „offen bis Mittwoch, 04.11.“ (Ende des Folgetags). */
@@ -153,6 +164,19 @@ export class SelfReportPanel {
     return this.reports.wellness().get(event.id)?.painArea ?? null;
   }
 
+  protected painLevelOf(event: TeamEvent): number | null {
+    return this.reports.wellness().get(event.id)?.painLevel ?? null;
+  }
+
+  protected asksPainLevel(event: TeamEvent): boolean {
+    return (this.chosenComplaint().get(event.id) ?? this.complaintOf(event)) === 'pain';
+  }
+
+  protected chooseComplaint(event: TeamEvent, domEvent: Event): void {
+    const value = (domEvent.target as HTMLSelectElement).value;
+    this.chosenComplaint.update((map) => new Map(map).set(event.id, value));
+  }
+
   protected number = (value: number) => value.toLocaleString('de-DE');
 
   protected submit(domEvent: Event, event: TeamEvent): void {
@@ -176,7 +200,8 @@ export class SelfReportPanel {
     const text = (name: string) => (form.elements.namedItem(name) as HTMLSelectElement | null)?.value ?? '';
     const complaint = this.showComplaint() ? (COMPLAINTS.find((value) => value === text('complaint')) ?? null) : null;
     const painArea = complaint === 'pain' ? (PAIN_AREAS.find((value) => value === text('painArea')) ?? null) : null;
-    const wellness = answers && { ...answers, complaint, painArea };
+    const painLevel = complaint === 'pain' ? read('painLevel') : null;
+    const wellness = answers && { ...answers, complaint, painArea, painLevel };
     void this.reports.save(event, exertion, wellness).then((ok) => {
       if (ok) this.saved.update((set) => new Set(set).add(event.id));
     });

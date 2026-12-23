@@ -1,6 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { authErrorMessage, errorCode } from '../auth/auth-errors';
 import { type TeamEvent } from '../events/event';
+import { EventWriteErrors } from '../events/event-write-errors';
 import { PlayerRecordsApi } from '../firebase/player-records.api';
 import { RatingsApi } from '../firebase/ratings.api';
 import type { Player } from '../player/player';
@@ -42,6 +43,7 @@ export class AbsenceSyncService {
   private readonly session = inject(SessionService);
   private readonly sync = inject(SyncService);
   private readonly team = inject(CurrentTeam);
+  private readonly writeErrors = inject(EventWriteErrors);
 
   /**
    * Spieler, bei denen ein automatisches „Fehlt“ mit Grund übersprungen wurde, weil in einem fremden Verein die
@@ -76,7 +78,7 @@ export class AbsenceSyncService {
    * dem Tag fehlt; so bleiben es auch bei vielen Terminen wenige Lesezugriffe.
    */
   async reconcileEvents(events: readonly TeamEvent[], players: readonly Player[], options: { readonly fresh?: boolean } = {}): Promise<number> {
-    const dated = events.filter((event) => event.date);
+    const dated = events.filter((event) => event.date && !event.deleting);
     if (this.session.role() !== 'trainer' || dated.length === 0 || players.length === 0) return 0;
     const results = await Promise.all(
       players.map(async (player) => {
@@ -103,7 +105,7 @@ export class AbsenceSyncService {
     const pastBefore = options.pastBefore ?? '';
     const changed = await Promise.all(
       events
-        .filter((event) => event.date)
+        .filter((event) => event.date && !event.deleting)
         .map((event) => {
           if (pastBefore && event.date < pastBefore) {
             if (!options.keepPastOpenInjury) return 0;
@@ -137,6 +139,7 @@ export class AbsenceSyncService {
       await this.ratingsApi.saveRating(event.id, player.id, docFromRating(next, { clearAuto: true }), ratingDoc);
       return 1;
     } catch (error) {
+      if (await this.writeErrors.isGone(event.id, error)) return 0; // Termin inzwischen gelöscht (SCRUM-513): nichts vorzubelegen
       this.fail(error);
       return 0;
     }

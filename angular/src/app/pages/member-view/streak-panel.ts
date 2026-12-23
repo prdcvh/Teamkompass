@@ -11,6 +11,7 @@ import { todayIso } from '../../core/shared/dates';
 import { checkInStreak, learningStreak } from '../../core/streaks/streak';
 import { CurrentTeam } from '../../core/team/current-team.service';
 import { Card } from '../../ui/card/card';
+import { InfoButton } from '../../ui/info-button/info-button';
 
 /**
  * Eigene Serien (SCRUM-194) für Spieler und Eltern: Check-ins in Folge und Lern-Wochen in Folge. Nur die eigene Serie,
@@ -19,7 +20,7 @@ import { Card } from '../../ui/card/card';
  */
 @Component({
   selector: 'tk-streak-panel',
-  imports: [Card],
+  imports: [Card, InfoButton],
   templateUrl: './streak-panel.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
