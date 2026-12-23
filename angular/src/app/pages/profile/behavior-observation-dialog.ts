@@ -10,7 +10,7 @@ import {
   criterionById,
 } from '../../core/observations/behavior-observation';
 import { BehaviorObservationsService } from '../../core/observations/behavior-observations.service';
-import { addDays, todayIso } from '../../core/shared/dates';
+import { addDays, isIsoDate, todayIso } from '../../core/shared/dates';
 import { Button } from '../../ui/button/button';
 import { Dialog } from '../../ui/dialog/dialog';
 
@@ -71,6 +71,11 @@ import { Dialog } from '../../ui/dialog/dialog';
             @if (errors().periodTo) { <span class="error" role="alert">{{ errors().periodTo }}</span> }
           </div>
         </div>
+        <!-- Direkt unter den Datumsfeldern, weil die Terminauswahl auf dem Handy oft nicht im Bild ist (SCRUM-491).
+             Bleibt auch leer im Dokument, damit Screenreader den Hinweis ansagen. -->
+        <div role="status">
+          @if (removedNotice(); as notice) { <p class="hint" data-testid="event-removed">{{ notice }}</p> }
+        </div>
         <div class="field">
           <label class="tk-label">
             Konkrete Beobachtungsgelegenheiten
@@ -83,10 +88,10 @@ import { Dialog } from '../../ui/dialog/dialog';
         <div class="field">
           <label class="tk-label">
             Beleg: Termin (optional)
-            <select class="tk-input" name="eventId" [value]="draft().eventId" [attr.aria-invalid]="errors().eventId ? 'true' : null" (change)="patch({ eventId: value($event) })">
-              <option value="" [selected]="!draft().eventId">Kein bestimmter Termin</option>
+            <select class="tk-input" name="eventId" [value]="eventId()" [attr.aria-invalid]="errors().eventId ? 'true' : null" (change)="patch({ eventId: value($event) })">
+              <option value="" [selected]="!eventId()">Kein bestimmter Termin</option>
               @for (event of eventOptions(); track event.id) {
-                <option [value]="event.id" [selected]="draft().eventId === event.id">{{ formatDate(event.date) }} · {{ event.title }}</option>
+                <option [value]="event.id" [selected]="eventId() === event.id">{{ formatDate(event.date) }} · {{ event.title }}</option>
               }
             </select>
           </label>
@@ -127,12 +132,33 @@ export class BehaviorObservationDialog {
   protected readonly errors = signal<ObservationErrors>({});
   protected readonly busy = signal(false);
   protected readonly criterion = computed(() => criterionById(this.draft().criterionId));
-  /** Termine im gewählten Zeitraum (bei ungültigem Zeitraum alle bis heute), neueste zuerst. */
+  /**
+   * Termine im gewählten Zeitraum (bei unfertigem oder verdrehtem Zeitraum, etwa beim Tippen, alle bis heute),
+   * neueste zuerst.
+   */
   protected readonly eventOptions = computed(() => {
     const { periodFrom, periodTo } = this.draft();
+    const complete = isIsoDate(periodFrom) && isIsoDate(periodTo) && periodFrom <= periodTo;
     return [...this.events()]
-      .filter((event) => event.date <= this.today && (!periodFrom || event.date >= periodFrom) && (!periodTo || event.date <= periodTo))
+      .filter((event) => event.date <= this.today && (!complete || (event.date >= periodFrom && event.date <= periodTo)))
       .sort((a, b) => b.date.localeCompare(a.date));
+  });
+  /**
+   * Gewählter Termin, wie er angezeigt und gespeichert wird (SCRUM-491): leer, solange er nicht zur Auswahl gehört.
+   * Die Wahl selbst bleibt im Entwurf, damit sie zurückkommt, wenn der Zeitraum wieder passt.
+   */
+  protected readonly eventId = computed(() => {
+    const chosen = this.draft().eventId;
+    return this.eventOptions().some((event) => event.id === chosen) ? chosen : '';
+  });
+  /** Hinweis, dass der gewählte Termin gerade abgewählt ist. */
+  protected readonly removedNotice = computed(() => {
+    const chosen = this.draft().eventId;
+    if (!chosen || this.eventId()) return '';
+    const event = this.events().find((entry) => entry.id === chosen);
+    return event
+      ? `Der Termin „${formatDate(event.date)} · ${event.title}“ liegt nicht im Beobachtungszeitraum und ist abgewählt.`
+      : 'Der gewählte Termin ist nicht mehr verfügbar und deshalb abgewählt.';
   });
 
   constructor() {
@@ -153,6 +179,14 @@ export class BehaviorObservationDialog {
 
   protected patch(change: Partial<ObservationDraft>): void {
     this.draft.update((draft) => ({ ...draft, ...change }));
+    // Eine Terminmeldung vom letzten Speichern gilt nach neuem Zeitraum oder neuer Wahl nicht mehr.
+    if ('periodFrom' in change || 'periodTo' in change || 'eventId' in change) {
+      this.errors.update((errors) => {
+        const rest = { ...errors };
+        delete rest.eventId;
+        return rest;
+      });
+    }
   }
 
   protected value(event: Event): string {
@@ -163,7 +197,7 @@ export class BehaviorObservationDialog {
     event.preventDefault();
     if (this.busy()) return;
     this.busy.set(true);
-    const errors = await this.service.save(this.draft(), this.events());
+    const errors = await this.service.save({ ...this.draft(), eventId: this.eventId() }, this.events());
     this.busy.set(false);
     this.errors.set(errors);
     if (Object.keys(errors).length === 0) this.closed.emit();

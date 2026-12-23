@@ -177,10 +177,10 @@ Index – hat genau jeder Bereich aus `domains` ein ganzzahliges Gewicht und die
 | `foundation` Hypothese Grundlagenbereich (bis U13) | 30 | 20 | 10 | 20 | 20 |
 | `buildup` Hypothese Aufbaubereich (U14–U19) | 25 | 25 | 15 | 20 | 15 |
 
-Trainer dürfen jedes Gewicht um höchstens **±10 Prozentpunkte** gegenüber dem Profil verändern (nie unter 0). Die
-Gewichte der erhobenen Bereiche müssen zusammen 100 ergeben. Ist ein Bereich abgeschaltet, schlägt die App die übrigen
-Gewichte anteilig hochgerechnet vor. Positionsprofile sind in raster-1 bewusst nicht enthalten; sie wären ein weiteres
-Profil derselben Form.
+Die App rechnet die Profilgewichte anteilig auf die erhobenen Bereiche hoch und rundet sie so, dass der Vorschlag
+zusammen 100 ergibt. Trainer dürfen jedes Gewicht um höchstens **±10 Prozentpunkte** gegenüber diesem Vorschlag
+verändern (zwischen 0 und 100). Die Gewichte der erhobenen Bereiche müssen zusammen 100 ergeben. Positionsprofile
+sind in raster-1 bewusst nicht enthalten; sie wären ein weiteres Profil derselben Form.
 
 ## 8. Optionaler Gesamtindex
 
