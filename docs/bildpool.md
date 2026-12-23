@@ -19,7 +19,7 @@ damit etwas mehr Abwechslung rein kommt in die App. Die Bilder sollen dann zufä
 | Dateiname | Anlass | Werkzeug, Datum | Bildbeschreibung (Vorgabe an das Werkzeug) |
 | --- | --- | --- | --- |
 | `training-pitch` | Training, Kader | aus der Figma-Datei des Product Owners (siehe unten); erzeugt mit Google-KI, Datum unbekannt | unbekannt. Zu sehen: Ball an der Linie, Platz am Abend mit Flutlicht |
-| `training-cones` | Training, Kader | Figma „generate image“, Modell `gpt-image-2.5-flare`, 23.12.2026 | P1 |
+| `training-cones` | Training, Kader | Figma „generate image“ (voreingestelltes Bildmodell), 23.12.2026 | P1 |
 | `training-balls` | Training, Kader | wie oben | P2 |
 | `matchday-goal` | Spieltag | wie oben | P3 |
 | `matchday-centre` | Spieltag | wie oben | P4 |
