@@ -10,6 +10,9 @@ import { percentText } from '../../core/records/maturity';
 import { Button } from '../../ui/button/button';
 import { Icon } from '../../ui/icon/icon';
 
+/** Angaben, die der kompakte Seitenkopf am Desktop zeigt (siehe `EventRating.headFacts`). */
+const HEAD_FACTS: ReadonlySet<string> = new Set(['Typ', 'Titel', 'Datum', 'Startzeit', 'Dauer', 'Ort', 'Ergebnis']);
+
 /**
  * Eventdetails oben auf der Bewertungsseite (SCRUM-285, vorher die Leseansicht „Anschauen“ im Event-Dialog, SCRUM-144):
  * alle gefüllten Felder, Notizen, Aufwärmprogramm, Gegnerprofil und Bio-Banding. Der Stift (nur Trainer) meldet
@@ -29,6 +32,8 @@ export class EventDetails {
   readonly event = input.required<TeamEvent>();
   /** Nur Trainer sehen den Stift, das Aufwärmprogramm, Punkte und das Gegnerprofil. */
   readonly canEdit = input(false);
+  /** Desktop (SCRUM-480): Typ, Titel, Datum, Uhrzeit, Dauer, Ort und Ergebnis stehen schon im Seitenkopf, hier fehlen sie dann. */
+  readonly withoutHeadFacts = input(false);
   readonly editRequested = output<void>();
 
   protected readonly warmupPrograms = WARMUP_PROGRAMS;
@@ -54,7 +59,7 @@ export class EventDetails {
       { label: 'Anstrengung (geplant, Trainerteam)', value: exertionLabel(event.exertion) },
       { label: 'Trainingsschwerpunkt', value: event.type === 'Training' ? event.trainingFocus : '' },
     ];
-    return rows.filter((row) => row.value.trim() !== '');
+    return rows.filter((row) => row.value.trim() !== '' && !(this.withoutHeadFacts() && HEAD_FACTS.has(row.label)));
   });
 
   protected readonly notes = computed(() => this.event().notes?.trim() ?? '');

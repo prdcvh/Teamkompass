@@ -17,7 +17,7 @@ import { EventRating } from './event-rating';
 describe('Bewertungsseite: Eventdetails und Bearbeiten über den Stift (SCRUM-285)', () => {
   let firebase: FakeFirebase;
 
-  async function render(role: 'trainer' | 'physio' = 'trainer', data: Record<string, unknown> = {}) {
+  async function render(role: 'trainer' | 'physio' = 'trainer', data: Record<string, unknown> = {}, mobile = false) {
     firebase = new FakeFirebase();
     firebase.events.events.set('e1', { type: 'Training', title: 'Training Montag', date: '2026-10-05', intensity: 2, location: 'Kunstrasen', notes: 'Erste Zeile\n<b>zweite</b> Zeile', ...data });
     firebase.players.players.set('p1', { name: 'Jonas Keller', positions: ['TW'], number: 1, birthdate: '2012-05-05', status: 'Fit' });
@@ -25,7 +25,7 @@ describe('Bewertungsseite: Eventdetails und Bearbeiten über den Stift (SCRUM-28
       providers: [
         provideRouter([]),
         ...provideFakeFirebase(firebase),
-        { provide: LayoutService, useValue: { isMobile: signal(false) } },
+        { provide: LayoutService, useValue: { isMobile: signal(mobile) } },
         { provide: ActivatedRoute, useValue: { paramMap: new BehaviorSubject(convertToParamMap({ id: 'e1' })) } },
       ],
     });
@@ -60,8 +60,9 @@ describe('Bewertungsseite: Eventdetails und Bearbeiten über den Stift (SCRUM-28
     return dialog(fixture);
   };
 
-  it('zeigt die Details oberhalb des Bewertungsformulars: nur Text, leere Felder fehlen, Notizen nie als HTML', async () => {
-    const fixture = await render();
+  it('Handy: zeigt die Details oberhalb des Bewertungsformulars: nur Text, leere Felder fehlen, Notizen nie als HTML', async () => {
+    const fixture = await render('trainer', {}, true);
+    expect(details(fixture).closest('[hidden]')).toBeNull(); // am Handy ohne Aufklappen sichtbar
     const section = details(fixture);
     // Reihenfolge im Dokument: Details vor der Bewertung (Werkzeugleiste/Matrix).
     expect(section.compareDocumentPosition(q(fixture, '.toolbar')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -87,8 +88,27 @@ describe('Bewertungsseite: Eventdetails und Bearbeiten über den Stift (SCRUM-28
     }
   });
 
-  it('Spiel: Gegner, Ergebnis und Punkte stehen in den Details', async () => {
+  it('Desktop: Details erst auf Abruf und ohne die Angaben, die schon im Seitenkopf stehen (SCRUM-480)', async () => {
     const fixture = await render('trainer', { type: 'Spiel', title: 'Heimspiel', opponent: 'SV Nord', goalsFor: 3, goalsAgainst: 1, startTime: '10:30', matchDuration: 70 });
+    expect(text(q(fixture, 'h1'))).toBe('Heimspiel');
+    expect(text(q(fixture, '.meta'))).toBe('Spiel · 05.10.2026 · 10:30 Uhr · Kunstrasen · Ergebnis 3:1 · 70 Min.');
+    const toggle = q<HTMLButtonElement>(fixture, '.details-toggle')!;
+    const panel = root(fixture).querySelector<HTMLElement>(`#${toggle.getAttribute('aria-controls')}`)!;
+    expect(panel.contains(details(fixture))).toBe(true);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(panel.hidden).toBe(true);
+    toggle.click();
+    await flush(fixture);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(panel.hidden).toBe(false);
+    const labels = [...details(fixture).querySelectorAll('dt')].map(text);
+    expect(labels).toEqual(['Gegner', 'Punkte vergeben', 'Anstrengung (geplant, Trainerteam)']);
+    expect(details(fixture).querySelector('.edit-pen')).not.toBeNull();
+    expect(text(details(fixture).querySelector('.notes'))).toContain('Erste Zeile');
+  });
+
+  it('Handy: Spiel: Gegner, Ergebnis und Punkte stehen in den Details', async () => {
+    const fixture = await render('trainer', { type: 'Spiel', title: 'Heimspiel', opponent: 'SV Nord', goalsFor: 3, goalsAgainst: 1, startTime: '10:30', matchDuration: 70 }, true);
     const content = text(details(fixture).querySelector('dl'));
     for (const part of ['GegnerSV Nord', 'Ergebnis3:1', 'Startzeit10:30 Uhr', 'Dauer70 Minuten', 'Punkte vergebenNein']) expect(content).toContain(part);
   });
@@ -101,7 +121,8 @@ describe('Bewertungsseite: Eventdetails und Bearbeiten über den Stift (SCRUM-28
     TestBed.resetTestingModule();
 
     const medical = await render('physio');
-    expect(text(details(medical).querySelector('dl'))).toContain('Training Montag');
+    expect(text(q(medical, 'h1'))).toBe('Training Montag');
+    expect(text(details(medical).querySelector('dl'))).toContain('Anstrengung');
     expect(details(medical).querySelector('.edit-pen')).toBeNull();
     expect(q(medical, 'tk-event-dialog')).toBeNull();
     expect(q(medical, '.warmup')).toBeNull();
@@ -118,10 +139,9 @@ describe('Bewertungsseite: Eventdetails und Bearbeiten über den Stift (SCRUM-28
     await vi.waitFor(() => expect(firebase.events.events.get('e1')).toMatchObject({ title: 'Training Mittwoch', location: 'Halle' }));
     await vi.waitFor(() => {
       fixture.detectChanges();
-      expect(text(details(fixture).querySelector('dl'))).toContain('Training Mittwoch');
+      expect(text(q(fixture, 'h1'))).toBe('Training Mittwoch');
     });
-    expect(text(details(fixture).querySelector('dl'))).toContain('Halle');
-    expect(text(q(fixture, 'h1'))).toBe('Training Mittwoch');
+    expect(text(q(fixture, '.meta'))).toContain('Halle');
     expect(dialog(fixture).querySelector('dialog')!.open).toBe(false);
   });
 
@@ -133,7 +153,7 @@ describe('Bewertungsseite: Eventdetails und Bearbeiten über den Stift (SCRUM-28
     await flush(fixture);
     expect(form.querySelector('dialog')!.open).toBe(false);
     expect(firebase.events.events.get('e1')).toMatchObject({ title: 'Training Montag' });
-    expect(text(details(fixture).querySelector('dl'))).toContain('Training Montag');
+    expect(text(q(fixture, 'h1'))).toBe('Training Montag');
     form = await openEdit(fixture);
     expect(form.querySelector<HTMLInputElement>('input[name="title"]')!.value).toBe('Training Montag');
   });

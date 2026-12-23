@@ -40,6 +40,10 @@ const names = [
   'Jonas Keller', 'Elias Wagner', 'Maximilian Alexander von Hohenzollern-Sigmaringen', 'Jan Braun', 'Noah Becker', 'Luca Schneider',
   'Finn Hoffmann', 'Ben Schäfer', 'Paul Koch', 'Leon Bauer', 'Felix Richter', 'Tim Klein', 'Moritz Wolf', 'David Neumann',
 ];
+// Großer Kader (SCRUM-480): ?kader=25 ergänzt erfundene Spieler bis 25, z. B. für die Bewertungstabelle am Desktop.
+if (new URLSearchParams(location.search).get('kader') === '25') {
+  while (names.length < 25) names.push(`Testspieler ${names.length + 1}`);
+}
 
 function seed(): FakeFirebase {
   const fake = new FakeFirebase();

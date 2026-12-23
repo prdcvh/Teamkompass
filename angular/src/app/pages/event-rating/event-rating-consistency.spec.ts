@@ -39,6 +39,9 @@ describe('EventRating: Stimmigkeit Minuten, Tore, Vorlagen (SCRUM-395)', () => {
       expect(fixture.nativeElement.querySelector('.toolbar, .notice, .empty')).not.toBeNull();
     });
     const root = fixture.nativeElement as HTMLElement;
+    // Desktop: Spalten „Spielwerte“ statt der Noten (SCRUM-480); die Warnung steht unabhängig davon über der Tabelle.
+    if (!mobile) root.querySelectorAll<HTMLButtonElement>('.columns button')[1].click();
+    fixture.detectChanges();
     const check = () => root.querySelector('tk-match-check');
     const input = (label: string) => root.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!;
     const pick = (field: HTMLInputElement, value: string) => {
