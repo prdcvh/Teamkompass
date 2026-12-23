@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, EMPTY } from 'rxjs';
 import { LayoutService } from '../../core/shell/layout.service';
 import { SessionService } from '../../core/auth/session.service';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
@@ -250,7 +250,7 @@ describe('Profile (Spielerprofil)', () => {
         ...provideFakeFirebase(firebase),
         { provide: LayoutService, useValue: { isMobile } },
         { provide: ActivatedRoute, useValue: { paramMap: new BehaviorSubject(convertToParamMap({})) } },
-        { provide: Router, useValue: { navigate: vi.fn() } },
+        { provide: Router, useValue: { navigate: vi.fn(), events: EMPTY } },
       ],
     });
     TestBed.inject(SessionService).role.set('trainer');
@@ -274,7 +274,7 @@ describe('Profile (Spielerprofil)', () => {
         ...provideFakeFirebase(firebase),
         { provide: LayoutService, useValue: { isMobile } },
         { provide: ActivatedRoute, useValue: { paramMap: new BehaviorSubject(convertToParamMap({})) } },
-        { provide: Router, useValue: { navigate: vi.fn() } },
+        { provide: Router, useValue: { navigate: vi.fn(), events: EMPTY } },
       ],
     });
     TestBed.inject(SessionService).role.set('trainer');

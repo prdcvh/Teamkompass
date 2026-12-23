@@ -7,6 +7,7 @@ import { CurrentTeam } from '../../core/team/current-team.service';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { InfoButton } from '../../ui/info-button/info-button';
+import { PageHead } from '../../ui/page-head/page-head';
 
 /**
  * „Anpassung“ (SCRUM-479, Figma „08 App anpassen“): optionale Module ein- und ausblenden, je Trainer und Team. Jeder
@@ -14,7 +15,7 @@ import { InfoButton } from '../../ui/info-button/info-button';
  */
 @Component({
   selector: 'app-customize',
-  imports: [Button, Card, InfoButton, RouterLink],
+  imports: [Button, Card, InfoButton, RouterLink, PageHead],
   templateUrl: './customize.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

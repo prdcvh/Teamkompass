@@ -44,7 +44,7 @@ app-login .brand-inner {
   gap: var(--tk-space-4);
   width: 100%;
   max-width: 28.75rem;
-  padding: var(--tk-space-6) calc(2 * var(--tk-space-6));
+  padding: max(var(--tk-space-6), var(--tk-safe-top)) calc(2 * var(--tk-space-6)) max(var(--tk-space-6), var(--tk-safe-bottom)) max(calc(2 * var(--tk-space-6)), calc(var(--tk-safe-left) + var(--tk-space-4)));
 }
 
 app-login .identity {

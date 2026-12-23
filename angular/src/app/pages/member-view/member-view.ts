@@ -33,7 +33,6 @@ import { ExtraSessionsService } from '../../core/analysis/extra-sessions.service
 import { ExtraSessionsCard } from '../profile/extra-sessions-card';
 import { SessionService } from '../../core/auth/session.service';
 import { SquadService } from '../../core/player/squad.service';
-import { SyncService } from '../../core/shell/sync.service';
 import { BreakNotice } from '../../ui/break-notice/break-notice';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
@@ -52,6 +51,7 @@ import { LearningPanel } from './learning-panel';
 import { PuzzlePanel } from './puzzle-panel';
 import { AlertsPanel } from '../../ui/alerts-panel/alerts-panel';
 import { StreakPanel } from './streak-panel';
+import { PageHead } from '../../ui/page-head/page-head';
 
 /**
  * Bereiche der Spieleransicht für Spieler und Eltern (SCRUM-403), in dieser Reihenfolge nach der Spielerkarte:
@@ -88,7 +88,7 @@ const PAST_PREVIEW = 5;
  */
 @Component({
   selector: 'app-member-view',
-  imports: [RouterLink, Button, Card, InstallHint, Status, ProfileExtras, BreakNotice, LoadReportAction, HomeRanking, ConnectEmail, RsvpPanel, SelfReportPanel, SelfReportHistory, LearningPanel, LearningSummary, AlertsPanel, StreakPanel, PuzzlePanel, GradeTrendCard, ExtraSessionsCard, SelfAssessmentPanel],
+  imports: [RouterLink, Button, Card, InstallHint, Status, ProfileExtras, BreakNotice, LoadReportAction, HomeRanking, ConnectEmail, RsvpPanel, SelfReportPanel, SelfReportHistory, LearningPanel, LearningSummary, AlertsPanel, StreakPanel, PuzzlePanel, GradeTrendCard, ExtraSessionsCard, SelfAssessmentPanel, PageHead],
   templateUrl: './member-view.html',
   // SCRUM-403: profile-stats.css fehlte – Kennzahlen, Balken und Terminliste waren in der Spieleransicht ungestaltet.
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -103,7 +103,6 @@ export class MemberView implements OnInit {
   /** Zusätzliche Einheiten außerhalb des Teams (SCRUM-274): nur Spieler und Eltern, nur die eigenen. */
   private readonly extraSessions = inject(ExtraSessionsService);
   protected readonly scoutView = inject(ScoutViewService);
-  protected readonly sync = inject(SyncService);
   protected readonly mobile = inject(LayoutService).isMobile;
 
   protected readonly team = inject(CurrentTeam);

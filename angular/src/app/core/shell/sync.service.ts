@@ -1,4 +1,4 @@
-import { Injectable, computed, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import type { SnapshotMeta } from '../firebase/types';
 
 /**
@@ -10,11 +10,13 @@ import type { SnapshotMeta } from '../firebase/types';
  */
 export type SyncState = 'idle' | 'saved' | 'syncing' | 'offline' | 'error';
 
+/** So lange darf der Stand aus dem Zwischenspeicher kommen, bevor „Offline“ erscheint. */
+export const OFFLINE_AFTER_MS = 2000;
+
 /** Sichtbarer Synchronisierungsstatus (Wortlaut: docs/wortliste.md, SCRUM-339). */
 @Injectable({ providedIn: 'root' })
 export class SyncService {
   readonly state = signal<SyncState>('idle');
-  readonly lastSyncedAt = signal<Date | null>(null);
   readonly detail = signal('');
   /** Woran der Fehler lag: Laden (z. B. Zugriff verweigert) oder Speichern. */
   readonly failKind = signal<'load' | 'save'>('save');
@@ -23,10 +25,8 @@ export class SyncService {
 
   readonly label = computed(() => {
     switch (this.state()) {
-      case 'saved': {
-        const at = this.lastSyncedAt();
-        return at ? `Gespeichert · Stand ${at.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })} Uhr` : 'Gespeichert';
-      }
+      case 'saved':
+        return 'Gespeichert';
       case 'syncing':
         return 'Wird gespeichert …';
       case 'offline':
@@ -38,19 +38,49 @@ export class SyncService {
     }
   });
 
-  /** Übernimmt den Zustand eines Echtzeit-Snapshots. Ein Fehler bleibt sichtbar, bis ein Snapshot ohne Fehler folgt. */
-  applySnapshot(meta: SnapshotMeta, now: Date = new Date()): void {
-    if (this.sticky) {
-      if (!meta.fromCache && !meta.hasPendingWrites) this.lastSyncedAt.set(now);
-      return;
+  /** Kurzer Text für die Kopfzeile (SCRUM-317): leer, solange nichts zu melden ist. */
+  readonly short = computed(() => {
+    switch (this.shown()) {
+      case 'syncing':
+        return 'Speichert …';
+      case 'offline':
+        return 'Offline';
+      case 'error':
+        return this.failKind() === 'load' ? 'Laden fehlgeschlagen' : 'Nicht gespeichert';
+      default:
+        return '';
     }
+  });
+
+  /**
+   * Zustand für die Anzeige. Beim Öffnen einer Seite kommt der Stand immer kurz aus dem Zwischenspeicher; „Offline“ erscheint
+   * deshalb erst, wenn es {@link OFFLINE_AFTER_MS} dabei bleibt – sofort, wenn das Gerät selbst kein Netz meldet.
+   */
+  readonly shown = computed<SyncState>(() => (this.state() === 'offline' && !this.offlineSettled() ? 'idle' : this.state()));
+  private readonly offlineSettled = signal(false);
+  private offlineTimer: ReturnType<typeof setTimeout> | undefined;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.offlineTimer));
+  }
+
+  private setOffline(offline: boolean): void {
+    if (offline && navigator.onLine === false) this.offlineSettled.set(true);
+    else if (offline) this.offlineTimer ??= setTimeout(() => this.offlineSettled.set(true), OFFLINE_AFTER_MS);
+    if (offline) return;
+    clearTimeout(this.offlineTimer);
+    this.offlineTimer = undefined;
+    this.offlineSettled.set(false);
+  }
+
+  /** Übernimmt den Zustand eines Echtzeit-Snapshots. Ein Fehler bleibt sichtbar, bis ein Snapshot ohne Fehler folgt. */
+  applySnapshot(meta: SnapshotMeta): void {
+    if (this.sticky) return;
     this.detail.set('');
+    this.setOffline(meta.fromCache);
     if (meta.fromCache) this.state.set('offline');
     else if (meta.hasPendingWrites) this.state.set('syncing');
-    else {
-      this.state.set('saved');
-      this.lastSyncedAt.set(now);
-    }
+    else this.state.set('saved');
   }
 
   isFailed(): boolean {
@@ -73,10 +103,10 @@ export class SyncService {
   }
 
   reset(): void {
+    this.setOffline(false);
     this.sticky = false;
     this.failKind.set('save');
     this.state.set('idle');
-    this.lastSyncedAt.set(null);
     this.detail.set('');
   }
 }

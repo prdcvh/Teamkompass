@@ -4,7 +4,7 @@ app-login .form-area {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: var(--tk-space-6);
+  padding: max(var(--tk-space-6), var(--tk-safe-top)) max(var(--tk-space-6), var(--tk-safe-right)) max(var(--tk-space-6), var(--tk-safe-bottom)) var(--tk-space-6);
   background: var(--tk-bg);
 }
 

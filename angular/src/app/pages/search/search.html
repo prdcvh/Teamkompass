@@ -1,9 +1,7 @@
 <section class="page">
-  <header class="head">
-    <p class="tk-eyebrow">TeamKompass</p>
-    <h1>Suche</h1>
+  <tk-page-head heading="Suche" eyebrow="TeamKompass" parent="/start">
     <p class="muted">{{ withOpponents() ? 'Bereiche, Spieler, Events und Gegner' : 'Bereiche, Spieler und Events' }}. Tastenkürzel: Strg/⌘ + K.</p>
-  </header>
+  </tk-page-head>
 
   @if (!isTrainer()) {
     <p class="muted">Die Suche ist nur für Trainer verfügbar.</p>

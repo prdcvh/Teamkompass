@@ -58,7 +58,7 @@ describe('Messplan (Seite, SCRUM-255)', () => {
   it('zeigt Kurzfassung und Grenze „keine medizinische Frist“ sichtbar, die Erklärung hinter dem Info-Knopf', async () => {
     const fixture = await render();
     await vi.waitFor(() => expect(root(fixture).querySelectorAll('li.row')).toHaveLength(2));
-    const head = root(fixture).querySelector('header')!;
+    const head = root(fixture).querySelector('tk-page-head')!;
     expect(visibleText(head)).toContain('keine medizinische Frist');
     expect(visibleText(head)).not.toContain('Nur Trainer sehen diese Seite');
     expect(head.querySelector('tk-info')!.textContent).toContain('Nur Trainer sehen diese Seite');

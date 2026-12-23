@@ -1,6 +1,6 @@
 <nav aria-label="Hauptnavigation">
   @for (item of items; track item.path) {
-    <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page">
+    <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="again(item.path)">
       <span class="pill"><tk-icon [name]="item.icon" /></span>
       {{ item.label }}
     </a>

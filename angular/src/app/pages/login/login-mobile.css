@@ -14,7 +14,7 @@
   app-login .brand-inner {
     max-width: none;
     gap: var(--tk-space-2);
-    padding: var(--tk-space-6) var(--tk-space-4) var(--tk-space-5);
+    padding: calc(var(--tk-space-6) + var(--tk-safe-top)) var(--tk-space-4) var(--tk-space-5);
   }
 
   app-login .pitch {
@@ -38,7 +38,7 @@
   app-login .form-area {
     flex: 1;
     align-items: flex-start;
-    padding: var(--tk-space-5) var(--tk-space-4) var(--tk-space-6);
+    padding: var(--tk-space-5) var(--tk-space-4) calc(var(--tk-space-6) + var(--tk-safe-bottom));
     border-radius: var(--tk-radius-xl) var(--tk-radius-xl) 0 0;
     margin-top: calc(var(--tk-space-4) * -1);
     position: relative;

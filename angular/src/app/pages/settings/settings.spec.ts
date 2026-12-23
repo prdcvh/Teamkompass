@@ -112,7 +112,7 @@ describe('Settings (Einstellungen & Datenschutz)', () => {
       const fixture = await renderAs('trainer', 'trainer@example.test');
       expect(toggle(fixture)?.checked).toBe(false);
       expect(root(fixture).textContent).toContain('trainer@example.test');
-      expect(root(fixture).querySelector('header')?.textContent).toContain('gelten nur für dieses Gerät');
+      expect(root(fixture).querySelector('tk-page-head')?.textContent).toContain('gelten nur für dieses Gerät');
       expect(toggle(fixture)?.closest('tk-card')?.textContent).toContain('Gilt für dein Konto auf allen Geräten');
       expect(visibleText(root(fixture).querySelector('#email-erinnerung')!)).toContain('Die Adresse wird dafür nicht noch einmal gespeichert.');
       expect(firebase.notifications.docs.size).toBe(0);

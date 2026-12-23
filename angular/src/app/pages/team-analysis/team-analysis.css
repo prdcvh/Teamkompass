@@ -9,14 +9,9 @@ app-team-analysis .page {
   max-width: 75rem;
 }
 
-app-team-analysis h1,
 app-team-analysis h2:not(:where(tk-name-list, tk-development-view-card, tk-club-comparison-card, tk-info > .trigger, tk-dialog > dialog > .panel > header, tk-empty > .text) *),
 app-team-analysis p:not(:where(tk-name-list, tk-development-view-card, tk-club-comparison-card, tk-info > .trigger, tk-dialog > dialog > .panel > header, tk-empty > .text) *) {
   margin: 0;
-}
-
-app-team-analysis h1 {
-  font-size: var(--tk-text-title);
 }
 
 app-team-analysis h2:not(:where(tk-name-list, tk-development-view-card, tk-club-comparison-card, tk-info > .trigger, tk-dialog > dialog > .panel > header, tk-empty > .text) *) {
@@ -24,15 +19,9 @@ app-team-analysis h2:not(:where(tk-name-list, tk-development-view-card, tk-club-
 }
 
 app-team-analysis .meta,
-app-team-analysis .muted:not(:where(tk-name-list, tk-development-view-card, tk-club-comparison-card, tk-info > .trigger, tk-dialog > dialog > .panel > header, tk-empty > .text) *),
-app-team-analysis .sync {
+app-team-analysis .muted:not(:where(tk-name-list, tk-development-view-card, tk-club-comparison-card, tk-info > .trigger, tk-dialog > dialog > .panel > header, tk-empty > .text) *) {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
-}
-
-app-team-analysis .sync[data-state='error'] {
-  color: var(--tk-red);
-  font-weight: 600;
 }
 
 app-team-analysis .notice {

@@ -6,7 +6,6 @@ import { EventsService } from '../../core/events/events.service';
 import { BreaksService } from '../../core/planning/breaks.service';
 import { PlanningService } from '../../core/planning/planning.service';
 import { formatDate } from '../../core/shared/dates';
-import { SyncService } from '../../core/shell/sync.service';
 import { TeamSettingsService } from '../../core/team-settings/team-settings.service';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
@@ -14,18 +13,19 @@ import { Dialog } from '../../ui/dialog/dialog';
 import { BreakDialog } from './break-dialog';
 import { SchoolHolidaysHint } from './school-holidays-hint';
 import { SeriesDialog } from './series-dialog';
+import { PageHead } from '../../ui/page-head/page-head';
+import { Icon } from '../../ui/icon/icon';
 
 /** Planung (nur Trainer): Trainingsserien verwalten. Beim Speichern entstehen die Trainings als Events. */
 @Component({
   selector: 'app-planning',
-  imports: [BreakDialog, Button, Card, Dialog, SchoolHolidaysHint, SeriesDialog],
+  imports: [BreakDialog, Button, Card, Dialog, SchoolHolidaysHint, SeriesDialog, PageHead, Icon],
   templateUrl: './planning.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Planning implements OnInit {
   protected readonly planning = inject(PlanningService);
   private readonly breaksService = inject(BreaksService);
-  protected readonly sync = inject(SyncService);
   private readonly events = inject(EventsService);
   /** Standardort für neue Serien und Bundesland für den Schulferien-Hinweis (SCRUM-186). */
   protected readonly settings = inject(TeamSettingsService);

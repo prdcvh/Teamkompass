@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { EventsService } from '../../core/events/events.service';
 import { SquadService } from '../../core/player/squad.service';
 import { CurrentTeam } from '../../core/team/current-team.service';
+import { PageHead } from '../../ui/page-head/page-head';
 
 /**
  * Kurzer Einstieg nach der Registrierung (SCRUM-181): erster Spieler, erster Termin. Die Schritte führen auf die
@@ -10,7 +11,7 @@ import { CurrentTeam } from '../../core/team/current-team.service';
  */
 @Component({
   selector: 'app-welcome',
-  imports: [RouterLink],
+  imports: [RouterLink, PageHead],
   templateUrl: './welcome.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

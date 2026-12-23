@@ -168,7 +168,7 @@ html[data-large-text] :is(.stats, .cards) > :is(.stat, tk-card) {
 }
 
 /* Runder Plus-Knopf: Das Zeichen ist ein Bild, kein Text; doppelt so groß würde er nur Inhalt verdecken. */
-html[data-large-text] :is(app-squad, app-events, app-opponents, app-access) .fab {
+html[data-large-text] tk-fab > .fab {
   width: 64px;
   height: 64px;
 }

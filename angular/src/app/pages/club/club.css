@@ -9,16 +9,11 @@
   max-width: 60rem;
 }
 
-:is(tk-club-admins, tk-club) h1,
 :is(tk-club-admins, tk-club) h2:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *),
 :is(tk-club-admins, tk-club) h3:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *),
 :is(tk-club-admins, tk-club) h4,
 :is(tk-club-admins, tk-club) p:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   margin: 0;
-}
-
-:is(tk-club-admins, tk-club) h1 {
-  font-size: var(--tk-text-title);
 }
 
 :is(tk-club-admins, tk-club) h2:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
@@ -35,11 +30,6 @@
   text-transform: uppercase;
   letter-spacing: var(--tk-track-eyebrow);
   color: var(--tk-muted);
-}
-
-:is(tk-club-admins, tk-club) .head {
-  display: grid;
-  gap: var(--tk-space-2);
 }
 
 :is(tk-club-admins, tk-club) .muted:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {

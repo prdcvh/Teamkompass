@@ -9,18 +9,6 @@ app-profile .page {
   max-width: 68.75rem;
 }
 
-app-profile .head:not(:where(tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-competence-card, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras, tk-extra-sessions-card, tk-load-explanation, tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--tk-space-4);
-}
-
-app-profile h1 {
-  margin: 0;
-  font-size: var(--tk-text-title);
-}
-
 app-profile h2:not(:where(tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-competence-card, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras, tk-extra-sessions-card, tk-load-explanation, tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   margin: 0 0 var(--tk-space-3);
   font-size: var(--tk-text-lg);
@@ -75,20 +63,10 @@ app-profile .fold > summary:focus-visible {
   outline-offset: 2px;
 }
 
-app-profile .muted:not(:where(tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-competence-card, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras, tk-extra-sessions-card, tk-load-explanation, tk-info > .trigger, tk-dialog > dialog > .panel > header) *),
-app-profile .sync {
+app-profile .muted:not(:where(tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-competence-card, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras, tk-extra-sessions-card, tk-load-explanation, tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   margin: 0;
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
-}
-
-app-profile .sync[data-state='error'] {
-  color: var(--tk-red);
-  font-weight: 600;
-}
-
-app-profile .picker {
-  min-width: 13.75rem;
 }
 
 app-profile .notice {

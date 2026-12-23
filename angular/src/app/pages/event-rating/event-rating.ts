@@ -38,7 +38,6 @@ import { RatingsService } from '../../core/ratings/ratings.service';
 import { rsvpCounts, rsvpReason } from '../../core/rsvp/rsvp';
 import { RsvpService } from '../../core/rsvp/rsvp.service';
 import { SquadService } from '../../core/player/squad.service';
-import { SyncService } from '../../core/shell/sync.service';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { Chip, type Tone } from '../../ui/chip/chip';
@@ -53,6 +52,8 @@ import { MatchCheck } from './match-check';
 import { NOTE_KINDS, type NoteKind, RatingNotes } from './rating-notes';
 import { SkippedConsentNotice } from './skipped-consent-notice';
 import { TacticScenesPanel } from './tactic-scenes-panel';
+import { PageHead } from '../../ui/page-head/page-head';
+import { SyncStatus } from '../../ui/sync-status/sync-status';
 
 /**
  * Karten statt Tabelle (SCRUM-480): Die kompakte Tabelle passt schon ab 1024 px neben das Seitenmenü, auf Touch-Geräten
@@ -68,7 +69,7 @@ const CARDS_MEDIA = `${maxWidth(1023)}, ${maxWidth(TABLE_MIN_WIDTH - 1)} and (po
  */
 @Component({
   selector: 'app-event-rating',
-  imports: [NgTemplateOutlet, RouterLink, Button, Card, Chip, Icon, Weather, EventDetails, DeletingNotice, EventDialog, EventDeleteDialog, MatchCheck, TacticScenesPanel, SkippedConsentNotice],
+  imports: [NgTemplateOutlet, RouterLink, Button, Card, Chip, Icon, Weather, EventDetails, DeletingNotice, EventDialog, EventDeleteDialog, MatchCheck, TacticScenesPanel, SkippedConsentNotice, PageHead, SyncStatus],
   providers: [RatingNotes],
   templateUrl: './event-rating.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -83,7 +84,6 @@ export class EventRating implements OnInit {
   protected readonly showLegend = computed(() => this.scale() === 'levels' || this.allPlayers().some((player) => this.usesLevels(player)));
   protected readonly squad = inject(SquadService);
   protected readonly eventsService = inject(EventsService);
-  protected readonly sync = inject(SyncService);
   private readonly lineupService = inject(LineupService);
   private readonly rsvp = inject(RsvpService);
   private readonly team = inject(CurrentTeam);

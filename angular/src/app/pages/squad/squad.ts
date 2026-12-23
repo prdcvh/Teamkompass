@@ -10,7 +10,6 @@ import { activeAbsenceOn } from '../../core/records/absence';
 import { type EffectiveStatus, effectiveStatus } from '../../core/records/availability';
 import { SquadAbsencesService } from '../../core/records/squad-absences.service';
 import { todayIso } from '../../core/shared/dates';
-import { SyncService } from '../../core/shell/sync.service';
 import { CurrentTeam } from '../../core/team/current-team.service';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
@@ -18,6 +17,8 @@ import { Dialog } from '../../ui/dialog/dialog';
 import { Icon } from '../../ui/icon/icon';
 import { Status } from '../../ui/status/status';
 import { PlayerDialog } from './player-dialog';
+import { PageHead } from '../../ui/page-head/page-head';
+import { Fab } from '../../ui/fab/fab';
 
 const METRIC_TONES: Readonly<Record<EffectiveStatus, string>> = {
   Fit: 'green',
@@ -31,14 +32,13 @@ const METRIC_TONES: Readonly<Record<EffectiveStatus, string>> = {
 /** Kader (Figma: 03 Kader Desktop = Tabelle, 03 Kader Handy = Karten nach Mannschaftsteil). */
 @Component({
   selector: 'app-squad',
-  imports: [RouterLink, Button, Card, Dialog, Icon, Status, PlayerDialog],
+  imports: [RouterLink, Button, Card, Dialog, Icon, Status, PlayerDialog, PageHead, Fab],
   templateUrl: './squad.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Squad implements OnInit {
   protected readonly trainerArea = inject(CurrentTeam).trainerArea;
   protected readonly squad = inject(SquadService);
-  protected readonly sync = inject(SyncService);
   private readonly absences = inject(SquadAbsencesService);
   protected readonly mobile = inject(LayoutService).isMobile;
   private readonly narrow = injectNarrowViewport();

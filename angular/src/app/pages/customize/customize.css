@@ -9,20 +9,9 @@ app-customize .page {
   max-width: 35rem;
 }
 
-app-customize h1,
 app-customize .page > p,
 app-customize .notice > p {
   margin: 0;
-}
-
-app-customize h1 {
-  font-size: var(--tk-text-title);
-}
-
-app-customize .title-row {
-  display: flex;
-  gap: var(--tk-space-2);
-  align-items: center;
 }
 
 app-customize fieldset {

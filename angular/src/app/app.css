@@ -2,18 +2,20 @@
 app-root > .boot {
   display: grid;
   place-items: center;
-  min-height: 100vh;
+  min-height: 100dvh;
   margin: 0;
-  padding: var(--tk-space-4);
+  padding: max(var(--tk-space-4), var(--tk-safe-top)) max(var(--tk-space-4), var(--tk-safe-right)) max(var(--tk-space-4), var(--tk-safe-bottom)) max(var(--tk-space-4), var(--tk-safe-left));
   color: var(--tk-muted);
   text-align: center;
 }
 
-/* Hinweis auf eine neue App-Version: unten mittig, über der Tab-Leiste. */
+/* Hinweis auf eine neue App-Version: unten mittig, am Handy über der Tab-Leiste. Er überdeckt nichts dauerhaft: --tk-notice
+   rückt „+“-Knopf und Seitenende um seine Höhe nach oben (shell.css, SCRUM-317). */
 app-root > .update {
   position: fixed;
-  inset-inline: var(--tk-space-4);
-  bottom: calc(var(--tk-tabbar) + var(--tk-space-3) + env(safe-area-inset-bottom, 0px));
+  right: max(var(--tk-space-4), var(--tk-safe-right));
+  bottom: calc(var(--tk-safe-bottom) + var(--tk-space-3));
+  left: max(var(--tk-space-4), var(--tk-safe-left));
   z-index: 20;
   display: flex;
   align-items: center;
@@ -28,16 +30,38 @@ app-root > .update {
   box-shadow: var(--tk-shadow-float);
 }
 
+app-root:has(tk-tab-bar) > .update {
+  bottom: calc(var(--tk-tabbar) + var(--tk-tabbar-gap) + var(--tk-space-2));
+}
+
+app-root:has(> .update:not(.load-error)) .shell {
+  --tk-notice: 4.5rem;
+}
+
 /* Seite nicht geladen (SCRUM-457): gleiche Karte, aber oben, schiebt den Inhalt nach unten und bleibt beim Scrollen
    sichtbar. */
 app-root > .update.load-error {
   position: sticky;
-  top: var(--tk-space-2);
-  bottom: auto;
-  inset-inline: auto;
+  inset: calc(var(--tk-safe-top) + var(--tk-space-2)) auto auto;
   box-sizing: border-box;
   width: calc(100% - 2 * var(--tk-space-4));
-  margin-block: var(--tk-space-2);
+  margin-block: calc(var(--tk-safe-top) + var(--tk-space-2)) var(--tk-space-2);
+}
+
+/* Am Handy unter der festen Kopfzeile; die Seite braucht den Platz dafür dann nicht noch einmal. */
+@media (max-width: 45em) {
+  app-root:has(> tk-shell) > .update.load-error {
+    top: calc(var(--tk-safe-top) + var(--tk-headbar));
+    margin-top: calc(var(--tk-safe-top) + var(--tk-headbar));
+  }
+
+  app-root:has(> .load-error) .shell {
+    --tk-head-room: 0px;
+  }
+
+  app-root:has(> .load-error) .shell > main {
+    padding-top: 0;
+  }
 }
 
 /* Anmeldung (SCRUM-498): kein schwebender Hinweis über den Anmelde- und Registrierungslinks. Gilt auch für Handys im
@@ -47,6 +71,6 @@ app-root > .update.load-error {
     position: static;
     box-sizing: border-box;
     width: calc(100% - 2 * var(--tk-space-4));
-    margin-block: var(--tk-space-2);
+    margin-block: calc(var(--tk-safe-top) + var(--tk-space-2)) var(--tk-space-2);
   }
 }

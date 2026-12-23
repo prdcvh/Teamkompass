@@ -10,7 +10,6 @@ import { injuryRisk } from '../../core/analysis/risk';
 import { loadWatchList } from '../../core/analysis/load-watch';
 import { SessionService } from '../../core/auth/session.service';
 import { AppModulesService } from '../../core/modules/app-modules.service';
-import { SyncService } from '../../core/shell/sync.service';
 import { duplicateEventsHint } from '../../core/analysis/counted-sessions';
 import { CurrentTeam } from '../../core/team/current-team.service';
 import { leaders, isPastOrToday } from '../../core/team/team';
@@ -26,6 +25,7 @@ import { NameList } from '../../ui/name-list/name-list';
 import { SectionHead } from '../../ui/section-head/section-head';
 import { ClubComparisonCard } from './club-comparison-card';
 import { DevelopmentViewCard } from './development-view-card';
+import { PageHead } from '../../ui/page-head/page-head';
 
 interface BarRow {
   readonly label: string;
@@ -52,14 +52,13 @@ export function formatGoals(record: { goalsFor: number; goalsAgainst: number }):
 /** Teamanalyse: Teamform, Kennzahlen, Geburtsquartale, Positionsabdeckung und Trainingsfokus (nur Trainer). */
 @Component({
   selector: 'app-team-analysis',
-  imports: [RouterLink, Button, Card, EmptyState, InfoButton, NameList, SectionHead, ClubComparisonCard, DevelopmentViewCard, ChartLabels],
+  imports: [RouterLink, Button, Card, EmptyState, InfoButton, NameList, SectionHead, ClubComparisonCard, DevelopmentViewCard, ChartLabels, PageHead],
   templateUrl: './team-analysis.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TeamAnalysis implements OnInit {
   protected readonly trainerArea = inject(CurrentTeam).trainerArea;
   protected readonly team = inject(TeamService);
-  protected readonly sync = inject(SyncService);
   protected readonly mobile = inject(LayoutService).isMobile;
   private readonly session = inject(SessionService);
   protected readonly isTrainer = computed(() => this.session.role() === 'trainer');

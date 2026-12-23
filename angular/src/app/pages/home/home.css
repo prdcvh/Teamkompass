@@ -9,14 +9,9 @@ app-home .page {
   max-width: 68.75rem;
 }
 
-app-home h1,
 app-home h2:not(:where(tk-break-notice, tk-install-hint, tk-alerts-panel, app-home-ranking, app-home-lineup, tk-weather, app-home-board) *),
 app-home p:not(:where(tk-break-notice, tk-install-hint, tk-alerts-panel, app-home-ranking, app-home-lineup, tk-weather, app-home-board) *) {
   margin: 0;
-}
-
-app-home h1 {
-  font-size: var(--tk-text-title);
 }
 
 app-home h2:not(:where(tk-break-notice, tk-install-hint, tk-alerts-panel, app-home-ranking, app-home-lineup, tk-weather, app-home-board) *) {
@@ -24,15 +19,9 @@ app-home h2:not(:where(tk-break-notice, tk-install-hint, tk-alerts-panel, app-ho
 }
 
 app-home .meta,
-app-home .muted:not(:where(tk-break-notice, tk-install-hint, tk-alerts-panel, app-home-ranking, app-home-lineup, tk-weather, app-home-board) *),
-app-home .sync {
+app-home .muted:not(:where(tk-break-notice, tk-install-hint, tk-alerts-panel, app-home-ranking, app-home-lineup, tk-weather, app-home-board) *) {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
-}
-
-app-home .sync[data-state='error'] {
-  color: var(--tk-red);
-  font-weight: 600;
 }
 
 app-home .notice:not(:where(tk-break-notice, tk-install-hint, tk-alerts-panel, app-home-ranking, app-home-lineup, tk-weather, app-home-board) *) {

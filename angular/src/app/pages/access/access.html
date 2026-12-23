@@ -1,18 +1,16 @@
 <section class="page" [attr.data-variant]="mobile() ? 'mobile' : 'desktop'">
-  <header class="head">
-    <div>
-      <p class="tk-eyebrow">{{ mobile() ? 'Verwaltung' : trainerArea() }}</p>
-      <h1>Zugänge</h1>
-      <p class="meta">{{ tabRows().length }} {{ tabRows().length === 1 ? 'Zugang' : 'Zugänge' }}</p>
-    </div>
+  <tk-page-head heading="Zugänge" [eyebrow]="trainerArea()" parent="/start">
+    <p class="meta">{{ tabRows().length }} {{ tabRows().length === 1 ? 'Zugang' : 'Zugänge' }}</p>
     @if (isTrainer() && !mobile()) {
-      @if (tab() === 'players') {
-        <button tkButton variant="primary" type="button" [disabled]="squad.load() !== 'ready'" (click)="inviteOpen.set(true)">Zugang anlegen</button>
-      } @else {
-        <a tkButton variant="primary" [routerLink]="createLink()">{{ createLabel() }}</a>
-      }
+      <div headActions>
+        @if (tab() === 'players') {
+          <button tkButton variant="primary" type="button" [disabled]="squad.load() !== 'ready'" (click)="inviteOpen.set(true)">Zugang anlegen</button>
+        } @else {
+          <a tkButton variant="primary" [routerLink]="createLink()">{{ createLabel() }}</a>
+        }
+      </div>
     }
-  </header>
+  </tk-page-head>
 
   @if (!isTrainer()) {
     <p class="muted">Die Zugangsverwaltung sehen nur Trainer.</p>
@@ -91,11 +89,13 @@
   }
 
   @if (isTrainer() && mobile()) {
-    @if (tab() === 'players') {
-      <button type="button" class="fab" aria-label="Zugang anlegen" [disabled]="squad.load() !== 'ready'" (click)="inviteOpen.set(true)"><tk-icon name="plus" /></button>
-    } @else {
-      <a class="fab" [attr.aria-label]="createLabel()" [routerLink]="createLink()"><tk-icon name="plus" /></a>
-    }
+    <tk-fab>
+      @if (tab() === 'players') {
+        <button type="button" class="fab" aria-label="Zugang anlegen" [disabled]="squad.load() !== 'ready'" (click)="inviteOpen.set(true)"><tk-icon name="plus" /></button>
+      } @else {
+        <a class="fab" [attr.aria-label]="createLabel()" [routerLink]="createLink()"><tk-icon name="plus" /></a>
+      }
+    </tk-fab>
   }
 </section>
 

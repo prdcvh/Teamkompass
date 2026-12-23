@@ -1,26 +1,15 @@
 <section class="page" [attr.data-variant]="mobile() ? 'mobile' : 'desktop'">
-  <header class="head">
-    <div>
-      <p class="tk-eyebrow">{{ mobile() ? 'Mannschaft' : trainerArea() }}</p>
-      <h1>Events</h1>
-      <p class="meta">{{ events.events().length }} Events</p>
-    </div>
+  <tk-page-head heading="Events" [eyebrow]="trainerArea()">
+    <p class="meta">{{ events.events().length }} Events</p>
     @if (events.canEdit() && !mobile()) {
-      <div class="head-actions">
+      <div headActions>
         <button tkButton type="button" (click)="importOpen.set(true)">Spielplan importieren</button>
         <button tkButton variant="primary" type="button" (click)="openNew()">Event anlegen</button>
       </div>
     }
-  </header>
+  </tk-page-head>
 
   <tk-break-notice />
-
-  <p class="sync" role="status" [attr.data-state]="sync.state()">
-    {{ sync.label() }}
-    @if (sync.detail()) {
-      <span class="detail"> – {{ sync.detail() }}</span>
-    }
-  </p>
 
   @if (seriesDeleteStarted() && planning.run().state !== 'idle') {
     <p class="run" role="status" [attr.data-state]="planning.run().state" data-testid="series-delete-run">{{ planning.run().text }}</p>
@@ -223,7 +212,7 @@
   }
 
   @if (events.canEdit() && mobile()) {
-    <button type="button" class="fab" aria-label="Event anlegen" (click)="openNew()"><tk-icon name="plus" /></button>
+    <tk-fab><button type="button" class="fab" aria-label="Event anlegen" (click)="openNew()"><tk-icon name="plus" /></button></tk-fab>
   }
 </section>
 

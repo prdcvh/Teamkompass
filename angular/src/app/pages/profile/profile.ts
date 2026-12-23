@@ -37,7 +37,6 @@ import { LEGACY_GRADE_HINT, isLegacyGrade, ratingScaleOf } from '../../core/rati
 import { scoreLabel, scoreWithWord } from '../../core/ratings/rating-scale';
 import { RatingScaleService } from '../../core/ratings/rating-scale.service';
 import { SquadService } from '../../core/player/squad.service';
-import { SyncService } from '../../core/shell/sync.service';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { InfoButton } from '../../ui/info-button/info-button';
@@ -61,11 +60,12 @@ import { CompetenceCard } from './competence-card';
 import { LEGACY_MODEL_LABEL } from '../../core/competence/competence-catalog';
 import { CurrentTeam } from '../../core/team/current-team.service';
 import { healthLockedMessage, mayStoreHealth } from '../../core/player/consent';
+import { PageHead } from '../../ui/page-head/page-head';
 
 /** Spielerprofil (Figma: Profil Desktop/Handy): Kopfbereich, Notenverlauf, Kompetenzprofil, Verfügbarkeit, Statistik, Eventhistorie. */
 @Component({
   selector: 'app-profile',
-  imports: [Button, Card, InfoButton, Status, ProfileExtras, LoadReportAction, LoadCurveCard, GrowthLoadCard, ConsentPanel, GradeReleasePanel, SelfReportHistory, LearningSummary, CohortCard, GradeTrendCard, CompetenceCard, TacticDiagnosticsCard, BehaviorObservationsCard, ComplaintSignal, LoadExplanationCard, ExtraSessionsCard, SelfAssessmentCard, SectionHead],
+  imports: [Button, Card, InfoButton, Status, ProfileExtras, LoadReportAction, LoadCurveCard, GrowthLoadCard, ConsentPanel, GradeReleasePanel, SelfReportHistory, LearningSummary, CohortCard, GradeTrendCard, CompetenceCard, TacticDiagnosticsCard, BehaviorObservationsCard, ComplaintSignal, LoadExplanationCard, ExtraSessionsCard, SelfAssessmentCard, SectionHead, PageHead],
   templateUrl: './profile.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -80,7 +80,6 @@ export class Profile implements OnInit {
   private readonly extraSessions = inject(ExtraSessionsService);
   private readonly measurements = inject(MeasurementsService);
   private readonly growthReviews = inject(GrowthReviewsService);
-  protected readonly sync = inject(SyncService);
   private readonly session = inject(SessionService);
   private readonly team = inject(CurrentTeam);
   protected readonly trainerArea = this.team.trainerArea;
@@ -98,7 +97,7 @@ export class Profile implements OnInit {
     return player && !mayStoreHealth(player, this.team.id()) ? healthLockedMessage(player.name) : '';
   });
 
-  private readonly routeId = toSignal(this.route.paramMap.pipe(map((params) => params.get('id') ?? '')), { initialValue: '' });
+  protected readonly routeId = toSignal(this.route.paramMap.pipe(map((params) => params.get('id') ?? '')), { initialValue: '' });
   /** Gewählter Spieler: aus der Adresse, sonst der erste im Kader (nach Rückennummer). */
   private readonly chosen = signal('');
 

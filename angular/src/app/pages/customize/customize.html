@@ -1,17 +1,13 @@
 <section class="page">
-  <header class="head">
-    <p class="tk-eyebrow">{{ team.title() || team.name() }}</p>
-    <div class="title-row">
-      <h1>Anpassung</h1>
-      <tk-info topic="Anpassung">
-        <p>Die Auswahl gilt nur für dich und dieses Team. Ausgeblendete Module behalten ihre Daten.</p>
-        <p>
-          Immer sichtbar bleiben Start, Kader, Events und Bewertung, Planung, Spielerprofile, Aufstellung, Messplan, alle
-          Hinweise zu Belastung und Gesundheit, Einwilligungen, Verwaltung und Einstellungen.
-        </p>
-      </tk-info>
-    </div>
-  </header>
+  <tk-page-head heading="Anpassung" [eyebrow]="team.title() || team.name()" parent="/start">
+    <tk-info headInfo topic="Anpassung">
+      <p>Die Auswahl gilt nur für dich und dieses Team. Ausgeblendete Module behalten ihre Daten.</p>
+      <p>
+        Immer sichtbar bleiben Start, Kader, Events und Bewertung, Planung, Spielerprofile, Aufstellung, Messplan, alle
+        Hinweise zu Belastung und Gesundheit, Einwilligungen, Verwaltung und Einstellungen.
+      </p>
+    </tk-info>
+  </tk-page-head>
 
   @if (requested(); as module) {
     <p class="requested" role="status" data-testid="module-requested">

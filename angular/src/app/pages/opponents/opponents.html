@@ -1,25 +1,14 @@
 <section class="page" [attr.data-variant]="mobile() ? 'mobile' : 'desktop'">
-  <header class="head">
-    <div>
-      <p class="tk-eyebrow">{{ mobile() ? 'Mannschaft' : trainerArea() }}</p>
-      <h1>Gegneranalyse</h1>
-      <p class="meta">{{ opponents.opponents().length }} Gegner</p>
-    </div>
+  <tk-page-head heading="Gegneranalyse" [eyebrow]="trainerArea()" parent="/start">
+    <p class="meta">{{ opponents.opponents().length }} Gegner</p>
     @if (opponents.canEdit() && !mobile()) {
-      <button tkButton variant="primary" type="button" (click)="openNew()">Gegner anlegen</button>
+      <button headActions tkButton variant="primary" type="button" (click)="openNew()">Gegner anlegen</button>
     }
-  </header>
+  </tk-page-head>
 
   @if (!isTrainer()) {
     <p class="muted">Die Gegneranalyse sehen nur Trainer.</p>
   } @else {
-    <p class="sync" role="status" [attr.data-state]="sync.state()">
-      {{ sync.label() }}
-      @if (sync.detail()) {
-        <span class="detail"> – {{ sync.detail() }}</span>
-      }
-    </p>
-
     @if (opponents.load() === 'error') {
       <div class="notice" role="alert">
         <p>{{ opponents.error() }}</p>
@@ -100,7 +89,7 @@
   }
 
   @if (opponents.canEdit() && mobile()) {
-    <button type="button" class="fab" aria-label="Gegner anlegen" (click)="openNew()"><tk-icon name="plus" /></button>
+    <tk-fab><button type="button" class="fab" aria-label="Gegner anlegen" (click)="openNew()"><tk-icon name="plus" /></button></tk-fab>
   }
 </section>
 

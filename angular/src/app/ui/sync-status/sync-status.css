@@ -1,0 +1,38 @@
+/* Globale Styles von <tk-sync-status> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-sync-status {
+  display: inline-flex;
+  gap: var(--tk-space-1);
+  align-items: center;
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+  font-weight: 500;
+}
+
+tk-sync-status > tk-icon {
+  flex: none;
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+tk-sync-status[data-state='offline']::before,
+tk-sync-status[data-state='error']::before {
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  content: '';
+  background: currentColor;
+  border-radius: 50%;
+}
+
+tk-sync-status[data-state='saved'] > tk-icon {
+  color: var(--tk-green);
+}
+
+tk-sync-status[data-state='offline'] {
+  color: var(--tk-amber);
+}
+
+tk-sync-status[data-state='error'] {
+  color: var(--tk-red-dark);
+  font-weight: 600;
+}
