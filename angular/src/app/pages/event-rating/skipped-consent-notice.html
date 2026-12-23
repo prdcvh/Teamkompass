@@ -1,7 +1,7 @@
 <p class="tk-sr-only" role="status">{{ announcement() }}</p>
 
 @for (group of groups(); track group.key) {
-  <tk-disclosure #box [attr.data-consent]="group.key" [summary]="group.summary" [hint]="box.expanded() ? 'Ausblenden' : 'Anzeigen'">
+  <tk-disclosure [attr.data-consent]="group.key" [summary]="group.summary" hint="Details">
     <p class="why">
       „Fehlt“ mit Grund wurde nicht automatisch eingetragen, weil die {{ group.key === 'revoked' ? 'Einwilligung widerrufen wurde' : 'dokumentierte Einwilligung fehlt' }}. Anwesenheit bitte selbst prüfen.
     </p>
