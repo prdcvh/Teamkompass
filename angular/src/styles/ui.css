@@ -6,6 +6,7 @@
 @import '../app/ui/chip/chip.css';
 @import '../app/ui/clothing/clothing.css';
 @import '../app/ui/dialog/dialog.css';
+@import '../app/ui/dialog/discard-prompt.css';
 @import '../app/ui/icon/icon.css';
 @import '../app/ui/install-hint/install-hint.css';
 @import '../app/ui/scale/scale.css';
