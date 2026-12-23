@@ -8,10 +8,12 @@ import { EventsApi } from '../firebase/events.api';
 import { LineupApi } from '../firebase/lineup.api';
 import { PlanningApi } from '../firebase/planning.api';
 import { parseSeriesEventId } from '../planning/series-events';
+import { SessionScope } from '../auth/session-scope.service';
 import { SessionService } from '../auth/session.service';
 import { seasonStartIso } from '../shared/season';
 import { SquadService } from '../player/squad.service';
 import { SyncService } from '../shell/sync.service';
+import { CurrentTeam } from '../team/current-team.service';
 import { MAX_IMPORT_ROWS } from './schedule-import';
 
 export type EventsLoad = 'idle' | 'loading' | 'ready' | 'error';
@@ -34,6 +36,8 @@ export class EventsService {
   private readonly lineupApi = inject(LineupApi);
   private readonly session = inject(SessionService);
   private readonly sync = inject(SyncService);
+  private readonly sessionScope = inject(SessionScope);
+  private readonly team = inject(CurrentTeam);
   private readonly absences = inject(AbsenceSyncService);
   private readonly squad = inject(SquadService);
   private readonly writeErrors = inject(EventWriteErrors);
@@ -162,12 +166,12 @@ export class EventsService {
     const edited = previous !== undefined && parseSeriesEventId(id) !== null && JSON.stringify(docFromEvent(previous)) !== JSON.stringify(docFromEvent(event));
     const data = edited ? { ...docFromEvent(event), seriesEdited: true } : docFromEvent(event);
     // Bestehendes Event nur ändern: Hat es inzwischen jemand gelöscht, entsteht es nicht neu (SCRUM-513).
-    const startedAt = this.absences.stamp();
+    const startedAt = this.sessionScope.stamp();
     void (draft.id === null ? this.eventsApi.saveEvent(id, data) : this.eventsApi.updateEvent(id, data))
-      .then(() => this.sync.clearError())
+      .then(() => this.clearError(startedAt))
       // Neues Event oder neues Datum: Spieler mit Abwesenheit im Zeitraum automatisch auf „Fehlt“ setzen (SCRUM-80).
       .then(() => (!previous || previous.date !== event.date ? this.absences.reconcileEvent(event, this.squad.players(), startedAt) : 0))
-      .catch((error) => this.failEventWrite(id, error, `„${event.title}“ konnte nicht gespeichert werden.`));
+      .catch((error) => this.failEventWrite(id, error, `„${event.title}“ konnte nicht gespeichert werden.`, startedAt));
     return {};
   }
 
@@ -187,14 +191,14 @@ export class EventsService {
     // Spiele vor dem Saisonbeginn würden sonst gleich nach dem Anlegen aus der Liste verschwinden.
     if (created.some((event) => event.date < this.seasonStart())) this.showAllSeasons();
     if (!this.sync.isFailed()) this.sync.state.set('syncing');
-    const startedAt = this.absences.stamp();
+    const startedAt = this.sessionScope.stamp();
     try {
       await this.eventsApi.saveEventsBatch(created.map((event) => ({ id: event.id, data: docFromEvent(event) })));
     } catch (error) {
-      this.failWrite(error, 'Der Spielplan konnte nicht angelegt werden.');
+      this.failWrite(error, 'Der Spielplan konnte nicht angelegt werden.', startedAt);
       return 'Der Spielplan konnte nicht angelegt werden. Es wurde nichts angelegt. Bitte Verbindung prüfen und erneut versuchen.';
     }
-    this.sync.clearError();
+    this.clearError(startedAt);
     // Spieler mit Abwesenheit im Zeitraum automatisch auf „Fehlt“ setzen (SCRUM-80), wie beim einzelnen Anlegen.
     void this.absences.reconcileEvents(created, this.squad.players(), { fresh: true, startedAt }).catch((error) => console.error(error));
     return '';
@@ -208,23 +212,25 @@ export class EventsService {
     const event = this.events().find((entry) => entry.id === id);
     if (!this.canEdit() || !event || event.type !== 'Training' || event.deleting) return false;
     if (!this.sync.isFailed()) this.sync.state.set('syncing');
+    const startedAt = this.sessionScope.stamp();
     void this.eventsApi
       .updateEvent(id, { warmup: program })
-      .then(() => this.sync.clearError())
-      .catch((error) => this.failEventWrite(id, error, `Das Aufwärmprogramm für „${event.title}“ konnte nicht gespeichert werden.`));
+      .then(() => this.clearError(startedAt))
+      .catch((error) => this.failEventWrite(id, error, `Das Aufwärmprogramm für „${event.title}“ konnte nicht gespeichert werden.`, startedAt));
     return true;
   }
 
-  /** Löscht das Event (inkl. Bewertungen, internen Notizen und der gespeicherten Aufstellung). Rückgabe: erfolgreich? */
+  /** Löscht das Event (inkl. Bewertungen, internen Notizen und der gespeicherten Aufstellung). Rückgabe: erfolgreich? Nach Abmelden oder Teamwechsel immer false (SCRUM-523). */
   async remove(id: string): Promise<boolean> {
     if (!this.canEdit()) return false;
     if (!this.sync.isFailed()) this.sync.state.set('syncing');
+    const startedAt = this.sessionScope.stamp();
     try {
-      await this.deleteCompletely(id, true);
-      this.sync.clearError();
-      return true;
+      await this.deleteCompletely(id, true, () => this.sessionScope.isCurrent(startedAt));
+      this.clearError(startedAt);
+      return this.sessionScope.isCurrent(startedAt);
     } catch (error) {
-      this.failWrite(error, 'Event konnte nicht vollständig gelöscht werden.');
+      this.failWrite(error, 'Event konnte nicht vollständig gelöscht werden.', startedAt);
       return false;
     }
   }
@@ -232,25 +238,29 @@ export class EventsService {
   /**
    * Löscht das Event mit allem, was daran hängt; ein Fehler wird weitergereicht (für {@link remove} und die Pausen,
    * SCRUM-474). Mit `rememberSkipped` entsteht ein Serien-Training auch später nicht neu: Der Merker kommt zuerst
-   * (SCRUM-146); scheitert das Löschen danach, ist er harmlos (das Event existiert ja noch).
+   * (SCRUM-146); scheitert das Löschen danach, ist er harmlos (das Event existiert ja noch). Sagt `current` nach dem Merker
+   * false (Abmelden, Teamwechsel), beginnt das Löschen nicht; ein begonnenes wird im alten Team fertig (SCRUM-523).
    */
-  async deleteCompletely(id: string, rememberSkipped: boolean): Promise<void> {
+  async deleteCompletely(id: string, rememberSkipped: boolean, current: () => boolean): Promise<void> {
+    const teamId = this.team.id();
     const fromSeries = rememberSkipped ? parseSeriesEventId(id) : null;
     if (fromSeries) await this.planningApi.markSkipped(fromSeries.seriesId, fromSeries.date);
+    if (!current()) return;
     await this.eventsApi.deleteEvent(id);
-    await this.lineupApi.deleteEventLineup(id); // gespeicherte Aufstellung des Spiels (SCRUM-128)
+    await this.lineupApi.deleteEventLineup(id, teamId); // gespeicherte Aufstellung des Spiels (SCRUM-128)
   }
 
   /** „Termin behalten“ (SCRUM-513): bricht ein hängen gebliebenes Löschen ab. Rückgabe: erfolgreich? */
   async keep(id: string): Promise<boolean> {
     if (!this.canEdit()) return false;
     if (!this.sync.isFailed()) this.sync.state.set('syncing');
+    const startedAt = this.sessionScope.stamp();
     try {
       await this.eventsApi.keepEvent(id);
-      this.sync.clearError();
-      return true;
+      this.clearError(startedAt);
+      return this.sessionScope.isCurrent(startedAt);
     } catch (error) {
-      await this.failEventWrite(id, error, 'Der Termin konnte nicht freigegeben werden.');
+      await this.failEventWrite(id, error, 'Der Termin konnte nicht freigegeben werden.', startedAt);
       return false;
     }
   }
@@ -265,13 +275,21 @@ export class EventsService {
     this.sync.fail('Laden fehlgeschlagen', 'load');
   }
 
-  private async failEventWrite(id: string, error: unknown, text: string): Promise<void> {
-    console.error(error);
-    this.sync.fail(`${text} ${await this.writeErrors.text(id, error)}`);
+  private clearError(startedAt: string): void {
+    if (this.sessionScope.isCurrent(startedAt)) this.sync.clearError();
   }
 
-  private failWrite(error: unknown, text: string): void {
+  /** Nach Abmelden oder Teamwechsel weder nachsehen (das wäre das neue Team) noch melden (SCRUM-523). */
+  private async failEventWrite(id: string, error: unknown, text: string, startedAt: string): Promise<void> {
     console.error(error);
+    if (!this.sessionScope.isCurrent(startedAt)) return;
+    const reason = await this.writeErrors.text(id, error);
+    if (this.sessionScope.isCurrent(startedAt)) this.sync.fail(`${text} ${reason}`);
+  }
+
+  private failWrite(error: unknown, text: string, startedAt: string): void {
+    console.error(error);
+    if (!this.sessionScope.isCurrent(startedAt)) return;
     this.sync.fail(`${text} ${authErrorMessage(errorCode(error), this.session.role())}`);
   }
 }
