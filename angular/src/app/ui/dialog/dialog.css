@@ -153,8 +153,12 @@ tk-dialog > dialog > .panel > header > .tools > .close {
     align-self: flex-start;
   }
 
-  tk-dialog > dialog > .panel > :is(menu, .actions:not(.start), .confirm-actions):last-child,
-  tk-dialog > dialog > .panel > :is(form, .result) > :is(menu, .confirm-actions):last-child {
+  tk-dialog > dialog > .panel > menu:last-child,
+  tk-dialog > dialog > .panel > .confirm-actions:last-child,
+  tk-dialog > dialog > .panel > .actions:last-child:not(.start),
+  tk-dialog > dialog > .panel > form > menu:last-child,
+  tk-dialog > dialog > .panel > form > .confirm-actions:last-child,
+  tk-dialog > dialog > .panel > .result > menu:last-child {
     position: sticky;
     bottom: 0;
     z-index: 1;
