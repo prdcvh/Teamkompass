@@ -32,7 +32,8 @@ test('Seitenkopf: für jede Seite im App-Rahmen ist im Browser-Test ein Ziel von
 test('Sichtbarer Bereich: kein 100vh, Seite bis an den Rand, sichere Ränder nur über die gemeinsamen Werte', () => {
   assert.match(read('index.html'), /name="viewport" content="[^"]*viewport-fit=cover/);
   const css = [...files('app', '.css'), ...files('styles', '.css')];
-  assert.deepEqual(css.filter((file) => /\b100vh\b/.test(read(file))), []);
+  // Das Blatt (ui/dialog) liegt als `<dialog>` über allem und regelt seine Höhe selbst (SCRUM-316).
+  assert.deepEqual(css.filter((file) => !file.startsWith('app/ui/dialog/') && /\b100vh\b/.test(read(file))), []);
   const fixed = css.filter((file) => /--tk-tabbar\)/.test(read(file)) && !/^(app\/app|app\/shell\/|styles\/base)/.test(file));
   assert.deepEqual(fixed, [], 'Abstand zur Tab-Leiste über --tk-dock statt eigener Rechnung');
 });
