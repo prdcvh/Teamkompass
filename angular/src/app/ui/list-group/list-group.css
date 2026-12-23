@@ -1,0 +1,66 @@
+/* Globale Styles von <tk-list-group> (SCRUM-314): Regel in angular/README.md, „Styles: global statt in der Komponente“.
+   Kindkombinator „>“, weil der Baustein fremde Inhalte (die Zeilen) durchreicht. */
+tk-list-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--tk-space-2);
+}
+
+tk-list-group > .heading {
+  margin: 0;
+  padding-inline: var(--tk-space-4);
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+  font-weight: 600;
+}
+
+tk-list-group > .rows {
+  overflow: hidden;
+  background: var(--tk-surface);
+  border-radius: var(--tk-radius-lg);
+  box-shadow: var(--tk-shadow-card);
+}
+
+tk-list-group > .rows > * + * {
+  border-top: 1px solid var(--tk-line);
+}
+
+/* Zeile mit Menü „…“ daneben: <div><a tkRow …></a><tk-menu …/></div> */
+tk-list-group > .rows > div:has(> .tk-row) {
+  display: flex;
+  align-items: center;
+  padding-inline-end: var(--tk-space-1);
+}
+
+tk-list-group > .rows > div > .tk-row {
+  flex: 1;
+  min-width: 0;
+}
+
+tk-list-group > .note {
+  margin: 0;
+  padding-inline: var(--tk-space-4);
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+}
+
+tk-list-group[data-flat] > :is(.heading, .note) {
+  padding-inline: 0;
+}
+
+tk-list-group[data-flat] > .rows {
+  background: none;
+  border-block: 1px solid var(--tk-line);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+tk-list-group[data-flat] > .rows > .tk-row {
+  padding-inline: var(--tk-space-1);
+}
+
+@media (forced-colors: active) {
+  tk-list-group:not([data-flat]) > .rows {
+    outline: 1px solid;
+  }
+}

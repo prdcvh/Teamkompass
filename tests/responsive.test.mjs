@@ -10,7 +10,9 @@ import { createRequire } from 'node:module';
 import { extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { closeServer, withCleanup, withTimeout } from './lifecycle-lib.mjs';
+import { checkDesktopDialog, checkPhoneSheet, checkReducedMotion } from './sheet-checks.mjs';
 import { measureDesign } from './design-measure-lib.mjs';
+import { checkKeyboard, checkTouchTargets } from './ui-checks.mjs';
 
 const root = resolve(fileURLToPath(import.meta.url), '..', '..');
 const angular = join(root, 'angular');
@@ -362,6 +364,17 @@ test('Info-Knopf und aufklappbare Details: Tastatur und Touch (Styleguide, SCRUM
   assert.deepEqual(failures, [], `Bausteine nicht bedienbar:\n${failures.join('\n')}`);
 });
 
+for (const [name, run] of [['Tippflächen ab 44 × 44 px', checkTouchTargets], ['Tastatur, Rollen und Namen', checkKeyboard]]) {
+  test(`Bausteine: ${name} (Styleguide, Anmeldung, Zugänge, Schalter, SCRUM-314)`, { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
+    buildOnce();
+    await withCleanup(async (cleanup) => {
+      const { base, browser } = await startServerAndBrowser(cleanup);
+      const problems = await run(browser, base, openPage);
+      assert.deepEqual(problems, [], problems.join('\n'));
+    });
+  });
+}
+
 // SCRUM-469: Im echten Browser, weil nur dort die Stylesheets wirken – das Protokoll der Hinweise ist zugeklappt wirklich
 // unsichtbar (eine Panel-Regel hatte sonst `hidden` überschrieben), die aktiven Hinweise bleiben sichtbar.
 test('Automatische Hinweise: Protokoll erst auf Abruf, Hinweise sichtbar (SCRUM-469)', { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
@@ -640,6 +653,8 @@ test('Anmeldung und Registrierung am Handy: der Versionshinweis verdeckt keinen 
 const SHORTENED = [
   /^Text (abgeschnitten|läuft aus)[^:]*: (span\.first|button\.chip)/, // Kärtchen auf dem Spielfeld (SCRUM-429)
   /^Text abgeschnitten: span\.name \(in span\)/, // Spielfeld auf der Startseite
+  /„Spieler mit einem sehr langen Namen, der“/, // Styleguide: Beispielzeile, die mit „…“ endet (SCRUM-314); gemessen wird der ungekürzte Text
+  /^Text (abgeschnitten|läuft aus)[^:]*: button\.tk-button \(in div\) „Einverständnis der Eltern/, // Styleguide: Knopf mit `truncate`
   /^Text abgeschnitten: strong \(in a\) „Maximilian Alexander von Hohenzollern/, // Kaderzeile: höchstens zwei Zeilen (SCRUM-309)
   // Ein Auswahlfeld kann nicht umbrechen: Diese langen Einträge haben schon die volle Zeile und enden bei großer Schrift mit „…“.
   /^Auswahl abgeschnitten: [^„]*„(Allgemeine Startelf|Eigene Aufstellung|Hypothese Aufbaubereich|Einwilligung dokumentiert|Bitte wählen …|nicht angegeben)/,
@@ -736,4 +751,32 @@ test('Dialoge und Menüblatt: Schrift, Kontrast und ganze Texte, auch bei 200 % 
     }
   });
   assert.deepEqual(failures, [], failures.join('\n'));
+});
+
+// SCRUM-316: Blatt von unten im echten Browser, mit der echten CSP (die Kopie beim Schließen darf keine Styles verlieren).
+test('Blatt von unten: ziehen, umkehren, Rückfrage, Tastatur, Fokus; Desktop bleibt Fenster (SCRUM-316)', { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
+  buildOnce();
+  const failures = [];
+  await withCleanup(async (cleanup) => {
+    const { base, browser } = await startServerAndBrowser(cleanup, { 'content-security-policy': hostingCsp() });
+    const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
+    const runs = [
+      ['Handy', phone, checkPhoneSheet],
+      ['Handy, Bewegung reduziert', { ...phone, reducedMotion: 'reduce' }, checkReducedMotion],
+      ['Desktop', { viewport: { width: 1365, height: 900 } }, checkDesktopDialog],
+    ];
+    for (const [name, options, run] of runs) {
+      const context = await browser.newContext({ ...options, serviceWorkers: 'block' });
+      cleanup.add(`Context ${name}`, () => context.close());
+      await context.addInitScript(() => {
+        window.__violations = [];
+        document.addEventListener('securitypolicyviolation', (event) => window.__violations.push(event.violatedDirective));
+      });
+      const page = await openPage(context);
+      page.on('pageerror', (error) => failures.push(`${name}: ${error.message}`));
+      await withTimeout(run(page, base, (ok, message) => { if (!ok) failures.push(`${name}: ${message}`); }), 120_000, name);
+      failures.push(...(await page.evaluate(() => window.__violations)).map((directive) => `${name}: CSP-Verletzung ${directive}`));
+    }
+  });
+  assert.deepEqual(failures, [], `Blatt von unten:\n${failures.join('\n')}`);
 });

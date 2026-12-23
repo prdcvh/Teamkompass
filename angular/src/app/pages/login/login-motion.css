@@ -80,8 +80,4 @@ app-login .spinner {
   app-login .draw {
     stroke-dashoffset: 0;
   }
-
-  app-login .tabs button {
-    transition: none;
-  }
 }

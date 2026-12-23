@@ -1,0 +1,62 @@
+/* Globale Styles von <tk-styleguide-controls>, <tk-styleguide-lists> (SCRUM-314): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+:is(tk-styleguide-controls, tk-styleguide-lists) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--tk-space-6);
+}
+
+:is(tk-styleguide-controls, tk-styleguide-lists) > section > h3 {
+  margin: var(--tk-space-4) 0 var(--tk-space-2);
+}
+
+:is(tk-styleguide-controls, tk-styleguide-lists) .states {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+  gap: var(--tk-space-4);
+  align-items: start;
+}
+
+:is(tk-styleguide-controls, tk-styleguide-lists) .states.wide {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+}
+
+:is(tk-styleguide-controls, tk-styleguide-lists) .states > :is(div, label) {
+  display: grid;
+  gap: var(--tk-space-1);
+  justify-items: start;
+}
+
+:is(tk-styleguide-controls, tk-styleguide-lists) .states.wide > div {
+  justify-items: stretch;
+}
+
+:is(tk-styleguide-controls, tk-styleguide-lists) .states .note {
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+}
+
+tk-styleguide-controls > .theme {
+  display: flex;
+  gap: var(--tk-space-3);
+  align-items: center;
+  justify-self: start;
+  font-weight: 600;
+}
+
+tk-styleguide-controls .narrow {
+  display: grid;
+  gap: var(--tk-space-2);
+  justify-items: start;
+  max-width: 16rem;
+}
+
+tk-styleguide-controls .narrow > .error {
+  margin: 0;
+  color: var(--tk-red);
+  font-size: var(--tk-text-sm);
+  font-weight: 600;
+}
+
+tk-styleguide-lists .stack.groups {
+  gap: var(--tk-space-5);
+}

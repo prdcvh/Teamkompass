@@ -36,7 +36,7 @@
       @for (module of list; track module.id) {
         <label>
           <span>{{ module.label }}</span>
-          <input type="checkbox" [name]="module.id" [checked]="modules.isVisible(module.id)" (change)="toggle(module.id, $event)" />
+          <input tkSwitch [name]="module.id" [checked]="modules.isVisible(module.id)" (change)="toggle(module.id, $event)" />
         </label>
       }
     </fieldset>

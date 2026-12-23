@@ -17,5 +17,5 @@ tk-season-report-panel textarea { min-height: 96px; resize: vertical; font: inhe
 tk-season-report-panel details { display: grid; gap: var(--tk-space-2); }
 tk-season-report-panel menu { display: flex; justify-content: flex-end; gap: var(--tk-space-2); margin: 0; padding: 0; }
 /* Knöpfe dürfen bei 320 px umbrechen: „nowrap“ hielt die Spalte so breit wie der Knopftext (SCRUM-410). */
-tk-season-report-panel .tk-button { max-width: 100%; white-space: normal; text-align: center; }
+tk-season-report-panel .tk-button { flex-shrink: 1; }
 @media (max-width: 45em) { tk-season-report-panel .grid { grid-template-columns: 1fr; } }

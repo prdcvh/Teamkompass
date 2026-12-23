@@ -7,11 +7,12 @@ import { CUSTOMIZE_ITEM, MORE_GROUPS, PRIVACY_ITEM } from '../../core/shell/navi
 import { ThemeService } from '../../core/device/theme.service';
 import { Dialog } from '../../ui/dialog/dialog';
 import { Icon } from '../../ui/icon/icon';
+import { Switch } from '../../ui/switch/switch';
 
 /** Figma „07 Mehr (Overlay)“: weitere Bereiche, Verwaltung und App-Einstellungen. */
 @Component({
   selector: 'tk-more-sheet',
-  imports: [Dialog, Icon, RouterLink],
+  imports: [Dialog, Icon, RouterLink, Switch],
   templateUrl: './more-sheet.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
