@@ -7,7 +7,7 @@ import { SelfReportsService } from '../../core/self-report/self-reports.service'
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
 import { SelfReportPanel } from './self-report-panel';
 
-/** Check-in-Frage nach Schmerzen/Krankheit (SCRUM-273): nur mit Zusatz-Einwilligung, freiwillig, Stelle nur bei Schmerzen. */
+/** Check-in-Frage nach Schmerzen/Krankheit (SCRUM-273): nur mit Zusatz-Einwilligung, freiwillig, Stelle und Stärke (SCRUM-296) nur bei Schmerzen. */
 describe('SelfReportPanel: Beschwerden-Frage', () => {
   const text = (element: Element | null | undefined) => element?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
 
@@ -42,7 +42,21 @@ describe('SelfReportPanel: Beschwerden-Frage', () => {
     const submit = () => root.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
     // Anstrengung über die antippbare Skala (SCRUM-270).
     const exertion = (value: string) => root.querySelector<HTMLInputElement>(`input[type="radio"][name="exertion"][value="${value}"]`)!.click();
-    return { root, firebase, select, submit, exertion };
+    // Auswahl wie durch den Nutzer (mit `change`), damit die Nachfrage nach der Stärke erscheint.
+    const choose = (value: string) => {
+      select('complaint', value);
+      root.querySelector('select[name="complaint"]')!.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+    };
+    const level = (value: string) => root.querySelector<HTMLInputElement>(`input[type="radio"][name="painLevel"][value="${value}"]`);
+    const saved = () => firebase.selfReports.docs.get('p1/wellness')?.get('e1');
+    const update = async (check: () => void) =>
+      vi.waitFor(() => {
+        TestBed.tick();
+        fixture.detectChanges();
+        check();
+      });
+    return { root, firebase, select, submit, exertion, choose, level, saved, update };
   }
 
   it('ohne Zusatz-Einwilligung keine Frage', async () => {
@@ -90,5 +104,57 @@ describe('SelfReportPanel: Beschwerden-Frage', () => {
     submit();
     await vi.waitFor(() => expect(firebase.selfReports.docs.get('p1/selfReports')?.get('e1')).toBeDefined());
     expect(firebase.selfReports.docs.get('p1/wellness')).toBeUndefined();
+  });
+
+  it('Stärke wird nur bei Schmerzen gefragt: 0–10, freiwillig, und beim Wechsel weg von „Schmerzen“ verworfen', async () => {
+    const { root, submit, exertion, choose, level, saved, update } = await render({ complaintConsent: true });
+    for (const value of ['', 'none', 'ill']) {
+      choose(value);
+      expect(root.querySelector('tk-scale[name="painLevel"]')).toBeNull();
+    }
+    choose('pain');
+    const scale = root.querySelector('tk-scale[name="painLevel"]')!;
+    expect(text(scale.querySelector('.scale-label'))).toBe('Wie stark sind die Schmerzen? (freiwillig)');
+    expect(text(scale.querySelector('.scale-hint'))).toContain('0 = tut gar nicht weh, 10 =');
+    expect([...scale.querySelectorAll<HTMLInputElement>('input[type="radio"]')].map((input) => input.value)).toEqual(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '']);
+    expect(level('')!.checked).toBe(true);
+    exertion('3');
+    level('7')!.click();
+    submit();
+    await update(() => expect(saved()).toMatchObject({ complaint: 'pain', painLevel: 7 }));
+    // Doch keine Schmerzen: Frage weg, Stärke wird nicht mehr gespeichert.
+    choose('none');
+    expect(root.querySelector('tk-scale[name="painLevel"]')).toBeNull();
+    submit();
+    await update(() => expect(saved()).toMatchObject({ complaint: 'none' }));
+    expect('painLevel' in saved()!).toBe(false);
+  });
+
+  it('Schmerzen ohne Stärke sind erlaubt; Stärke 0 wird als 0 gespeichert', async () => {
+    const { submit, exertion, choose, level, saved, update } = await render({ complaintConsent: true });
+    exertion('3');
+    choose('pain');
+    submit();
+    await update(() => expect(saved()).toMatchObject({ complaint: 'pain' }));
+    expect('painLevel' in saved()!).toBe(false);
+    level('0')!.click();
+    submit();
+    await update(() => expect(saved()).toMatchObject({ painLevel: 0 }));
+  });
+
+  it('noch alte Datenbankregeln: die übrige Angabe wird gespeichert und der Spieler erfährt, dass die Stärke fehlt', async () => {
+    const { root, firebase, submit, exertion, choose, level, saved, update } = await render({ complaintConsent: true });
+    const write = firebase.selfReports.saveSelfReport.bind(firebase.selfReports);
+    vi.spyOn(firebase.selfReports, 'saveSelfReport').mockImplementation((playerId, kind, eventId, data) =>
+      'painLevel' in data ? Promise.reject({ code: 'permission-denied' }) : write(playerId, kind, eventId, data),
+    );
+    exertion('3');
+    choose('pain');
+    level('8')!.click();
+    submit();
+    await update(() => expect(root.querySelector('[data-test="pain-level-missing"]')).not.toBeNull());
+    expect(saved()).toMatchObject({ complaint: 'pain' });
+    expect('painLevel' in saved()!).toBe(false);
+    expect(text(root.querySelector('[data-test="pain-level-missing"]'))).toContain('konnte noch nicht gespeichert werden');
   });
 });
