@@ -42,6 +42,7 @@ beforeEach(async () => {
       oldpl: { role: "player", playerId: "p1", expiresAt: at(-24 * HOUR) }
     };
     for (const [uid, data] of Object.entries(members)) await setDoc(doc(db, t(`members/${uid}`)), data);
+    await setDoc(doc(db, t("events/e5")), { title: "e5", date: "2026-11-01" }); // noch ohne Bewertung
     for (const id of ["p1", "p2"]) {
       await setDoc(doc(db, t(`players/${id}`)), { name: id, consentStatus: "pending" });
       // e1: vor der Freigabe bewertet, e2: nach der Freigabe.
