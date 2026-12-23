@@ -214,18 +214,25 @@ export class EventsService {
     if (!this.canEdit()) return false;
     if (!this.sync.isFailed()) this.sync.state.set('syncing');
     try {
-      // Serien-Training (SCRUM-146): zuerst den Merker setzen, damit es bei der nächsten Serien-Speicherung nicht
-      // neu entsteht. Scheitert das Löschen danach, ist der Merker harmlos (das Event existiert ja noch).
-      const fromSeries = parseSeriesEventId(id);
-      if (fromSeries) await this.planningApi.markSkipped(fromSeries.seriesId, fromSeries.date);
-      await this.eventsApi.deleteEvent(id);
-      await this.lineupApi.deleteEventLineup(id); // gespeicherte Aufstellung des Spiels (SCRUM-128)
+      await this.deleteCompletely(id, true);
       this.sync.clearError();
       return true;
     } catch (error) {
       this.failWrite(error, 'Event konnte nicht vollständig gelöscht werden.');
       return false;
     }
+  }
+
+  /**
+   * Löscht das Event mit allem, was daran hängt; ein Fehler wird weitergereicht (für {@link remove} und die Pausen,
+   * SCRUM-474). Mit `rememberSkipped` entsteht ein Serien-Training auch später nicht neu: Der Merker kommt zuerst
+   * (SCRUM-146); scheitert das Löschen danach, ist er harmlos (das Event existiert ja noch).
+   */
+  async deleteCompletely(id: string, rememberSkipped: boolean): Promise<void> {
+    const fromSeries = rememberSkipped ? parseSeriesEventId(id) : null;
+    if (fromSeries) await this.planningApi.markSkipped(fromSeries.seriesId, fromSeries.date);
+    await this.eventsApi.deleteEvent(id);
+    await this.lineupApi.deleteEventLineup(id); // gespeicherte Aufstellung des Spiels (SCRUM-128)
   }
 
   private failLoad(error: unknown): void {

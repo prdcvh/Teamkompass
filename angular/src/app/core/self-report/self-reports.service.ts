@@ -44,6 +44,8 @@ export class SelfReportsService {
   /** Laden des Befindens fehlgeschlagen (keine Berechtigung, Verbindung). */
   readonly wellnessFailed = signal(false);
   readonly saving = signal(false);
+  /** Termine, bei denen die Schmerzstärke nicht mitgespeichert werden konnte (Hinweis an den Spieler, SCRUM-296). */
+  readonly painLevelMissing = signal<ReadonlySet<string>>(new Set());
 
   /** Spieler und Eltern antworten nur für den eigenen Spieler. */
   readonly canAnswer = computed(() => {
@@ -97,6 +99,7 @@ export class SelfReportsService {
     this.wellnessReadable.set(false);
     this.wellnessFailed.set(false);
     this.saving.set(false);
+    this.painLevelMissing.set(new Set());
   }
 
   /**
@@ -108,13 +111,14 @@ export class SelfReportsService {
   async save(event: TeamEvent, exertion: number, wellness: (WellnessAnswers & Partial<ComplaintAnswer>) | null): Promise<boolean> {
     const playerId = this.playerId();
     const role = this.session.role();
+    const uid = this.session.uid();
     if (!this.canAnswer() || !playerId || !role || !Number.isInteger(exertion) || exertion < 0 || exertion > 10) return false;
     this.saving.set(true);
     if (!this.sync.isFailed()) this.sync.state.set('syncing');
     try {
-      await this.api.saveSelfReport(playerId, 'selfReports', event.id, docFromSelfReport(playerId, event, exertion, role));
+      await this.write(playerId, 'selfReports', event.id, docFromSelfReport(playerId, event, exertion, role, uid));
       if (wellness && (hasAnyWellnessAnswer(wellness) || this.wellness().has(event.id))) {
-        await this.api.saveSelfReport(playerId, 'wellness', event.id, docFromWellness(playerId, event, wellness, role));
+        await this.saveWellness(playerId, event.id, docFromWellness(playerId, event, wellness, role, uid));
       }
       this.sync.clearError();
       return true;
@@ -124,6 +128,44 @@ export class SelfReportsService {
       return false;
     } finally {
       this.saving.set(false);
+    }
+  }
+
+  /**
+   * App und Datenbankregeln gehen nicht gleichzeitig live (SCRUM-296): Lehnen noch die alten Regeln die Schmerzstärke
+   * ab, wird das Befinden einmal ohne sie gespeichert und {@link painLevelMissing} sagt es der Anzeige – so geht die
+   * übrige Angabe nicht verloren. Eine echte Ablehnung (Frist, Einwilligung) trifft auch den zweiten Versuch.
+   */
+  private async saveWellness(playerId: string, eventId: string, data: Readonly<Record<string, unknown>>): Promise<void> {
+    let dropped = false;
+    try {
+      await this.write(playerId, 'wellness', eventId, data);
+    } catch (error) {
+      const { painLevel, ...rest } = data;
+      if (painLevel === undefined || !errorCode(error).includes('permission-denied')) throw error;
+      await this.write(playerId, 'wellness', eventId, rest);
+      dropped = true;
+    }
+    this.painLevelMissing.update((set) => {
+      const next = new Set(set);
+      if (dropped) next.add(eventId);
+      else next.delete(eventId);
+      return next;
+    });
+  }
+
+  /**
+   * Schreibt eine Angabe mit dem eigenen Konto (SCRUM-494). App und Regeln gehen nicht gleichzeitig live: Lehnen noch
+   * die alten Regeln das neue Feld ab, wird die Angabe einmal ohne Konto gespeichert, statt den Spieler scheitern zu
+   * lassen. Eine echte Ablehnung (Frist, Teilnahme) trifft auch den zweiten Versuch. Entfällt, sobald das Feld Pflicht ist (SCRUM-501).
+   */
+  private async write(playerId: string, kind: SelfReportKind, eventId: string, data: Readonly<Record<string, unknown>>): Promise<void> {
+    try {
+      await this.api.saveSelfReport(playerId, kind, eventId, data);
+    } catch (error) {
+      const { byUid, ...rest } = data;
+      if (!byUid || !errorCode(error).includes('permission-denied')) throw error;
+      await this.api.saveSelfReport(playerId, kind, eventId, rest);
     }
   }
 

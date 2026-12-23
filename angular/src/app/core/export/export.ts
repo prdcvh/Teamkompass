@@ -3,7 +3,7 @@
  * Abwesenheiten, Messwerte, die Angaben nach dem Termin (Anstrengung `selfReports`, Befinden `wellness`, SCRUM-138),
  * die Angaben für den Reife-Kompass (`maturity`, SCRUM-190), Wachstums-Prüfungen sowie Verhaltens- und Kompetenzbeobachtungen (SCRUM-411), Einheiten außerhalb des Teams (`extraSessions`, SCRUM-274) und Gegnerprofile in demselben Aufbau wie die Dokumente in der
  * Datenbank. Exportiert werden nur Daten, die der Trainer ohnehin lesen darf (der Export ist nur für Trainer). Interne
- * Trainer-Notizen (privateNotes) gehören bewusst nicht dazu. Spieler mit widerrufener Einwilligung werden vor dem
+ * Trainer-Notizen (privateNotes) und gemeldete Beschwerden im Befinden (SCRUM-495) gehören bewusst nicht dazu. Spieler mit widerrufener Einwilligung werden vor dem
  * Export benannt (SCRUM-51), damit niemand sie unbemerkt weitergibt.
  */
 import type { RawDoc } from '../firebase/types';
@@ -15,7 +15,7 @@ import { type Absence, docFromAbsence } from '../records/absence';
 import { type FieldTestResult, docFromFieldTest } from '../records/field-test';
 import { type Measurement, docFromMeasurement } from '../records/measurement';
 import { type DevelopmentPlan, docFromPlan } from '../records/plan';
-import { type MaturityInputs, docFromMaturityInputs, hasMaturityData } from '../records/maturity';
+import { type MaturityInputs, docFromMaturityInputs, hasStoredMaturityData } from '../records/maturity';
 import { OBSERVATION_GROUPS, observationDoc } from './observation-restore';
 import { extraSessionExportDoc } from './extra-session-restore';
 import { WELLNESS_FIELDS, selfReportFromDoc } from '../self-report/self-report';
@@ -92,7 +92,9 @@ function reviewTime(data: RawDoc['data']): Doc {
   return { createdAt: typeof created === 'string' ? created : (isoOf(created) ?? '') };
 }
 
+// Das Konto (`byUid`, SCRUM-494) bleibt bewusst weg: Die Datei soll keine Konto-Kennungen weitergeben.
 const SELF_REPORT_FIELDS = ['playerId', 'eventId', 'date', 'exertion', 'by'] as const;
+/** Ohne `complaint`/`painArea` – Absicht (SCRUM-495): Beschwerden sollen nicht in einer Datei auf dem Rechner liegen. */
 const WELLNESS_DOC_FIELDS = ['playerId', 'eventId', 'date', ...WELLNESS_FIELDS, 'by'] as const;
 
 function byPlayer<T>(source: ReadonlyMap<string, readonly T[]>, players: readonly Player[], toDoc: (item: T) => Doc & { id?: string }, keep: (item: T) => boolean = () => true): Record<string, Doc[]> {
@@ -141,7 +143,10 @@ export function buildExport(input: ExportInput): ExportData {
     maturity: Object.fromEntries(
       players.flatMap((player) => {
         const inputs = input.maturity?.get(player.id);
-        return inputs && hasMaturityData(inputs) ? [[player.id, docFromMaturityInputs(player.id, inputs, inputs.updatedAt ?? '')] as const] : [];
+        if (!inputs || !hasStoredMaturityData(inputs)) return [];
+        // Wachstumsspitze von Hand (SCRUM-388) mit Name und Zeitpunkt, als ISO-Text.
+        const growthSpurt = inputs.growthSpurt;
+        return [[player.id, { ...docFromMaturityInputs(player.id, inputs, inputs.updatedAt ?? ''), ...(growthSpurt ? { growthSpurt: { ...growthSpurt } } : {}) }] as const];
       }),
     ),
     opponents: [...input.opponents].sort((a, b) => a.name.localeCompare(b.name, 'de')).map((opponent) => ({ id: opponent.id, ...docFromOpponent(opponent) })),
