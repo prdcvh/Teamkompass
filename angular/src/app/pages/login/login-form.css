@@ -12,7 +12,7 @@ app-login .form-inner {
   width: min(100%, 460px);
 }
 
-app-login h2 {
+app-login .form-inner > h2 {
   margin: 0;
   font-size: 28px;
   letter-spacing: -0.01em;

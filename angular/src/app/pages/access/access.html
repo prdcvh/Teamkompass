@@ -23,18 +23,32 @@
       <button type="button" role="tab" id="access-tab-physios" aria-controls="access-panel" [attr.aria-selected]="tab() === 'physios'" [attr.tabindex]="tab() === 'physios' ? 0 : -1" [class.on]="tab() === 'physios'" (click)="select('physios')" (keydown.arrowright)="selectByKey(neighbour(1))" (keydown.arrowleft)="selectByKey(neighbour(-1))">Medizin ({{ counts().physios }})</button>
     </div>
 
+    <!-- SCRUM-467: sichtbar bleibt, was der Zugang sehen darf bzw. der Sicherheitshinweis; der Ablauf steht hinter „?“. -->
     @if (tab() === 'players') {
-      <p class="muted">
-        Einladungscodes für Spieler erzeugen (mit Befristung) und bestehende Zugänge sperren. Mit dem Code legt der Spieler einmalig E-Mail und Passwort fest; Eltern und Spieler teilen sich einen Zugang. Gesperrte und abgelaufene Zugänge kommen auch per E-Mail nicht mehr hinein. Ein Code gilt wie ein Passwort und wird nur einmal angezeigt.
-      </p>
+      <div class="muted">
+        Eltern und Spieler teilen sich einen Zugang. Ein Code gilt wie ein Passwort.
+        <tk-info topic="So funktionieren Spieler-Zugänge">
+          <p>Du erzeugst für einen Spieler einen Einladungscode, auf Wunsch befristet. Er wird nur einmal angezeigt.</p>
+          <p>Mit dem Code legt der Spieler einmalig E-Mail und Passwort fest.</p>
+          <p>Du kannst jeden Zugang sperren. Gesperrte und abgelaufene Zugänge kommen auch mit E-Mail nicht mehr hinein.</p>
+        </tk-info>
+      </div>
     } @else if (tab() === 'scouts') {
-      <p class="muted">
-        Scout-Zugänge lesen Kompetenzprofil, Notenverlauf und Statistik – keine Verletzungen, Abwesenheitsgründe, Messwerte oder Notizen. Sie melden sich mit E-Mail und Passwort an.
-      </p>
+      <div class="muted">
+        Scouts lesen Kompetenzprofil, Notenverlauf und Statistik – keine Verletzungen, Abwesenheitsgründe, Messwerte oder Notizen.
+        <tk-info topic="So funktionieren Scout-Zugänge">
+          <p>Du legst den Zugang mit E-Mail und Passwort an. Damit meldet sich die Person an.</p>
+          <p>Sperrst du den Zugang, verliert sie sofort den Zugriff.</p>
+        </tk-info>
+      </div>
     } @else {
-      <p class="muted">
-        Medizin-Zugänge (z. B. Physio) lesen Status, Abwesenheiten, Verletzungen und Messwerte aller Spieler, aber keine Noten. Sie melden sich mit E-Mail und Passwort an.
-      </p>
+      <div class="muted">
+        Medizin (z. B. Physio) liest Status, Abwesenheiten, Verletzungen und Messwerte aller Spieler, aber keine Noten.
+        <tk-info topic="So funktionieren Medizin-Zugänge">
+          <p>Du legst den Zugang mit E-Mail und Passwort an. Damit meldet sich die Person an.</p>
+          <p>Sperrst du den Zugang, verliert sie sofort den Zugriff.</p>
+        </tk-info>
+      </div>
     }
 
     @if (access.load() === 'error') {

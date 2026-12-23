@@ -3,8 +3,12 @@ import { CurrentTeam } from '../team/current-team.service';
 import { PLAYER_STATS_VERSION } from '../team/player-stats';
 import { PlayerStatsMode } from '../team/player-stats-mode';
 import { PlayerViewMode } from '../ratings/player-view-mode';
+import { DELETING_FIELD, type DeletionContext, deleteEventCompletely, deleteUnratedEvents, hasRecords } from './event-deletion';
 import { FirebaseConnection } from './firebase-connection';
 import type { RawDoc, SnapshotMeta } from './types';
+
+/** Stand eines Termins auf dem Server: vorhanden, wird gerade gelöscht oder gibt es nicht (mehr). */
+export type EventState = 'active' | 'deleting' | 'missing';
 
 /** Events des Teams (nur Metadaten; Bewertungen und Notizen liegen in Unterkollektionen). */
 @Injectable({ providedIn: 'root' })
@@ -48,6 +52,25 @@ export class EventsApi {
   }
 
   /**
+   * Ändert ein bestehendes Event (nur die genannten Felder). Hat es inzwischen jemand gelöscht, scheitert das mit
+   * `not-found`, statt den gelöschten Termin wieder anzulegen (SCRUM-513).
+   */
+  async updateEvent(id: string, data: Readonly<Record<string, unknown>>): Promise<void> {
+    const { db } = await this.connection.get();
+    const { doc, updateDoc } = await import('firebase/firestore');
+    await updateDoc(doc(db, 'teams', this.team.id(), 'events', id), data);
+  }
+
+  /** Gibt es das Event noch, und wird es gerade gelöscht? Frisch vom Server. */
+  async readEventState(id: string): Promise<EventState> {
+    const { db } = await this.connection.get();
+    const { doc, getDocFromServer } = await import('firebase/firestore');
+    const snapshot = await getDocFromServer(doc(db, 'teams', this.team.id(), 'events', id));
+    if (!snapshot.exists()) return 'missing';
+    return (snapshot.data()[DELETING_FIELD] ?? null) === null ? 'active' : 'deleting';
+  }
+
+  /**
    * Legt mehrere Events in einem Schreibvorgang an (ein Block, höchstens 500). Wie {@link saveEvent} mit merge;
    * gedacht für Events mit festen IDs, die zwei Trainer gleichzeitig mit demselben Inhalt schreiben dürfen.
    */
@@ -67,21 +90,12 @@ export class EventsApi {
    */
   async findEventsWithRecords(ids: readonly string[]): Promise<ReadonlySet<string>> {
     const { db } = await this.connection.get();
-    const { collection, getDocsFromServer: getDocs, limit, query, where } = await import('firebase/firestore');
+    const context = { sdk: await import('firebase/firestore'), db, teamId: this.team.id() };
     const found = new Set<string>();
     for (let offset = 0; offset < ids.length; offset += 10) {
       await Promise.all(
         ids.slice(offset, offset + 10).map(async (id) => {
-          for (const name of ['ratings', 'privateNotes'] as const) {
-            const snapshot = await getDocs(query(collection(db, 'teams', this.team.id(), 'events', id, name), limit(1)));
-            if (!snapshot.empty) found.add(id);
-          }
-          // Szenen der Taktikdiagnostik (SCRUM-267) hängen über eventId am Termin. Ältere Regeln kennen die Sammlung
-          // noch nicht (permission-denied) – dann gibt es dort auch nichts.
-          if (!found.has(id)) {
-            const scenes = await getDocs(query(collection(db, 'teams', this.team.id(), 'tacticScenes'), where('eventId', '==', id), limit(1))).catch(ignorePermissionDenied);
-            if (scenes && !scenes.empty) found.add(id);
-          }
+          if (await hasRecords(context, id)) found.add(id);
         }),
       );
     }
@@ -100,75 +114,35 @@ export class EventsApi {
   }
 
   /**
-   * Löscht mehrere Event-Dokumente in einem Schreibvorgang (höchstens 500). Anders als {@link deleteEvent} werden
-   * keine Unterkollektionen angefasst: gedacht für Events, bei denen vorher geprüft wurde, dass es dort nichts gibt.
+   * Löscht mehrere unbewertete Events (Serien-Trainings). Wurde eines davon inzwischen bewertet, bleibt es bestehen; die IDs
+   * dieser Events kommen zurück (SCRUM-513). Zu-/Absagen zu den gelöschten Events gehen mit.
    */
-  async deleteEventsBatch(ids: readonly string[]): Promise<void> {
-    const { db } = await this.connection.get();
-    const { doc, writeBatch } = await import('firebase/firestore');
-    const batch = writeBatch(db);
-    for (const id of ids) batch.delete(doc(db, 'teams', this.team.id(), 'events', id));
-    await batch.commit();
+  async deleteUnratedEvents(ids: readonly string[]): Promise<readonly string[]> {
+    return deleteUnratedEvents(await this.deletionContext(), ids);
   }
 
   /**
-   * Löscht das Event samt Bewertungen (und ihren Kopien für die Spieleransicht), internen Notizen und Zu-/Absagen (in Blöcken, Limit 500 je Schreibvorgang). Der Eintrag des
-   * Events in der Zusammenfassung jedes bewerteten Spielers geht im selben Block wie seine Bewertung mit (SCRUM-201), ebenso
-   * seine eigenen Angaben zu Anstrengung und Befinden (SCRUM-474; möglich nur mit Anwesenheit, also mit Bewertungsdokument).
-   * Gelesen wird vom Server, damit ohne Verbindung nichts übersehen wird und verwaist zurückbleibt.
+   * Löscht das Event samt Bewertungen (und ihren Kopien für die Spieleransicht), internen Notizen, Zu-/Absagen, Taktikszenen,
+   * den Einträgen in den Zusammenfassungen (SCRUM-201) und den Angaben der Spieler zu Anstrengung und Befinden (SCRUM-474).
+   * Neue Eingaben sind währenddessen gesperrt, siehe `event-deletion.ts` (SCRUM-513).
    */
   async deleteEvent(id: string): Promise<void> {
-    const { db } = await this.connection.get();
-    const { collection, deleteField, doc, getDocsFromServer: getDocs, query, where, writeBatch } = await import('firebase/firestore');
-    const base = ['teams', this.team.id(), 'events', id] as const;
-    const withCopies = await this.viewMode.writesCopies();
-    const [ratings, privateNotes, responses, withSummary, values, grades, scenes] = await Promise.all([
-      getDocs(collection(db, ...base, 'ratings')),
-      getDocs(collection(db, ...base, 'privateNotes')),
-      // Zu-/Absagen (SCRUM-205): der Grund kann ein Gesundheitsdatum sein und darf nicht verwaist liegen bleiben.
-      getDocs(collection(db, ...base, 'responses')),
-      this.statsMode.writesSummary(),
-      // Kopien für die Spieleransicht (SCRUM-115) – nur, wenn die Regeln sie kennen.
-      withCopies ? getDocs(collection(db, ...base, 'ratingValues')) : null,
-      withCopies ? getDocs(collection(db, ...base, 'ratingGrades')) : null,
-      // Szenen der Taktikdiagnostik (SCRUM-267) zu diesem Termin; ältere Regeln kennen die Sammlung noch nicht.
-      getDocs(query(collection(db, 'teams', this.team.id(), 'tacticScenes'), where('eventId', '==', id))).catch(ignorePermissionDenied),
-    ]);
-    type Op = (batch: ReturnType<typeof writeBatch>) => void;
-    const remove = (ref: Parameters<ReturnType<typeof writeBatch>['delete']>[0]): Op => (batch) => batch.delete(ref);
-    const ops: Op[] = [
-      ...ratings.docs.flatMap((entry): Op[] => [
-        // Vor der Bewertung: bricht ein Block dazwischen ab, findet der nächste Versuch den Spieler noch.
-        ...(['selfReports', 'wellness'] as const).map((kind) => remove(doc(db, 'teams', this.team.id(), 'players', entry.id, kind, id))),
-        remove(entry.ref),
-        ...(withSummary
-          ? [
-              (batch: ReturnType<typeof writeBatch>) =>
-                batch.set(
-                  doc(db, 'teams', this.team.id(), 'playerStats', entry.id),
-                  { playerId: entry.id, version: PLAYER_STATS_VERSION, events: { [id]: deleteField() } },
-                  { merge: true },
-                ),
-            ]
-          : []),
-      ]),
-      ...privateNotes.docs.map((entry) => remove(entry.ref)),
-      ...responses.docs.map((entry) => remove(entry.ref)),
-      ...(values?.docs ?? []).map((entry) => remove(entry.ref)),
-      ...(grades?.docs ?? []).map((entry) => remove(entry.ref)),
-      ...(scenes?.docs ?? []).map((entry) => remove(entry.ref)),
-      remove(doc(db, ...base)), // zuletzt: bricht ein Block ab, bleibt das Event sichtbar und der Löschversuch wiederholbar
-    ];
-    for (let offset = 0; offset < ops.length; offset += 450) {
-      const batch = writeBatch(db);
-      ops.slice(offset, offset + 450).forEach((op) => op(batch));
-      await batch.commit();
-    }
+    await deleteEventCompletely(await this.deletionContext(), id);
   }
-}
 
-/** Abfrage einer Sammlung, die ältere Regeln noch nicht kennen: permission-denied heißt „nichts da“, alles andere wird weitergereicht. */
-function ignorePermissionDenied(error: unknown): null {
-  if ((error as { code?: unknown } | null)?.code !== 'permission-denied') throw error;
-  return null;
+  /** Bricht ein hängen gebliebenes Löschen ab: Das Event bleibt und nimmt wieder Eingaben an. */
+  async keepEvent(id: string): Promise<void> {
+    const { deleteField } = await import('firebase/firestore');
+    await this.updateEvent(id, { [DELETING_FIELD]: deleteField() });
+  }
+
+  private async deletionContext(): Promise<DeletionContext> {
+    const [{ db }, sdk, withCopies, withSummary] = await Promise.all([
+      this.connection.get(),
+      import('firebase/firestore'),
+      this.viewMode.writesCopies(),
+      this.statsMode.writesSummary(),
+    ]);
+    return { sdk, db, teamId: this.team.id(), withCopies, statsVersion: withSummary ? PLAYER_STATS_VERSION : null };
+  }
 }

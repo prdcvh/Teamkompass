@@ -187,6 +187,9 @@
           <article class="stat"><span>{{ card.label }}</span><strong>{{ card.value }}</strong></article>
         }
       </section>
+      @if (duplicateHint(); as hint) {
+        <p class="muted" data-testid="stats-duplicate-hint">{{ hint }}</p>
+      }
 
       @if (pointsVisible()) {
         <details class="fold points-fold">

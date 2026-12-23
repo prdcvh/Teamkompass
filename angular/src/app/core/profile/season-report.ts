@@ -8,6 +8,7 @@
  * - Den druckbaren Bericht baut `seasonReportHtml` (season-report-html.ts); jeder Nutzertext wird maskiert (SCRUM-13).
  */
 import { type LearningPath, type PlayerProgress, pathFitsPlayer, pathView } from '../learning/learning-path';
+import { countedItems } from '../analysis/counted-sessions';
 import type { Player } from '../player/player';
 import { GRADE_FIELDS, GRADE_LABELS, type GradeField } from '../ratings/rating';
 import type { RatingScale } from '../ratings/rating-scale';
@@ -134,7 +135,7 @@ const planDate = (plan: DevelopmentPlan) => [plan.reviewDate, plan.dueDate, plan
 export function buildSeasonReport(input: SeasonReportInput): SeasonReport {
   const { player, from, today } = input;
   const to = input.to < today ? input.to : today;
-  const inRange = input.items.filter(({ event }) => isIsoDate(event.date) && event.date >= from && event.date <= to);
+  const inRange = countedItems(input.items.filter(({ event }) => isIsoDate(event.date) && event.date >= from && event.date <= to));
 
   const counted = inRange.filter(({ event, rating }) => countsForStats(event, rating, today));
   const took = counted.filter(({ rating }) => rating!.attendance === 'present' || rating!.attendance === 'limited');
