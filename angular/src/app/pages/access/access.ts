@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { type AccessEntry, roleLabel, sinceText, sortEntries, validityText, isExpired } from '../../core/access/access';
 import { AccessService } from '../../core/access/access.service';
@@ -11,12 +11,10 @@ import { Card } from '../../ui/card/card';
 import { Dialog } from '../../ui/dialog/dialog';
 import { Icon } from '../../ui/icon/icon';
 import { InfoButton } from '../../ui/info-button/info-button';
+import { Segmented, type SegmentOption } from '../../ui/segmented/segmented';
 import { InviteDialog } from './invite-dialog';
 
 export type AccessTab = 'players' | 'scouts' | 'physios';
-
-/** Reiter in Reihenfolge (Pfeiltasten wechseln reihum). */
-export const ACCESS_TABS: readonly AccessTab[] = ['players', 'scouts', 'physios'];
 
 /** Zu welchem Reiter ein Zugang gehört. */
 export function tabOf(entry: AccessEntry): AccessTab {
@@ -33,7 +31,7 @@ export function tabOf(entry: AccessEntry): AccessTab {
  */
 @Component({
   selector: 'app-access',
-  imports: [RouterLink, Button, Card, Dialog, Icon, InfoButton, InviteDialog],
+  imports: [RouterLink, Button, Card, Dialog, Icon, InfoButton, InviteDialog, Segmented],
   templateUrl: './access.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -43,7 +41,6 @@ export class Access implements OnInit {
   protected readonly squad = inject(SquadService);
   protected readonly mobile = inject(LayoutService).isMobile;
   private readonly session = inject(SessionService);
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly isTrainer = computed(() => this.session.role() === 'trainer');
   protected readonly tab = signal<AccessTab>('players');
 
@@ -68,24 +65,14 @@ export class Access implements OnInit {
     scouts: this.rows().filter((row) => tabOf(row.entry) === 'scouts').length,
     physios: this.rows().filter((row) => tabOf(row.entry) === 'physios').length,
   }));
+  protected readonly tabs = computed((): readonly SegmentOption<AccessTab>[] => [
+    { value: 'players', label: `Spieler (${this.counts().players})` },
+    { value: 'scouts', label: `Scouts (${this.counts().scouts})` },
+    { value: 'physios', label: `Medizin (${this.counts().physios})` },
+  ]);
   /** Anlegen-Seite des aktuellen Staff-Reiters. */
   protected readonly createLink = computed(() => (this.tab() === 'physios' ? '/medizin-zugang' : '/scout-zugang'));
   protected readonly createLabel = computed(() => (this.tab() === 'physios' ? 'Medizin-Zugang anlegen' : 'Scout-Zugang anlegen'));
-
-  /** Nachbar-Reiter für die Pfeiltasten. */
-  protected neighbour(step: 1 | -1): AccessTab {
-    const index = ACCESS_TABS.indexOf(this.tab());
-    return ACCESS_TABS[(index + step + ACCESS_TABS.length) % ACCESS_TABS.length];
-  }
-
-  protected select(tab: AccessTab): void {
-    this.tab.set(tab);
-  }
-
-  protected selectByKey(tab: AccessTab): void {
-    this.select(tab);
-    queueMicrotask(() => this.host.nativeElement.querySelector<HTMLElement>(`#access-tab-${tab}`)?.focus());
-  }
 
   ngOnInit(): void {
     if (!this.isTrainer()) return;

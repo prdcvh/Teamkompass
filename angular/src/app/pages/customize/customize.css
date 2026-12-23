@@ -48,14 +48,6 @@ app-customize fieldset label + label {
   border-top: 1px solid var(--tk-line);
 }
 
-app-customize fieldset input {
-  flex: none;
-  width: 24px;
-  height: 24px;
-  margin: 0;
-  accent-color: var(--tk-red);
-}
-
 app-customize fieldset:disabled label {
   color: var(--tk-muted);
   cursor: default;

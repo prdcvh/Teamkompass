@@ -1,0 +1,82 @@
+<label class="theme">
+  <span>Dunkles Design</span>
+  <input tkSwitch [checked]="theme.dark()" (change)="theme.toggle()" />
+</label>
+
+<section data-testid="sg-button">
+  <h2>Knopf</h2>
+  @for (row of variants; track row.variant) {
+    <h3>{{ row.name }}</h3>
+    <div class="states">
+      <div><span class="note">Normal</span><button tkButton type="button" [variant]="row.variant">{{ row.text }}</button></div>
+      <div><span class="note">Gedrückt</span><button tkButton type="button" sgShow="pressed" [variant]="row.variant">{{ row.text }}</button></div>
+      <div><span class="note">Mit Fokus</span><button tkButton type="button" sgShow="focus" [variant]="row.variant">{{ row.text }}</button></div>
+      <div><span class="note">Deaktiviert</span><button tkButton type="button" disabled [variant]="row.variant">{{ row.text }}</button></div>
+      <div><span class="note">Lädt</span><button tkButton type="button" loading [variant]="row.variant">{{ row.text }}</button></div>
+    </div>
+  }
+  <h3>Symbol-Knopf und klein</h3>
+  <div class="states">
+    <div><span class="note">Normal</span><button tkButton type="button" size="icon" aria-label="Bearbeiten"><tk-icon name="edit" /></button></div>
+    <div><span class="note">Gedrückt</span><button tkButton type="button" size="icon" sgShow="pressed" aria-label="Bearbeiten"><tk-icon name="edit" /></button></div>
+    <div><span class="note">Zerstörend</span><button tkButton type="button" size="icon" variant="danger" aria-label="Löschen"><tk-icon name="trash" /></button></div>
+    <div><span class="note">Klein</span><button tkButton type="button" size="sm">Bearbeiten</button></div>
+    <div><span class="note">Ausprobieren</span><button tkButton type="button" variant="primary" [loading]="busy()" (click)="load()">{{ busy() ? 'Speichert …' : 'Laden zeigen' }}</button></div>
+  </div>
+  <h3>Lange Texte</h3>
+  <div class="narrow">
+    <button tkButton type="button">Einverständnis der Eltern für das Turnierwochenende eintragen</button>
+    <button tkButton type="button" truncate>Einverständnis der Eltern für das Turnierwochenende eintragen</button>
+  </div>
+  <h3>Mit Fehler</h3>
+  <div class="narrow">
+    <button tkButton type="button" variant="primary" aria-describedby="sg-button-error">Erneut versuchen</button>
+    <p class="error" id="sg-button-error">Nicht gespeichert. Bitte die Verbindung prüfen.</p>
+  </div>
+</section>
+
+<section data-testid="sg-segmented">
+  <h2>Umschalter</h2>
+  <div class="states wide">
+    <div><span class="note">Normal</span><tk-segmented label="Zeitraum" [options]="spans" [(value)]="span" /></div>
+    <div><span class="note">Gedrückt</span><tk-segmented label="Zeitraum, gedrückt" sgShow="pressed" sgOn="button:nth-of-type(2)" [options]="spans" value="week" /></div>
+    <div><span class="note">Mit Fokus</span><tk-segmented label="Zeitraum, mit Fokus" sgShow="focus" sgOn="button" [options]="spans" value="week" /></div>
+    <div><span class="note">Eine Möglichkeit deaktiviert</span><tk-segmented label="Zeitraum, teilweise deaktiviert" [options]="partly" value="month" /></div>
+    <div><span class="note">Deaktiviert</span><tk-segmented label="Zeitraum, deaktiviert" disabled [options]="spans" value="week" /></div>
+    <div>
+      <span class="note">Mit Fehler (im Formularfeld)</span>
+      <tk-field label="Spielort" [error]="side() ? '' : 'Bitte Heim oder Auswärts wählen.'"><tk-segmented [options]="sides" [(value)]="side" /></tk-field>
+    </div>
+  </div>
+</section>
+
+<section data-testid="sg-filter">
+  <h2>Filter-Chips</h2>
+  <div class="states wide">
+    <div><span class="note">Aus, an, deaktiviert, ohne Anzahl</span><tk-filter-chips label="Status" [options]="filters" [(selected)]="active" /></div>
+    <div><span class="note">Gedrückt</span><tk-filter-chips label="Status, gedrückt" sgShow="pressed" sgOn="button:nth-of-type(2)" [options]="filters" [selected]="['fit']" /></div>
+    <div><span class="note">Mit Fokus</span><tk-filter-chips label="Status, mit Fokus" sgShow="focus" sgOn="button" [options]="filters" [selected]="['fit']" /></div>
+  </div>
+</section>
+
+<section data-testid="sg-switch">
+  <h2>Schalter</h2>
+  <div class="states">
+    <label><span class="note">Normal</span><input tkSwitch [checked]="on()" (change)="on.set(!on())" /></label>
+    <label><span class="note">Aus</span><input tkSwitch /></label>
+    <label><span class="note">Gedrückt</span><input tkSwitch checked sgShow="pressed" /></label>
+    <label><span class="note">Mit Fokus</span><input tkSwitch checked sgShow="focus" /></label>
+    <label><span class="note">Deaktiviert</span><input tkSwitch checked disabled /></label>
+    <label><span class="note">Mit Fehler</span><input tkSwitch aria-invalid="true" /></label>
+  </div>
+</section>
+
+<section data-testid="sg-field">
+  <h2>Formularfeld</h2>
+  <div class="states wide">
+    <tk-field label="Name" hint="So steht er in der Kaderliste."><input tkInput type="text" placeholder="Vor- und Nachname" /></tk-field>
+    <tk-field label="E-Mail" hint="Nur für die Anmeldung." [error]="mailError()"><input tkInput type="email" autocomplete="off" [value]="mail()" (input)="typed($event)" /></tk-field>
+    <tk-field label="Position, mit Fokus"><select tkInput sgShow="focus"><option>Mittelfeld</option><option>Sturm</option></select></tk-field>
+    <tk-field label="Rückennummer, deaktiviert" hint="Vergibt der Trainer."><input tkInput type="number" value="8" disabled /></tk-field>
+  </div>
+</section>

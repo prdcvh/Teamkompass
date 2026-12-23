@@ -1,0 +1,90 @@
+/* Globale Styles von input[tkSwitch] (Host-Klasse .tk-switch, SCRUM-314): Regel in angular/README.md, „Styles: global statt in der Komponente“.
+   Das Element selbst ist die unsichtbare Tippfläche (44 px hoch), ::before die Bahn, ::after der Knopf. */
+.tk-switch {
+  position: relative;
+  flex: none;
+  width: 3.1875rem;
+  height: max(var(--tk-touch), 1.9375rem);
+  margin: 0;
+  background: none;
+  border: 0;
+  border-radius: var(--tk-radius-pill);
+  appearance: none;
+  cursor: pointer;
+}
+
+.tk-switch::before {
+  position: absolute;
+  top: calc(50% - 1.9375rem / 2);
+  left: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 1.9375rem;
+  content: '';
+  background: var(--tk-soft-neutral);
+  border: 1px solid var(--tk-line-strong);
+  border-radius: var(--tk-radius-pill);
+}
+
+.tk-switch::after {
+  position: absolute;
+  top: calc(50% - 1.5625rem / 2);
+  left: 3px;
+  width: 1.5625rem;
+  height: 1.5625rem;
+  content: '';
+  background: #fff;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 30%);
+  transition: transform 0.15s;
+}
+
+.tk-switch:checked::before {
+  background: var(--tk-green-fill);
+  border-color: var(--tk-green);
+}
+
+.tk-switch:checked::after {
+  transform: translateX(calc(1.625rem - 6px));
+}
+
+.tk-switch[aria-invalid='true']::before {
+  border: 2px solid var(--tk-red);
+}
+
+.tk-switch:is(:active, [data-show='pressed']):not(:disabled)::after {
+  background: #d9d6da;
+}
+
+/* Fokusring um die sichtbare Bahn statt um die höhere Tippfläche. */
+.tk-switch:is(:focus-visible, [data-show='focus']) {
+  box-shadow: none;
+}
+
+.tk-switch:is(:focus-visible, [data-show='focus'])::before {
+  box-shadow: var(--tk-focus-ring);
+}
+
+.tk-switch:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tk-switch::after {
+    transition: none;
+  }
+}
+
+/* Hoher Kontrast (Windows): Flächenfarben entfallen dort, an und aus bleiben durch Füllung und Lage erkennbar. */
+@media (forced-colors: active) {
+  .tk-switch::after {
+    background: ButtonText;
+    forced-color-adjust: none;
+  }
+
+  .tk-switch:checked::before {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+}

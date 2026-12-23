@@ -16,8 +16,7 @@ tk-grade-release-panel .release > * {
 /* Lange Beschriftungen umbrechen statt über den Rand zu ragen (Handy, 360 px). .tk-button: gewinnt wie bisher gegen
    die Knopf-Größe (SCRUM-459). */
 tk-grade-release-panel .release button.tk-button:not(:where(tk-info > tk-dialog > dialog > .panel > .done)) {
-  max-width: 100%;
-  white-space: normal;
+  flex-shrink: 1;
   line-height: var(--tk-leading-snug);
   text-align: left;
   padding-block: var(--tk-space-2);

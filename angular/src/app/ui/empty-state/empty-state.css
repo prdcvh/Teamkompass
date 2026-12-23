@@ -41,3 +41,37 @@ tk-empty[data-tone='missing'] > .text > .marker {
 tk-empty > .action {
   flex: none;
 }
+
+/* Große Fassung mit Symbol: mittig untereinander, für eine ganze leere Seite oder Liste (SCRUM-314). */
+tk-empty[data-large] {
+  flex-direction: column;
+  gap: var(--tk-space-3);
+  padding: var(--tk-space-5) var(--tk-space-4);
+  font-size: var(--tk-text-md);
+  text-align: center;
+}
+
+tk-empty[data-large] > .text {
+  flex: none;
+  max-width: 100%;
+}
+
+tk-empty > .symbol {
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  color: var(--tk-muted);
+  background: var(--tk-soft-neutral);
+  border-radius: 50%;
+}
+
+tk-empty > .symbol > tk-icon {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+tk-empty[data-tone='missing'] > .symbol {
+  color: var(--tk-amber);
+  background: var(--tk-soft-amber);
+}
