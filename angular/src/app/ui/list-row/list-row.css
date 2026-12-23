@@ -1,0 +1,112 @@
+/* Globale Styles von [tkRow] (Host-Klasse .tk-row, SCRUM-314): Regel in angular/README.md, „Styles: global statt in der Komponente“.
+   Kindkombinator „>“, weil der Baustein fremde Inhalte (Status, Schalter) durchreicht. */
+.tk-row {
+  display: flex;
+  gap: var(--tk-space-3);
+  align-items: center;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: var(--tk-space-2) var(--tk-space-4);
+  color: var(--tk-ink);
+  background: transparent;
+  border: 0;
+  font-size: var(--tk-text-md);
+  font-weight: 400;
+  line-height: var(--tk-leading-snug);
+  text-align: start;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tk-row:is(a, button, label) {
+  cursor: pointer;
+}
+
+.tk-row > .lead {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: 2.25rem;
+  height: 2.25rem;
+  background: var(--tk-soft-neutral);
+  border-radius: var(--tk-radius-md);
+  font-weight: 600;
+}
+
+.tk-row > .text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+
+.tk-row > .text > .label {
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tk-row > .text > .note {
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+  overflow-wrap: anywhere;
+}
+
+.tk-row > .text > .note.error {
+  color: var(--tk-red);
+  font-weight: 600;
+}
+
+.tk-row > .value {
+  max-width: 50%;
+  color: var(--tk-muted);
+  text-align: end;
+  overflow-wrap: anywhere;
+}
+
+.tk-row > .arrow {
+  width: 1.125rem;
+  height: 1.125rem;
+  color: var(--tk-muted);
+}
+
+.tk-row[data-tone='danger'],
+.tk-row[data-tone='danger'] > .lead {
+  color: var(--tk-red);
+}
+
+.tk-row[data-tone='danger'] > .lead {
+  background: var(--tk-soft-red);
+}
+
+@media (hover: hover) {
+  .tk-row:is(a, button, label):hover {
+    background: var(--tk-surface-2);
+  }
+}
+
+/* Gedrückt; bei einer Zeile mit Schalter zeigt es der Schalter selbst. */
+.tk-row:is(a, button):is(:active, [data-show='pressed']) {
+  background: var(--tk-soft-neutral);
+}
+
+/* Ring nach innen: Die Zeile reicht in einer gruppierten Liste bis an deren abgerundeten Rand. */
+.tk-row:is(:focus-visible, [data-show='focus']) {
+  border-radius: var(--tk-radius-md);
+  box-shadow: inset 0 0 0 2px var(--tk-red);
+}
+
+.tk-row:disabled,
+.tk-row[aria-disabled='true'],
+.tk-row:has(> input:disabled) {
+  cursor: not-allowed;
+}
+
+.tk-row:is(:disabled, [aria-disabled='true']) > *,
+.tk-row:has(> input:disabled) > .text {
+  opacity: 0.5;
+}
+
+.tk-row[aria-disabled='true'] {
+  pointer-events: none;
+}

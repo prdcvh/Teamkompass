@@ -16,6 +16,7 @@ import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { Dialog } from '../../ui/dialog/dialog';
 import { InfoButton } from '../../ui/info-button/info-button';
+import { Switch } from '../../ui/switch/switch';
 import { ClubAdminCard } from './club-admin-card';
 import { RatingScaleCard } from './rating-scale-card';
 import { CompetenceSettingsCard } from './competence-settings-card';
@@ -24,7 +25,7 @@ import { PageHead } from '../../ui/page-head/page-head';
 /** Einstellungen & Datenschutz: Darstellung, lokale Aufbewahrung, lokale Daten löschen, Bundesland des Teams, Aktivitätsverlauf. */
 @Component({
   selector: 'app-settings',
-  imports: [Button, Card, ClubAdminCard, CompetenceSettingsCard, Dialog, FormsModule, InfoButton, RatingScaleCard, PageHead],
+  imports: [Button, Card, ClubAdminCard, CompetenceSettingsCard, Dialog, FormsModule, InfoButton, RatingScaleCard, PageHead, Switch],
   templateUrl: './settings.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

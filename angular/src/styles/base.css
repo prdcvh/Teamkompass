@@ -120,7 +120,8 @@ svg.chart {
   --tk-chart-text: max(calc(12px * var(--tk-chart-unit, 1)), min(calc(var(--tk-text-xs) * var(--tk-chart-unit, 1)), 36px));
 }
 
-:focus-visible {
+/* data-show setzt nur der Styleguide, um Zustände dauerhaft zu zeigen (SCRUM-314). */
+:is(:focus-visible, [data-show='focus']) {
   outline: 0;
   box-shadow: var(--tk-focus-ring);
 }

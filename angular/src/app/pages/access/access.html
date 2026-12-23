@@ -15,11 +15,7 @@
   @if (!isTrainer()) {
     <p class="muted">Die Zugangsverwaltung sehen nur Trainer.</p>
   } @else {
-    <div class="tabs" role="tablist" aria-label="Art des Zugangs">
-      <button type="button" role="tab" id="access-tab-players" aria-controls="access-panel" [attr.aria-selected]="tab() === 'players'" [attr.tabindex]="tab() === 'players' ? 0 : -1" [class.on]="tab() === 'players'" (click)="select('players')" (keydown.arrowright)="selectByKey(neighbour(1))" (keydown.arrowleft)="selectByKey(neighbour(-1))">Spieler ({{ counts().players }})</button>
-      <button type="button" role="tab" id="access-tab-scouts" aria-controls="access-panel" [attr.aria-selected]="tab() === 'scouts'" [attr.tabindex]="tab() === 'scouts' ? 0 : -1" [class.on]="tab() === 'scouts'" (click)="select('scouts')" (keydown.arrowright)="selectByKey(neighbour(1))" (keydown.arrowleft)="selectByKey(neighbour(-1))">Scouts ({{ counts().scouts }})</button>
-      <button type="button" role="tab" id="access-tab-physios" aria-controls="access-panel" [attr.aria-selected]="tab() === 'physios'" [attr.tabindex]="tab() === 'physios' ? 0 : -1" [class.on]="tab() === 'physios'" (click)="select('physios')" (keydown.arrowright)="selectByKey(neighbour(1))" (keydown.arrowleft)="selectByKey(neighbour(-1))">Medizin ({{ counts().physios }})</button>
-    </div>
+    <tk-segmented label="Art des Zugangs" idPrefix="access-tab" panel="access-panel" [options]="tabs()" [value]="tab()" (valueChange)="tab.set($event)" />
 
     <!-- SCRUM-467: sichtbar bleibt, was der Zugang sehen darf bzw. der Sicherheitshinweis; der Ablauf steht hinter „?“. -->
     @if (tab() === 'players') {

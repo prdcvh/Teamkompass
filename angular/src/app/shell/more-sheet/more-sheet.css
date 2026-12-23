@@ -68,42 +68,6 @@ tk-more-sheet .danger .icon {
   background: var(--tk-soft-red);
 }
 
-tk-more-sheet input[role='switch'] {
-  position: relative;
-  flex: none;
-  width: 3.1875rem;
-  height: 1.9375rem;
-  margin: 0;
-  background: var(--tk-soft-neutral);
-  border-radius: var(--tk-radius-pill);
-  appearance: none;
-  cursor: pointer;
-  transition: background 0.15s;
-  border: 1px solid var(--tk-line-strong);
-}
-
-tk-more-sheet input[role='switch']::after {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 1.5625rem;
-  height: 1.5625rem;
-  content: '';
-  background: #fff;
-  border-radius: 50%;
-  box-shadow: 0 1px 3px rgb(0 0 0 / 30%);
-  transition: transform 0.15s;
-}
-
-tk-more-sheet input[role='switch']:checked {
-  background: var(--tk-green-fill);
-  border-color: var(--tk-green);
-}
-
-tk-more-sheet input[role='switch']:checked::after {
-  transform: translateX(20px);
-}
-
 tk-more-sheet .team {
   display: flex;
   gap: var(--tk-space-3);

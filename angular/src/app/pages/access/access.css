@@ -95,33 +95,3 @@ app-access .confirm-actions {
     min-height: var(--tk-touch);
   }
 }
-
-app-access .tabs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--tk-space-1);
-  padding: var(--tk-space-1);
-  background: var(--tk-soft-neutral);
-  border-radius: var(--tk-radius-lg);
-}
-
-app-access .tabs button:not(:where(tk-icon, tk-invite-dialog, tk-dialog > dialog > .panel > header) *) {
-  min-height: var(--tk-touch);
-  color: var(--tk-muted);
-  background: transparent;
-  border: 0;
-  border-radius: var(--tk-radius-md);
-  font-weight: 600;
-  cursor: pointer;
-}
-
-app-access .tabs button.on {
-  color: var(--tk-ink);
-  background: var(--tk-surface);
-  box-shadow: var(--tk-shadow-card);
-}
-
-app-access .tabs button:focus-visible:not(:where(tk-icon, tk-invite-dialog, tk-dialog > dialog > .panel > header) *) {
-  outline: 2px solid var(--tk-red);
-  outline-offset: 2px;
-}

@@ -59,7 +59,7 @@
       <label class="toggle">
         <tk-icon name="moon" />
         <span>Darkmode</span>
-        <input type="checkbox" role="switch" [checked]="theme.dark()" (change)="theme.toggle()" />
+        <input tkSwitch [checked]="theme.dark()" (change)="theme.toggle()" />
       </label>
     </li>
     <li>

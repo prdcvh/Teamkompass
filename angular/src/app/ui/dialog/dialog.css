@@ -12,6 +12,8 @@ tk-dialog > dialog {
 tk-dialog > dialog::backdrop {
   background: rgb(20 15 17 / 55%);
   backdrop-filter: blur(5px);
+  /* Während das Blatt fährt oder gezogen wird, setzt sheet-motion.ts den Wert. */
+  opacity: var(--tk-sheet-dim, 1);
 }
 
 tk-dialog > dialog > .panel {
@@ -45,8 +47,9 @@ tk-dialog > dialog > .panel > header > .tools {
 }
 
 tk-dialog > dialog > .panel > header > .tools > .close {
-  width: 2.25rem;
-  height: 2.25rem;
+  width: max(var(--tk-touch), 2.25rem);
+  height: max(var(--tk-touch), 2.25rem);
+  margin: calc(-1 * var(--tk-space-1));
   color: var(--tk-muted);
   background: transparent;
   border: 0;
@@ -55,15 +58,118 @@ tk-dialog > dialog > .panel > header > .tools > .close {
   line-height: 1;
 }
 
+/*
+ * Handy: Blatt vom unteren Rand (SCRUM-316). `--tk-dialog-sheet` sagt dialog.ts, dass es ein Blatt ist. Es scrollt nur das
+ * Blatt selbst; Kopfzeile und Aktionsleiste bleiben stehen. Bewegung: sheet-motion.ts, Tastatur: sheet-keyboard.ts.
+ */
 @media (max-width: 45em) {
   tk-dialog > dialog {
+    --tk-dialog-sheet: 1;
+    --tk-sheet-room: calc(var(--tk-visible, 100vh) - var(--tk-space-4));
+    --tk-sheet-end: calc(var(--tk-space-5) + env(safe-area-inset-bottom));
+
+    bottom: var(--tk-keyboard, 0px);
     width: 100vw;
     max-width: 100vw;
+    max-height: none;
     margin: auto 0 0;
+    overflow: visible;
   }
 
+  /* Fläche unter dem Blatt: sichtbar, wenn es über den Anschlag gezogen wird, und hinter der Tastatur. */
+  tk-dialog > dialog::after {
+    position: absolute;
+    inset: calc(100% - 1px) 0 auto;
+    height: 100vh;
+    content: '';
+    background: var(--tk-surface);
+  }
+
+  /* Spalte statt Raster: Nur so bleibt die Aktionsleiste auch bei wenig Inhalt ganz unten. */
   tk-dialog > dialog > .panel {
-    padding-bottom: calc(var(--tk-space-5) + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    height: min(50vh, var(--tk-sheet-room));
+    padding-block: 0;
+    overflow-y: auto;
+    overscroll-behavior: none;
+    scroll-padding-block: 4.5rem 6rem;
     border-radius: var(--tk-radius-xl) var(--tk-radius-xl) 0 0;
+  }
+
+  tk-dialog > dialog[data-height='tall'] > .panel {
+    height: min(92vh, var(--tk-sheet-room));
+  }
+
+  /* Unterer Rand als Kasten statt padding: An einem padding bliebe die feste Aktionsleiste darüber hängen. */
+  tk-dialog > dialog > .panel::after {
+    flex: none;
+    height: var(--tk-sheet-end);
+    content: '';
+  }
+
+  tk-dialog > dialog[data-dragging] > .panel {
+    overflow: hidden;
+    user-select: none;
+  }
+
+  tk-dialog > dialog > .panel > * {
+    flex: none;
+  }
+
+  tk-dialog > dialog > .panel > header {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    margin-inline: calc(-1 * var(--tk-space-5));
+    padding: var(--tk-space-5) var(--tk-space-5) var(--tk-space-2);
+    background: var(--tk-surface);
+    touch-action: none;
+    user-select: none;
+  }
+
+  /* Griff */
+  tk-dialog > dialog > .panel > header::before {
+    position: absolute;
+    top: 8px;
+    left: calc(50% - 1.125rem);
+    width: 2.25rem;
+    height: 5px;
+    content: '';
+    background: var(--tk-placeholder);
+    border-radius: var(--tk-radius-pill);
+  }
+
+  tk-dialog > dialog > .panel > :is(form, .result) {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    /* Bis an die Ränder des Blatts, damit die Aktionsleiste im Formular über die ganze Breite reicht. */
+    margin-inline: calc(-1 * var(--tk-space-5));
+    padding-inline: var(--tk-space-5);
+    max-height: none;
+    overflow: visible;
+  }
+
+  tk-dialog > dialog > .panel > :is(form, .result) > * {
+    flex: none;
+  }
+
+  tk-dialog > dialog > .panel > :is(form, .result) > button {
+    align-self: flex-start;
+  }
+
+  tk-dialog > dialog > .panel > menu:last-child,
+  tk-dialog > dialog > .panel > .confirm-actions:last-child,
+  tk-dialog > dialog > .panel > .actions:last-child:not(.start),
+  tk-dialog > dialog > .panel > form > menu:last-child,
+  tk-dialog > dialog > .panel > form > .confirm-actions:last-child,
+  tk-dialog > dialog > .panel > .result > menu:last-child {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    margin: auto calc(-1 * var(--tk-space-5)) calc(-1 * (var(--tk-sheet-end) + var(--tk-space-4)));
+    padding: var(--tk-space-3) var(--tk-space-5) calc(var(--tk-space-4) + env(safe-area-inset-bottom));
+    background: var(--tk-surface);
   }
 }

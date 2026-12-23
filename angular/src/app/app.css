@@ -38,6 +38,15 @@ app-root:has(> .update:not(.load-error)) .shell {
   --tk-notice: 4.5rem;
 }
 
+/* Kurzmeldung (ui/toast) über Tab-Leiste und Versionshinweis. */
+app-root:has(tk-tab-bar) > tk-toast > .box {
+  bottom: calc(var(--tk-tabbar) + var(--tk-tabbar-gap) + var(--tk-space-3));
+}
+
+app-root:has(tk-tab-bar):has(> .update:not(.load-error)) > tk-toast > .box {
+  bottom: calc(var(--tk-tabbar) + var(--tk-tabbar-gap) + 4.5rem + var(--tk-space-3));
+}
+
 /* Seite nicht geladen (SCRUM-457): gleiche Karte, aber oben, schiebt den Inhalt nach unten und bleibt beim Scrollen
    sichtbar. */
 app-root > .update.load-error {

@@ -4,32 +4,8 @@
 
   <tk-styleguide-basics />
 
-  <section>
-    <h2>Buttons</h2>
-    <div class="row">
-      <button tkButton variant="primary">Spieler anlegen</button>
-      <button tkButton variant="neutral">Zugänge verwalten</button>
-      <button tkButton variant="ghost">Abbrechen</button>
-      <button tkButton variant="primary" size="sm">Klein</button>
-      <button tkButton variant="neutral" disabled>Deaktiviert</button>
-    </div>
-  </section>
-
-  <section>
-    <h2>Chips und Status</h2>
-    <div class="row">
-      <tk-chip>Ø 2,1</tk-chip>
-      <tk-chip tone="green">Fit</tk-chip>
-      <tk-chip tone="amber">Angeschlagen</tk-chip>
-      <tk-chip tone="blue">Beobachten</tk-chip>
-      <tk-chip tone="red">Verletzt</tk-chip>
-    </div>
-    <div class="row">
-      @for (status of statuses; track status) {
-        <tk-status [label]="status" />
-      }
-    </div>
-  </section>
+  <tk-styleguide-controls />
+  <tk-styleguide-lists />
 
   <section>
     <h2>Karte und Formular</h2>

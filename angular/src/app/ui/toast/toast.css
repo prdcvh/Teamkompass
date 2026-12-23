@@ -1,0 +1,67 @@
+/* Globale Styles von <tk-toast> (SCRUM-314): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+/* Umgekehrte Farben heben die Meldung von Karten und Leisten ab. Wo es eine Tab-Leiste gibt, darüber (app.css). */
+tk-toast > .box {
+  position: fixed;
+  inset-inline: max(var(--tk-space-4), var(--tk-safe-left)) max(var(--tk-space-4), var(--tk-safe-right));
+  bottom: calc(var(--tk-space-5) + var(--tk-safe-bottom));
+  z-index: 30;
+  width: fit-content;
+  max-width: min(26.25rem, 100% - 2 * var(--tk-space-4));
+  margin-inline: auto;
+}
+
+/* Passt der Knopf nicht daneben (langer Text, große Schrift), steht er darunter. */
+tk-toast > .box.on {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--tk-space-2);
+  align-items: center;
+  min-height: var(--tk-touch);
+  padding: var(--tk-space-1) var(--tk-space-4);
+  color: var(--tk-surface);
+  background: var(--tk-ink);
+  border-radius: var(--tk-radius-lg);
+  box-shadow: var(--tk-shadow-float);
+  font-size: var(--tk-text-md);
+  font-weight: 600;
+  line-height: var(--tk-leading-snug);
+}
+
+tk-toast > .box > [role] {
+  overflow-wrap: break-word;
+}
+
+/* Der leere Vorlese-Bereich bleibt im Dokument, soll aber keinen Abstand erzeugen. */
+tk-toast > .box > [role]:empty {
+  position: absolute;
+}
+
+tk-toast > .box.on[data-tone='error'] {
+  color: var(--tk-on-red);
+  background: var(--tk-red-fill);
+}
+
+tk-toast > .box > .tk-button.action[data-variant] {
+  min-width: var(--tk-touch);
+  min-height: var(--tk-touch);
+  margin-inline: auto calc(-1 * var(--tk-space-3));
+  padding-inline: var(--tk-space-3);
+  color: inherit;
+  background: none;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+tk-toast > .box > .tk-button.action:is(:active, [data-show='pressed']) {
+  text-decoration-thickness: 3px;
+}
+
+tk-toast > .box > .tk-button.action:is(:focus-visible, [data-show='focus']) {
+  box-shadow: inset 0 0 0 2px currentcolor;
+}
+
+@media (forced-colors: active) {
+  tk-toast > .box.on {
+    outline: 1px solid;
+  }
+}

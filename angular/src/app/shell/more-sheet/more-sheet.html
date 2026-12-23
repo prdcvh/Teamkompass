@@ -44,7 +44,7 @@
         <label class="row">
           <span class="icon"><tk-icon name="moon" /></span>
           <span class="text"><strong>Darkmode</strong></span>
-          <input type="checkbox" role="switch" [checked]="theme.dark()" (change)="theme.toggle()" />
+          <input tkSwitch [checked]="theme.dark()" (change)="theme.toggle()" />
         </label>
       </li>
       <li>

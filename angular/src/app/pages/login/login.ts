@@ -13,6 +13,7 @@ import { homeFor } from '../../core/auth/role';
 import { SessionService } from '../../core/auth/session.service';
 import { Button } from '../../ui/button/button';
 import { InfoButton } from '../../ui/info-button/info-button';
+import { Segmented, type SegmentOption } from '../../ui/segmented/segmented';
 
 type Tab = 'email' | 'code';
 
@@ -23,7 +24,7 @@ type Tab = 'email' | 'code';
  */
 @Component({
   selector: 'app-login',
-  imports: [FormsModule, RouterLink, Button, InfoButton],
+  imports: [FormsModule, RouterLink, Button, InfoButton, Segmented],
   templateUrl: './login.html',
   // Reihenfolge = Kaskade (mobile/motion überschreiben die Grundregeln).
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -36,6 +37,10 @@ export class Login {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
 
+  protected readonly tabs: readonly SegmentOption<Tab>[] = [
+    { value: 'email', label: 'Anmelden' },
+    { value: 'code', label: 'Einladungscode' },
+  ];
   protected readonly tab = signal<Tab>('email');
   protected readonly showPassword = signal(false);
   /** „Passwort vergessen?“: zeigt statt der Anmeldung das Formular zum Zurücksetzen. */
@@ -120,12 +125,6 @@ export class Login {
     } finally {
       this.resetBusy.set(false);
     }
-  }
-
-  /** Pfeiltasten wechseln den Tab und setzen den Fokus mit (ARIA-Muster für Tabs). */
-  protected selectByKey(tab: Tab): void {
-    this.select(tab);
-    queueMicrotask(() => this.host.nativeElement.querySelector<HTMLElement>(`#tab-${tab}`)?.focus());
   }
 
   protected async submitEmail(): Promise<void> {

@@ -10,7 +10,7 @@
       <h2>Darstellung</h2>
       <label class="row">
         <span>Darkmode</span>
-        <input type="checkbox" role="switch" [checked]="theme.dark()" (change)="theme.toggle()" />
+        <input tkSwitch [checked]="theme.dark()" (change)="theme.toggle()" />
       </label>
     </div>
   </tk-card>
@@ -42,8 +42,7 @@
         <label class="row">
           <span>Erinnerung per E-Mail, wenn Bewertungen offen sind</span>
           <input
-            type="checkbox"
-            role="switch"
+            tkSwitch
             [checked]="notifications.emailReminders()"
             [disabled]="notifications.load() !== 'ready' || notifications.saving()"
             (change)="toggleReminders($event)"
@@ -124,8 +123,7 @@
               </div>
             </div>
             <input
-              type="checkbox"
-              role="switch"
+              tkSwitch
               [id]="'alert-rule-' + rule.id"
               [attr.data-testid]="'alert-rule-' + rule.id"
               [checked]="teamSettings.alertSwitches()[rule.id]"
