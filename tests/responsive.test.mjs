@@ -636,11 +636,13 @@ test('Anmeldung und Registrierung am Handy: der Versionshinweis verdeckt keinen 
 
 // ---------- Design-Grundwerte (SCRUM-313) ----------
 
-/** Bewusst gekürzte Namen: Der volle Name steht im zugänglichen Namen und eine Ansicht weiter. */
+/** Bewusst gekürzt: Bei Namen steht der volle Name im zugänglichen Namen und eine Ansicht weiter, bei Auswahlfeldern in der offenen Liste. */
 const SHORTENED = [
   /^Text (abgeschnitten|läuft aus)[^:]*: (span\.first|button\.chip)/, // Kärtchen auf dem Spielfeld (SCRUM-429)
   /^Text abgeschnitten: span\.name \(in span\)/, // Spielfeld auf der Startseite
   /^Text abgeschnitten: strong \(in a\) „Maximilian Alexander von Hohenzollern/, // Kaderzeile: höchstens zwei Zeilen (SCRUM-309)
+  // Ein Auswahlfeld kann nicht umbrechen: Diese langen Einträge haben schon die volle Zeile und enden bei großer Schrift mit „…“.
+  /^Auswahl abgeschnitten: [^„]*„(Allgemeine Startelf|Eigene Aufstellung|Hypothese Aufbaubereich|Bitte wählen …|nicht angegeben)/,
 ];
 
 /**

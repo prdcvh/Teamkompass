@@ -50,6 +50,7 @@
 
 :is(tk-competence-card, app-profile) .stat {
   display: grid;
+  align-content: start;
   gap: var(--tk-space-1);
   padding: var(--tk-space-4);
   background: var(--tk-surface);

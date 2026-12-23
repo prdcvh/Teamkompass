@@ -142,6 +142,16 @@ export function measureDesign({ checks }) {
         if (rects.some((r) => r.right > box.right + 1 || r.left < box.left - 1 || r.bottom > box.bottom + 3 || r.top < box.top - 3)) add('Text läuft aus dem Knopf/Schild', control, `„${text}“`);
       }
     }
+    // Auswahlfelder schneiden den gewählten Text ohne Umbruch ab; ohne eigenen Pfeil braucht der des Browsers etwa 1em.
+    const pen = document.createElement('canvas').getContext('2d');
+    for (const select of document.querySelectorAll('select')) {
+      const style = getComputedStyle(select);
+      if (!select.offsetWidth || !select.selectedOptions.length) continue;
+      pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+      const room = select.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - (style.appearance === 'none' ? 0 : parseFloat(style.fontSize));
+      const need = pen.measureText(select.selectedOptions[0].text).width;
+      if (need > room + 1) add('Auswahl abgeschnitten', select, `„${select.selectedOptions[0].text}“ ${Math.round(need)} > ${Math.round(room)} px`);
+    }
     // Überlappung: Zeilenkästen verschiedener Texte. Schwebende Leisten und Zeichnungen liegen absichtlich über anderem.
     const shown = (el, r) => {
       for (let node = el; node && node !== document.body; node = node.parentElement) {

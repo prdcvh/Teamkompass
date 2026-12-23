@@ -141,3 +141,25 @@ html[data-large-text] tk-scale .scale-options {
 html[data-large-text] tk-player-dialog .segmented {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+
+/* Auswahlfelder brechen nicht um: volle Zeile, wenig Innenabstand; was dann noch zu lang ist, endet mit „…“. */
+html[data-large-text] :is(app-squad, app-events, app-knowledge) .filters,
+html[data-large-text] app-event-rating .rating-card .field.attendance {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+html[data-large-text] select {
+  padding-inline: var(--tk-space-2) 0;
+  text-overflow: ellipsis;
+}
+
+/* Kennzahl-Kacheln: schmaler Rand, damit Werte wie „1-0-0“ in einer Zeile bleiben. */
+html[data-large-text] :is(.stats, .cards) > :is(.stat, tk-card) {
+  padding: var(--tk-space-2);
+}
+
+/* Runder Plus-Knopf: Das Zeichen ist ein Bild, kein Text; doppelt so groß würde er nur Inhalt verdecken. */
+html[data-large-text] :is(app-squad, app-events, app-opponents, app-access) .fab {
+  width: 64px;
+  height: 64px;
+}

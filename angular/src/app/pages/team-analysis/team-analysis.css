@@ -53,6 +53,7 @@ app-team-analysis .stats {
 
 app-team-analysis .stat {
   display: grid;
+  align-content: start;
   gap: var(--tk-space-1);
   padding: var(--tk-space-4);
   background: var(--tk-surface);

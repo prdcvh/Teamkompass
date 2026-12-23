@@ -71,6 +71,10 @@ textarea {
   font: inherit;
 }
 
+select {
+  text-overflow: ellipsis;
+}
+
 /* Beschriftungen in Diagrammen: mindestens 12 px auf dem Schirm, egal wie stark die Zeichnung verkleinert ist. `--tk-chart-unit` setzt
    die Direktive ui/chart-labels. Die Obergrenze (Diagrammeinheiten) hält die Beschriftung auch bei 200 % Schrift im Bild. */
 svg.chart {

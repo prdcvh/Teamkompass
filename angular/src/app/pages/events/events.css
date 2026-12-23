@@ -263,8 +263,9 @@ app-events .run[data-state='error'] {
     padding-bottom: var(--tk-fab-space);
   }
 
+  /* Zwei Felder je Zeile, solange der gewählte Text ganz hineinpasst. */
   app-events .filters {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
   }
 
   app-events .filters .search {

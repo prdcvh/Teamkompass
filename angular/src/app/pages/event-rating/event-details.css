@@ -36,6 +36,7 @@ tk-event-details .facts {
 
 tk-event-details .fact {
   display: grid;
+  align-content: start;
   gap: 0;
   min-width: 0;
 }

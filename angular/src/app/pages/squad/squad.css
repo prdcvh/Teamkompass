@@ -316,8 +316,9 @@ app-squad .confirm-actions {
     font-size: var(--tk-text-xs);
   }
 
+  /* Zwei Felder je Zeile, solange der gewählte Text ganz hineinpasst. */
   app-squad .filters {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
   }
 
   app-squad .filters .search {
