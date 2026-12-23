@@ -1,13 +1,15 @@
 /**
- * Pause anlegen, ändern, verlängern, kürzen oder löschen (SCRUM-148): was mit den Serien-Trainings passiert. Neu oder
- * verlängert: künftige, unbewertete und nicht von Hand geänderte Serien-Trainings in der Pause verschwinden. Gekürzt
- * oder gelöscht: sie entstehen wieder, außer die von Hand gelöschten. Einzeln angelegte Events (ohne Serien-ID) werden nie
- * angefasst. Betrachtet werden nur Termine in den betroffenen Zeiträumen (`scope`), alles andere bleibt, wie es ist.
+ * Pause anlegen, ändern, verlängern, kürzen oder löschen (SCRUM-148, SCRUM-474): was mit den Trainings passiert.
+ * Neu oder verlängert: ALLE Trainings an den neu dazugekommenen Pausentagen werden gelöscht – aus einer Serie oder einzeln
+ * angelegt, von Hand geändert, schon bewertet oder vergangen (Entscheidung des PO vom 22.12.2026). Spiele und andere
+ * Eventarten bleiben. Gekürzt oder gelöscht: künftige Serien-Trainings entstehen wieder, außer die von Hand gelöschten.
  */
 import type { TeamEvent } from '../events/event';
-import { type DateRange, type PlanningBreak, breakRange, inAnyRange, isInBreak } from './breaks';
+import type { RawDoc } from '../firebase/types';
+import { formatDate } from '../shared/dates';
+import { type DateRange, type PlanningBreak, breakRange, isInBreak, rangeWithout } from './breaks';
 import type { TrainingSeries } from './planning';
-import { type SkippedDates, changeCandidates, isHandEdited, parseSeriesEventId, planSeriesChange } from './series-events';
+import { type SkippedDates, parseSeriesEventId, planSeriesChange } from './series-events';
 
 /** Neue Trainings einer Serie, die durch die Änderung der Pause (wieder) entstehen. */
 export interface BreakCreate {
@@ -15,12 +17,25 @@ export interface BreakCreate {
   readonly dates: readonly string[];
 }
 
-export interface BreakChangePlan {
+/** Ein Training, das mit dem Speichern der Pause gelöscht wird. */
+export interface BreakRemoval {
+  readonly id: string;
+  readonly date: string;
+  /**
+   * Das Serien-Training wurde von einem Tag außerhalb der Pause hierher verlegt: Es braucht den Merker „von Hand gelöscht“,
+   * sonst legte die Serie es an seinem ursprünglichen Tag neu an.
+   */
+  readonly rememberSkipped: boolean;
+}
+
+/** Folgen des Speicherns, frisch geprüft. Gelöscht wird nur, was hier steht (und dem Trainer so gezeigt wurde). */
+export interface BreakImpact {
+  /** Für welche Änderung geprüft wurde (Pause und Zeitraum). */
+  readonly key: string;
+  readonly removals: readonly BreakRemoval[];
+  /** IDs der Trainings, zu denen es schon Bewertungen, Anwesenheit oder Notizen gibt. */
+  readonly rated: ReadonlySet<string>;
   readonly create: readonly BreakCreate[];
-  /** Event-IDs, die wegfallen. */
-  readonly remove: readonly string[];
-  readonly keptRated: number;
-  readonly keptEdited: number;
 }
 
 /** Zeiträume, die von der Änderung betroffen sind: der alte und der neue Zeitraum der Pause (je nach Fall nur einer). */
@@ -28,81 +43,93 @@ export function breakScope(before: PlanningBreak | null, after: PlanningBreak | 
   return [before, after].filter((entry): entry is PlanningBreak => entry !== null).map(breakRange);
 }
 
-/** Serien-Events im Zeitraum, bei denen nachgesehen werden muss, ob sie schon bewertet sind. */
-export function breakCandidates(series: readonly TrainingSeries[], today: string, events: readonly TeamEvent[], scope: readonly DateRange[]): string[] {
-  const ids = new Set<string>();
-  for (const entry of series) {
-    for (const id of changeCandidates(entry.id, today, events)) {
-      const parsed = parseSeriesEventId(id);
-      if (parsed && inAnyRange(parsed.date, scope)) ids.add(id);
-    }
+/**
+ * Zeiträume, in denen Trainings gelöscht werden: die neu dazugekommenen Tage und, was von einem abgebrochenen Löschen noch
+ * offen ist (`cleanup`, soweit es noch in der Pause liegt). Wird nur der Name geändert, ist die Liste leer.
+ */
+export function removalRanges(before: PlanningBreak | null, after: PlanningBreak): DateRange[] {
+  const range = breakRange(after);
+  if (before === null) return [range];
+  const open = (before.cleanup ?? [])
+    .map(({ from, to }) => ({ from: from > range.from ? from : range.from, to: to < range.to ? to : range.to }))
+    .filter((part) => part.from <= part.to);
+  return [...rangeWithout(range, breakRange(before)), ...open];
+}
+
+/** Die Trainings unter den gelesenen Events (nur Typ „Training“; ganz alte Dokumente ohne Typ zeigt die App als Training). */
+export function planRemovals(docs: readonly RawDoc[], breaksAfter: readonly PlanningBreak[]): BreakRemoval[] {
+  const removals = new Map<string, BreakRemoval>();
+  for (const { id, data } of docs) {
+    if ((data['type'] ?? 'Training') !== 'Training') continue;
+    const series = parseSeriesEventId(id);
+    removals.set(id, { id, date: String(data['date']), rememberSkipped: series !== null && !isInBreak(series.date, breaksAfter) });
   }
-  return [...ids];
+  return [...removals.values()].sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
 }
 
 /**
- * Plan für alle Serien. `breaks` ist die Liste der Pausen nach der Änderung (die geänderte Pause ist darin ersetzt oder
- * fehlt); andere, überlappende Pausen halten ihre Tage weiter frei.
+ * Serien-Trainings, die (wieder) entstehen. `breaks` ist die Liste der Pausen nach der Änderung (die geänderte Pause ist
+ * darin ersetzt oder fehlt); andere, überlappende Pausen halten ihre Tage weiter frei.
  */
-export function planBreakChange(
+export function planCreates(
   series: readonly TrainingSeries[],
   today: string,
   events: readonly TeamEvent[],
-  rated: ReadonlySet<string>,
   skipped: SkippedDates,
   breaks: readonly PlanningBreak[],
   scope: readonly DateRange[],
-): BreakChangePlan {
-  const create: BreakCreate[] = [];
-  const remove: string[] = [];
-  let keptRated = 0;
-  let keptEdited = 0;
-  for (const entry of series) {
-    const plan = planSeriesChange(entry.id, entry, today, events, rated, skipped, breaks, scope);
-    if (plan.create.length > 0) create.push({ series: entry, dates: plan.create });
-    remove.push(...plan.remove);
-  }
-  // Geschützte Termine zählen nur, wenn sie wirklich in einer Pause liegen (sonst betrifft sie die Änderung nicht).
-  const seriesIds = new Set(series.map((entry) => entry.id));
-  for (const event of events) {
-    const parsed = parseSeriesEventId(event.id);
-    if (parsed === null || !seriesIds.has(parsed.seriesId) || parsed.date < today || !inAnyRange(parsed.date, scope) || !isInBreak(parsed.date, breaks)) continue;
-    if (isHandEdited(event, parsed.date)) keptEdited += 1;
-    else if (rated.has(event.id)) keptRated += 1;
-  }
-  return { create, remove, keptRated, keptEdited };
+): BreakCreate[] {
+  return series
+    .map((entry) => ({ series: entry, dates: planSeriesChange(entry.id, entry, today, events, new Set(), skipped, breaks, scope).create }))
+    .filter((entry) => entry.dates.length > 0);
+}
+
+/**
+ * Muss der Trainer (noch einmal) ausdrücklich zustimmen? Ja bei bewerteten Trainings, die er nicht schon bestätigt hat, und
+ * immer, wenn etwas gelöscht würde, das vorher nicht angezeigt war (z. B. inzwischen dazugekommen).
+ */
+export function needsConfirmation(fresh: BreakImpact, shown: BreakImpact | null, confirmed: boolean): boolean {
+  const known = new Set(shown?.removals.map((entry) => entry.id));
+  return fresh.removals.some((entry) => !known.has(entry.id)) || [...fresh.rated].some((id) => !confirmed || !shown?.rated.has(id));
 }
 
 /** Anzahl der Trainings, die neu entstehen. */
-export function createdCount(plan: Pick<BreakChangePlan, 'create'>): number {
-  return plan.create.reduce((sum, entry) => sum + entry.dates.length, 0);
+export function createdCount(create: readonly BreakCreate[]): number {
+  return create.reduce((sum, entry) => sum + entry.dates.length, 0);
 }
 
 function count(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`;
 }
 
-/**
- * Text der Vorschau, z. B. „In der Pause „Herbstferien“: 4 Trainings fallen weg; 1 Termin bleibt, weil er schon bewertet ist.“
- * `lead` ist der Anfang vor dem Doppelpunkt.
- */
-export function breakChangeText(lead: string, plan: BreakChangePlan): string {
-  const parts: string[] = [];
-  if (plan.remove.length > 0) parts.push(`${count(plan.remove.length, 'Training fällt', 'Trainings fallen')} weg`);
-  const created = createdCount(plan);
-  if (created > 0) parts.push(`${count(created, 'Training entsteht', 'Trainings entstehen')} wieder`);
-  if (plan.keptRated > 0) parts.push(`${count(plan.keptRated, 'Termin bleibt', 'Termine bleiben')}, weil ${plan.keptRated === 1 ? 'er' : 'sie'} schon bewertet ${plan.keptRated === 1 ? 'ist' : 'sind'}`);
-  if (plan.keptEdited > 0) parts.push(`${count(plan.keptEdited, 'Termin bleibt', 'Termine bleiben')}, weil du ${plan.keptEdited === 1 ? 'ihn' : 'sie'} von Hand geändert hast`);
-  return parts.length === 0 ? `${lead}: Es gibt keine Serien-Trainings, die sich dadurch ändern.` : `${lead}: ${parts.join('; ')}.`;
+function removalText(impact: Pick<BreakImpact, 'removals' | 'rated'>): string {
+  const total = impact.removals.length;
+  const rated = impact.rated.size;
+  const detail = rated === 0 ? 'nichts davon ist bewertet' : `${total === 1 ? 'mit' : `${rated} davon mit`} Bewertungen, Anwesenheit oder Notizen`;
+  return `${count(total, 'Training wird', 'Trainings werden')} gelöscht (${detail})`;
 }
 
-/** Ergebnis in Worten nach dem Speichern, z. B. „4 Trainings sind weggefallen.“ */
-export function breakSummary(plan: BreakChangePlan): string {
+/** Text der Vorschau, z. B. „In der Pause „Winterpause“: 4 Trainings werden gelöscht (2 davon mit Bewertungen, Anwesenheit oder Notizen).“ */
+export function breakChangeText(lead: string, impact: Pick<BreakImpact, 'removals' | 'rated' | 'create'>): string {
   const parts: string[] = [];
-  if (plan.remove.length > 0) parts.push(`${count(plan.remove.length, 'Training ist', 'Trainings sind')} weggefallen`);
-  const created = createdCount(plan);
+  if (impact.removals.length > 0) parts.push(removalText(impact));
+  const created = createdCount(impact.create);
+  if (created > 0) parts.push(`${count(created, 'Training entsteht', 'Trainings entstehen')} wieder`);
+  return parts.length === 0 ? `${lead}: Es sind keine Trainings betroffen.` : `${lead}: ${parts.join('; ')}.`;
+}
+
+/** Zeitraum der betroffenen Trainings für die Rückfrage, z. B. „22.12.2026 bis 05.01.2027“. */
+export function removalPeriodText(impact: Pick<BreakImpact, 'removals'>): string {
+  const first = impact.removals[0]?.date ?? '';
+  const last = impact.removals.at(-1)?.date ?? '';
+  return first === last ? formatDate(first) : `${formatDate(first)} bis ${formatDate(last)}`;
+}
+
+/** Ergebnis in Worten nach dem Speichern, z. B. „4 Trainings wurden gelöscht.“ */
+export function breakSummary(removed: number, create: readonly BreakCreate[]): string {
+  const parts: string[] = [];
+  if (removed > 0) parts.push(`${count(removed, 'Training wurde', 'Trainings wurden')} gelöscht`);
+  const created = createdCount(create);
   if (created > 0) parts.push(`${count(created, 'Training wurde', 'Trainings wurden')} wieder angelegt`);
-  const kept = plan.keptRated + plan.keptEdited;
-  const keptText = kept > 0 ? ` ${kept === 1 ? '1 Termin blieb' : `${kept} Termine blieben`} unverändert, weil ${kept === 1 ? 'er' : 'sie'} bewertet oder von Hand geändert ${kept === 1 ? 'wurde' : 'wurden'}.` : '';
-  return `${parts.length > 0 ? `${parts.join(', ')}.` : 'Es mussten keine Trainings geändert werden.'}${keptText}`;
+  return parts.length > 0 ? `${parts.join(', ')}.` : 'Es mussten keine Trainings geändert werden.';
 }

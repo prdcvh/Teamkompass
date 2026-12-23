@@ -95,6 +95,11 @@ app-planning .what small {
   font-size: var(--tk-text-sm);
 }
 
+app-planning .what small.open {
+  color: var(--tk-red);
+  font-weight: 600;
+}
+
 app-planning .confirm-actions {
   display: flex;
   justify-content: flex-end;
