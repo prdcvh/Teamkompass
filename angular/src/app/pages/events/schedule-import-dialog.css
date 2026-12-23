@@ -106,6 +106,10 @@ tk-schedule-import-dialog .own-name {
 
 tk-schedule-import-dialog .own-name input {
   min-height: 2.5rem;
-  padding: 0 var(--tk-space-2);
+  padding: var(--tk-space-2) var(--tk-space-3);
+  color: var(--tk-ink);
+  background: var(--tk-surface);
+  border: 1px solid var(--tk-line-strong);
+  border-radius: var(--tk-radius-md);
   font: inherit;
 }

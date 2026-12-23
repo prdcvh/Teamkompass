@@ -30,6 +30,7 @@ tk-more-sheet .row {
   gap: var(--tk-space-3);
   align-items: center;
   min-height: 52px;
+  padding: var(--tk-space-2) 0;
   color: var(--tk-ink);
   text-decoration: none;
 }

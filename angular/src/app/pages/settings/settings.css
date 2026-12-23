@@ -60,7 +60,7 @@
   display: grid;
   gap: var(--tk-space-2);
   min-width: 0;
-  max-width: 17.5rem;
+  max-width: 24rem;
 }
 
 :is(tk-club-admin-card, tk-competence-settings-card, tk-rating-scale-card, app-settings) .field select:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *),

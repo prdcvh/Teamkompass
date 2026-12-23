@@ -166,6 +166,7 @@ app-event-rating td .tk-input {
 /* Eigener schmaler Pfeil: so passt „befriedigend“ bzw. „Nicht im Kader“ ohne Abschneiden in die Spalte. */
 app-event-rating td select.tk-input {
   padding-right: var(--tk-space-4);
+  padding-left: var(--tk-space-1);
   appearance: none;
   background-image: linear-gradient(45deg, transparent 50%, var(--tk-muted) 50%), linear-gradient(-45deg, transparent 50%, var(--tk-muted) 50%);
   background-position: right 9px center, right 5px center;
@@ -288,6 +289,8 @@ app-event-rating .label:not(:where(tk-event-details *)) {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
   font-weight: 600;
+  /* Einzeilig und eng: Einsatz, Fehlerquote und Spielwirkung passen so auch bei 320 × 568 zusammen auf den Schirm (SCRUM-425). */
+  line-height: var(--tk-leading-tight);
 }
 
 app-event-rating .chips:not(:where(tk-tactic-scenes-panel *)) {

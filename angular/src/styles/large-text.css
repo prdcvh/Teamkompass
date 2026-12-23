@@ -91,9 +91,24 @@ html[data-large-text] app-live h1 {
   display: block;
 }
 
-html[data-large-text] app-member-view .badge {
+html[data-large-text] :is(app-member-view, app-profile) .badge {
   flex: none;
   min-width: 2.75rem;
+}
+
+html[data-large-text] tk-dialog .tools > .close {
+  flex: none;
+  min-width: var(--tk-touch);
+}
+
+html[data-large-text] tk-dialog .tools {
+  flex: none;
+}
+
+/* Knöpfe im scrollenden Formular: Im Raster zählt sonst nur die feste Mindesthöhe, nicht der umgebrochene Text. */
+html[data-large-text] tk-dialog form > .tk-button {
+  min-height: fit-content;
+  padding-block: var(--tk-space-2);
 }
 
 html[data-large-text] app-live .player .pad {
@@ -116,4 +131,13 @@ html[data-large-text] :is(app-lineup .bench button, app-lineup .pick button) {
 
 html[data-large-text] app-lineup .who {
   flex: 1 1 5rem;
+}
+
+/* Skala 0 bis 10: elf Kästchen passen nicht mehr in eine Zeile. */
+html[data-large-text] tk-scale .scale-options {
+  grid-template-columns: repeat(auto-fill, minmax(2.25rem, 1fr));
+}
+
+html[data-large-text] tk-player-dialog .segmented {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }

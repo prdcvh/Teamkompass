@@ -92,7 +92,7 @@ tk-behavior-observations-card .criteria {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 18.75rem), 1fr));
   min-width: 0;
-  gap: var(--tk-space-3);
+  gap: var(--tk-space-4) var(--tk-space-6);
 }
 
 tk-behavior-observations-card .criterion {

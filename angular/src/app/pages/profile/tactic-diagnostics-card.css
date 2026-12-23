@@ -97,7 +97,7 @@ tk-tactic-diagnostics-card .facts dd {
 tk-tactic-diagnostics-card .kpis {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-  gap: var(--tk-space-3);
+  gap: var(--tk-space-4) var(--tk-space-6);
 }
 
 tk-tactic-diagnostics-card .kpi {

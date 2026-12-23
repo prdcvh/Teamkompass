@@ -30,7 +30,7 @@ import { SectionHead } from '../../ui/section-head/section-head';
             <li class="fitness"><span class="swatch"></span>Fitness (28 Tage) <strong>{{ now.fitness }}</strong></li>
             <li class="form"><span class="swatch"></span>Form <strong>{{ signed(now.form) }}</strong></li>
           </ul>
-          <svg class="chart" [attr.viewBox]="'0 0 ' + chart().width + ' ' + chart().height" role="img" [attr.aria-label]="chart().summary">
+          <svg appChartLabels class="chart" [attr.viewBox]="'0 0 ' + chart().width + ' ' + chart().height" role="img" [attr.aria-label]="chart().summary">
             @for (line of chart().grid; track line.y) {
               <line x1="54" [attr.y1]="line.y" [attr.x2]="chart().width - 24" [attr.y2]="line.y" class="grid" [class.zero]="line.zero" />
               <text x="46" [attr.y]="line.y + 4" class="axis" text-anchor="end">{{ line.label }}</text>

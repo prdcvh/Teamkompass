@@ -45,7 +45,7 @@
         }
 
         @if (chart().bars.length > 0) {
-          <svg class="chart" [attr.viewBox]="'0 0 ' + chart().width + ' ' + chart().height" role="img" [attr.aria-label]="'Wachstumsgeschwindigkeit je Messintervall in cm pro Jahr: ' + chart().summary">
+          <svg appChartLabels class="chart" [attr.viewBox]="'0 0 ' + chart().width + ' ' + chart().height" role="img" [attr.aria-label]="'Wachstumsgeschwindigkeit je Messintervall in cm pro Jahr: ' + chart().summary">
             <line class="grid" x1="0" [attr.x2]="chart().width" [attr.y1]="chart().zeroY" [attr.y2]="chart().zeroY" />
             @for (bar of chart().bars; track $index) {
               <rect class="bar" [attr.data-status]="bar.status" [attr.data-gap]="bar.gap" [attr.x]="bar.x" [attr.y]="bar.y" [attr.width]="bar.width" [attr.height]="bar.height" tabindex="0" [attr.aria-label]="bar.title"><title>{{ bar.title }}</title></rect>

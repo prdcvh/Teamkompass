@@ -698,3 +698,40 @@ for (const [width, text, via] of [[390, 200, 'browser'], [390, 200, 'iphone'], [
   test(`Große Schrift: ${text} % (${via}) bei ${width} px, nichts überlappt, nichts abgeschnitten, kein seitliches Scrollen (SCRUM-313)`, { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, () =>
     measureAllPages({ width, text, via, checks: ['schrift', 'text'] }));
 }
+
+test('Dialoge und Menüblatt: Schrift, Kontrast und ganze Texte, auch bei 200 % Schrift (390 px, SCRUM-313)', { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
+  buildOnce();
+  const failures = [];
+  const dialogs = [
+    ['/kader', (page) => page.locator('.cards .edit-btn').first()],
+    ['/events', (page) => page.locator('.fab')],
+    ['/start', (page) => page.locator('tk-tab-bar button')],
+    ['/wissen', (page) => page.getByRole('button', { name: '+ Lernpfad anlegen' })],
+    ['/start', (page) => page.locator('tk-alerts-panel tk-info .trigger').first()],
+  ];
+  await withCleanup(async (cleanup) => {
+    const { base, browser } = await startServerAndBrowser(cleanup);
+    for (const [size, dark] of [[16, false], [16, true], [32, false]]) {
+      const context = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, colorScheme: dark ? 'dark' : 'light', serviceWorkers: 'block' });
+      cleanup.add(`Context ${size}/${dark}`, () => context.close());
+      const page = await openPage(context);
+      const session = await context.newCDPSession(page);
+      await session.send('Page.enable');
+      await session.send('Page.setFontSizes', { fontSizes: { standard: size, fixed: 13 } });
+      for (const [route, button] of dialogs) {
+        await page.goto(base + route);
+        await page.waitForSelector('#tk-splash', { state: 'detached' });
+        await button(page).click();
+        await page.waitForSelector('dialog[open]');
+        await page.waitForTimeout(300);
+        const title = await page.locator('dialog[open] h2').first().textContent();
+        const problems = (await page.evaluate(measureDesign, { checks: ['schrift', 'kontrast', 'text'] })).filter((problem) => !SHORTENED.some((rule) => rule.test(problem)));
+        const wide = await page.evaluate(() => [...document.querySelectorAll('dialog[open], dialog[open] form')].some((el) => el.scrollWidth > el.clientWidth + 1));
+        if (wide) problems.push('Inhalt breiter als der Dialog');
+        if (problems.length) failures.push(`„${title.trim()}“ (${size} px${dark ? ', dunkel' : ''}): ${problems.slice(0, 5).join('; ')}`);
+      }
+      await context.close();
+    }
+  });
+  assert.deepEqual(failures, [], failures.join('\n'));
+});

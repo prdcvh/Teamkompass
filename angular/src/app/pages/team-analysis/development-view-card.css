@@ -70,7 +70,7 @@ tk-development-view-card .filters select {
 tk-development-view-card .coverage {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.25rem), 1fr));
-  gap: var(--tk-space-3);
+  gap: var(--tk-space-4) var(--tk-space-6);
 }
 
 tk-development-view-card .coverage div {

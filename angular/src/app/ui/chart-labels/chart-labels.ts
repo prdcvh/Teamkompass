@@ -9,8 +9,7 @@ const DATES = ':is(.axis.small, .axis[text-anchor="middle"]:not(.empty-text))';
  * als `--tk-chart-unit` an das CSS (`font-size: var(--tk-chart-text)`, styles/base.css). Achsen-Beschriftungen, die sich dadurch
  * berühren würden, werden ausgelassen; der Text für Vorleseprogramme steht im `aria-label` und bleibt vollständig.
  */
-// eslint-disable-next-line @angular-eslint/directive-selector -- gilt für jedes Diagramm, ohne eigenes Attribut im Template
-@Directive({ selector: 'svg.chart' })
+@Directive({ selector: 'svg[appChartLabels]' })
 export class ChartLabels {
   private readonly svg = inject<ElementRef<SVGSVGElement>>(ElementRef).nativeElement;
 
@@ -49,6 +48,13 @@ export class ChartLabels {
       const box = label.getBBox();
       if (box.x < 0) label.style.setProperty('text-anchor', 'start');
       else if (box.x + box.width > width) label.style.setProperty('text-anchor', 'end');
+    }
+    // Notenwert am ersten Punkt: rechts daneben beginnen statt auf der Skala liegen.
+    for (const value of this.svg.querySelectorAll<SVGTextElement>('text.value')) {
+      value.style.removeProperty('text-anchor');
+      const box = value.getBBox();
+      if (scale.some((other) => box.x < other.x + other.width)) value.style.setProperty('text-anchor', 'start');
+      else if (box.x + box.width > width) value.style.setProperty('text-anchor', 'end');
     }
     const shown: DOMRect[] = [...scale];
     for (const [label, box] of labels.map((text) => [text, text.getBBox()] as const)) {

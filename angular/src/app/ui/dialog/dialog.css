@@ -31,8 +31,11 @@ tk-dialog > dialog > .panel > header {
 }
 
 tk-dialog > dialog > .panel > header > h2 {
+  min-width: 0;
   margin: 0;
   font-size: var(--tk-text-xl);
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 
 tk-dialog > dialog > .panel > header > .tools {

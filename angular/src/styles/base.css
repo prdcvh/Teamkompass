@@ -74,7 +74,7 @@ textarea {
 /* Beschriftungen in Diagrammen: mindestens 12 px auf dem Schirm, egal wie stark die Zeichnung verkleinert ist. `--tk-chart-unit` setzt
    die Direktive ui/chart-labels. Die Obergrenze (Diagrammeinheiten) hält die Beschriftung auch bei 200 % Schrift im Bild. */
 svg.chart {
-  --tk-chart-text: min(calc(var(--tk-text-xs) * var(--tk-chart-unit, 1)), 36px);
+  --tk-chart-text: max(calc(12px * var(--tk-chart-unit, 1)), min(calc(var(--tk-text-xs) * var(--tk-chart-unit, 1)), 36px));
 }
 
 :focus-visible {

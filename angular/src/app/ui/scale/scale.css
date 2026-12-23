@@ -52,8 +52,9 @@ tk-scale .scale-box {
   justify-items: center;
   gap: 0;
   min-height: var(--tk-touch, 44px);
-  padding: var(--tk-space-1) var(--tk-space-1);
-  border-top: 4px solid var(--scale-tone, var(--tk-line));
+  padding: var(--tk-space-1) 0;
+  border: 1px solid var(--tk-line-strong);
+  border-top: 4px solid var(--scale-tone, var(--tk-line-strong));
   border-radius: var(--tk-radius-sm);
   background: var(--tk-surface);
   color: var(--tk-ink);
@@ -61,7 +62,6 @@ tk-scale .scale-box {
   line-height: var(--tk-leading-tight);
   text-align: center;
   pointer-events: none;
-  border: 1px solid var(--tk-line-strong);
 }
 tk-scale .scale-option.anchor .scale-box strong {
   font-weight: 800;

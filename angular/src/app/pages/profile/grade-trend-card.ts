@@ -45,7 +45,7 @@ const NARROW_QUERY = maxWidth(600);
         @if (!empty()) {
         <p class="range" data-testid="trend-range">{{ period().label }}: {{ formatDate(period().from) }} – {{ formatDate(period().to) }}</p>
         @if (chart().points.length > 0) {
-        <svg class="chart" [attr.viewBox]="'0 0 ' + chart().width + ' ' + chart().height" role="img" [attr.aria-label]="ariaLabel()">
+        <svg appChartLabels class="chart" [attr.viewBox]="'0 0 ' + chart().width + ' ' + chart().height" role="img" [attr.aria-label]="ariaLabel()">
           @for (line of chart().grid; track line.grade) {
             <line [attr.x1]="chart().plotLeft" [attr.y1]="line.y" [attr.x2]="chart().width - 24" [attr.y2]="line.y" class="grid" />
             <text [attr.x]="line.x" [attr.y]="line.y + 4" class="axis">{{ line.label }}</text>

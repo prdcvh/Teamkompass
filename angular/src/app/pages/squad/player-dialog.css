@@ -60,7 +60,7 @@ tk-player-dialog .position[aria-pressed='true'] {
 
 tk-player-dialog .segmented {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, auto);
   gap: var(--tk-space-1);
   padding: var(--tk-space-1);
   background: var(--tk-field);

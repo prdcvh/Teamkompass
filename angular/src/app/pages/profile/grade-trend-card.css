@@ -14,6 +14,11 @@ tk-grade-trend-card .period {
 }
 
 tk-grade-trend-card .period select {
+  padding: var(--tk-space-2) var(--tk-space-3);
+  color: var(--tk-ink);
+  background: var(--tk-surface);
+  border: 1px solid var(--tk-line-strong);
+  border-radius: var(--tk-radius-md);
   min-height: var(--tk-touch);
   width: auto;
 }

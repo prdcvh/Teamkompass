@@ -146,15 +146,14 @@ app-team-analysis .key.training {
 app-team-analysis .insights {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-  gap: var(--tk-space-3);
+  gap: var(--tk-space-4) var(--tk-space-6);
 }
 
 app-team-analysis [data-variant='mobile'] .insights {
   grid-template-columns: minmax(0, 1fr);
 }
 
-/* Handy (SCRUM-452): weniger Innenabstand in den verschachtelten Kacheln, damit Kennzahlen früher sichtbar sind. */
-app-team-analysis [data-variant='mobile'] .insight,
+/* Handy (SCRUM-452): weniger Innenabstand in den Kacheln, damit Kennzahlen früher sichtbar sind. */
 app-team-analysis [data-variant='mobile'] .stat {
   padding: var(--tk-space-3);
 }
