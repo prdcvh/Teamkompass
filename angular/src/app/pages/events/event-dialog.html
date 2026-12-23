@@ -69,7 +69,7 @@
 
     <div class="place" aria-live="polite">
       @if (draft().locationCoords; as coords) {
-        <p class="place-chosen">Ort gewählt: <strong>{{ coords.name }}</strong> – Koordinaten gespeichert, das Wetter kann angezeigt werden.</p>
+        <p class="place-chosen">Ort gewählt: <strong>{{ coords.name }}</strong> – das Wetter kann angezeigt werden.</p>
       } @else {
         <p class="hint home-hint">Ohne gewählten Ort gilt das Wetter für {{ homeName }} – auswärts „Ort suchen“.</p>
       }
@@ -86,7 +86,7 @@
       }
       @if (searchState() === 'done' && !searchError()) {
         @if (places().length === 0) {
-          <p class="hint no-places">Kein Treffer. Der Ort bleibt als Text gespeichert; versuche es mit einem anderen Suchbegriff (z. B. dem Ortsnamen).</p>
+          <p class="hint no-places">Kein Treffer. Versuche es mit dem Ortsnamen. Dein Text bleibt als Ort stehen.</p>
         } @else {
           <ul class="places" aria-label="Treffer der Ortssuche">
             @for (place of places(); track $index) {
@@ -176,7 +176,7 @@
         </select>
       </label>
       <div class="grid">
-        @if (profiles().length > 0) {
+        @if (profiles().length > 0 && modules.isVisible('opponents')) {
           <div class="field">
             <label class="tk-label">
               Gegnerprofil

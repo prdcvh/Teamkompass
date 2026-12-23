@@ -6,6 +6,14 @@
     </div>
   } @else if (ranking.load() !== 'ready') {
     <p class="muted" role="status">Rangliste wird geladen …</p>
+  } @else if (empty()) {
+    <!-- Ohne Punkte ein gemeinsamer Leerzustand statt zweimal desselben Satzes (SCRUM-339). -->
+    <tk-card>
+      <div class="panel">
+        <h2>MVP der Woche und des Monats</h2>
+        <p class="muted">Noch keine Punkte in diesem Monat</p>
+      </div>
+    </tk-card>
   } @else {
     <div class="lists">
       @for (list of lists(); track list.key) {
@@ -16,7 +24,7 @@
               <span class="muted">{{ list.range }}</span>
             </div>
             @if (list.entries.length === 0) {
-              <p class="muted">Noch keine Punkte in diesem Zeitraum. Sobald Punkte vergeben sind, erscheint hier die Rangliste.</p>
+              <p class="muted">Noch keine Punkte</p>
             } @else {
               <ol class="board">
                 @for (entry of list.entries; track $index) {

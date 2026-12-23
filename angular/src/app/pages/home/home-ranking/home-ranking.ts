@@ -33,6 +33,8 @@ export class HomeRanking implements OnInit {
     ];
   });
 
+  protected readonly empty = computed(() => this.lists().every((list) => list.entries.length === 0));
+
   ngOnInit(): void {
     void this.ranking.start();
   }

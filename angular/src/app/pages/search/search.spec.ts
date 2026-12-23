@@ -42,7 +42,7 @@ describe('Search (Suche)', () => {
   it('hat ein beschriftetes Suchfeld und zeigt zunächst die Bereiche', async () => {
     const fixture = await render();
     expect(root(fixture).querySelector('label.search .tk-sr-only')?.textContent).toBe('TeamKompass durchsuchen');
-    expect(hits(fixture)[0]).toContain('Dashboard');
+    expect(hits(fixture)[0]).toContain('Start');
   });
 
   it('findet Spieler, Events und Gegner und verlinkt sie', async () => {

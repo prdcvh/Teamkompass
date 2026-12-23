@@ -7,6 +7,7 @@ import { addDays, todayIso } from '../../core/shared/dates';
 import { TeamService } from '../../core/team/team.service';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
 import { DevelopmentViewCard } from './development-view-card';
+import { visibleText } from '../../core/testing/visible-text';
 
 describe('DevelopmentViewCard (Entwicklungsansicht, SCRUM-258)', () => {
   const today = todayIso();
@@ -96,7 +97,10 @@ describe('DevelopmentViewCard (Entwicklungsansicht, SCRUM-258)', () => {
     to.value = addDays(today, -30);
     to.dispatchEvent(new Event('change'));
     fixture.detectChanges();
-    expect(root(fixture).querySelector('[data-testid="development-historic"]')).not.toBeNull();
+    const note = root(fixture).querySelector('[data-testid="development-historic"]')!;
+    // Grenze der Prüfung direkt sichtbar, nicht nur hinter „?“ (SCRUM-339).
+    expect(visibleText(note)).toContain('wo die Angaben laut Datum damals schon vorlagen');
+    expect(visibleText(note)).toContain('Wurde eine Messung erst später mit altem Datum eingetragen, erkennt die App das nicht.');
     expect(cell(fixture, 'earlier')).toContain('0 Spieler');
     expect(cell(fixture, 'unclassified')).toContain('13 Spieler');
     expect(text(fixture)).toContain('keine historische Einordnung vorhanden');

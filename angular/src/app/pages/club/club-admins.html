@@ -2,12 +2,11 @@
   <div class="panel" data-testid="club-admins">
     <h3>Vereinsadmins</h3>
     <p class="muted">
-      Vereinsadmins sehen diese Übersicht, können Trainer und weitere Vereinsadmins einladen und entfernen. Sie brauchen kein
-      eigenes Team (z. B. der Jugendleiter).
+      Sie sehen diese Übersicht und können Trainer und Vereinsadmins einladen oder entfernen.
     </p>
     @if (state(); as current) {
       @if (current.failed) {
-        <p class="error">Die Vereinsadmins konnten nicht geladen werden.</p>
+        <p class="error">Die Vereinsadmins konnten nicht geladen werden. Bitte lade die Seite neu.</p>
       }
       <ul class="people">
         @for (admin of current.admins; track admin.uid) {

@@ -1,6 +1,6 @@
 <section class="page" [attr.data-variant]="mobile() ? 'mobile' : 'desktop'">
   <header class="head">
-    <p class="tk-eyebrow">{{ mobile() ? 'Mannschaft' : '1. FC Königstein / Trainerbereich' }}</p>
+    <p class="tk-eyebrow">{{ mobile() ? 'Mannschaft' : trainerArea() }}</p>
     <h1>Aufstellung</h1>
     @if (ready()) {
       <p class="meta">
@@ -49,7 +49,7 @@
               </select>
             </label>
             <p class="meta" role="status">
-              {{ game.title }} am {{ formatDate(game.date) }}@if (!hasStoredForTarget()) { – noch nicht gespeichert; jede Änderung legt die Aufstellung an diesem Spiel ab }
+              {{ game.title }} am {{ formatDate(game.date) }}@if (!hasStoredForTarget()) { – noch nicht gespeichert, erst mit deiner ersten Änderung }
             </p>
             @if (previousGame(); as source) {
               <button tkButton type="button" class="copy" (click)="copyFromPrevious()" [disabled]="!lineup.canEdit()">

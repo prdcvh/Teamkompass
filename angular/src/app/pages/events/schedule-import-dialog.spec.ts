@@ -81,9 +81,9 @@ describe('Spielplan-Import (SCRUM-189)', () => {
   it('zeigt Vorschau mit Fehlern und Dubletten und legt bei Fehlern nichts an', async () => {
     const fixture = await render();
     await chooseFile(fixture, `${header}\n07.03.2099;11:00;Heim;SV Nord;Platz\n14.03.2099;11:00;Gast;FC Süd;\n14.03.2099;12:00;Gast;fc süd;\n21.03.2099;99:00;Heim;TSV Ost;\n`);
-    expect(text(root(fixture).querySelector('[data-testid="import-summary"]'))).toContain('4 Zeilen – 1 neu, 2 Dubletten, 1 fehlerhaft');
+    expect(text(root(fixture).querySelector('[data-testid="import-summary"]'))).toContain('4 Zeilen – 1 neu, 2 schon vorhanden, 1 fehlerhaft');
     const rows = rowsOf(fixture);
-    expect(rows[0]).toContain('Dublette');
+    expect(rows[0]).toContain('Schon vorhanden');
     expect(rows[2]).toContain('Doppelt in der Datei');
     expect(rows[3]).toContain('Uhrzeit');
     expect(createButton(fixture).disabled).toBe(true);
@@ -154,7 +154,7 @@ describe('Spielplan-Import (SCRUM-189)', () => {
         fixture.detectChanges();
         expect(root(fixture).querySelector('[data-testid="import-summary"]')).not.toBeNull();
       });
-      expect(text(root(fixture).querySelector('[data-testid="import-summary"]'))).toContain('2 Zeilen – 1 neu, 1 Dubletten, 0 fehlerhaft');
+      expect(text(root(fixture).querySelector('[data-testid="import-summary"]'))).toContain('2 Zeilen – 1 neu, 1 schon vorhanden, 0 fehlerhaft');
       expect(root(fixture).querySelector('[data-testid="import-file-error"]')).toBeNull();
     });
 
@@ -162,7 +162,7 @@ describe('Spielplan-Import (SCRUM-189)', () => {
       const fixture = await render();
       await setName(importButtonOpen(fixture), 'SG Muster');
       await chooseFile(fixture, ics, 'plan.ics');
-      expect(rowsOf(fixture)[0]).toContain('Dublette');
+      expect(rowsOf(fixture)[0]).toContain('Schon vorhanden');
       expect(rowsOf(fixture)[1]).toContain('FC Süd');
       expect(rowsOf(fixture)[1]).toContain('Gast');
       createButton(fixture).click();

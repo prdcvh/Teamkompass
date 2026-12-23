@@ -116,7 +116,7 @@ describe('StaffAccount (Trainer-Konto, Scout- und Medizin-Zugang)', () => {
     await submit(fixture);
     await vi.waitFor(() => {
       fixture.detectChanges();
-      expect(text(q(fixture, '.error[role="alert"]'))).toBe('Das Trainer-Konto konnte nicht angelegt werden. Diese E-Mail wird bereits verwendet.');
+      expect(text(q(fixture, '.error[role="alert"]'))).toBe('Das Trainer-Konto konnte nicht angelegt werden. Diese E-Mail-Adresse wird schon verwendet. Bitte melde dich damit an oder nimm eine andere.');
     });
     expect(q<HTMLInputElement>(fixture, 'input[name="email"]')!.value).toBe('da@verein.de');
     expect(q(fixture, '.success')).toBeNull();

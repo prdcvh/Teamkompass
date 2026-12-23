@@ -18,9 +18,9 @@ import { InfoButton } from '../../ui/info-button/info-button';
     @if (settings.canWrite()) {
       <tk-card>
         <div class="panel" id="bewertungsskala">
-          <h2>Bewertungsskala (Cloud, für das Team)</h2>
+          <h2>Bewertungsskala des Teams</h2>
           <fieldset class="scale-options" [disabled]="settings.load() !== 'ready'">
-            <legend class="tk-sr-only">Bewertungsskala des Teams</legend>
+            <legend class="tk-sr-only">Skala wählen</legend>
             @for (option of scales; track option) {
               <label class="row">
                 <span>{{ labels[option] }}</span>

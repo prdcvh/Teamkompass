@@ -1,6 +1,6 @@
 <section class="page" [attr.data-variant]="mobile() ? 'mobile' : 'desktop'">
   <header class="head">
-    <p class="tk-eyebrow">{{ mobile() ? 'Mannschaft' : '1. FC Königstein / Trainerbereich' }}</p>
+    <p class="tk-eyebrow">{{ mobile() ? 'Mannschaft' : trainerArea() }}</p>
     <h1>Teamanalyse</h1>
     <p class="meta">Form, Kennzahlen und Kaderstruktur</p>
   </header>
@@ -38,7 +38,7 @@
           <h2>Teamziel: Check-ins im {{ goal().monthName }}</h2>
           <p><strong>{{ goal().count }}</strong> von {{ goal().goal }} Check-ins{{ goal().reached ? ' – Ziel erreicht!' : '' }}</p>
           <progress [max]="100" [value]="goal().percent" [attr.aria-label]="'Teamziel: ' + goal().percent + ' Prozent'"></progress>
-          <p class="muted">Gezählt wird gemeinsam als Mannschaft, es gibt keine Rangliste einzelner Spieler.</p>
+          <p class="muted">Alle Check-ins der Mannschaft zusammen, ohne Rangliste.</p>
         </div>
       </tk-card>
       }
@@ -217,7 +217,7 @@
       </section>
 
       <!-- Entwicklungsansicht (SCRUM-258): optional, nur Trainer. -->
-      <tk-development-view-card />
+      @if (modules.isVisible('reifekompass')) { <tk-development-view-card /> }
 
       <!-- Vereinsvergleich (SCRUM-197): nur Teams des eigenen Vereins. -->
       <tk-club-comparison-card />

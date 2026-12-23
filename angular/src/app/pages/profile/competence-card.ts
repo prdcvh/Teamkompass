@@ -36,7 +36,7 @@ import { CompetenceObservationDialog } from './competence-observation-dialog';
                   <p>Alle Beobachtungen an einem einzigen Tag ergeben nur eine Momentaufnahme, noch kein Profil.</p>
                 </tk-info>
             @if (!revoked()) {
-              <button tkButton size="sm" type="button" data-testid="competence-add" [disabled]="service.state() !== 'ready'" (click)="dialogOpen.set(true)">+ Beobachtung</button>
+              <button tkButton size="sm" type="button" data-testid="competence-add" [disabled]="service.state() !== 'ready'" (click)="dialogOpen.set(true)">Beobachtung eintragen</button>
             }
           </tk-section-head>
           @if (!empty()) {
@@ -111,10 +111,12 @@ import { CompetenceObservationDialog } from './competence-observation-dialog';
                 @if (indexValue(); as idx) {
                   <div class="index" data-testid="competence-index">
                     <strong>Gesamtindex (optional): {{ decimal(idx.value) }} von {{ max }}</strong> – entspricht etwa „{{ stepLabel(idx.value) }}“.
+                    <p class="muted">Zusammenfassung für dieses Profil – kein Talentwert und kein Vergleich mit anderen Spielern. Wie stark jeder Bereich zählt, ist eine Annahme und nicht wissenschaftlich festgelegt.</p>
+                    <tk-disclosure summary="So entsteht der Gesamtindex">
                     <p>Gewichte: {{ weightsText(idx.weights) }}.</p>
                     <p>Einstellung Version {{ idx.configVersion }} · {{ profileLabel(idx.weightProfile) }} (Hypothese, nicht wissenschaftlich festgelegt) · Raster {{ idx.framework }}.</p>
                     <p>Grundlage: {{ idx.observations }} Beobachtung(en) an {{ idx.days }} Tag(en), {{ formatDate(idx.from) }} – {{ formatDate(idx.to) }}.</p>
-                    <p class="muted">Der Index ist eine Zusammenfassung für dieses Profil – kein Talentwert und kein Vergleich mit anderen Spielern.</p>
+                    </tk-disclosure>
                   </div>
                 }
               }

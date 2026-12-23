@@ -2,11 +2,11 @@ import { authErrorMessage, errorCode } from './auth-errors';
 
 describe('authErrorMessage', () => {
   it.each([
-    ['auth/wrong-password', 'E-Mail oder Passwort ist falsch.'],
-    ['auth/invalid-credential', 'E-Mail oder Passwort ist falsch.'],
-    ['auth/user-not-found', 'E-Mail oder Passwort ist falsch.'],
+    ['auth/wrong-password', 'E-Mail oder Passwort ist falsch. Bitte prüfe beides und versuche es erneut.'],
+    ['auth/invalid-credential', 'E-Mail oder Passwort ist falsch. Bitte prüfe beides und versuche es erneut.'],
+    ['auth/user-not-found', 'E-Mail oder Passwort ist falsch. Bitte prüfe beides und versuche es erneut.'],
     ['auth/provider-already-linked', 'Dieser Zugang ist schon mit einer E-Mail-Adresse verbunden.'],
-    ['auth/credential-already-in-use', 'Diese E-Mail wird bereits verwendet.'],
+    ['auth/credential-already-in-use', 'Diese E-Mail-Adresse wird schon verwendet. Bitte melde dich damit an oder nimm eine andere.'],
     ['auth/too-many-requests', 'Zu viele Versuche. Bitte kurz warten und dann erneut versuchen.'],
     ['auth/network-request-failed', 'Keine Verbindung. Bitte Internet prüfen und erneut versuchen.'],
   ])('übersetzt %s', (code, message) => {
@@ -18,7 +18,7 @@ describe('authErrorMessage', () => {
   });
 
   it('zeigt dem Trainer bei permission-denied den technischen Hinweis auf die Regeln', () => {
-    expect(authErrorMessage('permission-denied', 'trainer')).toContain('firestore.rules');
+    expect(authErrorMessage('permission-denied', 'trainer')).toContain('Fehlercode: permission-denied');
   });
 
   it.each(['player', 'parent', 'scout', 'physio', null, undefined] as const)(

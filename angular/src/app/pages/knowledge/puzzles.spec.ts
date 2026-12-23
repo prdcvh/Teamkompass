@@ -48,11 +48,11 @@ describe('Situationsrätsel im Tab „Wissen“ (SCRUM-193)', () => {
   it('Rätsel-Kopf: Sichtbarkeit der Wertung sichtbar, Aufbau hinter dem Info-Knopf', async () => {
     const fixture = await render();
     const intro = [...root(fixture).querySelectorAll('.muted')].find((entry) => entry.textContent?.includes('Rätsel-Wertung sehen'))!;
-    expect(visibleText(intro)).toContain('Es gibt keine Rangliste');
+    expect(visibleText(intro)).toContain('ohne Rangliste');
     expect(visibleText(intro)).not.toContain('Zeitmarke');
     expect(intro.querySelector('tk-info')!.textContent).toContain('Zeitmarke');
     const header = root(fixture).querySelector('.head')!;
-    expect(visibleText(header)).toContain('Nur Trainer sehen diese Seite');
+    expect(visibleText(header)).toContain('diese Seite sehen nur Trainer; Spieler und Eltern sehen nur ihren Lernpfad und die Rätsel.');
   });
 
   it('zeigt, welche Situation das Team noch nicht versteht, mit Quote und häufigstem Fehler', async () => {
@@ -83,7 +83,7 @@ describe('Situationsrätsel im Tab „Wissen“ (SCRUM-193)', () => {
 
   it('Trainer legt ein Video-Rätsel mit Zeitmarke an; die Lösung wird getrennt gespeichert', async () => {
     const fixture = await render();
-    button(fixture, '+ Rätsel anlegen')!.click();
+    button(fixture, 'Rätsel anlegen')!.click();
     fixture.detectChanges();
     const form = root(fixture).querySelector('tk-puzzle-dialog form')!;
     type(form.querySelector('[name="puzzleTitle"]'), 'Pressing nach Ballverlust');
@@ -110,7 +110,7 @@ describe('Situationsrätsel im Tab „Wissen“ (SCRUM-193)', () => {
 
   it('meldet fehlende Angaben und speichert dann nichts', async () => {
     const fixture = await render();
-    button(fixture, '+ Rätsel anlegen')!.click();
+    button(fixture, 'Rätsel anlegen')!.click();
     fixture.detectChanges();
     const form = root(fixture).querySelector('tk-puzzle-dialog form')!;
     form.dispatchEvent(new Event('submit', { cancelable: true }));

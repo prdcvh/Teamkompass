@@ -100,7 +100,7 @@ describe('Opponents (Gegneranalyse)', () => {
     qa<HTMLButtonElement>(fixture, '.head button')[0].click();
     await flush(fixture);
     const dialog = q<HTMLElement>(fixture, 'tk-opponent-dialog')!;
-    expect(text(dialog.querySelector('h2'))).toBe('Gegner erfassen');
+    expect(text(dialog.querySelector('h2'))).toBe('Gegner anlegen');
     type(dialog.querySelector<HTMLInputElement>('input[name="name"]')!, '  SV Nord  ');
     type(dialog.querySelector<HTMLSelectElement>('select[name="style"]')!, 'Umschaltspiel', 'change');
     type(dialog.querySelector<HTMLTextAreaElement>('textarea[name="strengths"]')!, 'Konter');

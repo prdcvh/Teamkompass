@@ -28,10 +28,10 @@ export function validateBackup(raw: unknown): BackupCheck {
   if (!Array.isArray(raw['players']) || !Array.isArray(raw['events'])) return fail('In der Datei fehlen Spieler oder Events – sie stammt nicht aus „Daten exportieren“.');
   if (!raw['players'].length) return fail('Die Datei enthält keine Spieler.');
   for (const player of raw['players'] as unknown[]) {
-    if (!isObject(player) || !isBackupId(player['id']) || typeof player['name'] !== 'string') return fail('Mindestens ein Spieler in der Datei ist unvollständig oder hat eine ungültige ID.');
+    if (!isObject(player) || !isBackupId(player['id']) || typeof player['name'] !== 'string') return fail('Mindestens ein Spieler in der Datei ist unvollständig oder beschädigt.');
   }
   for (const event of raw['events'] as unknown[]) {
-    if (!isObject(event) || !isBackupId(event['id'])) return fail('Mindestens ein Event in der Datei ist unvollständig oder hat eine ungültige ID.');
+    if (!isObject(event) || !isBackupId(event['id'])) return fail('Mindestens ein Event in der Datei ist unvollständig oder beschädigt.');
     for (const key of ['ratings', 'privateNotes'] as const) {
       const map = event[key];
       if (map === undefined) continue;

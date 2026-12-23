@@ -3,10 +3,7 @@
     <p class="tk-eyebrow">TeamKompass</p>
     <h1>Einstellungen &amp; Datenschutz</h1>
     <p class="muted">
-      Darstellung und lokale Daten gelten nur für dieses Gerät; Daten in der Cloud bleiben unberührt.
-      @if (notifications.available()) {
-        Die E-Mail-Erinnerung gilt dagegen für dein Konto auf allen Geräten.
-      }
+      „Darstellung“ und „Daten auf diesem Gerät“ gelten nur für dieses Gerät.
     </p>
   </header>
 
@@ -22,9 +19,9 @@
 
   <tk-card>
     <div class="panel">
-      <h2>Lokale Daten</h2>
+      <h2>Daten auf diesem Gerät</h2>
       <label class="field">
-        <span>Lokale Aufbewahrung</span>
+        <span>Wie lange aufbewahren?</span>
         <select class="tk-input" (change)="setRetention($event)">
           @for (option of retentionOptions; track option.days) {
             <option [value]="option.days" [selected]="workspace.retentionDays() === option.days">{{ option.label }}</option>
@@ -32,10 +29,10 @@
         </select>
       </label>
       <div>
-        <button tkButton type="button" (click)="confirmClear.set(true)">Lokalen Zwischenspeicher löschen</button>
+        <button tkButton type="button" (click)="confirmClear.set(true)">Daten auf diesem Gerät löschen</button>
       </div>
       @if (cleared()) {
-        <p class="muted" role="status">Der lokale Zwischenspeicher wurde gelöscht.</p>
+        <p class="muted" role="status">Die Daten auf diesem Gerät wurden gelöscht.</p>
       }
     </div>
   </tk-card>
@@ -43,7 +40,7 @@
   @if (notifications.available()) {
     <tk-card>
       <div class="panel" id="email-erinnerung">
-        <h2>Erinnerung per E-Mail (Cloud, für dein Konto)</h2>
+        <h2>Erinnerung per E-Mail</h2>
         <label class="row">
           <span>Erinnerung per E-Mail, wenn Bewertungen offen sind</span>
           <input
@@ -55,12 +52,14 @@
           />
         </label>
         <div class="muted">
-          Ist der Schalter an, bekommst du eine E-Mail an <strong>{{ notifications.accountEmail() }}</strong> (die Adresse deines Kontos), wenn vergangene Trainings noch nicht bewertet sind. Standard ist aus. Die Adresse wird nicht zusätzlich gespeichert.
+          Geht an <strong>{{ notifications.accountEmail() }}</strong>, wenn vergangene Trainings noch nicht bewertet sind. Gilt für dein Konto auf allen Geräten. Die Adresse wird dafür nicht noch einmal gespeichert.
           <tk-info topic="Erinnerung per E-Mail">
+            <p>Am Anfang ist der Schalter aus.</p>
+            <p>Wir nutzen die Adresse deines Kontos.</p>
             <p>Jede E-Mail enthält einen Abmeldelink.</p>
           </tk-info>
         </div>
-        <p class="muted">Der Versand startet erst mit dem Erinnerungsdienst; bis dahin wird nur deine Wahl gespeichert.</p>
+        <p class="muted">Es werden noch keine E-Mails verschickt. Deine Wahl wird schon gespeichert.</p>
         @if (notifications.load() === 'error') {
           <div>
             <button tkButton type="button" (click)="notifications.start()">Erneut laden</button>
@@ -81,16 +80,16 @@
   @if (teamSettings.canWrite()) {
     <tk-card>
       <div class="panel" id="bundesland">
-        <h2>Bundesland (Cloud, für das Team)</h2>
+        <h2>Bundesland des Teams</h2>
         <label class="field">
-          <span>Bundesland des Teams</span>
+          <span>Bundesland</span>
           <select class="tk-input" data-testid="federal-state" [disabled]="teamSettings.load() !== 'ready'" (change)="setFederalState($event)">
             @for (state of federalStates; track state.code) {
               <option [value]="state.code" [selected]="teamSettings.federalState() === state.code">{{ state.name }}</option>
             }
           </select>
         </label>
-        <p class="muted">Bestimmt den Schulferien-Hinweis in der Planung. Solange nichts gewählt ist, gilt Hessen.</p>
+        <p class="muted">Für den Schulferien-Hinweis in der Planung. Ohne Auswahl gilt Hessen.</p>
         @if (teamSettings.load() === 'error') {
           <div>
             <button tkButton type="button" (click)="teamSettings.start()">Erneut laden</button>
@@ -106,13 +105,13 @@
   @if (teamSettings.canWrite()) {
     <tk-card>
       <div class="panel" id="hinweise" data-testid="alert-rules">
-        <h2>Automatische Hinweise (Cloud, für das Team)</h2>
+        <h2>Automatische Hinweise für das Team</h2>
         <div class="muted">
-          Schlägt eine eingeschaltete Regel an, erscheint auf der Startseite ein Hinweis mit Protokoll.
+          Trifft eine eingeschaltete Regel zu, erscheint auf der Startseite ein Hinweis.
           <tk-info topic="Automatische Hinweise">
-            <p>Das sind Wenn-dann-Regeln. Bei jeder Regel steht hinter dem „?“, wann sie anschlägt.</p>
-            <p>Die Medizin-Rolle bekommt die Hinweise zu Beschwerden, Schmerz und Befinden in ihrer Ansicht.</p>
-            <p>Eine E-Mail dazu kommt erst mit dem Erinnerungsdienst. Sie enthält dann keine Gesundheitsdaten, nur: „{{ alertEmailText }}“</p>
+            <p>Bei jeder Regel steht hinter dem „?“, wann der Hinweis erscheint. Frühere Hinweise findest du auf der Startseite unter „Verlauf“.</p>
+            <p>Wer einen Medizin-Zugang hat, sieht die Hinweise zu Beschwerden, Schmerz und Befinden in seiner Ansicht.</p>
+            <p>E-Mails dazu gibt es noch nicht. Später stehen darin keine Gesundheitsdaten, nur: „{{ alertEmailText }}“</p>
           </tk-info>
         </div>
         @for (rule of alertRules; track rule.id) {
@@ -121,7 +120,7 @@
               <label [attr.for]="'alert-rule-' + rule.id"><strong>{{ rule.title }}</strong></label>
               <div class="muted">
                 @if (rule.audience.includes('physio')) { Hinweis an Trainer und Medizin.} @else { Hinweis an Trainer.}
-                {{ ' ' }}<tk-info [topic]="rule.title + ': wann schlägt die Regel an?'">
+                {{ ' ' }}<tk-info [topic]="rule.title + ': Wann erscheint der Hinweis?'">
                   <p>Wenn: {{ rule.when }}</p>
                 </tk-info>
               </div>
@@ -144,7 +143,7 @@
   @if (teamSettings.canWrite()) {
     <tk-card>
       <div class="panel" id="teamziel">
-        <h2>Teamziel Check-ins (Cloud, für das Team)</h2>
+        <h2>Teamziel Check-ins</h2>
         <label class="field">
           <span>Check-ins pro Monat (Ziel der Mannschaft)</span>
           <input
@@ -161,7 +160,7 @@
             (change)="setCheckInGoal($event)"
           />
         </label>
-        <p class="muted">Zählt die Check-ins der ganzen Mannschaft, nie einzelner Spieler, und erscheint in der Teamanalyse. Leer = kein Ziel.</p>
+        <p class="muted">Zählt alle Check-ins der Mannschaft zusammen, nie einzelner Spieler. Leer = kein Ziel.</p>
       </div>
     </tk-card>
   }
@@ -169,9 +168,9 @@
   @if (teamSettings.canWrite()) {
     <tk-card>
       <div class="panel" id="spielform">
-        <h2>Spielform (Cloud, für das Team)</h2>
+        <h2>Spielform des Teams</h2>
         <label class="field">
-          <span>Spielform des Teams</span>
+          <span>Spielform</span>
           <select class="tk-input" data-testid="game-format" [disabled]="teamSettings.load() !== 'ready'" (change)="setGameFormat($event)">
             @for (format of gameFormats; track format) {
               <option [value]="format" [selected]="teamSettings.gameFormat() === format">{{ format }}</option>
@@ -179,7 +178,7 @@
           </select>
         </label>
         <div class="muted">
-          Bestimmt Formationen und Spielerzahl in der Aufstellung. Solange nichts gewählt ist, gilt 11:11.
+          Bestimmt Formationen und Spielerzahl in der Aufstellung. Ohne Auswahl gilt 11:11.
           <tk-info topic="Spielform">
             <p>Danach richtet sich auch der Aufstellungsvorschlag. 3:3 wird ohne Torwart gespielt.</p>
             <p>Bei einzelnen Spielen lässt sich die Spielform in der Aufstellung ändern.</p>
@@ -193,7 +192,7 @@
     <tk-card>
       <form class="panel" #passwordForm="ngForm" (ngSubmit)="changePassword(passwordForm)" autocomplete="off">
         <h2>Passwort ändern</h2>
-        <p class="muted">Mindestens {{ passwordMin }} Zeichen mit Groß- und Kleinbuchstaben und einer Ziffer. Zur Sicherheit wird das aktuelle Passwort noch einmal abgefragt.</p>
+        <p class="muted">Mindestens {{ passwordMin }} Zeichen mit Groß- und Kleinbuchstaben und einer Ziffer. </p>
         <label class="field">
           <span>Aktuelles Passwort</span>
           <input class="tk-input" type="password" name="current" autocomplete="current-password" required [(ngModel)]="current" />
@@ -226,7 +225,7 @@
   @if (stats.available()) {
     <tk-card>
       <div class="panel" id="kennzahlen-zusammenfassung">
-        <h2>Kennzahlen-Zusammenfassung (Cloud, für das Team)</h2>
+        <h2>Kennzahlen-Zusammenfassung</h2>
         <div class="muted">
           Schnellere Übersichten, die Zahlen bleiben gleich.
           <tk-info topic="Kennzahlen-Zusammenfassung">
@@ -240,13 +239,13 @@
               Eingerichtet{{ stats.builtAt() ? ' (zuletzt neu berechnet am ' + time(stats.builtAt()!) + ')' : '' }}.
             }
             @case ('denied') {
-              Noch nicht verfügbar: Die Freigabe in der Cloud fehlt noch. Die Übersichten rechnen wie bisher.
+              Noch nicht verfügbar. Die Übersichten funktionieren wie bisher.
             }
             @case ('loading') {
               Wird geprüft …
             }
             @default {
-              Noch nicht eingerichtet. Die Übersichten rechnen wie bisher aus allen Einzelbewertungen.
+              Noch nicht eingerichtet. Die Übersichten funktionieren wie bisher.
             }
           }
         </p>
@@ -283,7 +282,7 @@
     <div class="panel">
       <h2>Aktivitätsverlauf</h2>
       @if (workspace.activity().length === 0) {
-        <p class="muted">Noch keine lokalen Aktivitäten protokolliert.</p>
+        <p class="muted">Noch keine Einträge auf diesem Gerät.</p>
       } @else {
         <ul class="log">
           @for (item of workspace.activity(); track item.id) {
@@ -300,18 +299,18 @@
       <p>Bei Terminen mit Ort zeigt die App eine Wettervorhersage. Dafür fragt dein Gerät den Dienst Open-Meteo (open-meteo.com) ab.</p>
       <ul class="privacy">
         <li>Übertragen werden der Ort des Termins (als Koordinaten) und die IP-Adresse deines Geräts.</li>
-        <li>Open-Meteo speichert Server-Logs 90 Tage lang.</li>
+        <li>Open-Meteo speichert diese Abfragen 90 Tage lang.</li>
         <li>Es werden keine Spieler- oder Teamdaten übertragen.</li>
       </ul>
       <p class="muted">Quelle der Wetterdaten: <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> (CC BY 4.0).</p>
     </div>
   </tk-card>
 
-  <tk-dialog [open]="confirmClear()" title="Lokalen Zwischenspeicher löschen?" (closed)="confirmClear.set(false)">
-    <p>Gespeicherte Teamdaten auf diesem Gerät werden gelöscht. Cloud-Daten bleiben erhalten.</p>
+  <tk-dialog [open]="confirmClear()" title="Daten auf diesem Gerät löschen?" (closed)="confirmClear.set(false)">
+    <p>Gelöscht werden nur die Teamdaten auf diesem Gerät. Was für das Team gespeichert ist, bleibt erhalten.</p>
     <div class="confirm-actions">
       <button tkButton type="button" (click)="confirmClear.set(false)">Abbrechen</button>
-      <button tkButton type="button" variant="primary" (click)="clear()">Löschen</button>
+      <button tkButton type="button" variant="primary" (click)="clear()">Daten löschen</button>
     </div>
   </tk-dialog>
 </section>

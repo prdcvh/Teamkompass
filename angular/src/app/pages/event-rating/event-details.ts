@@ -5,6 +5,7 @@ import { EventsService } from '../../core/events/events.service';
 import { opponentForEvent, opponentRecord, recordText } from '../../core/opponents/opponent';
 import { OpponentsService } from '../../core/opponents/opponents.service';
 import { BIO_BANDING_HINT } from '../../core/records/bio-banding';
+import { AppModulesService } from '../../core/modules/app-modules.service';
 import { BioBandingService } from '../../core/records/bio-banding.service';
 import { percentText } from '../../core/records/maturity';
 import { Button } from '../../ui/button/button';
@@ -29,6 +30,7 @@ export class EventDetails {
   private readonly events = inject(EventsService);
   private readonly opponents = inject(OpponentsService);
   private readonly bioBanding = inject(BioBandingService);
+  private readonly modules = inject(AppModulesService);
 
   readonly event = input.required<TeamEvent>();
   /** Nur Trainer sehen den Stift, das Aufwärmprogramm, Punkte und das Gegnerprofil. */
@@ -74,7 +76,7 @@ export class EventDetails {
   /** Spiel: Matchplan, Stärken, Schwächen und Bilanz des Gegners (SCRUM-34), nur für Trainer. */
   protected readonly plan = computed(() => {
     const event = this.event();
-    if (!this.canEdit()) return null;
+    if (!this.canEdit() || !this.modules.isVisible('opponents')) return null;
     const list = this.opponents.opponents();
     const profile = opponentForEvent(event, list);
     if (!profile) return null;
@@ -91,7 +93,7 @@ export class EventDetails {
    * Medizin. Er liest je Spieler Reife-Kompass und Messwerte – deshalb erst auf Knopfdruck, nicht bei jedem Öffnen der
    * Bewertungsseite (vorher: beim Öffnen von „Anschauen“). Es wird nichts gespeichert.
    */
-  protected readonly bioAvailable = computed(() => this.event().type === 'Training' && this.bioBanding.visible());
+  protected readonly bioAvailable = computed(() => this.event().type === 'Training' && this.bioBanding.visible() && this.modules.isVisible('reifekompass'));
   protected readonly bioOpen = signal(false);
   private readonly bioWanted = computed(() => this.bioOpen() && this.bioAvailable());
   protected readonly bio = computed(() => (this.bioWanted() ? { state: this.bioBanding.state(), suggestion: this.bioBanding.suggestion() } : null));

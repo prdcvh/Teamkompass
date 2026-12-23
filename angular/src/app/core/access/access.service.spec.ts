@@ -102,7 +102,7 @@ describe('AccessService', () => {
     expect(firebase.access.memberDocs.get('staff-uid-2')).toMatchObject({ role: 'scout' });
 
     firebase.access.createStaffError = { code: 'auth/email-already-in-use' };
-    expect(await access.createStaff('trainer', 'a@b.de', 'langgenug1')).toEqual({ ok: false, message: 'Das Trainer-Konto konnte nicht angelegt werden. Diese E-Mail wird bereits verwendet.' });
+    expect(await access.createStaff('trainer', 'a@b.de', 'langgenug1')).toEqual({ ok: false, message: 'Das Trainer-Konto konnte nicht angelegt werden. Diese E-Mail-Adresse wird schon verwendet. Bitte melde dich damit an oder nimm eine andere.' });
   });
 
   it('verwirft alles beim Abmelden', async () => {

@@ -54,7 +54,7 @@ describe('Feldtests (Seite, SCRUM-263)', () => {
     const fixture = await render();
     await vi.waitFor(() => expect(root(fixture).querySelector('select[name="protocol"]')).not.toBeNull());
     const head = root(fixture).querySelector('.head')!;
-    expect(visibleText(head)).toContain('ergeben keine Gesamtnote');
+    expect(visibleText(head)).toContain('daraus wird keine Gesamtnote');
     expect(visibleText(head)).not.toContain('Rohwerte');
     expect(head.querySelector('tk-info')!.textContent).toContain('Gespeichert werden die Rohwerte');
     select(fixture, 'protocol', 'sprint-10');
@@ -64,7 +64,7 @@ describe('Feldtests (Seite, SCRUM-263)', () => {
     expect(visibleText(blocked)).not.toContain('Cem Celik');
     expect(blocked.textContent).toContain('Cem Celik (');
     const attempts = [...root(fixture).querySelectorAll('tk-card')].find((entry) => entry.textContent?.includes('Versuche je Spieler'))!;
-    expect(visibleText(attempts.querySelector('.muted')!)).toContain('Wer heute nicht dabei ist, bleibt leer');
+    expect(visibleText(attempts.querySelector('.muted')!)).toContain('wer nicht dabei ist, bleibt leer');
     expect(visibleText(attempts.querySelector('.muted')!)).not.toContain('Fehlstart');
     expect(attempts.querySelector('.muted tk-info')!.textContent).toContain('Fehlstart');
   });

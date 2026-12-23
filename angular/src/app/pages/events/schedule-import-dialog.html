@@ -9,20 +9,20 @@
   } @else {
     <!-- SCRUM-470: sichtbar bleiben Datenschutz und „nichts ohne Vorschau“; der Aufbau der Datei steht hinter „?“. -->
     <div class="muted">
-      CSV- oder Kalenderdatei (.ics) wählen. Sie wird nur in deinem Browser gelesen und nicht hochgeladen. Erst nach der Vorschau werden die Spiele angelegt.
+      Wähle eine Tabelle (CSV) oder Kalenderdatei. Sie bleibt auf deinem Gerät; die Spiele werden erst nach der Vorschau angelegt.
       <tk-info topic="Wie muss die Datei aussehen?">
-        <p><strong>CSV:</strong> Spalten Datum (TT.MM.JJJJ), Uhrzeit (HH:MM), Heim/Gast, Gegner, Ort. „Datum“ und „Gegner“ sind Pflicht. Höchstens {{ maxRows }} Zeilen.</p>
-        <p><strong>Kalenderdatei (.ics),</strong> z. B. der Spielplan von fussball.de: Termine müssen „Heim - Gast“ heißen, Uhrzeiten gelten als deutsche Zeit.</p>
+        <p><strong>Tabelle (CSV):</strong> Spalten Datum (TT.MM.JJJJ), Uhrzeit (HH:MM), Heim/Gast, Gegner, Ort. „Datum“ und „Gegner“ sind Pflicht. Höchstens {{ maxRows }} Zeilen.</p>
+        <p><strong>Kalenderdatei (Endung .ics),</strong> z. B. der Spielplan von fussball.de: Termine müssen „Heim - Gast“ heißen, Uhrzeiten gelten als deutsche Zeit.</p>
         <p>Damit Heim und Gast erkannt werden, trage den Namen deiner Mannschaft so ein, wie er im Titel steht. Termine, die nicht eindeutig lesbar sind, werden als Fehler markiert.</p>
       </tk-info>
     </div>
     <label class="own-name">
-      <span>Name deiner Mannschaft (nur .ics, wie im Termintitel)</span>
+      <span>Name deiner Mannschaft (nur bei Kalenderdatei, wie im Termintitel)</span>
       <input type="text" maxlength="80" autocomplete="off" placeholder="z. B. SG Musterstadt" [value]="ownName()" (change)="changeOwnName($event)" data-testid="import-own-name" />
     </label>
-    <input #csv class="file" type="file" accept=".csv,.ics,text/csv,text/calendar,text/plain" aria-label="Spielplan-Datei wählen (CSV oder ICS)" (change)="choose($event)" />
+    <input #csv class="file" type="file" accept=".csv,.ics,text/csv,text/calendar,text/plain" aria-label="Spielplan-Datei wählen (Tabelle oder Kalenderdatei)" (change)="choose($event)" />
     <div class="actions start">
-      <button tkButton type="button" [disabled]="reading() || busy()" (click)="csv.click()">{{ previewing() ? 'Andere Datei wählen …' : 'Datei wählen (CSV oder ICS) …' }}</button>
+      <button tkButton type="button" [disabled]="reading() || busy()" (click)="csv.click()">{{ previewing() ? 'Andere Datei wählen …' : 'Datei wählen …' }}</button>
       <button tkButton type="button" variant="ghost" (click)="downloadTemplate()">Vorlage herunterladen</button>
     </div>
 
@@ -36,7 +36,7 @@
     @if (previewing()) {
       <p class="summary" role="status" data-testid="import-summary">
         „{{ fileName() }}“: {{ summary().total }} Zeilen – {{ summary().ok }} neu,
-        {{ summary().duplicates }} Dubletten, {{ summary().errors }} fehlerhaft.
+        {{ summary().duplicates }} schon vorhanden, {{ summary().errors }} fehlerhaft.
       </p>
       @if (summary().errors > 0) {
         <p class="error" role="alert">Es wird nichts angelegt, solange fehlerhafte Zeilen dabei sind. Bitte die Datei korrigieren und erneut wählen.</p>

@@ -24,7 +24,7 @@ function draftOf(config: CompetenceConfig): ConfigDraft {
     @if (service.visible()) {
       <tk-card>
         <div class="panel" id="entwicklungsraster" data-testid="competence-settings">
-          <h2>Entwicklungsraster (Cloud, für das Team)</h2>
+          <h2>Entwicklungsraster des Teams</h2>
           <div class="muted">
             Gültig ist Version {{ service.config().version }}@if (service.config().version === 0) { (Standard, noch nichts gespeichert)}.
             <tk-info topic="Entwicklungsraster">

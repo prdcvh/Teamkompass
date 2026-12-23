@@ -150,7 +150,7 @@ export function validateSeriesDraft(draft: SeriesDraft): SeriesErrors {
   }
   if (draft.title.trim().length > MAX_TITLE_LENGTH) errors.title = `Der Titel darf höchstens ${MAX_TITLE_LENGTH} Zeichen lang sein.`;
   if (draft.location.trim().length > MAX_TEXT_LENGTH) errors.location = `Der Ort darf höchstens ${MAX_TEXT_LENGTH} Zeichen lang sein.`;
-  if (draft.locationCoords !== null && !isLocationCoords(draft.locationCoords)) errors.locationCoords = 'Die gewählten Koordinaten sind ungültig. Bitte den Ort neu suchen.';
+  if (draft.locationCoords !== null && !isLocationCoords(draft.locationCoords)) errors.locationCoords = 'Der gewählte Ort ist ungültig. Bitte suche ihn neu.';
   if (!EXERTIONS.some((entry) => entry.value === draft.exertion)) errors.exertion = 'Bitte eine Anstrengung wählen.';
 
   const startOk = isIsoDate(draft.startDate);

@@ -1567,6 +1567,20 @@ service cloud.firestore {
         allow delete: if isTrainer() && request.auth.uid == uid;
       }
 
+      // Persoenliche Modulauswahl (SCRUM-479): welche optionalen Bereiche der App ein Trainer in diesem Team fuer sich
+      // ausblendet. Reine Anzeige, aendert keine Rechte. Nur der Trainer selbst liest und schreibt sein eigenes Dokument
+      // (Dokument-ID = eigene uid); es enthaelt ausschliesslich "hidden" mit bekannten Modul-Kennungen, keinen freien
+      // Text. Kein Auflisten, kein Loeschen ("Standard" = leere Liste). Kennungen wie in
+      // angular/src/app/core/modules/app-modules.ts (tests/module-preferences.test.mjs haelt beide gleich).
+      match /modulePreferences/{uid} {
+        allow get: if isTrainer() && request.auth.uid == uid;
+        allow create, update: if isTrainer() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['hidden'])
+          && request.resource.data.hidden is list
+          && request.resource.data.hidden.size() <= 5
+          && request.resource.data.hidden.hasOnly(['reifekompass', 'opponents', 'knowledge', 'teamAnalysis', 'fieldTests']);
+      }
+
       // ---------------------------------------------------------------------------------------------
       // Lernpfade mit Kompetenzstufen (SCRUM-192, PO-Entscheidung A vom 02.11.2026: der Trainer legt alles selbst an).
       // - learningPaths/{pathId}: Inhalt eines Pfads (Name, Position, Altersklasse, Stufen mit kurzer Einheit, Link und
