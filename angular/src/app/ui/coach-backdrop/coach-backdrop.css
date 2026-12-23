@@ -1,0 +1,49 @@
+/* Farben bewusst in Hell und Dunkel gleich (Figma: Foto-Karte mit weißer Schrift). */
+tk-coach-backdrop {
+  position: relative;
+  display: grid;
+  min-height: 210px;
+  overflow: hidden;
+  border-radius: 22px;
+  background: #10171f;
+  color: var(--tk-on-red);
+  box-shadow: var(--tk-shadow-card);
+  isolation: isolate;
+}
+
+tk-coach-backdrop[data-size='compact'] {
+  min-height: 134px;
+  border-radius: var(--tk-radius-xl);
+}
+
+tk-coach-backdrop > picture,
+tk-coach-backdrop > picture > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+tk-coach-backdrop > picture > img {
+  object-fit: cover;
+}
+
+/* Verlauf für lesbare Schrift über dem Foto (Figma „Bild · Kontrastverlauf“). */
+tk-coach-backdrop[data-image='yes']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to right, #06090bf0, #0507099c 54%, #0406094f);
+}
+
+tk-coach-backdrop[data-image='yes'][data-size='compact']::after {
+  background: linear-gradient(to right, #06090bf0, #06090b8a);
+}
+
+tk-coach-backdrop > .content {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  padding: var(--tk-space-3) var(--tk-space-4);
+  overflow-wrap: anywhere;
+}
