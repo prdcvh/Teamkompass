@@ -1,4 +1,4 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { authErrorMessage, errorCode } from '../auth/auth-errors';
 import { type TeamEvent } from '../events/event';
 import { EventWriteErrors } from '../events/event-write-errors';
@@ -47,9 +47,27 @@ export class AbsenceSyncService {
 
   /**
    * Spieler, bei denen ein automatisches „Fehlt“ mit Grund übersprungen wurde, weil in einem fremden Verein die
-   * dokumentierte Einwilligung fehlt (SCRUM-245). Kein Fehler – der Trainer bekommt nur einen Hinweis.
+   * dokumentierte Einwilligung fehlt (SCRUM-245). Kein Fehler – der Trainer bekommt nur einen Hinweis. Gehört zu Team,
+   * Konto und Rolle, in denen sie angefallen ist: bei Teamwechsel und Abmelden wird sie geleert (SCRUM-519).
    */
   readonly lockedSkips = signal<readonly { readonly id: string; readonly name: string }[]>([]);
+
+  private readonly owner = computed(() => `${this.team.id()}|${this.session.uid()}|${this.session.role()}`);
+  private loadedFor = untracked(() => this.owner());
+  /** Erhöht bei jedem Leeren, damit ein vorher begonnener Abgleich danach keine Namen mehr einträgt. */
+  private generation = 0;
+
+  constructor() {
+    effect(() => {
+      const owner = this.owner();
+      untracked(() => {
+        if (owner === this.loadedFor) return;
+        this.loadedFor = owner;
+        this.generation += 1;
+        this.lockedSkips.set([]);
+      });
+    });
+  }
 
   /** Dürfen für den Spieler Gesundheitsdaten (auch als Grund in der Bewertung) gespeichert werden? */
   mayStore(player: Player): boolean {
@@ -58,12 +76,13 @@ export class AbsenceSyncService {
 
   /**
    * Grund für „Fehlt“ in der Rückmeldung: wie berechnet; bei widerrufener Einwilligung nur „Fehlt“ ohne Grund (SCRUM-248);
-   * 'skip', wenn in einem fremden Verein die Einwilligung fehlt (dann Hinweis merken, SCRUM-245).
+   * 'skip', wenn in einem fremden Verein die Einwilligung fehlt (dann Hinweis merken, SCRUM-245). Wer vorher liest, gibt
+   * als `startedAt` den Stand vom Beginn mit, sonst landet der Hinweis nach einem Teamwechsel beim neuen Team.
    */
-  allowedReason(player: Player, reason: string | null): string | null | 'skip' {
+  allowedReason(player: Player, reason: string | null, startedAt: number = this.generation): string | null | 'skip' {
     if (!reason) return reason;
     if (mayStoreHealth(player, this.team.id())) return hidesHealthReason(player) ? NEUTRAL_ABSENCE_NOTE : reason;
-    if (!this.lockedSkips().some((entry) => entry.id === player.id)) this.lockedSkips.update((list) => [...list, { id: player.id, name: player.name }]);
+    if (startedAt === this.generation && !this.lockedSkips().some((entry) => entry.id === player.id)) this.lockedSkips.update((list) => [...list, { id: player.id, name: player.name }]);
     return 'skip';
   }
 
@@ -80,13 +99,14 @@ export class AbsenceSyncService {
   async reconcileEvents(events: readonly TeamEvent[], players: readonly Player[], options: { readonly fresh?: boolean } = {}): Promise<number> {
     const dated = events.filter((event) => event.date && !event.deleting);
     if (this.session.role() !== 'trainer' || dated.length === 0 || players.length === 0) return 0;
+    const startedAt = this.generation;
     const results = await Promise.all(
       players.map(async (player) => {
         const absences = await this.readAbsences(player);
         if (!absences) return 0;
         const changed = await Promise.all(
           dated.map((event) => {
-            const reason = this.allowedReason(player, unavailabilityReason(player, absences, event.date));
+            const reason = this.allowedReason(player, unavailabilityReason(player, absences, event.date), startedAt);
             if (reason === 'skip' || (!reason && options.fresh)) return 0;
             return this.apply(event, player, (existing) => autoAbsenceRating(existing, reason));
           }),
@@ -100,6 +120,7 @@ export class AbsenceSyncService {
   /** Geänderter Spieler (Status, „verletzt bis“ oder Abwesenheiten): für alle Events dieses Spielers prüfen. */
   async reconcilePlayer(player: Player, events: readonly TeamEvent[], options: ReconcilePlayerOptions = {}): Promise<number> {
     if (this.session.role() !== 'trainer') return 0;
+    const startedAt = this.generation;
     const absences = options.absences ?? (await this.readAbsences(player));
     if (!absences) return 0;
     const pastBefore = options.pastBefore ?? '';
@@ -112,7 +133,7 @@ export class AbsenceSyncService {
             const covered = !!unavailabilityReason(player, absences, event.date);
             return this.apply(event, player, (existing) => keepPastOpenInjury(existing, covered));
           }
-          const reason = this.allowedReason(player, unavailabilityReason(player, absences, event.date));
+          const reason = this.allowedReason(player, unavailabilityReason(player, absences, event.date), startedAt);
           if (reason === 'skip') return 0;
           return this.apply(event, player, (existing) => autoAbsenceRating(existing, reason));
         }),
