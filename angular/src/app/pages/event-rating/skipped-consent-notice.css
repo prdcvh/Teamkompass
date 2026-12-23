@@ -1,0 +1,62 @@
+/* Globale Styles von <tk-skipped-consent-notice> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+/* `contents`: ohne Meldung entsteht keine leere Zeile im Seitenraster (die Ansage liegt außerhalb des Flusses). */
+tk-skipped-consent-notice {
+  display: contents;
+}
+
+/* Rot als Rahmen und Fläche, Schrift in `--tk-ink`: Rot auf Hellrot liegt im dunklen Design unter 4,5 : 1. */
+tk-skipped-consent-notice > tk-disclosure {
+  min-width: 0;
+  padding: 0 var(--tk-space-3);
+  background: var(--tk-soft-red);
+  border: 1px solid var(--tk-red);
+  border-left-width: 4px;
+  border-radius: var(--tk-radius-md);
+}
+
+tk-skipped-consent-notice > tk-disclosure > .toggle {
+  font-size: var(--tk-text-sm);
+}
+
+tk-skipped-consent-notice > tk-disclosure > .toggle > .tail > .hint,
+tk-skipped-consent-notice > tk-disclosure > .toggle > .tail > .chevron {
+  color: var(--tk-ink);
+}
+
+tk-skipped-consent-notice .why {
+  margin: 0 0 var(--tk-space-2);
+  color: var(--tk-ink);
+  font-size: var(--tk-text-sm);
+}
+
+tk-skipped-consent-notice ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+tk-skipped-consent-notice li {
+  border-top: 1px solid var(--tk-line);
+}
+
+tk-skipped-consent-notice li a {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tk-space-1) var(--tk-space-3);
+  min-height: var(--tk-touch);
+  color: var(--tk-ink);
+  font-size: var(--tk-text-sm);
+  text-decoration: none;
+}
+
+tk-skipped-consent-notice li .name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+tk-skipped-consent-notice li .action {
+  font-weight: 600;
+  text-decoration: underline;
+}

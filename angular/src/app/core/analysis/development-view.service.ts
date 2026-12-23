@@ -5,8 +5,7 @@ import { PlayerRecordsApi } from '../firebase/player-records.api';
 import { isConsentRevoked } from '../player/player';
 import { SquadService } from '../player/squad.service';
 import { todayIso } from '../shared/dates';
-import { maturityInputsFromDoc } from '../records/maturity';
-import { growthMeasurementsFromDocs } from '../records/measurement';
+import { readMaturityData } from '../records/maturity-data';
 import type { DevelopmentPlayerData } from './development-view';
 
 /**
@@ -49,8 +48,7 @@ export class DevelopmentViewService {
         .filter((player) => !isConsentRevoked(player))
         .map(async (player): Promise<[string, DevelopmentPlayerData]> => {
           try {
-            const [doc, records] = await Promise.all([this.maturityApi.readMaturity(player.id), this.recordsApi.readPlayerRecords(player.id, 'measurements')]);
-            return [player.id, { inputs: maturityInputsFromDoc(doc), measurements: growthMeasurementsFromDocs(records, today) }];
+            return [player.id, await readMaturityData(this.maturityApi, this.recordsApi, player.id, today)];
           } catch (error) {
             console.error(error);
             return [player.id, null];
