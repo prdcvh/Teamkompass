@@ -1,0 +1,5 @@
+/* Globale Styles von <tk-consent-document> (SCRUM-236). Kein eigener Kasten: Aufklapper und Knopf bleiben direkt im Raster
+   der Einwilligung; die übrigen Styles kommen von <tk-consent-panel> (consent-panel.css). */
+tk-consent-document {
+  display: contents;
+}

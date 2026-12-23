@@ -1,14 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
-import { RevokedStoredHealth, type StoredHealthKind } from '../../core/alerts/revoked-stored-health';
+import { PROFILE_KINDS, RevokedStoredHealth } from '../../core/alerts/revoked-stored-health';
 import { ExtraSessionsService } from '../../core/analysis/extra-sessions.service';
 import { formatDate } from '../../core/events/event';
-import { FileOutput } from '../../core/export/file-output';
 import {
-  CONSENT_PRINT_CSS,
-  CONSENT_SIGNATURE_LINE,
-  CONSENT_TITLE,
-  consentPrintHtml,
-  consentTextParagraphs,
   hasHealthFields,
   healthLockedMessage,
   mayStoreHealth,
@@ -30,17 +24,9 @@ import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { Dialog } from '../../ui/dialog/dialog';
 import { ComplaintConsent } from './complaint-consent';
+import { ConsentDocument } from './consent-document';
 import { HealthReasonsTask } from './health-reasons-task';
 import { SelfAssessmentRemoval } from './self-assessment-removal';
-
-/** Alles, was leer und vom Server bestätigt sein muss, bevor die Aufgabe „nichts mehr gespeichert“ meldet (SCRUM-509). */
-const CHECKED: readonly (readonly [StoredHealthKind, string])[] = [
-  ['absences', 'Abwesenheiten'],
-  ['measurements', 'Messwerte'],
-  ['wellness', 'Befinden'],
-  ['growthReviews', 'Prüfungen „Wachstum und Belastung“'],
-  ['extraSessions', 'Einheiten außerhalb des Teams'],
-];
 
 type Pending = 'grant' | 'status' | 'absences' | 'measurements' | 'maturity' | 'growthReviews' | 'wellness' | 'extraSessions';
 
@@ -51,7 +37,7 @@ type Pending = 'grant' | 'status' | 'absences' | 'measurements' | 'maturity' | '
  */
 @Component({
   selector: 'tk-consent-panel',
-  imports: [Button, Card, ComplaintConsent, Dialog, HealthReasonsTask, SelfAssessmentRemoval],
+  imports: [Button, Card, ComplaintConsent, ConsentDocument, Dialog, HealthReasonsTask, SelfAssessmentRemoval],
   providers: [RevokedStoredHealth],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -143,16 +129,7 @@ type Pending = 'grant' | 'status' | 'absences' | 'measurements' | 'maturity' | '
         @if (player().consentStatus !== 'granted') {
           <button tkButton size="sm" type="button" variant="primary" (click)="ask('grant')">Einwilligung liegt vor – als dokumentiert eintragen</button>
         }
-        <details class="text">
-          <summary>Einwilligungstext anzeigen</summary>
-          <h3>{{ title }}</h3>
-          @for (paragraph of paragraphs(); track $index) {
-            <p>{{ paragraph }}</p>
-          }
-          <p class="muted">{{ signature }}</p>
-          <p class="muted">Hinweis: Der Text sollte vom Verein oder dem Datenschutzbeauftragten geprüft werden.</p>
-        </details>
-        <button tkButton size="sm" type="button" (click)="print()">Einwilligung drucken</button>
+        <tk-consent-document [player]="player()" />
         @if (!revoked()) { <tk-complaint-consent [player]="player()" /> }
       </section>
     </tk-card>
@@ -181,13 +158,9 @@ export class ConsentPanel {
   protected readonly selfReports = inject(SelfReportsService);
   protected readonly extraSessions = inject(ExtraSessionsService);
   private readonly team = inject(CurrentTeam);
-  private readonly files = inject(FileOutput);
 
   readonly player = input.required<Player>();
 
-  protected readonly title = CONSENT_TITLE;
-  protected readonly signature = CONSENT_SIGNATURE_LINE;
-  protected readonly paragraphs = computed(() => consentTextParagraphs(this.team.title()));
   protected readonly revoked = computed(() => this.player().consentStatus === 'revoked');
   protected readonly locked = computed(() => !mayStoreHealth(this.player(), this.team.id()));
   protected readonly lockText = computed(() => healthLockedMessage(this.player().name));
@@ -218,18 +191,18 @@ export class ConsentPanel {
       !this.reviewsLoaded() ||
       !this.wellnessLoaded() ||
       !this.extraLoaded() ||
-      CHECKED.some(([kind]) => this.stored.answer(this.player().id, kind) === undefined),
+      !this.stored.answered(this.player().id, PROFILE_KINDS),
   );
   /** Nicht prüfbar (ohne Internet oder abgelehnt): weder „gespeichert“ noch „nichts gespeichert“. */
   protected readonly unchecked = computed(() => [
-    ...CHECKED.filter(([kind]) => this.stored.answer(this.player().id, kind) === null).map(([, label]) => label),
+    ...this.stored.unchecked(this.player().id, PROFILE_KINDS),
     ...(this.maturityUnconfirmed() ? ['Angaben für den Reife-Kompass'] : []),
   ]);
   /** Die Reife-Angaben liest der {@link MaturityService}: leer nur aus dem Zwischenspeicher ist nicht „keine“. */
   private readonly maturityUnconfirmed = computed(() => this.maturityLoaded() && this.maturity.state() === 'ready' && !this.maturityStored() && this.maturity.fromCache());
   protected readonly nothingLeft = computed(
     () =>
-      CHECKED.every(([kind]) => this.stored.answer(this.player().id, kind) === false) &&
+      this.stored.allEmpty(this.player().id, PROFILE_KINDS) &&
       !this.records.error() &&
       !this.statusStored() &&
       this.records.absences().length === 0 &&
@@ -302,7 +275,7 @@ export class ConsentPanel {
       const revoked = this.revoked();
       untracked(() => {
         if (revoked) this.maturity.start(id);
-        this.stored.reconcile(revoked ? [id] : [], CHECKED.map(([kind]) => kind));
+        this.stored.reconcile(revoked ? [id] : [], PROFILE_KINDS);
       });
     });
   }
@@ -349,9 +322,5 @@ export class ConsentPanel {
     for (const measurement of [...this.records.measurementList()]) if (!(await this.measurements.deleteMeasurement(measurement.id, { recalculate: false }))) return false;
     for (const result of [...this.records.fieldTests()]) if (!(await this.fieldTests.deleteResult(result.id))) return false;
     return true;
-  }
-
-  protected print(): void {
-    this.files.print(consentPrintHtml(this.team.title(), this.player().name), CONSENT_PRINT_CSS);
   }
 }

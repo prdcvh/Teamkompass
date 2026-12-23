@@ -13,16 +13,13 @@ import { addDays, todayIso } from '../shared/dates';
 import { TeamSettingsService } from '../team-settings/team-settings.service';
 import { TeamService } from '../team/team.service';
 import { RevokedExtraSessions } from './revoked-extra-sessions';
-import { RevokedStoredHealth, type StoredHealthKind } from './revoked-stored-health';
+import { RevokedStoredHealth, WINDOWED_KINDS } from './revoked-stored-health';
 import { ALERT_LOG_DAYS, type AlertAudience, type AlertPlayerData, type AlertResult, DEFAULT_ALERT_SWITCHES, evaluateAlerts } from './alert-rules';
 
 /** So weit zurück wird das Befinden geladen: Protokollfenster + jüngste Antwort + Normalwert davor. */
 export const ALERT_WELLNESS_DAYS = ALERT_LOG_DAYS + WELLNESS_CURRENT_DAYS + WELLNESS_BASELINE_DAYS;
 
 const EMPTY: AlertResult = { hints: [], log: [] };
-
-/** Nach einem Widerruf ohne Zeitfenster zu prüfen: Von diesen Sammlungen lädt die Startseite sonst nur die letzten Monate. */
-const WINDOWED_KINDS: readonly StoredHealthKind[] = ['absences', 'measurements', 'wellness'];
 
 /**
  * Hinweise der Wenn-dann-Regeln (SCRUM-195) für Trainer und Medizin. Nur diese beiden Rollen starten etwas; für
@@ -87,8 +84,7 @@ export class AlertsService {
         .every(
           (player) =>
             (wellness.has(player.id) || failed.has(player.id)) &&
-            (audience !== 'trainer' || (reviews.has(player.id) && (player.consentStatus !== 'revoked' ||
-              (maturity.has(player.id) && extra.has(player.id) && WINDOWED_KINDS.every((kind) => this.revokedStored.answer(player.id, kind) !== undefined))))),
+            (audience !== 'trainer' || (reviews.has(player.id) && (player.consentStatus !== 'revoked' || (maturity.has(player.id) && extra.has(player.id) && this.revokedStored.answered(player.id, WINDOWED_KINDS))))),
         )
     );
   });
@@ -123,7 +119,7 @@ export class AlertsService {
         growthReviews: reviews.get(entry.player.id) ?? null,
         maturity: maturity.get(entry.player.id) ?? null,
         storedExtraSessions: this.revokedExtra.counts().get(entry.player.id),
-        storedHealth: WINDOWED_KINDS.some((kind) => this.revokedStored.answer(entry.player.id, kind) === true),
+        storedHealth: this.revokedStored.anyStored(entry.player.id, WINDOWED_KINDS),
         uncheckedHealth: isConsentRevoked(entry.player) ? this.uncheckedHealth(entry.player.id) : [],
       }));
       return evaluateAlerts(players, this.team.events(), this.settings.alertSwitches(), 'trainer', today);
@@ -137,9 +133,7 @@ export class AlertsService {
     return [
       this.maturity().get(playerId) === null ? 'Angaben für den Reife-Kompass' : '',
       this.reviews().get(playerId) === null ? 'Prüfungen „Wachstum und Belastung“' : '',
-      this.revokedStored.answer(playerId, 'absences') === null ? 'Abwesenheiten' : '',
-      this.revokedStored.answer(playerId, 'measurements') === null ? 'Messwerte' : '',
-      this.revokedStored.answer(playerId, 'wellness') === null ? 'Befinden-Angaben' : '',
+      ...this.revokedStored.unchecked(playerId, WINDOWED_KINDS),
     ].filter(Boolean);
   }
 

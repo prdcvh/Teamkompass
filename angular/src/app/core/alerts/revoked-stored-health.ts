@@ -9,6 +9,19 @@ export type StoredHealthKind = 'absences' | 'measurements' | 'wellness' | 'growt
 /** `true` = gespeichert, `false` = vom Server bestätigt leer, `null` = nicht prüfbar. */
 export type StoredHealthAnswer = boolean | null;
 
+/** Von diesen Sammlungen lädt die Startseite sonst nur die letzten Monate. */
+export const WINDOWED_KINDS: readonly StoredHealthKind[] = ['absences', 'measurements', 'wellness'];
+/** Die Aufgabe im Profil meldet „nichts mehr gespeichert“ erst, wenn alle diese leer sind (Reife-Angaben: MaturityService). */
+export const PROFILE_KINDS: readonly StoredHealthKind[] = [...WINDOWED_KINDS, 'growthReviews', 'extraSessions'];
+
+const LABELS: Readonly<Record<StoredHealthKind, string>> = {
+  absences: 'Abwesenheiten',
+  measurements: 'Messwerte',
+  wellness: 'Befinden-Angaben',
+  growthReviews: 'Prüfungen „Wachstum und Belastung“',
+  extraSessions: 'Einheiten außerhalb des Teams',
+};
+
 /**
  * Ist bei Spielern mit widerrufener Einwilligung noch etwas gespeichert? Ohne Zeitfenster, je Sammlung höchstens ein
  * Dokument (SCRUM-509, nur Trainer), denn die Übersichten laden nur die letzten Monate. Leer aus dem Zwischenspeicher
@@ -28,6 +41,26 @@ export class RevokedStoredHealth implements OnDestroy {
   /** `undefined` = noch keine Antwort. */
   answer(playerId: string, kind: StoredHealthKind): StoredHealthAnswer | undefined {
     return this.answers().get(`${playerId}/${kind}`);
+  }
+
+  /** Alle Sammlungen haben geantwortet? */
+  answered(playerId: string, kinds: readonly StoredHealthKind[]): boolean {
+    return kinds.every((kind) => this.answer(playerId, kind) !== undefined);
+  }
+
+  /** In mindestens einer ist etwas gespeichert. */
+  anyStored(playerId: string, kinds: readonly StoredHealthKind[]): boolean {
+    return kinds.some((kind) => this.answer(playerId, kind) === true);
+  }
+
+  /** Alle vom Server bestätigt leer. */
+  allEmpty(playerId: string, kinds: readonly StoredHealthKind[]): boolean {
+    return kinds.every((kind) => this.answer(playerId, kind) === false);
+  }
+
+  /** Namen der nicht prüfbaren Sammlungen (für die Anzeige). */
+  unchecked(playerId: string, kinds: readonly StoredHealthKind[]): string[] {
+    return kinds.filter((kind) => this.answer(playerId, kind) === null).map((kind) => LABELS[kind]);
   }
 
   /** Genau diese Spieler und Sammlungen prüfen (keine Spieler = alles beenden und verwerfen). */
