@@ -32,7 +32,6 @@ body {
   font-size: var(--tk-text-md);
   line-height: var(--tk-leading);
   /* Gleich breite Ziffern: Zahlen in Kennzahlen, Listen und Tabellen stehen untereinander. */
-  font-variant-numeric: tabular-nums;
 }
 
 h1,
@@ -62,6 +61,37 @@ h4 {
 
 small {
   font-size: var(--tk-text-xs);
+}
+
+/* Gleich breite Ziffern stehen in Listen und Kennzahlen untereinander (SCRUM-313). Nicht für alle Texte: Inter macht damit auch den
+   Bindestrich breiter („E - Mail“). Welche reinen Zahlen fehlen, misst tests/responsive.test.mjs. */
+table,
+dd,
+input,
+.badge,
+.count,
+.date-tile,
+.delta,
+.dot,
+.figure,
+.figure-row,
+.formation,
+.grade,
+.legend strong,
+.mark,
+.num,
+.number,
+.pad,
+.points-total,
+.scale-box,
+.scale-legend strong,
+.stat strong,
+.step,
+.value,
+.value-badge,
+.xs-entry b,
+.bars li > div > span {
+  font-variant-numeric: tabular-nums;
 }
 
 button,

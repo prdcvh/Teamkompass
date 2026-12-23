@@ -80,6 +80,12 @@ export function measureDesign({ checks }) {
     }
   }
 
+  if (checks.includes('ziffern')) {
+    for (const { el, text } of texts) {
+      if (/^[+−-]?\d+(,\d+)?( ?%)?$/.test(text.trim()) && !getComputedStyle(el).fontVariantNumeric.includes('tabular-nums')) add('Zahl ohne gleich breite Ziffern', el, `„${text}“`);
+    }
+  }
+
   if (checks.includes('kontrast')) {
     for (const { el, text } of texts) {
       if (disabled(el)) continue;

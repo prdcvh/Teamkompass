@@ -95,6 +95,7 @@ app-live .step-row .step {
   padding: 0 var(--tk-space-2);
   font-size: var(--tk-text-xl);
   font-weight: 800;
+  font-variant-numeric: tabular-nums;
 }
 
 app-live .step-row .step.other {
@@ -210,6 +211,7 @@ app-live .pad {
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+  font-variant-numeric: tabular-nums;
 }
 
 app-live .pad:active {

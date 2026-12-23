@@ -96,6 +96,11 @@ html[data-large-text] :is(app-member-view, app-profile) .badge {
   min-width: 2.75rem;
 }
 
+/* Schmaler Rand im Dialog: Felder bekommen die Breite. */
+html[data-large-text] tk-dialog > dialog > .panel {
+  padding-inline: var(--tk-space-2);
+}
+
 html[data-large-text] tk-dialog .tools > .close {
   flex: none;
   min-width: var(--tk-touch);
@@ -146,6 +151,10 @@ html[data-large-text] tk-player-dialog .segmented {
 html[data-large-text] :is(app-squad, app-events, app-knowledge) .filters,
 html[data-large-text] app-event-rating .rating-card .field.attendance {
   grid-template-columns: minmax(0, 1fr);
+}
+
+html[data-large-text] tk-development-view-card .filters label {
+  flex: 1 1 100%;
 }
 
 html[data-large-text] select {

@@ -642,7 +642,7 @@ const SHORTENED = [
   /^Text abgeschnitten: span\.name \(in span\)/, // Spielfeld auf der Startseite
   /^Text abgeschnitten: strong \(in a\) „Maximilian Alexander von Hohenzollern/, // Kaderzeile: höchstens zwei Zeilen (SCRUM-309)
   // Ein Auswahlfeld kann nicht umbrechen: Diese langen Einträge haben schon die volle Zeile und enden bei großer Schrift mit „…“.
-  /^Auswahl abgeschnitten: [^„]*„(Allgemeine Startelf|Eigene Aufstellung|Hypothese Aufbaubereich|Bitte wählen …|nicht angegeben)/,
+  /^Auswahl abgeschnitten: [^„]*„(Allgemeine Startelf|Eigene Aufstellung|Hypothese Aufbaubereich|Einwilligung dokumentiert|Bitte wählen …|nicht angegeben)/,
 ];
 
 /**
@@ -693,7 +693,7 @@ async function measureAllPages({ width, dark = false, text = 100, via = 'browser
 
 for (const [width, dark] of [[390, false], [390, true], [1440, false], [1440, true]]) {
   test(`Grundwerte auf jeder Seite: Schrift ab 12 px, Kontrast, Flächen, ganze Texte (${width} px, ${dark ? 'dunkel' : 'hell'}, SCRUM-313)`, { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, () =>
-    measureAllPages({ width, dark, checks: ['schrift', 'kontrast', 'flaechen', 'text'] }));
+    measureAllPages({ width, dark, checks: ['schrift', 'ziffern', 'kontrast', 'flaechen', 'text'] }));
 }
 
 for (const [width, text, via] of [[390, 200, 'browser'], [390, 200, 'iphone'], [390, 100, 'iphone'], [320, 200, 'browser'], [1440, 200, 'browser']]) {
@@ -727,7 +727,7 @@ test('Dialoge und Menüblatt: Schrift, Kontrast und ganze Texte, auch bei 200 % 
         await page.waitForSelector('dialog[open]');
         await page.waitForTimeout(300);
         const title = await page.locator('dialog[open] h2').first().textContent();
-        const problems = (await page.evaluate(measureDesign, { checks: ['schrift', 'kontrast', 'text'] })).filter((problem) => !SHORTENED.some((rule) => rule.test(problem)));
+        const problems = (await page.evaluate(measureDesign, { checks: ['schrift', 'ziffern', 'kontrast', 'text'] })).filter((problem) => !SHORTENED.some((rule) => rule.test(problem)));
         const wide = await page.evaluate(() => [...document.querySelectorAll('dialog[open], dialog[open] form')].some((el) => el.scrollWidth > el.clientWidth + 1));
         if (wide) problems.push('Inhalt breiter als der Dialog');
         if (problems.length) failures.push(`„${title.trim()}“ (${size} px${dark ? ', dunkel' : ''}): ${problems.slice(0, 5).join('; ')}`);
