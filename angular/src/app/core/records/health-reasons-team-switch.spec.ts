@@ -1,0 +1,103 @@
+import { TestBed } from '@angular/core/testing';
+import type { FakeFirebase } from '../testing/fake-firebase';
+import { ProfileService } from '../profile/profile.service';
+import { SquadService } from '../player/squad.service';
+import { hold, hows, leave, settled, signInTwoTeams } from '../testing/team-switch-setup';
+import { HealthReasonsService } from './health-reasons.service';
+
+/** SCRUM-523: „Gründe entfernen“ hört nach Teamwechsel oder Abmelden auf und meldet sich nie als erledigt. */
+describe('Gesundheitsgründe entfernen: Teamwechsel und Abmelden', () => {
+  let firebase: FakeFirebase;
+  let service: HealthReasonsService;
+  const changes = () => firebase.calls.filter((call) => /^(saveRating|clearReason)/.test(call));
+
+  beforeEach(async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    firebase = await signInTwoTeams();
+    firebase.players.players.set('p1', { name: 'Jonas Keller', positions: ['TW'], number: 1, birthdate: '2012-05-05', status: 'Fit', consentStatus: 'revoked' });
+    for (const id of ['e1', 'e2']) {
+      firebase.events.events.set(id, { type: 'Training', title: 'Training', date: '2026-09-01' });
+      firebase.ratings.ratings.set(id, new Map([['p1', { attendance: 'absent', note: 'Verletzt (ca. bis 12.12.2026)', playerId: 'p1' }]]));
+      firebase.rsvp.set(id, 'p1', { playerId: 'p1', status: 'no', reason: 'krank', by: 'parent' });
+    }
+    service = TestBed.inject(HealthReasonsService);
+    await open();
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    localStorage.clear();
+  });
+
+  /** Profil von p1 öffnen; auch das neue Team hat (wie die Testkopie U14) einen Spieler mit dieser Kennung. */
+  async function open() {
+    await TestBed.inject(SquadService).whenLoaded();
+    TestBed.inject(ProfileService).start('p1');
+    await service.load('p1');
+    await vi.waitFor(() => {
+      TestBed.tick();
+      expect(service.ready()).toBe(true);
+      expect(service.ratings()).toHaveLength(2);
+    });
+    expect(service.responses()).toHaveLength(2);
+  }
+
+  it('ohne Wechsel wird alles entfernt und als erledigt gemeldet', async () => {
+    expect(await service.removeAll('p1')).toBe(true);
+    expect(changes()).toHaveLength(4);
+    expect(service.responses()).toEqual([]);
+  });
+
+  const steps = [
+    ['Bewertung 1', 'saveRating', 1],
+    ['Bewertung 2', 'saveRating', 2],
+    ['Absage 1', 'clearReason', 1],
+    ['Absage 2', 'clearReason', 2],
+  ] as const;
+  it.each(hows.flatMap((how) => steps.map((step) => [how, ...step] as const)))('%s bei %s: kein weiterer Schritt, nicht als erledigt gemeldet', async (how, _step, method, call) => {
+    const held = method === 'saveRating' ? hold(firebase.ratings, method, { call }) : hold(firebase.rsvp, method, { call });
+    const pending = service.removeAll('p1');
+    await held.reached();
+    await leave[how]();
+    if (how === 'Teamwechsel' || how === 'Wechsel hin und zurück') {
+      // Im neuen Team steht derselbe Spieler offen, dort gibt es (wieder) Gründe.
+      for (const id of ['e1', 'e2']) {
+        firebase.ratings.ratings.set(id, new Map([['p1', { attendance: 'absent', note: 'Verletzt (ca. bis 12.12.2026)', playerId: 'p1' }]]));
+        firebase.rsvp.set(id, 'p1', { playerId: 'p1', status: 'no', reason: 'krank', by: 'parent' });
+      }
+      await open();
+    }
+    firebase.calls.length = 0;
+    held.release();
+    expect(await pending).toBe(false);
+    expect(changes()).toEqual([]);
+    if (how === 'Teamwechsel' || how === 'Wechsel hin und zurück') expect(service.responses()).toHaveLength(2);
+  });
+
+  it('gibt der Bewertung die Prüfung unmittelbar vor dem Schreiben mit', async () => {
+    const save = vi.spyOn(firebase.ratings, 'saveRating');
+    await service.removeAll('p1');
+    const current = (save.mock.calls[0] as unknown[])[4] as () => boolean;
+    expect(current()).toBe(true);
+    await leave.Teamwechsel();
+    expect(current()).toBe(false);
+  });
+
+  it.each(['Teamwechsel', 'Abmelden'] as const)('%s: gelesene Absagen bleiben nicht im Speicher', async (how) => {
+    await leave[how]();
+    expect(service.responses()).toEqual([]);
+    expect(service.responseState()).toBe('idle');
+    expect(await service.removeAll('p1')).toBe(false);
+  });
+
+  it.each(hows)('%s, während die Absagen gelesen werden: das Ergebnis erscheint nicht', async (how) => {
+    const held = hold(firebase.rsvp, 'readResponse');
+    const pending = service.load('p1', true);
+    await held.reached();
+    await leave[how]();
+    held.release();
+    await pending;
+    await settled();
+    expect(service.responses()).toEqual([]);
+  });
+});

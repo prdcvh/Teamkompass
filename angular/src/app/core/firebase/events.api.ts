@@ -46,19 +46,24 @@ export class EventsApi {
 
   /** Legt ein Event an oder aktualisiert es (merge: Felder älterer Versionen bleiben erhalten). Nur Metadaten, nie Bewertungen. */
   async saveEvent(id: string, data: Readonly<Record<string, unknown>>): Promise<void> {
+    const teamId = this.team.id(); // beim Aufruf, nicht erst nach dem Warten (SCRUM-523)
     const { db } = await this.connection.get();
     const { doc, setDoc } = await import('firebase/firestore');
-    await setDoc(doc(db, 'teams', this.team.id(), 'events', id), data, { merge: true });
+    await setDoc(doc(db, 'teams', teamId, 'events', id), data, { merge: true });
   }
 
   /**
    * Ändert ein bestehendes Event (nur die genannten Felder). Hat es inzwischen jemand gelöscht, scheitert das mit
    * `not-found`, statt den gelöschten Termin wieder anzulegen (SCRUM-513).
    */
-  async updateEvent(id: string, data: Readonly<Record<string, unknown>>): Promise<void> {
+  updateEvent(id: string, data: Readonly<Record<string, unknown>>): Promise<void> {
+    return this.update(this.team.id(), id, data);
+  }
+
+  private async update(teamId: string, id: string, data: Readonly<Record<string, unknown>>): Promise<void> {
     const { db } = await this.connection.get();
     const { doc, updateDoc } = await import('firebase/firestore');
-    await updateDoc(doc(db, 'teams', this.team.id(), 'events', id), data);
+    await updateDoc(doc(db, 'teams', teamId, 'events', id), data);
   }
 
   /** Gibt es das Event noch, und wird es gerade gelöscht? Frisch vom Server. */
@@ -74,12 +79,15 @@ export class EventsApi {
   /**
    * Legt mehrere Events in einem Schreibvorgang an (ein Block, höchstens 500). Wie {@link saveEvent} mit merge;
    * gedacht für Events mit festen IDs, die zwei Trainer gleichzeitig mit demselben Inhalt schreiben dürfen.
+   * Sagt `current` unmittelbar vor dem Schreiben false (Abmelden, Teamwechsel), wird nichts geschrieben (SCRUM-523).
    */
-  async saveEventsBatch(entries: readonly { readonly id: string; readonly data: Readonly<Record<string, unknown>> }[]): Promise<void> {
+  async saveEventsBatch(entries: readonly { readonly id: string; readonly data: Readonly<Record<string, unknown>> }[], current?: () => boolean): Promise<void> {
+    const teamId = this.team.id(); // beim Aufruf, nicht erst nach dem Warten (SCRUM-523)
     const { db } = await this.connection.get();
     const { doc, writeBatch } = await import('firebase/firestore');
+    if (current && !current()) return;
     const batch = writeBatch(db);
-    for (const entry of entries) batch.set(doc(db, 'teams', this.team.id(), 'events', entry.id), entry.data, { merge: true });
+    for (const entry of entries) batch.set(doc(db, 'teams', teamId, 'events', entry.id), entry.data, { merge: true });
     await batch.commit();
   }
 
@@ -90,8 +98,9 @@ export class EventsApi {
    * käme sonst ein leerer Zwischenspeicher als „nicht bewertet“ zurück (SCRUM-474).
    */
   async findEventsWithRecords(ids: readonly string[]): Promise<ReadonlySet<string>> {
+    const teamId = this.team.id(); // beim Aufruf, nicht erst nach dem Warten (SCRUM-523)
     const { db } = await this.connection.get();
-    const context = { sdk: await import('firebase/firestore'), db, teamId: this.team.id() };
+    const context = { sdk: await import('firebase/firestore'), db, teamId };
     const found = new Set<string>();
     for (let offset = 0; offset < ids.length; offset += 10) {
       await Promise.all(
@@ -108,18 +117,20 @@ export class EventsApi {
    * das Abo nicht lädt (SCRUM-199), und nie aus dem Zwischenspeicher: danach wird gelöscht (Pausen, SCRUM-474).
    */
   async readEventsBetween(from: string, to: string): Promise<RawDoc[]> {
+    const teamId = this.team.id(); // beim Aufruf, nicht erst nach dem Warten (SCRUM-523)
     const { db } = await this.connection.get();
     const { collection, getDocsFromServer, query, where } = await import('firebase/firestore');
-    const snapshot = await getDocsFromServer(query(collection(db, 'teams', this.team.id(), 'events'), where('date', '>=', from), where('date', '<=', to)));
+    const snapshot = await getDocsFromServer(query(collection(db, 'teams', teamId, 'events'), where('date', '>=', from), where('date', '<=', to)));
     return snapshot.docs.map((entry) => ({ id: entry.id, data: entry.data() }));
   }
 
   /**
    * Löscht mehrere unbewertete Events (Serien-Trainings). Wurde eines davon inzwischen bewertet, bleibt es bestehen; die IDs
-   * dieser Events kommen zurück (SCRUM-513). Zu-/Absagen zu den gelöschten Events gehen mit.
+   * dieser Events kommen zurück (SCRUM-513). Zu-/Absagen zu den gelöschten Events gehen mit. Sagt `current` false (Abmelden,
+   * Teamwechsel), beginnt kein weiteres Löschen; angefangene werden im alten Team fertig (SCRUM-523).
    */
-  async deleteUnratedEvents(ids: readonly string[]): Promise<readonly string[]> {
-    return deleteUnratedEvents(await this.deletionContext(), ids);
+  async deleteUnratedEvents(ids: readonly string[], current?: () => boolean): Promise<readonly string[]> {
+    return deleteUnratedEvents(await this.deletionContext(), ids, current);
   }
 
   /**
@@ -133,17 +144,19 @@ export class EventsApi {
 
   /** Bricht ein hängen gebliebenes Löschen ab: Das Event bleibt und nimmt wieder Eingaben an. */
   async keepEvent(id: string): Promise<void> {
+    const teamId = this.team.id();
     const { deleteField } = await import('firebase/firestore');
-    await this.updateEvent(id, { [DELETING_FIELD]: deleteField() });
+    await this.update(teamId, id, { [DELETING_FIELD]: deleteField() });
   }
 
   private async deletionContext(): Promise<DeletionContext> {
+    const teamId = this.team.id(); // beim Aufruf, nicht erst nach dem Warten (SCRUM-523)
     const [{ db }, sdk, withCopies, withSummary] = await Promise.all([
       this.connection.get(),
       import('firebase/firestore'),
       this.viewMode.writesCopies(),
       this.statsMode.writesSummary(),
     ]);
-    return { sdk, db, teamId: this.team.id(), withCopies, statsVersion: withSummary ? PLAYER_STATS_VERSION : null };
+    return { sdk, db, teamId, withCopies, statsVersion: withSummary ? PLAYER_STATS_VERSION : null };
   }
 }

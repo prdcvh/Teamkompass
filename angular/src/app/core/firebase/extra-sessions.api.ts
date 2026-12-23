@@ -47,6 +47,19 @@ export class ExtraSessionsApi {
     );
   }
 
+  /** Höchstens eine Einheit, ohne Zeitfenster: ist noch etwas gespeichert? (SCRUM-509, nur Trainer) */
+  async watchAnyExtraSession(playerId: string, onData: (docs: RawDoc[], meta: SnapshotMeta) => void, onError: (error: unknown) => void): Promise<() => void> {
+    const teamId = this.team.id(); // beim Aufruf, nicht erst nach dem Warten (SCRUM-520)
+    const { db } = await this.connection.get();
+    const { collection, limit, onSnapshot, query } = await import('firebase/firestore');
+    return onSnapshot(
+      query(collection(db, 'teams', teamId, 'players', playerId, 'extraSessions'), limit(1)),
+      { includeMetadataChanges: true },
+      (snapshot) => onData(snapshot.docs.map((entry) => ({ id: entry.id, data: entry.data() })), { fromCache: snapshot.metadata.fromCache, hasPendingWrites: snapshot.metadata.hasPendingWrites }),
+      onError,
+    );
+  }
+
   /**
    * Legt eine Einheit an. `id` nur für eine übernommene Einheit (`{teamId}__{eventId}`, eine je Ursprung); sonst
    * vergibt Firestore die ID. Gibt die ID zurück.

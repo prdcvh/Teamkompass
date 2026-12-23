@@ -43,9 +43,10 @@ export class RsvpApi {
 
   /** Einmaliges Lesen der Rückmeldung eines Spielers zu einem Event (nur Trainer, SCRUM-248); null = keine. */
   async readResponse(eventId: string, playerId: string): Promise<Readonly<Record<string, unknown>> | null> {
+    const teamId = this.team.id(); // beim Aufruf, nicht erst nach dem Warten (SCRUM-523)
     const { db } = await this.connection.get();
     const { doc, getDoc } = await import('firebase/firestore');
-    const snapshot = await getDoc(doc(db, 'teams', this.team.id(), 'events', eventId, 'responses', playerId));
+    const snapshot = await getDoc(doc(db, 'teams', teamId, 'events', eventId, 'responses', playerId));
     return snapshot.exists() ? snapshot.data() : null;
   }
 
@@ -54,9 +55,10 @@ export class RsvpApi {
    * der Zeitstempel bleiben; die Regeln erlauben dem Trainer genau diese eine Änderung.
    */
   async clearReason(eventId: string, playerId: string): Promise<void> {
+    const teamId = this.team.id(); // beim Aufruf, nicht erst nach dem Warten (SCRUM-523)
     const { db } = await this.connection.get();
     const { doc, updateDoc } = await import('firebase/firestore');
-    await updateDoc(doc(db, 'teams', this.team.id(), 'events', eventId, 'responses', playerId), { reason: '' });
+    await updateDoc(doc(db, 'teams', teamId, 'events', eventId, 'responses', playerId), { reason: '' });
   }
 
   /** Speichert die eigene Rückmeldung (ganzes Dokument, Zeitstempel vom Server – so verlangen es die Regeln). */

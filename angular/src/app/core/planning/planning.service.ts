@@ -1,5 +1,6 @@
 import { Injectable, type Signal, computed, effect, inject, signal } from '@angular/core';
 import { authErrorMessage, errorCode } from '../auth/auth-errors';
+import { SessionScope } from '../auth/session-scope.service';
 import { SessionService } from '../auth/session.service';
 import { docFromEvent, eventFromDoc } from '../events/event';
 import { EventsService } from '../events/events.service';
@@ -36,12 +37,14 @@ export interface SeriesProtection {
  * und schreiben (die Firestore-Regeln erzwingen es zusätzlich). Wie bei den Teameinstellungen wird lokal sofort
  * übernommen; schlägt das Speichern fehl, steht eine verständliche Meldung im Synchronisierungsstatus und der
  * nächste Snapshot stellt den Stand der Cloud wieder her. Beim Abmelden werden Abo und Daten verworfen.
+ * Nach Abmelden oder Teamwechsel beginnt eine laufende Änderung keinen weiteren Schritt und meldet nichts mehr (SCRUM-523).
  */
 @Injectable({ providedIn: 'root' })
 export class PlanningService {
   private readonly api = inject(PlanningApi);
   private readonly session = inject(SessionService);
   private readonly sync = inject(SyncService);
+  private readonly scope = inject(SessionScope);
   private readonly events = inject(EventsService);
   private readonly eventsApi = inject(EventsApi);
   private readonly breaksStore = inject(BreaksStore);
@@ -143,19 +146,21 @@ export class PlanningService {
    */
   async loadProtection(seriesId: string): Promise<void> {
     const run = ++this.protectionRun;
+    const startedAt = this.scope.stamp();
+    const current = () => run === this.protectionRun && this.scope.isCurrent(startedAt);
     this.protection.set({ seriesId, state: 'loading', rated: new Set() });
     const events = await this.events.whenLoaded();
-    if (run !== this.protectionRun) return;
+    if (!current()) return;
     if (this.events.load() !== 'ready') {
       this.protection.set({ seriesId, state: 'error', rated: new Set() });
       return;
     }
     try {
       const rated = await this.eventsApi.findEventsWithRecords(changeCandidates(seriesId, todayIso(), events));
-      if (run === this.protectionRun) this.protection.set({ seriesId, state: 'ready', rated });
+      if (current()) this.protection.set({ seriesId, state: 'ready', rated });
     } catch (error) {
       console.error(error);
-      if (run === this.protectionRun) this.protection.set({ seriesId, state: 'error', rated: new Set() });
+      if (current()) this.protection.set({ seriesId, state: 'error', rated: new Set() });
     }
   }
 
@@ -192,20 +197,25 @@ export class PlanningService {
    * bestehen; erneutes Speichern leitet alles neu aus dem Stand der Termine ab und erledigt nur den Rest.
    */
   private async applySeries(series: TrainingSeries, written: Promise<boolean>): Promise<void> {
+    const startedAt = this.scope.stamp();
     this.run.set({ state: 'running', text: 'Termine werden aktualisiert …' });
-    if (!(await written)) {
+    const ok = await written;
+    if (!this.scope.isCurrent(startedAt)) return;
+    if (!ok) {
       this.run.set({ state: 'error', text: 'Die Serie wurde nicht gespeichert, deshalb wurden keine Termine geändert.' });
       return;
     }
-    const plan = await this.preparePlan(series.id, series, 'Die Serie ist gespeichert, aber ', 'Bitte später erneut speichern.');
+    const plan = await this.preparePlan(series.id, series, 'Die Serie ist gespeichert, aber ', 'Bitte später erneut speichern.', startedAt);
     if (!plan) return;
-    const failure = await this.execute(series, plan, 'Bitte die Serie erneut speichern, dann wird der Rest ergänzt.');
+    const failure = await this.execute(series, plan, 'Bitte die Serie erneut speichern, dann wird der Rest ergänzt.', startedAt);
+    if (!this.scope.isCurrent(startedAt)) return;
     this.run.set(failure ? { state: 'error', text: failure } : { state: 'done', text: this.summary(plan) });
   }
 
-  /** Liest Events und Bewertungsstand frisch und plant. Bei Fehler: Meldung, Rückgabe null, nichts geändert. */
-  private async preparePlan(seriesId: string, series: TrainingSeries | null, prefix: string, suffix: string): Promise<SeriesChangePlan | null> {
+  /** Liest Events und Bewertungsstand frisch und plant. Bei Fehler: Meldung, Rückgabe null, nichts geändert. Überholt: null ohne Meldung. */
+  private async preparePlan(seriesId: string, series: TrainingSeries | null, prefix: string, suffix: string, startedAt: string): Promise<SeriesChangePlan | null> {
     const events = await this.events.whenLoaded();
+    if (!this.scope.isCurrent(startedAt)) return null;
     if (this.events.load() !== 'ready') {
       this.run.set({ state: 'error', text: `${prefix}die vorhandenen Events konnten nicht geladen werden. Es wurden keine Termine geändert. ${suffix}` });
       return null;
@@ -215,9 +225,11 @@ export class PlanningService {
       rated = await this.eventsApi.findEventsWithRecords(changeCandidates(seriesId, todayIso(), events));
     } catch (error) {
       console.error(error);
+      if (!this.scope.isCurrent(startedAt)) return null;
       this.run.set({ state: 'error', text: `${prefix}es konnte nicht geprüft werden, welche Termine schon bewertet sind. Deshalb wurde nichts geändert. ${authErrorMessage(errorCode(error), this.session.role())} ${suffix}` });
       return null;
     }
+    if (!this.scope.isCurrent(startedAt)) return null;
     return planSeriesChange(seriesId, series, todayIso(), events, rated, skippedFromPlanningDoc(this.stored()), this.breaks());
   }
 
@@ -225,43 +237,52 @@ export class PlanningService {
    * Schreibt den Plan in Blöcken (erst Anlegen und Anpassen, zuletzt Entfernen). Rückgabe: null = alles geschafft,
    * sonst die Fehlermeldung (die Blöcke davor bleiben bestehen).
    */
-  private async execute(series: TrainingSeries | null, plan: SeriesChangePlan, retryHint: string): Promise<string | null> {
+  private async execute(series: TrainingSeries | null, plan: SeriesChangePlan, retryHint: string, startedAt: string): Promise<string | null> {
     const creates = series ? plan.create.map((date) => eventFromSeries(series, date)).map((event) => ({ id: event.id, data: docFromEvent(event) })) : [];
-    return this.writeChunks(creates, plan.update.map((entry) => ({ id: entry.id, data: entry.changes })), plan.remove, retryHint);
+    return this.writeChunks(creates, plan.update.map((entry) => ({ id: entry.id, data: entry.changes })), plan.remove, retryHint, startedAt);
   }
 
   /** Termine, die erst nach der Prüfung bewertet wurden, bleiben (SCRUM-513) und zählen in der Meldung als „bewertet“. */
   private keptLate = 0;
 
-  private async removeUnrated(ids: readonly string[]): Promise<void> {
-    this.keptLate += (await this.eventsApi.deleteUnratedEvents(ids)).length;
+  private async removeUnrated(ids: readonly string[], current: () => boolean): Promise<void> {
+    const kept = await this.eventsApi.deleteUnratedEvents(ids, current);
+    if (current()) this.keptLate += kept.length;
   }
 
-  /** Schreibt Anlegen, Anpassen und Entfernen in Blöcken. Rückgabe: null = geschafft, sonst die Fehlermeldung. */
+  /**
+   * Schreibt Anlegen, Anpassen und Entfernen in Blöcken. Rückgabe: null = geschafft, sonst die Fehlermeldung. `startedAt` ist
+   * der `stamp()` vom Beginn der ganzen Änderung. Ist er überholt, beginnt kein weiterer Block und die Rückgabe ist null: Der
+   * Aufrufer prüft danach selbst mit `isCurrent` und meldet nichts (SCRUM-523).
+   */
   async writeChunks(
     creates: readonly { readonly id: string; readonly data: Readonly<Record<string, unknown>> }[],
     updates: readonly { readonly id: string; readonly data: Readonly<Record<string, unknown>> }[],
     removes: readonly string[],
     retryHint: string,
+    startedAt: string,
   ): Promise<string | null> {
+    const current = () => this.scope.isCurrent(startedAt);
+    if (!current()) return null;
     const chunks = <T>(items: readonly T[]) => Array.from({ length: Math.ceil(items.length / SERIES_EVENT_BATCH_SIZE) }, (_, index) => items.slice(index * SERIES_EVENT_BATCH_SIZE, (index + 1) * SERIES_EVENT_BATCH_SIZE));
-    const save = (items: typeof creates) => chunks(items).map((chunk) => ({ size: chunk.length, run: () => this.eventsApi.saveEventsBatch(chunk) }));
-    const steps = [...save(creates), ...save(updates), ...chunks(removes).map((chunk) => ({ size: chunk.length, run: () => this.removeUnrated(chunk) }))];
+    const save = (items: typeof creates) => chunks(items).map((chunk) => ({ size: chunk.length, run: () => this.eventsApi.saveEventsBatch(chunk, current) }));
+    const steps = [...save(creates), ...save(updates), ...chunks(removes).map((chunk) => ({ size: chunk.length, run: () => this.removeUnrated(chunk, current) }))];
     const total = steps.reduce((sum, step) => sum + step.size, 0);
     // Den Kader schon vorher holen (für das Vorbelegen danach): sein Start setzt den Sync-Status zurück und darf
     // eine Fehlermeldung des Anlegens nicht überdecken.
     const players = creates.length > 0 ? this.squad.whenLoaded() : Promise.resolve([]);
-    const startedAt = this.absenceSync.stamp();
     let done = 0;
     let failure: string | null = null;
     this.keptLate = 0;
     try {
       for (const step of steps) {
+        if (!current()) return null;
         await step.run();
         done += step.size;
       }
     } catch (error) {
       console.error(error);
+      if (!current()) return null;
       const reason = authErrorMessage(errorCode(error), this.session.role());
       this.sync.fail(`Nicht alle Termine der Serie konnten geändert werden. ${reason}`);
       failure = `Es wurden nur ${done} von ${total} Terminänderungen übernommen. ${retryHint} ${reason}`;
@@ -303,32 +324,37 @@ export class PlanningService {
   }
 
   private async removeSeries(id: string): Promise<void> {
+    const startedAt = this.scope.stamp();
     this.run.set({ state: 'running', text: 'Serie wird gelöscht …' });
-    const plan = await this.preparePlan(id, null, 'Die Serie wurde nicht gelöscht, denn ', 'Bitte später erneut löschen.');
+    const plan = await this.preparePlan(id, null, 'Die Serie wurde nicht gelöscht, denn ', 'Bitte später erneut löschen.', startedAt);
     if (!plan) return;
-    const failure = await this.execute(null, plan, 'Die Serie besteht noch; bitte erneut löschen, dann wird der Rest entfernt.');
+    const failure = await this.execute(null, plan, 'Die Serie besteht noch; bitte erneut löschen, dann wird der Rest entfernt.', startedAt);
+    if (!this.scope.isCurrent(startedAt)) return;
     if (failure) {
       this.run.set({ state: 'error', text: failure });
       return;
     }
-    if (!(await this.write(this.api.deleteSeries(id), 'Die Serie konnte nicht gelöscht werden.'))) {
+    const deleted = await this.write(this.api.deleteSeries(id), 'Die Serie konnte nicht gelöscht werden.');
+    if (!this.scope.isCurrent(startedAt)) return;
+    if (!deleted) {
       this.run.set({ state: 'error', text: 'Die künftigen Termine wurden entfernt, aber die Serie konnte nicht gelöscht werden. Bitte erneut löschen.' });
       return;
     }
     this.run.set({ state: 'done', text: `Die Serie wurde gelöscht. ${this.summary({ ...plan, create: [] }).replace('Es gab keine neuen Trainings anzulegen.', 'Es gab keine künftigen Termine zu entfernen.')}` });
   }
 
-  /** Löst das Schreiben aus; das Ergebnis sagt, ob es geklappt hat (Fehler sind bereits gemeldet). */
+  /** Löst das Schreiben aus; das Ergebnis sagt, ob es geklappt hat (Fehler sind bereits gemeldet, außer nach Abmelden/Teamwechsel). */
   write(pending: Promise<void>, failure: string): Promise<boolean> {
+    const startedAt = this.scope.stamp();
     if (!this.sync.isFailed()) this.sync.state.set('syncing');
     return pending
       .then(() => {
-        this.sync.clearError();
+        if (this.scope.isCurrent(startedAt)) this.sync.clearError();
         return true;
       })
       .catch((error) => {
         console.error(error);
-        this.sync.fail(`${failure} ${authErrorMessage(errorCode(error), this.session.role())}`);
+        if (this.scope.isCurrent(startedAt)) this.sync.fail(`${failure} ${authErrorMessage(errorCode(error), this.session.role())}`);
         return false;
       });
   }

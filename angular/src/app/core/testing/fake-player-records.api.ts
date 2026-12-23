@@ -14,8 +14,11 @@ export class FakePlayerRecordsApi implements Pick<PlayerRecordsApi, keyof Player
   recordWatchers = 0;
   private recordListeners = new Map<string, { onData: (docs: RawDoc[], meta: SnapshotMeta) => void; onError: (error: unknown) => void }>();
 
+  private anyListeners = new Map<string, Set<(docs: RawDoc[], meta: SnapshotMeta) => void>>();
+
   private emitRecords(key: string): void {
     const docs = [...(this.playerRecords.get(key) ?? new Map())].map(([id, data]) => ({ id, data }));
+    for (const listener of this.anyListeners.get(key) ?? []) listener(docs.slice(0, 1), { fromCache: false, hasPendingWrites: false });
     for (const listenerKey of [key, `${key}#recent`]) {
       const listener = this.recordListeners.get(listenerKey);
       if (!listener) continue;
@@ -42,6 +45,16 @@ export class FakePlayerRecordsApi implements Pick<PlayerRecordsApi, keyof Player
       this.recordWatchers -= 1;
       this.recordListeners.delete(key);
     };
+  }
+
+  async watchAnyRecord(playerId: string, name: string, onData: (docs: RawDoc[], meta: SnapshotMeta) => void): Promise<() => void> {
+    this.calls.push(`watchAnyRecord:${playerId}:${name}`);
+    if (this.watchPlayerRecordsError) throw this.watchPlayerRecordsError;
+    const key = `${playerId}/${name}`;
+    const set = this.anyListeners.get(key) ?? new Set();
+    this.anyListeners.set(key, set.add(onData));
+    this.emitRecords(key);
+    return () => set.delete(onData);
   }
 
   /** Wie viele Dokumente die Abos bisher ausgeliefert haben (Firestore rechnet jedes ausgelieferte Dokument als Lesezugriff). */
