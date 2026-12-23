@@ -4,6 +4,7 @@ import { SessionService } from '../../core/auth/session.service';
 import { addDays, todayIso } from '../../core/shared/dates';
 import { EXTRA_SESSIONS_WINDOW_DAYS } from '../../core/analysis/extra-sessions';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
+import { visibleText } from '../../core/testing/visible-text';
 import { AlertsPanel } from './alerts-panel';
 
 /** Automatische Hinweise (SCRUM-195): Trainer und Medizin sehen sie, alle anderen Rollen nicht. */
@@ -101,6 +102,41 @@ describe('AlertsPanel (Wenn-dann-Regeln)', () => {
     expect(firebase.calls).not.toContain('watchSettings');
     expect(firebase.calls.some((call) => call.startsWith('watchRatings') || call.startsWith('watchPlayerStats'))).toBe(false);
     expect(firebase.calls.some((call) => call.startsWith('watchSelfReports:p2'))).toBe(false);
+  });
+
+  it('Aktive Hinweise bleiben sichtbar, das Protokoll erst auf Abruf, Erklärung hinter dem Info-Knopf (SCRUM-469)', async () => {
+    const fixture = await render('trainer');
+    await ready(fixture);
+    const panel = root(fixture).querySelector('[data-testid="alerts-panel"]')!;
+    const shown = visibleText(panel);
+    expect(shown).toContain('2× Schmerzen mit Stärke');
+    expect(shown).toContain('Einwilligung');
+    expect(shown).toContain('Protokoll (28 Tage) 3');
+    expect(shown).not.toContain('läuft noch');
+    expect(shown).not.toContain('aus den gespeicherten Daten berechnet');
+    expect(panel.querySelector('tk-info')?.textContent).toContain('aus den gespeicherten Daten berechnet');
+
+    const toggle = panel.querySelector<HTMLButtonElement>('[data-testid="alerts-log"] button')!;
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(visibleText(panel)).toContain('läuft noch');
+  });
+
+  it('„Nicht geprüft“-Meldung bleibt sichtbar, auch ohne Hinweise (SCRUM-469)', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const fixture = await render('trainer', (fake) => fake.extraSessions.watchErrors.set('p1', { code: 'permission-denied' }));
+    await ready(fixture);
+    expect(visibleText(root(fixture))).toContain('Die echte Belastung kann höher sein.');
+  });
+
+  it('Medizin: der Geltungsbereich bleibt sichtbar (SCRUM-469)', async () => {
+    const fixture = await render('physio');
+    await ready(fixture);
+    expect(visibleText(root(fixture))).toContain('nur Hinweise zu Beschwerden, Schmerz und Befinden');
+    expect(visibleText(root(fixture))).not.toContain('stellt das Trainerteam ein');
+    expect(root(fixture).querySelector('tk-info')?.textContent).toContain('stellt das Trainerteam ein');
   });
 
   for (const role of ['player', 'scout'] as const) {

@@ -4,7 +4,10 @@
       <div class="panel-head">
         <h2 id="alerts-title">Automatische Hinweise</h2>
         @if (trainer()) {
-          <a class="more" routerLink="/einstellungen">Regeln einstellen</a>
+          <span class="head-actions">
+            <a class="more" routerLink="/einstellungen">Regeln einstellen</a>
+            <tk-info topic="Wie entstehen die Hinweise?"><ng-container [ngTemplateOutlet]="explain" /></tk-info>
+          </span>
         }
       </div>
 
@@ -17,8 +20,11 @@
           <ul class="hints">
             @for (hint of hints(); track hint.key) {
               <li class="hint" [attr.data-rule]="hint.ruleId" data-testid="alert-hint">
-                <div class="hint-text">
+                <div class="hint-head">
                   <span class="rule">{{ hint.title }}</span>
+                  <span class="since">{{ hint.sinceText }}</span>
+                </div>
+                <div class="hint-text">
                   @if (hint.link) {
                     <a class="subject" [routerLink]="hint.link" [fragment]="hint.fragment">{{ hint.subject }}</a>
                   } @else {
@@ -26,7 +32,6 @@
                   }
                   <span class="detail">{{ hint.detail }}</span>
                 </div>
-                <span class="since">{{ hint.sinceText }}</span>
               </li>
             }
           </ul>
@@ -38,11 +43,16 @@
           <p class="muted" role="status" data-testid="alerts-load-incomplete">Einheiten außerhalb des Teams waren bei einzelnen Spielern nicht lesbar; ihre Belastungs-Hinweise zählen nur Termine dieses Teams. Die echte Belastung kann höher sein.</p>
         }
         @if (!trainer()) {
-          <p class="muted">Du siehst die Hinweise zu Beschwerden, Schmerz und Befinden. Welche Regeln laufen, stellt das Trainerteam ein.</p>
+          <p class="muted" data-testid="alerts-scope">
+            Du siehst nur Hinweise zu Beschwerden, Schmerz und Befinden.
+            <tk-info topic="Wie entstehen die Hinweise?">
+              <ng-container [ngTemplateOutlet]="explain" />
+              <p>Welche Regeln laufen, stellt das Trainerteam ein.</p>
+            </tk-info>
+          </p>
         }
 
-        <details class="log" data-testid="alerts-log">
-          <summary>Protokoll der letzten {{ logDays }} Tage ({{ log().length }})</summary>
+        <tk-disclosure class="log" data-testid="alerts-log" [summary]="'Protokoll (' + logDays + ' Tage)'" [count]="log().length">
           @if (log().length === 0) {
             <p class="muted">In den letzten {{ logDays }} Tagen hat keine Regel angeschlagen.</p>
           } @else {
@@ -55,9 +65,13 @@
               }
             </ul>
           }
-          <p class="muted small">Das Protokoll wird aus den gespeicherten Daten berechnet. Werden Daten nachträglich geändert (z. B. eine Bewertung nachgetragen), passt es sich an.</p>
-        </details>
+        </tk-disclosure>
       }
     </section>
   </tk-card>
+
+  <ng-template #explain>
+    <p>Regeln prüfen die gespeicherten Daten: Oben steht, was heute anschlägt, darunter das Protokoll der letzten {{ logDays }} Tage.</p>
+    <p>Das Protokoll wird aus den gespeicherten Daten berechnet. Werden Daten nachträglich geändert (z. B. eine Bewertung nachgetragen), passt es sich an.</p>
+  </ng-template>
 }
