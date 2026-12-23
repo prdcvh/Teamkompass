@@ -4,20 +4,21 @@
       <p>
         Einladungscode für <strong>{{ result.player }}</strong>. Er wird nur jetzt angezeigt – bitte direkt weitergeben.
       </p>
-      <p class="muted">
-        Damit legt der Spieler (oder ein Elternteil) unter „Einladungscode“ einmalig E-Mail und Passwort fest und meldet sich danach auf
-        jedem Gerät damit an. Spieler und Eltern teilen sich diesen Zugang; für ein weiteres Konto einfach noch einen Code erzeugen.
-      </p>
       <code class="code" data-testid="invite-code">{{ result.code }}</code>
-      <p class="muted">
-        Der Code wird bei der ersten erfolgreichen Anmeldung ungültig
+      <div class="muted">
+        Behandle den Code wie ein Passwort. Er gilt nur für eine Anmeldung
         @if (result.expiresAt) {
           und läuft am {{ date(result.expiresAt) }} ab.
         } @else {
           (sonst unbegrenzt gültig).
         }
-        Behandle ihn bis dahin wie ein Passwort.
-      </p>
+        Spieler und Eltern teilen sich diesen Zugang.
+        <tk-info topic="So nutzt die Familie den Code">
+          <p>Der Spieler oder ein Elternteil gibt den Code unter „Einladungscode“ ein und legt einmalig E-Mail und Passwort fest.</p>
+          <p>Danach meldet man sich auf jedem Gerät mit E-Mail und Passwort an. Mit der ersten Anmeldung wird der Code ungültig.</p>
+          <p>Für ein weiteres Konto erzeugst du einfach noch einen Code.</p>
+        </tk-info>
+      </div>
       @if (copied()) {
         <p class="muted" role="status">Kopiert.</p>
       }

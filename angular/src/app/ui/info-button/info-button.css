@@ -67,3 +67,12 @@ tk-info > tk-dialog > dialog > .panel > .body {
 tk-info > tk-dialog > dialog > .panel > .done {
   justify-self: end;
 }
+
+/*
+ * Mehrere Absätze im Hilfetext (SCRUM-453/467): Seiten setzen meist `p { margin: 0 }`, dann klebten die Absätze im
+ * Dialog aneinander. Die Regel steht hier und nicht im Grundstil: Dessen Ebene „base“ verliert seit SCRUM-458 gegen
+ * jede Seitenregel. `:not(.tk-x)` hebt die Spezifität über die Seitenregel.
+ */
+tk-info p + p:not(.tk-x) {
+  margin-block-start: var(--tk-space-2);
+}
