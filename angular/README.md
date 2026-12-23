@@ -67,6 +67,7 @@ core/            fachliche Logik und Dienste, nur Fachordner (keine losen Dateie
   events/        Events (Modell + Dienst)
   export/        Export und Datei-Ausgabe
   firebase/      Datenbankzugriff, eine Zugriffsklasse je Thema (+ types.ts)
+  motion/        Feder für Bewegungen (reine Rechnung)
   lineup/        Spielfeld/Formationen, automatische Aufstellung, Startelf
   opponents/     Gegnerprofile
   player/        Spieler-Modell, Kaderliste, Kader-Dienst
@@ -260,6 +261,22 @@ hinter dem Dialog-Hintergrund sind Zeichenrauschen (kommt auch zwischen zwei Vor
 ganzseitigen Aufnahme meldet Chromium auf der Handy-Breite `pointer: fine`, die Touch-Regeln
 (`@media (pointer: coarse)`) erscheinen in den Bildern also nicht – die Handy-Bilder entsprechen einem
 schmalen Fenster mit Maus.
+
+## Dialog und Blatt von unten (SCRUM-316)
+
+`<tk-dialog [open] title (closed)>` ist am Desktop ein Fenster, am Handy ein Blatt vom unteren Rand (Umschaltung nur in
+`ui/dialog/dialog.css`, `--tk-dialog-sheet`). `open` gehört dem Aufrufer; der Dialog meldet nur `closed`.
+
+- **Schließt die Person** (Wegziehen, ×, Esc, Tipp daneben), fährt das Blatt erst hinaus und meldet dann `closed`; bis dahin
+  lässt es sich wieder greifen. Bleibt `open` stehen, federt es zurück. **Schließt der Aufrufer** (Speichern, Abbrechen), ist
+  der Dialog sofort zu; hinaus fährt nur eine Kopie (`dialog-ghost.ts`).
+- **Höhe:** halb für kurze Inhalte, hoch für `<form>` direkt im Dialog und für alles, was nicht in die halbe Höhe passt.
+- **Aktionsleiste:** `menu`, `.actions` oder `.confirm-actions` als letztes Element im Dialog bzw. Formular bleibt unten
+  stehen. Am Handy scrollt nur das Blatt; Formulare brauchen dort kein eigenes `overflow`.
+- **Ungespeicherte Eingaben** erkennt `unsaved-changes.ts` selbst (Vergleich mit dem Stand vor der ersten Berührung). Schalter
+  außerhalb eines Formulars und Suchfelder zählen nicht. Nachgefragt wird nur beim Wegziehen.
+- **Rechenregeln** (Schwung, Gummiband) in `sheet-physics.ts`, Feder in `core/motion/spring.ts`; das Zusammenspiel prüft
+  `tests/sheet-checks.mjs` im echten Browser.
 
 ## Wetter, Kleidung, Erinnerung
 

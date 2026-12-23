@@ -10,6 +10,7 @@ import { createRequire } from 'node:module';
 import { extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { closeServer, withCleanup, withTimeout } from './lifecycle-lib.mjs';
+import { checkDesktopDialog, checkPhoneSheet, checkReducedMotion } from './sheet-checks.mjs';
 
 const root = resolve(fileURLToPath(import.meta.url), '..', '..');
 const angular = join(root, 'angular');
@@ -631,4 +632,32 @@ test('Anmeldung und Registrierung am Handy: der Versionshinweis verdeckt keinen 
     }
   });
   assert.deepEqual(failures, [], `Vom Versionshinweis verdeckt:\n${failures.join('\n')}`);
+});
+
+// SCRUM-316: Blatt von unten im echten Browser, mit der echten CSP (die Kopie beim Schließen darf keine Styles verlieren).
+test('Blatt von unten: ziehen, umkehren, Rückfrage, Tastatur, Fokus; Desktop bleibt Fenster (SCRUM-316)', { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
+  buildOnce();
+  const failures = [];
+  await withCleanup(async (cleanup) => {
+    const { base, browser } = await startServerAndBrowser(cleanup, { 'content-security-policy': hostingCsp() });
+    const phone = { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true };
+    const runs = [
+      ['Handy', phone, checkPhoneSheet],
+      ['Handy, Bewegung reduziert', { ...phone, reducedMotion: 'reduce' }, checkReducedMotion],
+      ['Desktop', { viewport: { width: 1365, height: 900 } }, checkDesktopDialog],
+    ];
+    for (const [name, options, run] of runs) {
+      const context = await browser.newContext({ ...options, serviceWorkers: 'block' });
+      cleanup.add(`Context ${name}`, () => context.close());
+      await context.addInitScript(() => {
+        window.__violations = [];
+        document.addEventListener('securitypolicyviolation', (event) => window.__violations.push(event.violatedDirective));
+      });
+      const page = await openPage(context);
+      page.on('pageerror', (error) => failures.push(`${name}: ${error.message}`));
+      await withTimeout(run(page, base, (ok, message) => { if (!ok) failures.push(`${name}: ${message}`); }), 120_000, name);
+      failures.push(...(await page.evaluate(() => window.__violations)).map((directive) => `${name}: CSP-Verletzung ${directive}`));
+    }
+  });
+  assert.deepEqual(failures, [], `Blatt von unten:\n${failures.join('\n')}`);
 });

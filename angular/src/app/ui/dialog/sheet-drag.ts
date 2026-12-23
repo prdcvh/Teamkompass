@@ -76,7 +76,12 @@ export class SheetDrag {
   }
 
   private touchMove(event: TouchEvent): void {
-    if (this.mode === 'idle' || this.pointer !== null) return;
+    if (this.pointer !== null) {
+      // Kopfzeile: Die Pointer Events bewegen das Blatt; der Browser soll daraus keinen eigenen Schwung machen.
+      if (event.cancelable) event.preventDefault();
+      return;
+    }
+    if (this.mode === 'idle') return;
     if (event.touches.length > 1) {
       if (this.mode === 'drag') this.drop(event.timeStamp);
       this.mode = 'idle';

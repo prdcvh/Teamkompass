@@ -14,7 +14,8 @@ export class UnsavedChanges {
 
   constructor(private readonly dialog: HTMLDialogElement) {
     const remember = (): void => {
-      this.before ??= new Map(this.controls().map((control) => [control, stateOf(control)]));
+      // Schon ohne Berührung geändert (z. B. automatisch ausgefüllt): Der alte Wert ist unbekannt, es zählt `edited`.
+      this.before ??= new Map(this.controls().filter((control) => !this.edited.has(control)).map((control) => [control, stateOf(control)]));
     };
     dialog.addEventListener('pointerdown', remember, { capture: true, passive: true });
     dialog.addEventListener('keydown', remember, { capture: true });
