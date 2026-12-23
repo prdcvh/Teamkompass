@@ -211,7 +211,7 @@
       </section>
 
       <!-- Entwicklungsansicht (SCRUM-258): optional, nur Trainer. -->
-      <tk-development-view-card />
+      @if (modules.isVisible('maturity')) { <tk-development-view-card /> }
 
       <!-- Vereinsvergleich (SCRUM-197): nur Teams des eigenen Vereins. -->
       <tk-club-comparison-card />

@@ -65,4 +65,7 @@ export const MORE_GROUPS: readonly MoreGroup[] = [
   },
 ];
 
+/** Eigene Seite zum Ein- und Ausblenden optionaler Module (SCRUM-479); selbst nie ausblendbar. */
+export const CUSTOMIZE_ITEM: NavItem = { path: '/anpassung', label: 'Anpassung', icon: 'edit' };
+
 export const PRIVACY_ITEM: NavItem = { path: '/einstellungen', label: 'Einstellungen & Datenschutz', icon: 'shield' };

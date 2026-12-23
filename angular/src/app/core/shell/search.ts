@@ -5,6 +5,7 @@
  */
 import { type TeamEvent } from '../events/event';
 import { SIDEBAR_ITEMS } from './navigation';
+import { type ModuleId, withoutHidden } from '../modules/app-modules';
 import { type Opponent } from '../opponents/opponent';
 import type { Player } from '../player/player';
 
@@ -26,12 +27,16 @@ export interface SearchSource {
   readonly players: readonly Player[];
   readonly events: readonly TeamEvent[];
   readonly opponents: readonly Opponent[];
+  /** Vom Trainer ausgeblendete Module (SCRUM-479): weder ihr Bereich noch ihre Inhalte erscheinen als Treffer. */
+  readonly hidden?: ReadonlySet<ModuleId>;
 }
 
 export function searchTeam(source: SearchSource, query: string, limit = MAX_SEARCH_HITS): SearchHit[] {
+  const hidden = source.hidden ?? new Set<ModuleId>();
+  const opponents = hidden.has('opponents') ? [] : source.opponents;
   const needle = query.trim().toLowerCase();
   const hits: SearchHit[] = [
-    ...SIDEBAR_ITEMS.map<SearchHit>((item) => ({ kind: 'view', id: item.path, label: item.label, meta: 'Bereich', link: [item.path] })),
+    ...withoutHidden(SIDEBAR_ITEMS, hidden).map<SearchHit>((item) => ({ kind: 'view', id: item.path, label: item.label, meta: 'Bereich', link: [item.path] })),
     ...source.players.map<SearchHit>((player) => ({
       kind: 'player',
       id: player.id,
@@ -46,7 +51,7 @@ export function searchTeam(source: SearchSource, query: string, limit = MAX_SEAR
       meta: `${event.type} · ${event.date}`,
       link: ['/events', event.id],
     })),
-    ...source.opponents.map<SearchHit>((opponent) => ({
+    ...opponents.map<SearchHit>((opponent) => ({
       kind: 'opponent',
       id: opponent.id,
       label: opponent.name,

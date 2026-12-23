@@ -9,6 +9,9 @@ import { LineupService } from '../../core/lineup/lineup.service';
 import { WARMUP_INFO_URL, berlinTodayIso, warmupQuoteText, warmupSummary } from '../../core/events/warmup';
 import { todayIso } from '../../core/shared/dates';
 import { numberLabel } from '../../core/profile/profile';
+import { loadWatchList } from '../../core/analysis/load-watch';
+import { injuryRisk } from '../../core/analysis/risk';
+import { AppModulesService } from '../../core/modules/app-modules.service';
 import { SessionService } from '../../core/auth/session.service';
 import { SquadService } from '../../core/player/squad.service';
 import { SyncService } from '../../core/shell/sync.service';
@@ -20,6 +23,7 @@ import { TeamService } from '../../core/team/team.service';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { BreakNotice } from '../../ui/break-notice/break-notice';
+import { Icon } from '../../ui/icon/icon';
 import { InstallHint } from '../../ui/install-hint/install-hint';
 import { Weather } from '../../ui/weather/weather';
 import { AlertsPanel } from '../../ui/alerts-panel/alerts-panel';
@@ -43,7 +47,7 @@ const TREND_TEXT: Record<Exclude<FormTrend, null>, string> = { besser: 'Form ste
 /** Start-Dashboard: Kennzahlen des Teams, nächstes Event und Bestenliste (nur für Trainer mit Daten). */
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, Button, Card, InstallHint, Weather, BreakNotice, HomeLineup, HomeBoard, HomeRanking, AlertsPanel],
+  imports: [RouterLink, Button, Card, Icon, InstallHint, Weather, BreakNotice, HomeLineup, HomeBoard, HomeRanking, AlertsPanel],
   templateUrl: './home.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -72,6 +76,21 @@ export class Home implements OnInit {
       initials: entry.player.name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase(),
     })),
   );
+  private readonly modules = inject(AppModulesService);
+  /**
+   * „Belastung im Blick“ steht sonst in der Teamanalyse. Hat der Trainer sie ausgeblendet (SCRUM-479), rückt die Liste
+   * hierher – Hinweise zur Belastung verschwinden nie durch die Anpassung.
+   */
+  protected readonly loadWatch = computed(() => {
+    if (this.modules.isVisible('teamAnalysis')) return [];
+    const now = new Date();
+    return loadWatchList(
+      this.team.data().map(({ player, items, absences, measurements, extraSessions }) => ({
+        player,
+        risk: injuryRisk(player, items, absences, measurements, now, null, extraSessions ?? null),
+      })),
+    );
+  });
   /** Aufwärmprogramm (SCRUM-178): Quote der laufenden Woche; Hinweise für laufende und vorige Woche, nur wenn Training war. */
   protected readonly warmup = computed(() => {
     const summary = warmupSummary(this.team.events(), berlinTodayIso());

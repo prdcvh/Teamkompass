@@ -29,7 +29,7 @@
                 "input": "teams/u14"
               }
             ],
-            "styles": ["src/styles.css", "src/styles/ui.css", "src/styles/shell.css", "src/styles/event-rating.css", "src/styles/events.css", "src/styles/live.css", "src/styles/lineup.css", "src/styles/planning.css", "src/styles/squad.css", "src/styles/opponents.css", "src/styles/profile.css", "src/styles/home.css", "src/styles/knowledge.css", "src/styles/login.css", "src/styles/register.css", "src/styles/access.css", "src/styles/club.css", "src/styles/export.css", "src/styles/settings.css", "src/styles/search.css", "src/styles/sign-out.css", "src/styles/staff-account.css", "src/styles/styleguide.css", "src/styles/team-choice.css", "src/styles/welcome.css", "src/styles/field-tests.css", "src/styles/measurement-plan.css", "src/styles/member-view.css", "src/styles/team-analysis.css"]
+            "styles": ["src/styles.css", "src/styles/ui.css", "src/styles/shell.css", "src/styles/event-rating.css", "src/styles/events.css", "src/styles/live.css", "src/styles/lineup.css", "src/styles/planning.css", "src/styles/squad.css", "src/styles/opponents.css", "src/styles/profile.css", "src/styles/home.css", "src/styles/knowledge.css", "src/styles/login.css", "src/styles/register.css", "src/styles/access.css", "src/styles/club.css", "src/styles/export.css", "src/styles/settings.css", "src/styles/customize.css", "src/styles/search.css", "src/styles/sign-out.css", "src/styles/staff-account.css", "src/styles/styleguide.css", "src/styles/team-choice.css", "src/styles/welcome.css", "src/styles/field-tests.css", "src/styles/measurement-plan.css", "src/styles/member-view.css", "src/styles/team-analysis.css"]
           },
           "configurations": {
             "production": {

@@ -13,6 +13,7 @@ import { MeasurementsService } from '../../core/records/measurements.service';
 import { PlansService } from '../../core/records/plans.service';
 import { RecordsStateService } from '../../core/records/records-state.service';
 import { SessionService } from '../../core/auth/session.service';
+import { AppModulesService } from '../../core/modules/app-modules.service';
 import { SyncService } from '../../core/shell/sync.service';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
@@ -45,6 +46,8 @@ export class ProfileExtras {
   private readonly measurementsService = inject(MeasurementsService);
   private readonly sync = inject(SyncService);
   private readonly session = inject(SessionService);
+  /** Feldtests und Reife-Kompass kann der Trainer für sich ausblenden (SCRUM-479); andere Rollen sehen immer alles. */
+  protected readonly modules = inject(AppModulesService);
 
   /** Anzeigeseitig: nur Trainer sehen Schaltflächen zum Ändern. */
   readonly editable = input(true);
