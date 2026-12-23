@@ -40,6 +40,7 @@ import { SquadService } from '../../core/player/squad.service';
 import { SyncService } from '../../core/shell/sync.service';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
+import { InfoButton } from '../../ui/info-button/info-button';
 import { SectionHead } from '../../ui/section-head/section-head';
 import { Status } from '../../ui/status/status';
 import { GrowthLoadCard } from './growth-load-card';
@@ -64,7 +65,7 @@ import { healthLockedMessage, mayStoreHealth } from '../../core/player/consent';
 /** Spielerprofil (Figma: Profil Desktop/Handy): Kopfbereich, Notenverlauf, Kompetenzprofil, Verfügbarkeit, Statistik, Eventhistorie. */
 @Component({
   selector: 'app-profile',
-  imports: [Button, Card, Status, ProfileExtras, LoadReportAction, LoadCurveCard, GrowthLoadCard, ConsentPanel, GradeReleasePanel, SelfReportHistory, LearningSummary, CohortCard, GradeTrendCard, CompetenceCard, TacticDiagnosticsCard, BehaviorObservationsCard, ComplaintSignal, LoadExplanationCard, ExtraSessionsCard, SelfAssessmentCard, SectionHead],
+  imports: [Button, Card, InfoButton, Status, ProfileExtras, LoadReportAction, LoadCurveCard, GrowthLoadCard, ConsentPanel, GradeReleasePanel, SelfReportHistory, LearningSummary, CohortCard, GradeTrendCard, CompetenceCard, TacticDiagnosticsCard, BehaviorObservationsCard, ComplaintSignal, LoadExplanationCard, ExtraSessionsCard, SelfAssessmentCard, SectionHead],
   templateUrl: './profile.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -82,6 +83,7 @@ export class Profile implements OnInit {
   protected readonly sync = inject(SyncService);
   private readonly session = inject(SessionService);
   private readonly team = inject(CurrentTeam);
+  protected readonly trainerArea = this.team.trainerArea;
   /** Bewertungsskala des Teams (SCRUM-188): Schnitte und Verlauf in dieser Skala, jede Bewertung in ihrer eigenen. */
   protected readonly scale = inject(RatingScaleService).scale;
   protected readonly mobile = inject(LayoutService).isMobile;

@@ -11,6 +11,7 @@ import { type EffectiveStatus, effectiveStatus } from '../../core/records/availa
 import { SquadAbsencesService } from '../../core/records/squad-absences.service';
 import { todayIso } from '../../core/shared/dates';
 import { SyncService } from '../../core/shell/sync.service';
+import { CurrentTeam } from '../../core/team/current-team.service';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { Dialog } from '../../ui/dialog/dialog';
@@ -35,6 +36,7 @@ const METRIC_TONES: Readonly<Record<EffectiveStatus, string>> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Squad implements OnInit {
+  protected readonly trainerArea = inject(CurrentTeam).trainerArea;
   protected readonly squad = inject(SquadService);
   protected readonly sync = inject(SyncService);
   private readonly absences = inject(SquadAbsencesService);

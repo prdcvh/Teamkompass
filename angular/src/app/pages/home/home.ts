@@ -59,7 +59,6 @@ export class Home implements OnInit {
   /** Bewertungsskala des Teams (SCRUM-188); Werte und Formkurve rechnen unverändert, nur die Anzeige folgt ihr. */
   private readonly ratingScale = inject(RatingScaleService);
   protected readonly teamName = this.current.name;
-  protected readonly teamId = this.current.id;
 
   protected readonly figures = computed(() => dashboardFigures(this.team.data(), this.team.events(), todayIso()));
   protected readonly board = computed(() =>

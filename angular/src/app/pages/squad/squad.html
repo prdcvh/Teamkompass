@@ -1,12 +1,12 @@
 <section class="page" [attr.data-variant]="mobile() ? 'mobile' : 'desktop'">
   <header class="head">
     <div>
-      <p class="tk-eyebrow">{{ mobile() ? 'Mannschaft' : '1. FC Königstein / Trainerbereich' }}</p>
+      <p class="tk-eyebrow">{{ mobile() ? 'Mannschaft' : trainerArea() }}</p>
       <h1>Kader</h1>
       <p class="meta">{{ squad.players().length }} Spieler</p>
     </div>
     @if (squad.canEdit() && !mobile()) {
-      <button tkButton variant="primary" type="button" (click)="openNew()">+ Spieler anlegen</button>
+      <button tkButton variant="primary" type="button" (click)="openNew()">Spieler anlegen</button>
     }
   </header>
 
@@ -87,7 +87,7 @@
           @if (squad.players().length === 0) {
             <p>Noch keine Spieler im Kader.</p>
             @if (squad.canWrite()) {
-              <button tkButton variant="primary" type="button" (click)="openNew()">+ Spieler anlegen</button>
+              <button tkButton variant="primary" type="button" (click)="openNew()">Spieler anlegen</button>
             }
           } @else {
             <p>Kein Spieler passt zu den Filtern.</p>
@@ -171,7 +171,7 @@
 
   <tk-dialog [open]="deleting() !== null" title="Spieler löschen?" (closed)="cancelDelete()">
     <p>
-      „{{ deleting()?.name }}“ wird mit allen Bewertungen, Entwicklungsplänen, Abwesenheiten und Messwerten gelöscht. Das lässt sich nicht
+      „{{ deleting()?.name }}“ wird mit allen Bewertungen, Förderplänen, Abwesenheiten und Messwerten gelöscht. Das lässt sich nicht
       rückgängig machen.
     </p>
     @if (deleteFailed()) {

@@ -103,7 +103,7 @@ export class ScheduleImportDialog {
     this.reset();
     this.fileName.set(file.name);
     if (file.size > MAX_IMPORT_BYTES) {
-      this.fileError.set('Die Datei ist zu groß für einen Spielplan.');
+      this.fileError.set('Die Datei ist zu groß für einen Spielplan. Bitte wähle eine kleinere.');
       return;
     }
     this.reading.set(true);
@@ -114,7 +114,7 @@ export class ScheduleImportDialog {
         await this.analyze(parseIcs(text, this.ownName()));
       } else await this.analyze(parseSchedule(text));
     } catch {
-      this.fileError.set('Die Datei konnte nicht gelesen werden.');
+      this.fileError.set('Die Datei konnte nicht gelesen werden. Bitte wähle sie noch einmal.');
     } finally {
       this.reading.set(false);
     }
@@ -164,7 +164,7 @@ export class ScheduleImportDialog {
       case 'error':
         return 'Fehler';
       default:
-        return 'Dublette – wird nicht angelegt';
+        return 'Schon vorhanden – wird nicht angelegt';
     }
   }
 

@@ -4,14 +4,15 @@
       <p class="tk-eyebrow">Mannschaft</p>
       <h1>Wissen</h1>
       <div class="muted">
-        Videos, Playlists, Dokumente und Glossar-Begriffe für die Mannschaft, dazu Lernpfade und Situationsrätsel. Nur Trainer sehen diese Seite; Spieler und Eltern sehen nur ihren Lernpfad und die Rätsel in ihrer Ansicht.
+        Videos, Dokumente, Begriffe, Lernpfade und Rätsel – diese Seite sehen nur Trainer.
         <tk-info topic="Wissen">
-          <p>Es wird nur verlinkt; nichts wird hochgeladen. Lernpfade bestehen aus Stufen, Situationsrätsel aus Szene und Frage.</p>
+          <p>Spieler und Eltern sehen in ihrer Ansicht nur ihren Lernpfad und die Rätsel.</p>
+          <p>Du trägst Links ein; Dateien werden nicht hochgeladen. Lernpfade bestehen aus Stufen, Situationsrätsel aus Szene und Frage.</p>
         </tk-info>
       </div>
     </div>
     @if (knowledge.load() === 'ready') {
-      <button tkButton variant="primary" type="button" (click)="openNew()">+ Eintrag anlegen</button>
+      <button tkButton variant="primary" type="button" (click)="openNew()">Eintrag anlegen</button>
     }
   </header>
 
@@ -33,7 +34,7 @@
     <tk-card>
       <div class="empty">
         <p>Noch kein Eintrag angelegt.</p>
-        <button tkButton variant="primary" type="button" (click)="openNew()">+ Eintrag anlegen</button>
+        <button tkButton variant="primary" type="button" (click)="openNew()">Eintrag anlegen</button>
       </div>
     </tk-card>
   } @else {

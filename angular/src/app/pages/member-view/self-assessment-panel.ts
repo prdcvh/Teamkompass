@@ -22,7 +22,7 @@ import { Card } from '../../ui/card/card';
       <tk-card>
         <form class="sa" data-testid="self-assessment" aria-labelledby="sa-title" (submit)="submit($event)">
           <h2 id="sa-title">So sehe ich mich</h2>
-          <p>Vier kurze Sätze über dich. Denk dabei an die letzten Wochen. Du entscheidest, ob und was du antwortest. Es gibt kein Richtig oder Falsch und keine Noten.</p>
+          <p>Vier kurze Sätze über dich und die letzten Wochen. Du entscheidest, ob und was du antwortest. Es gibt kein Richtig oder Falsch und keine Noten.</p>
           <p class="who" data-testid="self-assessment-visibility">
             Das sehen du und deine Trainer. Wichtig: Wer sich mit einem Zugang für dich anmeldet, zum Beispiel deine Eltern, sieht es auch.
           </p>
@@ -55,7 +55,7 @@ import { Card } from '../../ui/card/card';
                 <button tkButton type="submit" variant="primary" [disabled]="service.saving() || changes().size === 0">{{ service.saving() ? 'Wird gespeichert …' : 'Speichern' }}</button>
                 <small role="status">{{ saved() ? 'Gespeichert.' : '' }}</small>
               </div>
-              <small>Du kannst jede Antwort später ändern oder mit „keine Antwort“ löschen. Gespeichert ist immer nur deine letzte Antwort.</small>
+              <small>Du kannst jede Antwort später ändern oder mit „keine Antwort“ löschen.</small>
             }
             @case ('error') {
               <p class="error" role="alert">{{ service.error() }}</p>

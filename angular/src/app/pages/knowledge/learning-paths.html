@@ -3,22 +3,22 @@
     <div>
       <h2 id="paths-title">Lernpfade</h2>
       <div class="muted">
-        Stufen je Position und Altersklasse. Spieler und Eltern sehen den Pfad und den nächsten Schritt – ohne Noten.
+        Spieler und Eltern sehen ihren Lernpfad und den nächsten Schritt – ohne Noten.
         <tk-info topic="Lernpfade">
-          <p>Jede Stufe hat eine kurze Einheit (3–5 Minuten) und eine Aufgabe für zu Hause.</p>
+          <p>Ein Lernpfad gilt für eine Position und Altersklasse. Jede Stufe hat eine kurze Einheit (3–5 Minuten) und eine Aufgabe für zu Hause.</p>
           <p>Du bestätigst, wenn ein Spieler eine Stufe beherrscht.</p>
         </tk-info>
       </div>
     </div>
     @if (learning.load() === 'ready') {
-      <button tkButton variant="primary" type="button" (click)="openNew()">+ Lernpfad anlegen</button>
+      <button tkButton variant="primary" type="button" (click)="openNew()">Lernpfad anlegen</button>
     }
   </div>
 
   @switch (learning.load()) {
     @case ('denied') {
       <div class="notice" role="status">
-        <p>Lernpfade sind in diesem Team noch nicht freigeschaltet. Sie gehen, sobald die neuen Zugriffsregeln veröffentlicht sind.</p>
+        <p>Lernpfade sind in diesem Team noch nicht freigeschaltet.</p>
       </div>
     }
     @case ('error') {
@@ -32,7 +32,7 @@
         <tk-card>
           <div class="empty">
             <p>Noch kein Lernpfad angelegt.</p>
-            <button tkButton variant="primary" type="button" (click)="openNew()">+ Lernpfad anlegen</button>
+            <button tkButton variant="primary" type="button" (click)="openNew()">Lernpfad anlegen</button>
           </div>
         </tk-card>
       } @else {

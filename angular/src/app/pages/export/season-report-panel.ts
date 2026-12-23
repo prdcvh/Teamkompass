@@ -31,7 +31,7 @@ import { InfoButton } from '../../ui/info-button/info-button';
   template: `
     @if (allowed()) {
       <h2>Saisonbericht (PDF)</h2>
-      <p class="muted">Anwesenheit, Entwicklung des Kompetenzprofils, erreichte Förderziele, Lernpfad-Stufen und ein Kommentar des Trainers – für einen Spieler oder das ganze Team.</p>
+      <p class="muted">Anwesenheit, Entwicklung, Förderziele und Lernpfad – für einen Spieler oder das ganze Team.</p>
       <div>
         <button tkButton type="button" [disabled]="players().length === 0" (click)="openDialog()">Saisonbericht zusammenstellen …</button>
       </div>
@@ -90,10 +90,10 @@ import { InfoButton } from '../../ui/info-button/info-button';
             }
             <!-- SCRUM-471: je Datenschutzhinweis ein kurzer Satz sichtbar am Feld, das Ausführliche hinter „?“. -->
             <div class="muted hint">
-              <span id="season-comment-hint">Der Kommentar wird nicht gespeichert; private Notizen und Rückmeldungen kommen nie in den Bericht.</span>&ngsp;
+              <span id="season-comment-hint">Der Kommentar wird nicht gespeichert; interne Notizen und Rückmeldungen kommen nie in den Bericht.</span>&ngsp;
               <tk-info topic="Was steht vom Trainer im Bericht?">
                 <p>Den Kommentar schreibst du nur für diesen Bericht. Er wird nicht gespeichert: Beim nächsten Öffnen ist das Feld wieder leer.</p>
-                <p>Private Trainer-Notizen und die Rückmeldungen zu einzelnen Terminen stehen nie im Bericht.</p>
+                <p>Interne Notizen und die Rückmeldungen zu einzelnen Terminen stehen nie im Bericht.</p>
               </tk-info>
             </div>
             <label class="check">
@@ -214,7 +214,7 @@ export class SeasonReportPanel implements OnInit {
       const logo = this.current.logoSrc();
       this.files.print(seasonReportsHtml(reports, logo ? new URL(logo, document.baseURI).href : ''), SEASON_REPORT_CSS);
       this.workspace.record(chosen.length === 1 ? `Saisonbericht als PDF vorbereitet (${chosen[0].name})` : `Saisonbericht als PDF vorbereitet (${chosen.length} Spieler)`);
-      this.done.set('Der Druckdialog wurde geöffnet – dort „Als PDF speichern“ wählen.');
+      this.done.set('Wähle beim Drucken „Als PDF speichern“.');
       this.open.set(false);
     } catch {
       this.error.set('Der Bericht konnte nicht erstellt werden. Bitte erneut versuchen.');

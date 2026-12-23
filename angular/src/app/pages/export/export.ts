@@ -180,7 +180,7 @@ export class Export implements OnInit, OnDestroy {
       extraSessions: await readExtraSessionDocs(this.extraSessionsApi, players.map((player) => player.id)),
     });
     this.files.saveText(exportFileName(now), JSON.stringify(data, null, 2));
-    this.workspace.record('Teamdaten als JSON exportiert');
+    this.workspace.record('Sicherung heruntergeladen');
     this.done.set('Die Sicherung wurde heruntergeladen.');
   }
 
@@ -235,7 +235,7 @@ export class Export implements OnInit, OnDestroy {
       PROFILE_REPORT_CSS,
     );
     this.workspace.record(`Spielerprofil als PDF vorbereitet (${player.name})`);
-    this.done.set('Der Druckdialog wurde geöffnet – dort „Als PDF speichern“ wählen.');
+    this.done.set('Wähle beim Drucken „Als PDF speichern“.');
   }
 
   /** Liest und prüft die gewählte Datei und zeigt die Zusammenfassung. Geschrieben wird erst nach der Bestätigung. */
@@ -255,7 +255,7 @@ export class Export implements OnInit, OnDestroy {
     try {
       raw = JSON.parse(await file.text());
     } catch {
-      this.importError.set('Die Datei konnte nicht gelesen werden. Bitte eine mit „Sicherung herunterladen“ erstellte .json-Datei wählen. Es wurde nichts geändert.');
+      this.importError.set('Die Datei konnte nicht gelesen werden. Bitte wähle eine Datei, die du mit „Sicherung herunterladen“ gespeichert hast. Es wurde nichts geändert.');
       return;
     }
     const check = validateBackup(raw);

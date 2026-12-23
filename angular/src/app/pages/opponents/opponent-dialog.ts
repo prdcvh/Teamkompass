@@ -40,7 +40,7 @@ export class OpponentDialog {
   protected readonly draft = signal<OpponentDraft>(emptyDraft());
   protected readonly errors = signal<OpponentErrors>({});
   protected readonly editing = computed(() => this.opponent() !== null);
-  protected readonly title = computed(() => (this.editing() ? 'Gegner bearbeiten' : 'Gegner erfassen'));
+  protected readonly title = computed(() => (this.editing() ? 'Gegner bearbeiten' : 'Gegner anlegen'));
 
   constructor() {
     // Beim Öffnen frisch befüllen: bearbeiten = Werte des Gegners, anlegen = leer.

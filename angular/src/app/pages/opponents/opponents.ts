@@ -7,6 +7,7 @@ import { type Opponent, detailsOf, filterOpponents, formatDate, opponentRecord, 
 import { OpponentsService } from '../../core/opponents/opponents.service';
 import { SessionService } from '../../core/auth/session.service';
 import { SyncService } from '../../core/shell/sync.service';
+import { CurrentTeam } from '../../core/team/current-team.service';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { Dialog } from '../../ui/dialog/dialog';
@@ -21,6 +22,7 @@ import { OpponentDialog } from './opponent-dialog';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Opponents implements OnInit {
+  protected readonly trainerArea = inject(CurrentTeam).trainerArea;
   protected readonly opponents = inject(OpponentsService);
   protected readonly sync = inject(SyncService);
   private readonly eventsService = inject(EventsService);

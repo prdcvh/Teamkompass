@@ -3,10 +3,10 @@
     <div>
       <p class="tk-eyebrow">Mannschaft</p>
       <h1>Planung</h1>
-      <p class="muted">Feste Trainingstage als Serie mit Enddatum. Beim Speichern entstehen die Trainings in der Eventliste.</p>
+      <p class="muted">Für feste Trainingstage: Aus einer Serie entstehen die Trainings in der Eventliste.</p>
     </div>
     @if (planning.load() === 'ready') {
-      <button tkButton variant="primary" type="button" (click)="openNew()">+ Serie anlegen</button>
+      <button tkButton variant="primary" type="button" (click)="openNew()">Serie anlegen</button>
     }
   </header>
 
@@ -34,7 +34,7 @@
       <tk-card>
         <div class="empty">
           <p>Noch keine Serie angelegt.</p>
-          <button tkButton variant="primary" type="button" (click)="openNew()">+ Serie anlegen</button>
+          <button tkButton variant="primary" type="button" (click)="openNew()">Serie anlegen</button>
         </div>
       </tk-card>
     } @else {
@@ -56,9 +56,9 @@
 
     <div class="section-head">
       <h2>Pausen</h2>
-      <button tkButton size="sm" type="button" (click)="openNewBreak()">+ Pause anlegen</button>
+      <button tkButton size="sm" type="button" (click)="openNewBreak()">Pause anlegen</button>
     </div>
-    <p class="muted">Ferien, Winter- und Sommerpausen. Beim Speichern werden alle Trainings in diesem Zeitraum gelöscht, auch bewertete, und es entstehen dort keine Serien-Trainings. Spiele bleiben bestehen.</p>
+    <p class="muted">Beim Speichern einer Pause werden alle Trainings darin gelöscht, auch bewertete – Spiele bleiben.</p>
     @if (planning.breaks().length === 0) {
       <tk-card>
         <div class="empty">
@@ -88,7 +88,7 @@
   @if (settings.load() === 'ready') {
     <tk-school-holidays-hint [state]="settings.federalState()" />
   } @else if (settings.load() === 'error') {
-    <p class="muted" role="status">Schulferien: Das Bundesland aus den Einstellungen konnte nicht geladen werden.</p>
+    <p class="muted" role="status">Schulferien: Das Bundesland konnte nicht geladen werden. Bitte lade die Seite neu.</p>
   }
 </section>
 

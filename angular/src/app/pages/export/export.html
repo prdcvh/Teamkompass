@@ -2,7 +2,7 @@
   <header class="head">
     <p class="tk-eyebrow">TeamKompass</p>
     <h1>Daten exportieren</h1>
-    <p class="muted">Sicherung als Datei, Spielerprofil und Saisonbericht als PDF. Nur für Trainer.</p>
+    <p class="muted">Sicherung als Datei, Spielerprofil und Saisonbericht als PDF.</p>
   </header>
 
   @if (!isTrainer()) {
@@ -20,12 +20,12 @@
     } @else {
       <tk-card>
         <div class="panel">
-          <h2>Sicherung (JSON)</h2>
+          <h2>Sicherung</h2>
           <div class="muted">
-            Alle Teamdaten in einer Datei, ohne interne Trainer-Notizen. Die Datei enthält persönliche Daten und Gesundheitsdaten: sicher aufbewahren und nicht weitergeben.
-            Gemeldete Beschwerden (Schmerzen mit Körperstelle, krank) fehlen absichtlich: Diese Gesundheitsangaben sollen nicht unnötig in einer Datei auf dem Rechner liegen.
+            Enthält persönliche Daten und Gesundheitsdaten: sicher aufbewahren und nicht weitergeben. Interne Notizen und gemeldete Beschwerden sind nicht dabei.
             <tk-info topic="Was steht in der Sicherung?">
               <p>Spieler, Events mit allen Bewertungen, Förderpläne, Abwesenheiten, Messwerte, Angaben nach dem Termin (Anstrengung, Befinden ohne Beschwerden), Reife-Angaben und Gegnerprofile.</p>
+              <p>Gemeldete Beschwerden (Schmerzen mit Körperstelle, krank) fehlen absichtlich: Diese Gesundheitsangaben sollen nicht unnötig in einer Datei auf dem Rechner liegen.</p>
               <p>Die Selbsteinschätzung der Spieler fehlt absichtlich: Sie ist nur für den Spieler und seine Trainer in der App gedacht und ließe sich auch nicht wieder einspielen.</p>
               <p>Anstrengung und Befinden stehen nur zum Nachlesen in der Datei: Sie lassen sich zurzeit nicht wieder einspielen.</p>
             </tk-info>
@@ -40,10 +40,10 @@
         <div class="panel">
           <h2>Sicherung einspielen</h2>
           <div class="muted">
-            Spielt eine Sicherungsdatei (JSON) wieder ein. Es wird nichts gelöscht; vorher siehst du eine Zusammenfassung und bestätigst.
+            Holt Daten aus einer Sicherung zurück. Nichts wird gelöscht; vorher siehst du eine Zusammenfassung.
             <tk-info topic="Sicherung einspielen">
               <p>Die Datei stammt aus „Sicherung herunterladen“ dieser oder der bisherigen App. Sie wird zuerst geprüft.</p>
-              <p>Einträge mit gleicher Kennung werden aktualisiert, neue ergänzt, alles andere bleibt erhalten.</p>
+              <p>Einträge, die es schon gibt, bekommen den Stand aus der Sicherung. Fehlende werden ergänzt, alles andere bleibt erhalten.</p>
               <p>Anstrengung und Befinden nach Terminen werden zurzeit nicht zurückgeholt. Diese Angaben können nur Spieler und Eltern selbst eintragen.</p>
             </tk-info>
           </div>
@@ -63,7 +63,7 @@
       <tk-card>
         <div class="panel">
           <h2>Spielerprofil als PDF</h2>
-          <p class="muted">Kompakter Bericht mit Kennzahlen, Kompetenzprofil und Bestleistungen. Im Druckdialog „Als PDF speichern“ wählen.</p>
+          <p class="muted">Kennzahlen, Kompetenzprofil und Bestleistungen. Wähle beim Drucken „Als PDF speichern“.</p>
           <label class="field">
             <span>Spieler</span>
             <select class="tk-input" [disabled]="players().length === 0" (change)="pick($event)">
@@ -116,7 +116,7 @@
       <p>Nichts wird gelöscht: Einträge, die nicht in der Sicherung stehen, bleiben erhalten.</p>
       @if (pending.overwrites > 0) {
         <p class="warn">
-          Achtung: Vorhandene Einträge mit gleicher Kennung werden mit dem Stand aus der Sicherung überschrieben. Tipp: vorher „Sicherung herunterladen“, um den aktuellen Stand zu sichern.
+          Achtung: Einträge, die es schon gibt, werden mit dem Stand aus der Sicherung überschrieben. Tipp: Lade vorher eine aktuelle Sicherung herunter.
         </p>
       }
       <div class="confirm-actions">

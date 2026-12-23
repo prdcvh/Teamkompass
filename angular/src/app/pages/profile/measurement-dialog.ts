@@ -27,7 +27,7 @@ function nowTime(now = new Date()): string {
     <tk-dialog [open]="open()" [title]="title()" (closed)="closed.emit()">
       <form (submit)="submit($event)" novalidate>
         @if (draft().legacy) {
-          <p class="hint legacy">Bestandsmessung – Messqualität nicht dokumentiert. Es gibt keine Einzelmessungen dazu; für eine dokumentierte Messung bitte eine neue Messung eintragen.</p>
+          <p class="hint legacy">Ältere Messung – Messqualität nicht dokumentiert. Willst du sie dokumentieren, trage bitte eine neue Messung ein.</p>
         } @else {
           <details class="guide" [open]="!draft().id && !experienced()">
             <summary>So wird gemessen</summary>
