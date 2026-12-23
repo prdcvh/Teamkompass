@@ -19,22 +19,6 @@ tk-behavior-observations-card h2:not(:where(tk-behavior-observation-dialog) *) {
   font-size: var(--tk-text-lg);
 }
 
-/* Kopfzeile der Karte, nicht die des Aufklappers (tk-disclosure, SCRUM-459). */
-tk-behavior-observations-card .head:not(:where(tk-disclosure > .toggle) *) {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--tk-space-2);
-}
-
-tk-behavior-observations-card .title-row {
-  display: flex;
-  align-items: center;
-  gap: var(--tk-space-2);
-  min-width: 0;
-}
-
 /* Erklärung im Info-Dialog (SCRUM-450). */
 tk-behavior-observations-card tk-info p {
   color: var(--tk-ink);

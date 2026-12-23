@@ -26,6 +26,7 @@ import { Card } from '../../ui/card/card';
 import { Disclosure } from '../../ui/disclosure/disclosure';
 import { EmptyState } from '../../ui/empty-state/empty-state';
 import { InfoButton } from '../../ui/info-button/info-button';
+import { SectionHead } from '../../ui/section-head/section-head';
 import { GrowthReviewDialog } from './growth-review-dialog';
 
 /**
@@ -39,7 +40,7 @@ import { GrowthReviewDialog } from './growth-review-dialog';
  */
 @Component({
   selector: 'tk-growth-load-card',
-  imports: [Card, Button, Disclosure, EmptyState, GrowthReviewDialog, InfoButton],
+  imports: [Card, Button, Disclosure, EmptyState, GrowthReviewDialog, InfoButton, SectionHead],
   templateUrl: './growth-load-card.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -90,6 +91,26 @@ export class GrowthLoadCard {
     const status = this.growthLoad();
     return status ? growthLoadDetail(status) : '';
   });
+  /** Kurve lädt noch (Einheiten außerhalb des Teams). */
+  readonly curvePending = input(false);
+  /** Noch nicht alles geladen: dann nichts über fehlende Daten behaupten (SCRUM-482). */
+  protected readonly loading = computed(() => !this.records.ready() || this.curvePending() || !(this.reports.wellnessReadable() || this.reports.wellnessFailed()));
+  /** Nichts zu zeigen und kein Hinweis offen: nur die Statuszeile. Offene oder dokumentierte Prüfungen und Fehler bleiben immer sichtbar. */
+  protected readonly empty = computed(
+    () =>
+      !this.loading() &&
+      !this.chart() &&
+      this.rows().length === 0 &&
+      !this.hint() &&
+      (!this.reviews.visible() || this.reviews.state() === 'ready') &&
+      !this.growthLoad() &&
+      this.reviewList().length === 0,
+  );
+  protected readonly emptyText = computed(() =>
+    this.wellness() === null
+      ? `Keine Daten aus den letzten ${OVERVIEW_DAYS} Tagen (Größe, Belastung); Befinden nicht freigegeben oder nicht lesbar`
+      : `Keine Daten aus den letzten ${OVERVIEW_DAYS} Tagen (Größe, Belastung, Befinden)`,
+  );
   protected readonly plans = this.records.plans;
   /** Prüfungen, jüngste zuerst, mit dem Schwerpunkt des Förderplans. */
   protected readonly reviewList = computed(() => {

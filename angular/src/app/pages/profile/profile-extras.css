@@ -9,13 +9,6 @@
   gap: var(--tk-space-3);
 }
 
-:is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .block-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--tk-space-3);
-}
-
 :is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) h2:not(:where(tk-field-test-card, tk-growth-velocity-card, tk-plan-dialog, tk-absence-dialog, tk-measurement-dialog, tk-dialog > dialog > .panel > header) *) {
   margin: 0;
   font-size: var(--tk-text-lg);

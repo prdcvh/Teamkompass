@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { LayoutService } from '../../core/shell/layout.service';
+import { TeamSettingsService } from '../../core/team-settings/team-settings.service';
 import { SessionService } from '../../core/auth/session.service';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
 import { TeamAnalysis, formatGoals, formatRecord } from './team-analysis';
@@ -62,6 +63,29 @@ describe('TeamAnalysis (Teamanalyse)', () => {
     expect(goal.textContent).toContain('keine Rangliste');
   });
 
+  it('ohne Teamziel: Statuszeile „Nicht eingerichtet“ hinter den Auswertungen, erst nach dem Laden (SCRUM-482)', async () => {
+    const fixture = await render();
+    await ready(fixture);
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(root(fixture).querySelector('[data-testid="team-goal-missing"]')).not.toBeNull();
+    });
+    const row = root(fixture).querySelector('[data-testid="team-goal-missing"]')!;
+    expect(row.getAttribute('data-kind')).toBe('setup');
+    expect(row.querySelector('.status')?.textContent).toMatch(/^Nicht eingerichtet: kein Ziel für /);
+    expect(row.querySelector('a')?.getAttribute('href')).toBe('/einstellungen');
+    expect(root(fixture).querySelector('[data-testid="team-goal"]')).toBeNull();
+    expect(root(fixture).querySelector('.insights')!.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // Solange die Einstellungen laden, wird nichts über das Ziel behauptet; ein Fehler heißt Fehler.
+    const settings = TestBed.inject(TeamSettingsService);
+    settings.load.set('loading');
+    fixture.detectChanges();
+    expect(root(fixture).querySelector('[data-testid="team-goal-missing"]')).toBeNull();
+    settings.load.set('error');
+    fixture.detectChanges();
+    expect(root(fixture).querySelector('[data-testid="team-goal-missing"] .status')?.textContent).toBe('Fehler: Die Einstellung konnte nicht geladen werden');
+  });
+
   it('doppelt eingetragenes Spiel: Kennzahlen zählen einmal, mit Hinweis (SCRUM-497)', async () => {
     const fixture = await render('trainer', false, true, (fb) => {
       const game = { ...fb.events.events.get('e1'), date: '2026-09-08', startTime: '15:00' };
@@ -96,7 +120,8 @@ describe('TeamAnalysis (Teamanalyse)', () => {
     expect(root(fixture).querySelectorAll('svg.chart .dot')).toHaveLength(2);
     // Überschriften der Seite; die Info-Fenster (SCRUM-452) bringen eigene Überschriften mit und zählen nicht.
     const headings = [...root(fixture).querySelectorAll('h2')].filter((h) => !h.closest('dialog')).map((h) => h.textContent);
-    expect(headings.filter((heading) => !heading?.startsWith('Teamziel'))).toEqual(['Teamform', 'Nützliche Kennzahlen', 'Geburtsquartale', 'Positionsabdeckung', 'Trainingsfokus', 'Entwicklungsansicht: Geburtsquartal und Reife', 'Vereinsvergleich']);
+    // Vereinsvergleich ist hier nicht eingeschaltet: Der Bereich fehlt ganz (SCRUM-482).
+    expect(headings.filter((heading) => !heading?.startsWith('Teamziel'))).toEqual(['Teamform', 'Nützliche Kennzahlen', 'Geburtsquartale', 'Positionsabdeckung', 'Trainingsfokus', 'Entwicklungsansicht: Geburtsquartal und Reife']);
     expect(text(fixture)).toContain('Umschalten (Einheiten)');
     // Knapp besetzte Positionen (SCRUM-452): Anzahl sichtbar, alle Positionen aufklappbar, neutral markiert.
     const thin = root(fixture).querySelector('[data-insight="kaderstruktur"] tk-name-list');
@@ -148,14 +173,23 @@ describe('TeamAnalysis (Teamanalyse)', () => {
   it('zeigt ohne Daten leere Zustände statt Fehlern', async () => {
     const fixture = await render('trainer', false, false);
     await ready(fixture);
-    expect(root(fixture).querySelector('svg.chart')?.getAttribute('aria-label')).toBe('Noch keine Teamnoten vorhanden');
+    // Leere Abschnitte sind Statuszeilen, fehlende Werte „–“ statt 0 (SCRUM-482).
+    const status = (heading: string) => [...root(fixture).querySelectorAll('tk-section-head')].find((head) => head.querySelector('h2')?.textContent === heading)?.querySelector('.status')?.textContent;
+    expect(status('Teamform')).toBe('Noch keine Teamnoten');
+    expect(status('Geburtsquartale')).toBe('Noch kein Geburtsdatum im Kader');
+    expect(status('Positionsabdeckung')).toBe('Noch keine Spieler im Kader');
+    expect(status('Trainingsfokus')).toBe('Noch kein Training mit Fokus');
+    expect(root(fixture).querySelector('svg.chart')).toBeNull();
+    expect(root(fixture).querySelector('.bars')).toBeNull();
+    const cards = Object.fromEntries([...root(fixture).querySelectorAll('.stat')].map((el) => [el.querySelector('span')?.textContent, el.querySelector('strong')?.textContent]));
+    expect(cards).toMatchObject({ Bilanz: '–', Torverhältnis: '–', Teilnahmequote: '–', 'Training BB/GGB': '–', 'Training Umschalten': '–', 'Geburten Q1/Q2': '–', 'Geburten Q3/Q4': '–' });
     expect(text(fixture)).toContain('Noch keine Bewertungen.');
     expect(text(fixture)).toContain('Noch keine Spieler im Kader.');
-    expect(text(fixture)).toContain('keine auffälligen Lücken');
-    expect(text(fixture)).toContain('Kein Warnhinweis in den erfassten Daten – keine Garantie');
-    expect(text(fixture)).toContain('Knapp besetzt: keine auffälligen Lücken');
+    // Ohne Spieler wurde nichts geprüft: keine Entwarnung.
+    expect(text(fixture)).not.toContain('keine auffälligen Lücken');
+    expect(text(fixture)).not.toContain('Kein Warnhinweis');
     expect(root(fixture).querySelector('[data-test="load-unknown"]')).toBeNull();
-    expect(root(fixture).querySelectorAll('.insight-empty')).toHaveLength(2);
+    expect(root(fixture).querySelectorAll('.insight-empty')).toHaveLength(5);
   });
 
   it('Belastung: Spieler ohne aktuelle Angaben stehen als „Noch nicht beurteilbar“ da, nicht als Entwarnung (SCRUM-269)', async () => {

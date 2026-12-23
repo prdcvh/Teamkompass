@@ -27,7 +27,8 @@ tk-schedule-import-dialog .error {
   font-weight: 600;
 }
 
-tk-schedule-import-dialog .done,
+/* Nur die Meldungen: „.done“ allein träfe auch „Verstanden“ im Info-Dialog (SCRUM-470). */
+tk-schedule-import-dialog p.done,
 tk-schedule-import-dialog .summary {
   margin: var(--tk-space-3) 0 var(--tk-space-2);
   font-weight: 600;

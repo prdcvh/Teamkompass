@@ -39,6 +39,24 @@ export class SelfReportsApi {
     );
   }
 
+  /** Höchstens eine Angabe, ohne Zeitfenster: ist noch etwas gespeichert? (SCRUM-509, nur Trainer) */
+  async watchAnySelfReport(
+    playerId: string,
+    kind: SelfReportKind,
+    onData: (docs: RawDoc[], meta: SnapshotMeta) => void,
+    onError: (error: unknown) => void,
+  ): Promise<() => void> {
+    const teamId = this.team.id(); // beim Aufruf, nicht erst nach dem Warten (SCRUM-520)
+    const { db } = await this.connection.get();
+    const { collection, limit, onSnapshot, query } = await import('firebase/firestore');
+    return onSnapshot(
+      query(collection(db, 'teams', teamId, 'players', playerId, kind), limit(1)),
+      { includeMetadataChanges: true },
+      (snapshot) => onData(snapshot.docs.map((entry) => ({ id: entry.id, data: entry.data() })), { fromCache: snapshot.metadata.fromCache, hasPendingWrites: snapshot.metadata.hasPendingWrites }),
+      onError,
+    );
+  }
+
   /** Einmaliges Lesen aller Angaben eines Spielers (Datenexport, SCRUM-280); nur Trainer dürfen alle lesen. */
   async readSelfReports(playerId: string, kind: SelfReportKind): Promise<RawDoc[]> {
     const { db } = await this.connection.get();

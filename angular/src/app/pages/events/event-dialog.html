@@ -71,7 +71,7 @@
       @if (draft().locationCoords; as coords) {
         <p class="place-chosen">Ort gewählt: <strong>{{ coords.name }}</strong> – Koordinaten gespeichert, das Wetter kann angezeigt werden.</p>
       } @else {
-        <p class="hint home-hint">Ohne gewählten Ort zeigt das Wetter den Standardort {{ homeName }}. Für Auswärtsorte „Ort suchen“ nutzen.</p>
+        <p class="hint home-hint">Ohne gewählten Ort gilt das Wetter für {{ homeName }} – auswärts „Ort suchen“.</p>
       }
       <div class="place-actions">
         <button tkButton type="button" variant="neutral" class="search-place" [disabled]="!canSearch()" (click)="searchPlaces()">
@@ -152,7 +152,7 @@
       name="exertion"
       kind="exertion"
       label="Geplante Anstrengung (Wert des Trainerteams, 0–10)"
-      hint="Wie anstrengend soll die Einheit für die Spieler sein – bzw. wie schätzt ihr sie ein? Spieler können nach dem Termin ihre eigene Anstrengung angeben; die zählt dann für sie."
+      hint="Spieler können nach dem Termin ihre eigene Anstrengung angeben; die zählt dann für sie."
       [options]="exertions"
       [value]="draft().exertion"
       (valueChange)="patch({ exertion: $event ?? draft().exertion })"
@@ -285,10 +285,14 @@
           (input)="patch({ notes: value($event) })"
         ></textarea>
       </label>
-      <p class="hint notes-hint" id="notes-hint">
-        Für alle Teammitglieder sichtbar (Spieler, Eltern, Medizin-Zugang) – bitte keine Gesundheitsangaben (z.&nbsp;B.
-        Verletzungen, Krankheiten) eintragen. Dafür gibt es Abwesenheiten und die „Interne Notiz (nur Trainer)“ bei der Bewertung.
-      </p>
+      <!-- SCRUM-470: der Datenschutzhinweis bleibt sichtbar; wohin solche Angaben gehören, steht hinter „?“. -->
+      <div class="hint">
+        <span id="notes-hint">
+          Für alle Teammitglieder sichtbar (Spieler, Eltern, Medizin-Zugang) – bitte keine Gesundheitsangaben (z.&nbsp;B.
+          Verletzungen, Krankheiten) eintragen.
+        </span>
+        <tk-info topic="Wohin mit Gesundheitsangaben?">Dafür gibt es Abwesenheiten und die „Interne Notiz (nur Trainer)“ bei der Bewertung.</tk-info>
+      </div>
       @if (errors().notes) {
         <span class="error" id="err-notes" role="alert">{{ errors().notes }}</span>
       }

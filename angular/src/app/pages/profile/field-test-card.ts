@@ -12,6 +12,7 @@ import { formatDate } from '../../core/shared/dates';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { Dialog } from '../../ui/dialog/dialog';
+import { SectionHead } from '../../ui/section-head/section-head';
 
 /**
  * Feldtests im Spielerprofil (SCRUM-263): je Test die Ergebnisse, neueste zuerst, mit Rohwerten aller Versuche, der
@@ -25,20 +26,17 @@ import { Dialog } from '../../ui/dialog/dialog';
  */
 @Component({
   selector: 'tk-field-test-card',
-  imports: [Button, Card, Dialog, RouterLink],
+  imports: [Button, Card, Dialog, RouterLink, SectionHead],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="ft-block" aria-labelledby="field-tests-title">
-      <div class="ft-head">
-        <h2 id="field-tests-title">Feldtests</h2>
+      <tk-section-head heading="Feldtests" headingId="field-tests-title" framed [status]="service.history().length === 0 ? 'Noch kein Feldtest eingetragen' : ''">
         @if (canEdit()) {
           <a tkButton size="sm" routerLink="/feldtests">+ Testtermin</a>
         }
-      </div>
-      <tk-card>
-        @if (service.history().length === 0) {
-          <p class="muted pad">Noch keine Feldtests für diesen Spieler eingetragen.</p>
-        } @else {
+      </tk-section-head>
+      @if (service.history().length > 0) {
+        <tk-card>
           <p class="muted pad note">Jeder Test steht für sich – aus Feldtests wird keine Gesamtnote gebildet.</p>
           @for (group of service.history(); track group.protocolId) {
             <div class="group" [attr.data-protocol]="group.protocolId">
@@ -114,8 +112,8 @@ import { Dialog } from '../../ui/dialog/dialog';
               </ul>
             </div>
           }
-        }
-      </tk-card>
+        </tk-card>
+      }
     </section>
 
     <!-- Nur solange ein Löschen offen ist: sonst stünde eine zweite Bestätigung neben der der Messwerte im Profil. -->

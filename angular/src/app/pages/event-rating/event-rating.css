@@ -106,40 +106,32 @@ app-event-rating .progress[data-complete='true'] .track span {
   background: var(--tk-green);
 }
 
-app-event-rating .table-wrap {
-  max-height: 70vh;
-  overflow: auto;
-}
-
-/* Die Matrix passt in die Breite (kein seitliches Scrollen): feste Spaltenanteile, Texte und Auswahlfelder schrumpfen bzw. brechen um. */
+/*
+ * Tabelle am Desktop (SCRUM-480): kein eigener Scrollbereich – die Seite scrollt, Leiste und Spaltenüberschriften bleiben
+ * oben stehen. Feste Breiten für alles außer dem Namen; kein seitliches Scrollen ab 1024 px.
+ */
 app-event-rating table {
   width: 100%;
   border-collapse: collapse;
   table-layout: fixed;
 }
 
-app-event-rating .col-player { width: 15%; }
-app-event-rating .col-attendance { width: 14%; }
-app-event-rating .col-total { width: 7%; }
-app-event-rating .col-grade { width: 7%; }
-app-event-rating .col-count { width: 5.5%; }
-app-event-rating .col-note { width: 15%; }
-
-/* Training (SCRUM-271): eine Minutenspalte mehr, dafür etwas schmalere Kommentarspalten. */
-app-event-rating table:not(.game) .col-note { width: 13%; }
-
-app-event-rating table.game .col-player { width: 13%; }
-app-event-rating table.game .col-attendance { width: 13%; }
-app-event-rating table.game .col-grade { width: 6%; }
-app-event-rating table.game .col-note { width: 10%; }
+app-event-rating .col-attendance { width: 128px; }
+app-event-rating .col-total { width: 56px; }
+app-event-rating .col-grade { width: clamp(94px, 8.8vw, 130px); }
+app-event-rating .col-count { width: clamp(72px, 7.5vw, 104px); }
+app-event-rating .col-note { width: 78px; }
 
 app-event-rating .scale-legend:not(:where(tk-scale *)) {
   margin: 0 0 var(--tk-space-2);
   font-size: 0.85rem;
 }
 
+/* Oben eckig: in runden Ecken schimmerten beim Scrollen die Zeilen hinter den stehenden Spaltenüberschriften durch. */
 app-event-rating .matrix {
-  padding: var(--tk-space-2);
+  padding: 0 0 var(--tk-space-2);
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
 }
 
 app-event-rating th {
@@ -147,9 +139,9 @@ app-event-rating th {
   color: var(--tk-muted);
   background: var(--tk-surface-2);
   position: sticky;
-  top: 0;
+  top: var(--rating-bar-height, 0);
   z-index: 3;
-  font-size: 10px;
+  font-size: var(--tk-text-xs);
   font-weight: 600;
   letter-spacing: 0;
   line-height: 1.25;
@@ -168,8 +160,23 @@ app-event-rating td {
 
 app-event-rating td .tk-input {
   min-width: 0;
-  padding: 8px 4px;
-  text-overflow: ellipsis;
+  min-height: 34px;
+  padding: 4px 6px;
+}
+
+/* Eigener schmaler Pfeil: so passt „befriedigend“ bzw. „Nicht im Kader“ ohne Abschneiden in die Spalte. */
+app-event-rating td select.tk-input {
+  padding-right: 16px;
+  appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--tk-muted) 50%), linear-gradient(-45deg, transparent 50%, var(--tk-muted) 50%);
+  background-position: right 9px center, right 5px center;
+  background-size: 4px 4px;
+  background-repeat: no-repeat;
+  font-size: var(--tk-text-sm);
+}
+
+app-event-rating td .grade-select {
+  font-size: 12px;
 }
 
 app-event-rating td .number {
@@ -496,25 +503,257 @@ app-event-rating .chip.none[aria-pressed='true'] {
   }
 }
 
-/* Matrix mit Notenstufen: breitere Notenspalten und kleinere Schrift im Auswahlfeld, damit die Wörter möglichst lesbar bleiben; sie passt weiter ohne seitliches Scrollen in die Breite (volles Wort als Tooltip und Vorlesetext). */
-app-event-rating table.words .col-player { width: 13%; }
-app-event-rating table.words .col-attendance { width: 12%; }
-app-event-rating table.words .col-grade { width: 11.5%; }
-app-event-rating table.words .col-note { width: 10%; }
-app-event-rating table.words.game .col-grade { width: 9.5%; }
-app-event-rating table.words.game .col-player { width: 11%; }
-app-event-rating table.words.game .col-attendance { width: 11%; }
-app-event-rating table.words.game .col-total { width: 5%; }
-app-event-rating table.words.game .col-note { width: 6.5%; }
-app-event-rating table.words .grade-select {
-  padding-inline: 6px 2px;
-  font-size: 0.8rem;
-}
-
 /* Gesamtnote aus Altdaten ohne Einzelkriterien (SCRUM-259). */
 app-event-rating .legacy-grade {
   display: block;
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
   font-style: italic;
+}
+
+/* ---- Desktop-Arbeitsbereich (SCRUM-480) ---- */
+
+app-event-rating .details-panel:not([hidden]) {
+  display: contents;
+}
+
+app-event-rating .page[data-variant='desktop'] {
+  gap: var(--tk-space-3);
+  padding: 0;
+}
+
+app-event-rating .page[data-variant='desktop'] > .head {
+  display: flex;
+  gap: var(--tk-space-2) var(--tk-space-4);
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+app-event-rating .page[data-variant='desktop'] > .head > :first-child {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+app-event-rating .page[data-variant='desktop'] h1 {
+  font-size: 22px;
+  line-height: 1.25;
+}
+
+app-event-rating .page[data-variant='desktop'] tk-match-check .box,
+app-event-rating .page[data-variant='desktop'] .rsvp-summary {
+  margin: 0;
+}
+
+app-event-rating .head-actions {
+  display: flex;
+  gap: var(--tk-space-2);
+  align-items: center;
+}
+
+app-event-rating .head-actions .live-start {
+  margin-top: 0;
+}
+
+app-event-rating .details-toggle .chevron {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.15s ease;
+}
+
+app-event-rating .details-toggle[aria-expanded='true'] .chevron {
+  transform: rotate(90deg);
+}
+
+app-event-rating .page[data-variant='desktop'] > .toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  gap: var(--tk-space-2) var(--tk-space-4);
+  padding: var(--tk-space-2) 0;
+  background: var(--tk-bg);
+}
+
+app-event-rating .page[data-variant='desktop'] .progress {
+  flex: 1 1 150px;
+  max-width: 300px;
+}
+
+app-event-rating .page[data-variant='desktop'] .view {
+  flex: 0 1 160px;
+}
+
+app-event-rating .page[data-variant='desktop'] .sync {
+  flex: 1 1 auto;
+  text-align: right;
+}
+
+/* Warnung und Fehler bekommen in der Leiste eine eigene, flache Zeile. */
+app-event-rating .page[data-variant='desktop'] > .toolbar > tk-match-check,
+app-event-rating .page[data-variant='desktop'] .sync[data-state='error'] {
+  flex: 1 1 100%;
+  text-align: left;
+}
+
+app-event-rating .toolbar > tk-match-check:not(:has(.box)) {
+  display: none;
+}
+
+app-event-rating .page[data-variant='desktop'] tk-match-check .box {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--tk-space-3);
+  padding: 4px var(--tk-space-3);
+}
+
+app-event-rating .page[data-variant='desktop'] tk-match-check ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--tk-space-5);
+  margin: 0;
+}
+
+app-event-rating .columns {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  background: var(--tk-field);
+  border-radius: var(--tk-radius-md);
+}
+
+app-event-rating .columns button {
+  min-height: 34px;
+  padding: 0 var(--tk-space-3);
+  color: var(--tk-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--tk-radius-sm);
+  font-size: var(--tk-text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+app-event-rating .columns button[aria-pressed='true'] {
+  color: var(--tk-ink);
+  background: var(--tk-surface);
+  box-shadow: var(--tk-shadow-card);
+}
+
+app-event-rating .matrix th:first-child,
+app-event-rating .matrix td:first-child {
+  padding-left: var(--tk-space-3);
+}
+
+app-event-rating .matrix td {
+  padding-block: 4px;
+}
+
+app-event-rating .matrix td .number {
+  width: 26px;
+  height: 26px;
+}
+
+app-event-rating .matrix .scale-legend {
+  margin: 0;
+  padding: var(--tk-space-2) var(--tk-space-3);
+}
+
+/* Per Tastatur angesprungene Felder nicht unter Leiste und Spaltenüberschriften verstecken. */
+app-event-rating .matrix :is(select, input, button, a) {
+  scroll-margin-block: calc(var(--rating-bar-height, 0px) + 56px) var(--tk-space-4);
+}
+
+app-event-rating .matrix :is(.note-toggle, .link):focus-visible,
+app-event-rating .columns button:focus-visible {
+  outline: 2px solid var(--tk-red);
+  outline-offset: 1px;
+}
+
+app-event-rating .not-needed {
+  color: var(--tk-muted);
+}
+
+app-event-rating .not-needed > span {
+  margin-right: var(--tk-space-2);
+}
+
+app-event-rating .not-needed .link {
+  padding: 4px 0;
+  color: var(--tk-ink);
+  background: none;
+  border: 0;
+  font-size: var(--tk-text-sm);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+app-event-rating .note-toggle {
+  min-height: 34px;
+  width: 100%;
+  padding: 0 4px;
+  color: var(--tk-ink);
+  background: var(--tk-surface);
+  border: 1px solid var(--tk-line);
+  border-radius: var(--tk-radius-md);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+app-event-rating .note-toggle.has-note {
+  color: var(--tk-blue);
+  background: var(--tk-soft-blue);
+  border-color: var(--tk-blue);
+}
+
+app-event-rating .matrix .notes-row td {
+  padding: var(--tk-space-1) var(--tk-space-3) var(--tk-space-3);
+  border-top: 0;
+}
+
+app-event-rating .notes-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--tk-space-3);
+}
+
+@media (min-width: 1200px) {
+  app-event-rating .page[data-variant='desktop'] {
+    padding: 0 var(--tk-space-5);
+  }
+}
+
+/* Schmaler Desktop (ab 1024 px): etwas Seitenrand abgeben, damit Namen und Auswahlwerte ganz lesbar bleiben. */
+@media (max-width: 1199px) {
+  app-event-rating .page[data-variant='desktop'] {
+    margin-inline: -20px;
+  }
+
+  app-event-rating .col-attendance { width: 112px; }
+  app-event-rating .col-total { width: 52px; }
+  app-event-rating .col-grade { width: 99px; }
+  app-event-rating .col-note { width: 64px; }
+
+  app-event-rating .matrix :is(th, td) {
+    padding-inline: 2px;
+  }
+
+  app-event-rating .matrix td select.tk-input {
+    padding: 4px 14px 4px 5px;
+    font-size: 12px;
+  }
+}
+
+/* Touch-Geräte mit breitem Bildschirm: 16-px-Schrift und größere Felder brauchen mehr Platz. */
+@media (pointer: coarse) {
+  app-event-rating td .tk-input,
+  app-event-rating .note-toggle,
+  app-event-rating .not-needed .link,
+  app-event-rating .columns button {
+    min-height: var(--tk-touch);
+  }
+
+  app-event-rating .col-attendance { width: 148px; }
+  app-event-rating .col-grade { width: 132px; }
 }

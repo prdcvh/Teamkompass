@@ -11,6 +11,7 @@ import { Dialog } from '../../ui/dialog/dialog';
 import { Disclosure } from '../../ui/disclosure/disclosure';
 import { EmptyState } from '../../ui/empty-state/empty-state';
 import { InfoButton } from '../../ui/info-button/info-button';
+import { SectionHead } from '../../ui/section-head/section-head';
 import { CompetenceObservationDialog } from './competence-observation-dialog';
 
 /**
@@ -21,29 +22,25 @@ import { CompetenceObservationDialog } from './competence-observation-dialog';
  */
 @Component({
   selector: 'tk-competence-card',
-  imports: [Button, Card, Dialog, Disclosure, EmptyState, InfoButton, CompetenceObservationDialog],
+  imports: [Button, Card, Dialog, Disclosure, EmptyState, InfoButton, SectionHead, CompetenceObservationDialog],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (service.visible()) {
-      <tk-card>
+      <tk-card [class.tk-compact]="empty()">
         <section class="competence" aria-labelledby="competence-title" data-testid="competence-card">
-          <div class="head">
-            <div class="title">
-              <div class="title-row">
-                <h2 id="competence-title">Entwicklungsraster</h2>
+              <tk-section-head heading="Entwicklungsraster" headingId="competence-title" [kind]="revoked() ? 'blocked' : 'none'" [status]="emptyStatus()">
                 <!-- Einleitung auf Abruf (SCRUM-450); Sichtbarkeit, Einwilligung und Datengrundlage bleiben sichtbar. -->
                 <tk-info topic="Was zeigt das Entwicklungsraster?" data-testid="competence-intro">
                   <p>Profil aus Beobachtungen über die Zeit ({{ framework }}) – getrennt von den Eventnoten (Momentaufnahmen je Termin).</p>
                   <p>Je Kriterium zählen die letzten drei Beobachtungen. Bereiche ohne Beobachtung heißen „nicht erhoben“: kein Wert, keine 0.</p>
                   <p>Alle Beobachtungen an einem einzigen Tag ergeben nur eine Momentaufnahme, noch kein Profil.</p>
                 </tk-info>
-              </div>
-              <p class="muted">Nur für Trainer sichtbar</p>
-            </div>
             @if (!revoked()) {
               <button tkButton size="sm" type="button" data-testid="competence-add" [disabled]="service.state() !== 'ready'" (click)="dialogOpen.set(true)">+ Beobachtung</button>
             }
-          </div>
+          </tk-section-head>
+          @if (!empty()) {
+          <p class="muted">Nur für Trainer sichtbar</p>
           @if (revoked()) {
             <p class="muted" role="note">Einwilligung widerrufen: keine neuen Beobachtungen. Vorhandene bleiben, bis du sie löschst.</p>
           }
@@ -136,6 +133,7 @@ import { CompetenceObservationDialog } from './competence-observation-dialog';
               </tk-disclosure>
             }
           }
+          }
         </section>
       </tk-card>
       <tk-dialog [open]="pendingDelete() !== null" title="Beobachtung löschen" (closed)="pendingDelete.set(null)">
@@ -169,6 +167,12 @@ export class CompetenceCard {
   protected readonly profile = this.service.profile;
   protected readonly index = this.service.index;
   protected readonly revoked = computed(() => isConsentRevoked(this.player()));
+  /** Geladen und keine einzige Beobachtung: nur die Statuszeile (SCRUM-482). */
+  protected readonly empty = computed(() => this.service.state() === 'ready' && this.profile().observations === 0 && this.service.recent().length === 0);
+  protected readonly emptyStatus = computed(() => {
+    if (!this.empty()) return '';
+    return this.revoked() ? 'Einwilligung widerrufen, keine neuen Beobachtungen' : 'Noch keine Beobachtung · nur für Trainer sichtbar';
+  });
   protected readonly reasons = computed(() => {
     const index = this.index();
     return index.kind === 'insufficient' ? index.reasons : [];

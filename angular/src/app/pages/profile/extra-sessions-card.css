@@ -19,13 +19,6 @@ tk-extra-sessions-card h2 {
 tk-extra-sessions-card h3 {
   font-size: var(--tk-text-md, 16px);
 }
-tk-extra-sessions-card .xs-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--tk-space-2);
-}
 tk-extra-sessions-card .xs-hint,
 tk-extra-sessions-card .xs-label,
 tk-extra-sessions-card .xs-entry small,
@@ -65,7 +58,7 @@ tk-extra-sessions-card .xs-import,
 tk-extra-sessions-card .xs {
   grid-template-columns: minmax(0, 1fr);
 }
-tk-extra-sessions-card .xs button {
+tk-extra-sessions-card .xs button:not(:where(tk-info > .trigger)) {
   max-width: 100%;
   white-space: normal;
   line-height: 1.25;
@@ -144,9 +137,6 @@ tk-extra-sessions-card .xs-entry .xs-duplicate {
 tk-extra-sessions-card .xs-done {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
-}
-tk-extra-sessions-card .xs-empty {
-  color: var(--tk-muted);
 }
 tk-extra-sessions-card .xs-more {
   justify-self: start;

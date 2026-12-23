@@ -56,6 +56,17 @@ export class FakeExtraSessionsApi implements Pick<ExtraSessionsApi, keyof ExtraS
     return () => set.delete(listener);
   }
 
+  async watchAnyExtraSession(playerId: string, onData: (docs: RawDoc[], meta: SnapshotMeta) => void, onError: (error: unknown) => void): Promise<() => void> {
+    this.calls.push(`watchAny:${playerId}`);
+    const listener: Listener = { onData: (docs, meta) => onData(docs.slice(0, 1), meta), onError };
+    const set = this.listeners.get(playerId) ?? new Set<Listener>();
+    this.listeners.set(playerId, set.add(listener));
+    const error = this.watchErrors.get(playerId);
+    if (error) onError(error);
+    else this.emit(playerId);
+    return () => set.delete(listener);
+  }
+
   async createExtraSession(playerId: string, id: string | null, data: Readonly<Record<string, unknown>>): Promise<string> {
     const docId = id ?? `auto${this.nextId++}`;
     this.calls.push(`create:${playerId}:${docId}`);

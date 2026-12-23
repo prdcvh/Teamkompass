@@ -90,6 +90,27 @@ export class PlayerRecordsApi {
     );
   }
 
+  /**
+   * Echtzeit-Abo auf höchstens ein Dokument, ohne Zeitfenster: reicht für „ist noch etwas gespeichert?“ nach einem
+   * Widerruf (SCRUM-509). Nur Trainer (Abfrage ohne `playerId`-Filter).
+   */
+  async watchAnyRecord(
+    playerId: string,
+    name: PlayerRecordKind,
+    onData: (docs: RawDoc[], meta: SnapshotMeta) => void,
+    onError: (error: unknown) => void,
+  ): Promise<() => void> {
+    const teamId = this.team.id(); // beim Aufruf, nicht erst nach dem Warten (SCRUM-520)
+    const { db } = await this.connection.get();
+    const { collection, limit, onSnapshot, query } = await import('firebase/firestore');
+    return onSnapshot(
+      query(collection(db, 'teams', teamId, 'players', playerId, name), limit(1)),
+      { includeMetadataChanges: true },
+      (snapshot) => onData(snapshot.docs.map((entry) => ({ id: entry.id, data: entry.data() })), { fromCache: snapshot.metadata.fromCache, hasPendingWrites: snapshot.metadata.hasPendingWrites }),
+      onError,
+    );
+  }
+
   /** Einmaliges Lesen einer Unterkollektion eines Spielers (Förderpläne, Abwesenheiten, Messwerte). */
   async readPlayerRecords(playerId: string, name: PlayerRecordKind): Promise<RawDoc[]> {
     const teamId = this.team.id(); // beim Aufruf, nicht erst nach dem Warten (SCRUM-520)
@@ -144,9 +165,10 @@ export class PlayerRecordsApi {
   }
 
   async deletePlayerRecord(playerId: string, name: PlayerRecordKind, id: string): Promise<void> {
+    const teamId = this.team.id(); // beim Aufruf, nicht erst nach dem Warten (SCRUM-523)
     const { db } = await this.connection.get();
     const { deleteDoc, doc } = await import('firebase/firestore');
-    await deleteDoc(doc(db, 'teams', this.team.id(), 'players', playerId, name, id));
+    await deleteDoc(doc(db, 'teams', teamId, 'players', playerId, name, id));
   }
 
   /** Selbstreflexion: ändert nur diese beiden Felder des Förderplans (so erlauben es die Regeln dem Spieler). */

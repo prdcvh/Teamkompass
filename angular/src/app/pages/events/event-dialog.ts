@@ -24,6 +24,7 @@ import { TEAM_HOME_LOCATION } from '../../core/team-settings/team-settings';
 import { todayIso } from '../../core/shared/dates';
 import { Button } from '../../ui/button/button';
 import { Dialog } from '../../ui/dialog/dialog';
+import { InfoButton } from '../../ui/info-button/info-button';
 import { Scale } from '../../ui/scale/scale';
 
 /**
@@ -32,7 +33,7 @@ import { Scale } from '../../ui/scale/scale';
  * Spielfelder (Gegner, Dauer, Ergebnis) erscheinen nur bei Spielen, Trainingsfokus nur bei Trainings. */
 @Component({
   selector: 'tk-event-dialog',
-  imports: [Dialog, Button, Scale],
+  imports: [Dialog, Button, InfoButton, Scale],
   templateUrl: './event-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

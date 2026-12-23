@@ -6,6 +6,8 @@ import { RatingScaleService } from '../../core/ratings/rating-scale.service';
 import { CurrentTeam } from '../../core/team/current-team.service';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
+import { InfoButton } from '../../ui/info-button/info-button';
+import { SectionHead } from '../../ui/section-head/section-head';
 
 interface TeamView {
   readonly entry: ClubComparisonEntry;
@@ -20,34 +22,28 @@ interface TeamView {
  */
 @Component({
   selector: 'tk-club-comparison-card',
-  imports: [Button, Card],
+  imports: [Button, Card, InfoButton, SectionHead],
   template: `
-    <tk-card>
+    <!-- Ausgeschaltet (oder noch nicht bekannt): gar nicht zeigen (SCRUM-482). -->
+    @if (shown()) {
+    <tk-card [class.tk-compact]="status() !== ''">
       <section class="panel" data-testid="club-comparison" aria-labelledby="club-comparison-title">
-        <h2 id="club-comparison-title">Vereinsvergleich</h2>
-        @switch (comparison.state()) {
-          @case ('no-club') {
-            <p class="muted">Dein Team gehört noch zu keinem Verein in TeamKompass – deshalb gibt es keinen Vergleich.</p>
-          }
-          @case ('off') {
-            <p class="muted">
-              Der Vergleich mit den anderen Teams deines Vereins ist ausgeschaltet. Der Vereinsadmin kann ihn in der
-              Vereinsübersicht einschalten.
+        <tk-section-head heading="Vereinsvergleich" headingId="club-comparison-title" [kind]="comparison.state() === 'no-club' ? 'setup' : 'none'" [status]="status()">
+          <tk-info topic="Was zeigt der Vereinsvergleich?">
+            <p>
+              Verglichen werden nur Teams deines Vereins{{ clubName() ? ' (' + clubName() + ')' : '' }}. Ein Team erscheint, sobald sein Trainer die App
+              einmal geöffnet hat. Gesundheitsdaten, Notizen und Elternangaben anderer Teams werden nicht geteilt.
             </p>
-          }
+          </tk-info>
+        </tk-section-head>
+        @switch (comparison.state()) {
           @case ('error') {
             <p class="error" role="alert">Der Vereinsvergleich konnte nicht geladen werden.</p>
             <button tkButton type="button" (click)="comparison.load()">Erneut versuchen</button>
           }
           @case ('ready') {
-            <p class="muted">
-              Nur Teams deines Vereins{{ clubName() ? ' (' + clubName() + ')' : '' }}. Gesundheitsdaten, Notizen und
-              Elternangaben anderer Teams werden nicht geteilt. Noten vergibt jedes Trainerteam selbst – Unterschiede
-              können auch an der Bewertung liegen.
-            </p>
-            @if (teams().length <= 1) {
-              <p class="muted">Noch keine anderen Teams im Vergleich. Sie erscheinen, sobald ihr Trainer die App einmal geöffnet hat.</p>
-            }
+            @if (!status()) {
+            <p class="muted">Noten vergibt jedes Trainerteam selbst – Unterschiede können auch an der Bewertung liegen.</p>
             <div class="teams">
               @for (team of teams(); track team.entry.teamId) {
                 <article class="team" [class.own]="team.own" [attr.data-team]="team.entry.teamId">
@@ -77,12 +73,11 @@ interface TeamView {
               }
             </div>
           }
-          @default {
-            <p class="muted" role="status">Vereinsvergleich wird geladen …</p>
           }
         }
       </section>
     </tk-card>
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -103,6 +98,13 @@ export class ClubComparisonCard implements OnInit {
         keys: keyPlayers(entry).map((player) => ({ id: player.id, name: player.name, grade: this.grade(player.average) })),
       };
     });
+  });
+
+  protected readonly shown = computed(() => ['no-club', 'error', 'ready'].includes(this.comparison.state()));
+  protected readonly status = computed(() => {
+    const state = this.comparison.state();
+    if (state === 'no-club') return 'Dein Team gehört noch zu keinem Verein in TeamKompass';
+    return state === 'ready' && !this.teams().some((team) => !team.own) ? 'Noch keine anderen Teams im Vergleich' : '';
   });
 
   ngOnInit(): void {

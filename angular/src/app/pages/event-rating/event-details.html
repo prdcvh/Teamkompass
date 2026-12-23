@@ -24,10 +24,16 @@
 
   @if (warmup(); as warmup) {
     <section class="warmup" aria-label="Aufwärmprogramm">
-      <label class="warmup-check">
-        <input type="checkbox" name="warmup" [checked]="warmup.program !== null" (change)="toggleWarmup($any($event.target).checked)" />
-        <span>Aufwärmprogramm gemacht</span>
-      </label>
+      <div class="head-row">
+        <label class="warmup-check">
+          <input type="checkbox" name="warmup" [checked]="warmup.program !== null" (change)="toggleWarmup($any($event.target).checked)" />
+          <span>Aufwärmprogramm gemacht</span>
+        </label>
+        <tk-info topic="Warum ein Aufwärmprogramm?">
+          <p>Wer FIFA 11+ Kids mindestens einmal pro Woche macht, hat deutlich weniger Verletzungen.</p>
+          <p><a [href]="warmupUrl" target="_blank" rel="noopener noreferrer">Mehr zum Programm (öffnet in neuem Tab)</a></p>
+        </tk-info>
+      </div>
       <label class="tk-label warmup-program">
         Programm
         <select class="tk-input" name="warmupProgram" [disabled]="warmup.program === null" [value]="warmup.program ?? warmupPrograms[0]" (change)="chooseWarmup(value($event))">
@@ -36,10 +42,6 @@
           }
         </select>
       </label>
-      <p class="hint">
-        Wer FIFA 11+ Kids mindestens einmal pro Woche macht, hat deutlich weniger Verletzungen.
-        <a [href]="warmupUrl" target="_blank" rel="noopener noreferrer">Mehr zum Programm (öffnet in neuem Tab)</a>
-      </p>
     </section>
   }
 
@@ -71,8 +73,15 @@
   }
   @if (bio(); as bio) {
     <section class="bio-banding" id="event-bio-banding" aria-label="Bio-Banding" data-test="bio-banding">
-      <h3>Gruppen nach Reifestand (Vorschlag)</h3>
-      <p class="hint">{{ bioHint }}</p>
+      <!-- SCRUM-470: sichtbar bleibt „nur ein Vorschlag“; Methode und Quelle stehen hinter „?“. -->
+      <div class="head-row">
+        <h3>Gruppen nach Reifestand (Vorschlag)</h3>
+        <tk-info topic="Was ist Bio-Banding?">
+          <p>{{ bioHint }}</p>
+          <p>Grundlage: Prozent der erwarteten Erwachsenengröße nach Khamis &amp; Roche; Bänder wie im Bio-Banding der Premier League.</p>
+        </tk-info>
+      </div>
+      <p class="hint">Nur ein Vorschlag aus dem Reifestand – der Trainer entscheidet.</p>
       @if (bio.state === 'error') {
         <p class="error" role="alert">Der Vorschlag konnte nicht geladen werden.</p>
         <button tkButton size="sm" type="button" (click)="retryBio()">Erneut versuchen</button>
@@ -113,7 +122,6 @@
             Für {{ bio.suggestion.withoutValue }} Spieler gibt es keinen Vorschlag (kein Reifestand oder nicht 12 bis 15 Jahre alt).
           </p>
         }
-        <p class="hint">Prozent der erwarteten Erwachsenengröße nach Khamis &amp; Roche; Bänder wie im Bio-Banding der Premier League.</p>
       }
     </section>
   }

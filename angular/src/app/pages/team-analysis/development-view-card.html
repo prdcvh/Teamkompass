@@ -1,18 +1,22 @@
-<tk-card>
+<tk-card [class.tk-compact]="!open()">
   @if (isTrainer()) {
     <section class="panel" data-testid="development-view" aria-labelledby="development-title">
-      <h2 id="development-title">Entwicklungsansicht: Geburtsquartal und Reife</h2>
-      <p class="muted">
+      <!-- Erklärung auf Abruf (SCRUM-482); die Einordnung des Vergleichs steht weiter direkt bei den Zahlen. -->
+      <tk-section-head heading="Entwicklungsansicht: Geburtsquartal und Reife" headingId="development-title">
+      <tk-info topic="Was zeigt die Entwicklungsansicht?">
+      <p>
         Optional und nur für Trainer. Geburtsquartal und Reife sind zwei getrennte Merkmale: Wer früh im Jahr geboren
         ist, ist nicht automatisch früher entwickelt. Die Ansicht zeigt nur eine Verteilung; sie beweist keine Benachteiligung
         und ändert keine Noten, Rangfolge oder Aufstellung.
       </p>
-
-      <p class="muted" data-testid="development-comparison-note">{{ comparisonNote }}</p>
-
+      </tk-info>
       @if (!open()) {
-        <button tkButton type="button" (click)="toggle()" data-testid="development-open">Entwicklungsansicht öffnen</button>
-      } @else {
+        <button tkButton size="sm" type="button" (click)="toggle()" data-testid="development-open">Entwicklungsansicht öffnen</button>
+      }
+      </tk-section-head>
+
+      @if (open()) {
+        <p class="muted" data-testid="development-comparison-note">{{ comparisonNote }}</p>
         <div class="filters" role="group" aria-label="Zeitraum und Jahrgang">
           <label>Von <input type="date" [value]="from()" (change)="setFrom($any($event.target).value)" data-testid="development-from" /></label>
           <label>Bis <input type="date" [value]="to()" (change)="setTo($any($event.target).value)" data-testid="development-to" /></label>

@@ -35,6 +35,8 @@ export const ROUTES = [
   '/registrieren?as=none&code=ABCDEFGHJKLMNPQR', '/team-waehlen?as=multi', '/willkommen?as=fresh',
   // Feldtests (SCRUM-263).
   '/feldtests',
+  // Statuszeilen leerer Abschnitte: neuer Spieler, Team ohne Vereinsvergleich, leeres Team (SCRUM-482).
+  '/profile/p15?leer=1', '/teamanalyse?verein=aus', '/teamanalyse?as=fresh',
 ];
 
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
@@ -472,6 +474,74 @@ test('Spielerbewertung am Handy: Einsatz, Fehlerquote und Spielwirkung auf einem
     }
   });
   assert.deepEqual(failures, [], `Spielerbewertung nicht kompakt genug:\n${failures.join('\n')}`);
+});
+
+/** Läuft im Browser: Bewertungstabelle am Desktop (SCRUM-480), vor dem Scrollen. */
+function measureRatingTable() {
+  const problems = [];
+  const visible = document.documentElement.clientHeight;
+  const rows = document.querySelectorAll('tbody tr');
+  if (rows.length !== 25) problems.push(`${rows.length} statt 25 Zeilen`);
+  const first = document.querySelector('tbody .grade-select')?.getBoundingClientRect();
+  if (!first || first.bottom > visible) problems.push(`erste Note erst bei ${Math.round(first?.bottom ?? -1)} px, sichtbar sind ${visible} px`);
+  for (const el of document.querySelectorAll('main *')) {
+    if (/auto|scroll/.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight + 1) problems.push(`${el.tagName.toLowerCase()}.${el.className} scrollt für sich`);
+  }
+  // Jeder wählbare Text muss ganz in das zugeklappte Feld passen, nicht nur der gerade gewählte.
+  const pen = document.createElement('canvas').getContext('2d');
+  const cut = new Set();
+  for (const select of document.querySelectorAll('tbody select')) {
+    const style = getComputedStyle(select);
+    pen.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+    const room = select.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    for (const option of select.options) {
+      const text = pen.measureText(option.text).width;
+      if (text > room + 0.5) cut.add(`„${option.text}“ braucht ${Math.ceil(text)} px, das Feld hat ${Math.floor(room)} px`);
+    }
+  }
+  return [...problems, ...cut];
+}
+
+/** Läuft im Browser: nach dem Scrollen stehen Leiste (Filter, Fortschritt, Speicherstatus) und Spaltenüberschriften oben. */
+function measureRatingHeaders() {
+  const problems = [];
+  const bar = document.querySelector('.toolbar').getBoundingClientRect();
+  if (scrollY < 100) problems.push('Seite ließ sich nicht scrollen');
+  if (Math.abs(bar.top) > 1) problems.push(`Leiste bei ${Math.round(bar.top)} px statt oben`);
+  for (const part of ['.progress', '.view select', '.sync']) if (!document.querySelector(`.toolbar ${part}`)) problems.push(`${part} fehlt in der Leiste`);
+  for (const th of document.querySelectorAll('thead th')) {
+    const top = th.getBoundingClientRect().top;
+    if (Math.abs(top - bar.bottom) > 1.5) problems.push(`Überschrift „${th.textContent.trim()}“ bei ${Math.round(top)} px statt unter der Leiste (${Math.round(bar.bottom)} px)`);
+  }
+  return problems;
+}
+
+test('Eventbewertung am Desktop: erste Note ohne Scrollen, ein Scrollbereich, nichts abgeschnitten (25 Spieler, SCRUM-480)', { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
+  buildOnce();
+  const failures = [];
+  await withCleanup(async (cleanup) => {
+    const { base, browser } = await startServerAndBrowser(cleanup);
+    // 1280 px mit Touch: dort haben die Felder 16 px Schrift.
+    for (const [width, height, hasTouch = false] of [[1024, 768], [1363, 936], [1440, 900], [1280, 800, true]]) {
+      const context = await browser.newContext({ viewport: { width, height }, hasTouch, isMobile: hasTouch });
+      cleanup.add(`Context ${width}px`, () => context.close());
+      const page = await openPage(context);
+      for (const event of ['e1', 'e2']) { // Training und Spiel
+        await page.goto(`${base}/events/${event}?kader=25`);
+        await page.waitForSelector('tbody tr', { timeout: 15_000 });
+        await page.evaluate(() => document.fonts.ready);
+        const problems = await page.evaluate(measureRatingTable);
+        await page.evaluate(() => new Promise((done) => {
+          scrollTo(0, 400);
+          requestAnimationFrame(() => requestAnimationFrame(done));
+        }));
+        problems.push(...(await page.evaluate(measureRatingHeaders)));
+        if (problems.length) failures.push(`${event} ${width}×${height}${hasTouch ? ' Touch' : ''}: ${problems.join('; ')}`);
+      }
+      await context.close();
+    }
+  });
+  assert.deepEqual(failures, [], `Eventbewertung am Desktop:\n${failures.join('\n')}`);
 });
 
 // SCRUM-472: Bei stark vergrößerter Schrift darf die Karte „Entwicklungsraster“ die Seite nicht verbreitern. Die Schriftgrößen

@@ -3,6 +3,7 @@ import { authErrorMessage, errorCode } from '../auth/auth-errors';
 import { PlayerRecordsApi, type PlayerRecordKind } from '../firebase/player-records.api';
 import type { RawDoc, SnapshotMeta } from '../firebase/types';
 import { todayIso } from '../shared/dates';
+import { SessionScope } from '../auth/session-scope.service';
 import { SessionService } from '../auth/session.service';
 import { SyncService } from '../shell/sync.service';
 import { type Absence, absenceFromDoc } from './absence';
@@ -21,6 +22,7 @@ export class RecordsStateService {
   private readonly playerRecordsApi = inject(PlayerRecordsApi);
   private readonly session = inject(SessionService);
   private readonly sync = inject(SyncService);
+  private readonly scope = inject(SessionScope);
 
   readonly playerId = signal<string | null>(null);
   readonly plans = signal<readonly DevelopmentPlan[]>([]);
@@ -102,6 +104,7 @@ export class RecordsStateService {
     return this.canWrite() && playerId !== null && !this.loading() && !this.error() ? playerId : null;
   }
 
+  /** Löscht einen Eintrag. Rückgabe: erfolgreich? Nach Abmelden oder Teamwechsel immer false, ohne Anzeige oder Meldung (SCRUM-523). */
   async remove<T extends { id: string }>(
     kind: PlayerRecordKind,
     id: string,
@@ -111,14 +114,17 @@ export class RecordsStateService {
   ): Promise<boolean> {
     const playerId = this.writablePlayer();
     if (!playerId) return false;
+    const startedAt = this.scope.stamp();
     this.markSyncing();
     try {
       await this.playerRecordsApi.deletePlayerRecord(playerId, kind, id);
+      if (!this.scope.isCurrent(startedAt)) return false;
       set(current.filter((item) => item.id !== id));
       this.sync.clearError();
       return true;
     } catch (error) {
-      this.failWrite(error, text);
+      if (this.scope.isCurrent(startedAt)) this.failWrite(error, text);
+      else console.error(error);
       return false;
     }
   }

@@ -1,14 +1,17 @@
 @if (reports.loaded()) {
-  <tk-card>
+  <tk-card [class.tk-compact]="empty()">
     <section class="sr" aria-labelledby="sr-history">
-      <h2 id="sr-history">{{ heading() }}</h2>
+      <tk-section-head [heading]="heading()" headingId="sr-history" [kind]="compare() ? 'missing' : 'none'" [status]="empty() ? emptyText() : ''" />
+      @if (!empty()) {
       @if (reports.failed()) {
         <p class="sr-hint" role="status">Die Angaben des Spielers können gerade nicht geladen werden. Die Belastung rechnet mit dem Wert des Trainerteams.</p>
       }
       @if (complaint(); as c) {
         <p class="sr-alert" role="alert" data-test="history-complaint">Beschwerden: {{ c }} – {{ complaintAction }}</p>
       }
-      @if (risk(); as r) {
+      @if (pending()) {
+        <p class="sr-hint" role="status">Wird geladen …</p>
+      } @else if (risk(); as r) {
         @if (r.status === 'insufficient') {
           <p class="sr-hint" role="status">Befinden: {{ r.level }} (@if (r.basis === 'none') {keine aktuellen Angaben} @else if (r.basis === 'exertion') {nur Anstrengung bewertet} @else {letzte Angaben älter als {{ staleDays }} Tage}). {{ insufficientMeaning }}</p>
         } @else if (r.status === 'continue') {
@@ -34,9 +37,7 @@
           }
         </div>
       }
-      @if (rows().length === 0) {
-        <p class="sr-hint">Noch keine Angaben.</p>
-      } @else {
+      @if (rows().length > 0) {
         <p class="sr-hint" data-test="exertion-anchors">Anstrengung 0–10: {{ anchors }}@if (compare()) { · Trainer = geplante Anstrengung, Spieler = eigene Angabe nach dem Termin}</p>
         @if (mismatches() > 0) {
           <p class="sr-alert" role="status" data-test="date-mismatch">{{ mismatches() === 1 ? 'Bei 1 Termin passt' : 'Bei ' + mismatches() + ' Terminen passt' }} die Angabe nicht mehr zum Datum. Der Termin wurde nach dem Eintragen verschoben.</p>
@@ -75,6 +76,9 @@
         @if (rows().length > shown().length) {
           <button type="button" class="sr-more" (click)="all.set(true)">Alle {{ rows().length }} anzeigen</button>
         }
+      } @else if (!compare() && !pending() && !reports.failed()) {
+        <p class="sr-hint">Noch keine Angaben.</p>
+      }
       }
     </section>
   </tk-card>

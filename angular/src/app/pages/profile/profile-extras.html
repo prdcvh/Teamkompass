@@ -14,16 +14,14 @@
 } @else {
   @if (plansShown()) {
   <section class="block" aria-labelledby="plans-title">
-    <div class="block-head">
-      <h2 id="plans-title">Förderpläne</h2>
+    <!-- Ohne Einträge nur die Statuszeile (SCRUM-482); Kopf und Knopf bleiben dieselben Elemente. -->
+    <tk-section-head class="block-head" heading="Förderpläne" headingId="plans-title" framed [status]="plans().length === 0 ? 'Noch kein Förderplan angelegt' : ''">
       @if (canEdit()) {
         <button tkButton size="sm" type="button" (click)="openPlan(null)">+ Förderplan</button>
       }
-    </div>
+    </tk-section-head>
+    @if (plans().length > 0) {
     <tk-card>
-      @if (plans().length === 0) {
-        <p class="muted pad">Noch kein Förderplan für diesen Spieler angelegt.</p>
-      } @else {
         <ul class="items">
           @for (plan of plans(); track plan.id) {
             <li>
@@ -59,8 +57,8 @@
             </li>
           }
         </ul>
-      }
     </tk-card>
+    }
   </section>
   }
 
@@ -75,16 +73,13 @@
     </p>
   }
   <section class="block" aria-labelledby="absences-title">
-    <div class="block-head">
-      <h2 id="absences-title">Abwesenheiten und Verletzungen</h2>
+    <tk-section-head class="block-head" heading="Abwesenheiten und Verletzungen" headingId="absences-title" framed [kind]="healthKind()" [status]="absences().length === 0 ? healthStatus('Noch nichts eingetragen') : ''">
       @if (canEditHealth()) {
         <button tkButton size="sm" type="button" (click)="openAbsence(null)">+ Eintrag</button>
       }
-    </div>
+    </tk-section-head>
+    @if (absences().length > 0) {
     <tk-card>
-      @if (absences().length === 0) {
-        <p class="muted pad">Noch keine Abwesenheit oder Verletzung für diesen Spieler eingetragen.</p>
-      } @else {
         <ul class="items">
           @for (absence of absences(); track absence.id) {
             <li>
@@ -104,17 +99,17 @@
             </li>
           }
         </ul>
-      }
     </tk-card>
+    }
   </section>
 
   <section class="block" aria-labelledby="measurements-title">
-    <div class="block-head">
-      <h2 id="measurements-title">Messwerte</h2>
+    <tk-section-head class="block-head" heading="Messwerte" headingId="measurements-title" framed [kind]="healthKind()" [status]="measurementsNewestFirst().length === 0 ? healthStatus('Noch keine Messung von Größe und Gewicht') : ''">
       @if (canEditHealth()) {
         <button tkButton size="sm" type="button" (click)="openMeasurement(null)">+ Messung</button>
       }
-    </div>
+    </tk-section-head>
+    @if (measurementsNewestFirst().length > 0) {
     <tk-card>
       @if (chart().enough) {
         <svg class="chart" [attr.viewBox]="'0 0 ' + chart().width + ' ' + chart().height" role="img" [attr.aria-label]="'Verlauf von Größe, Gewicht und BMI der letzten 12 Monate: ' + chart().summary">
@@ -146,9 +141,6 @@
       } @else {
         <p class="muted pad">Noch nicht genug Messwerte der letzten 12 Monate für einen Verlauf (mindestens 2 mit Größe und Gewicht nötig).</p>
       }
-      @if (measurementsNewestFirst().length === 0) {
-        <p class="muted pad">Noch keine Messwerte für diesen Spieler eingetragen.</p>
-      } @else {
         <ul class="items">
           @for (measurement of measurementsNewestFirst(); track measurement.id) {
             <li>
@@ -185,8 +177,8 @@
             </li>
           }
         </ul>
-      }
     </tk-card>
+    }
   </section>
 
   <!-- Feldtests (SCRUM-263): gleiche Sammlung und Sichtbarkeit wie die Messwerte; löschen nur Trainer. -->

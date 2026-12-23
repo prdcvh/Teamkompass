@@ -11,7 +11,9 @@ import { type GradedEvent, trendChart } from '../../core/profile/profile';
 import type { RatingScale } from '../../core/ratings/rating-scale';
 import { formatDate } from '../../core/shared/dates';
 import { Card } from '../../ui/card/card';
+import { EmptyState } from '../../ui/empty-state/empty-state';
 import { InfoButton } from '../../ui/info-button/info-button';
+import { SectionHead } from '../../ui/section-head/section-head';
 
 /** Gleicher Umbruch wie die Handy-Regeln in grade-trend-card.css (SCRUM-399). */
 const NARROW_QUERY = '(max-width: 600px)';
@@ -22,12 +24,12 @@ const NARROW_QUERY = '(max-width: 600px)';
  */
 @Component({
   selector: 'tk-grade-trend-card',
-  imports: [Card, InfoButton],
+  imports: [Card, EmptyState, InfoButton, SectionHead],
   template: `
-    <tk-card>
+    <tk-card [class.tk-compact]="empty()">
       <section class="trend" aria-labelledby="grade-trend-title" data-testid="grade-trend">
-        <div class="trend-head">
-          <h2 id="grade-trend-title">Notenverlauf</h2>
+        <tk-section-head heading="Notenverlauf" headingId="grade-trend-title" [status]="empty() ? 'Noch kein benoteter Termin' : ''">
+          @if (!empty()) {
           <label class="period">
             Zeitraum
             <select [value]="periodKey()" (change)="setPeriod($any($event.target).value)" data-testid="trend-period">
@@ -36,8 +38,11 @@ const NARROW_QUERY = '(max-width: 600px)';
               }
             </select>
           </label>
-        </div>
+          }
+        </tk-section-head>
+        @if (!empty()) {
         <p class="range" data-testid="trend-range">{{ period().label }}: {{ formatDate(period().from) }} – {{ formatDate(period().to) }}</p>
+        @if (chart().points.length > 0) {
         <svg class="chart" [attr.viewBox]="'0 0 ' + chart().width + ' ' + chart().height" role="img" [attr.aria-label]="ariaLabel()">
           @for (line of chart().grid; track line.grade) {
             <line [attr.x1]="chart().plotLeft" [attr.y1]="line.y" [attr.x2]="chart().width - 24" [attr.y2]="line.y" class="grid" />
@@ -46,7 +51,6 @@ const NARROW_QUERY = '(max-width: 600px)';
           @for (tick of chart().ticks; track $index) {
             <text [attr.x]="tick.x" [attr.y]="chart().height - 12" class="axis small" text-anchor="middle">{{ tick.label }}</text>
           }
-          @if (chart().points.length > 0) {
             @if (chart().area) {
               <path [attr.d]="chart().area" class="area" />
             }
@@ -64,10 +68,11 @@ const NARROW_QUERY = '(max-width: 600px)';
                 <text [attr.x]="point.x" [attr.y]="point.y - 14" class="value" text-anchor="middle">{{ point.valueLabel }}</text>
               }
             }
-          } @else {
-            <text [attr.x]="chart().plotLeft" y="138" class="axis">Keine benoteten Events in diesem Zeitraum.</text>
-          }
         </svg>
+        } @else {
+          <!-- Kein leeres Diagramm (SCRUM-482): Es gibt Noten, nur nicht in diesem Zeitraum. -->
+          <tk-empty text="Keine benoteten Events in diesem Zeitraum" data-testid="trend-empty" />
+        }
         <div class="development" [attr.data-state]="development().state" data-testid="trend-development">
           <div class="result">
             <span>Entwicklung</span><strong>{{ development().label }}</strong>
@@ -83,6 +88,7 @@ const NARROW_QUERY = '(max-width: 600px)';
             }
           </ul>
         </div>
+        }
       </section>
     </tk-card>
   `,
@@ -93,6 +99,8 @@ export class GradeTrendCard {
   readonly scale = input.required<RatingScale>();
   readonly today = input.required<string>();
 
+  /** Überhaupt noch keine Note: nur die Statuszeile (SCRUM-482). */
+  protected readonly empty = computed(() => this.graded().length === 0);
   protected readonly periods = DEVELOPMENT_PERIODS;
   protected readonly method = DEVELOPMENT_METHOD;
   protected readonly formatDate = formatDate;
@@ -107,9 +115,7 @@ export class GradeTrendCard {
   );
   protected readonly development = computed(() => developmentSummary(this.graded(), this.period(), this.today()));
   protected readonly ariaLabel = computed(() =>
-    this.chart().points.length
-      ? `${this.scale() === 'levels' ? 'Verlauf der Kompetenzstufen' : 'Notenverlauf (1 ist die beste Note)'}, ${this.period().label}: ${this.chart().summary}`
-      : 'Keine benoteten Events in diesem Zeitraum',
+    `${this.scale() === 'levels' ? 'Verlauf der Kompetenzstufen' : 'Notenverlauf (1 ist die beste Note)'}, ${this.period().label}: ${this.chart().summary}`,
   );
 
   constructor() {

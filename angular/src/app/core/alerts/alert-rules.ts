@@ -26,8 +26,8 @@
  *   Termine dieses Teams plus eingetragene Einheiten außerhalb des Teams (SCRUM-463), nie bei widerrufener Einwilligung.
  * - Einwilligung widerrufen: solange die Einwilligung widerrufen ist und noch Gesundheitsdaten gespeichert sind (die
  *   Aufgabe „Gesundheitsdaten prüfen und löschen“ also noch offen ist). Dazu zählen auch die Einheiten außerhalb des
- *   Teams (SCRUM-464): genannt wird nur die Anzahl. Sind sie, das Befinden, die Prüfungen oder die Reife-Kompass-Angaben
- *   nicht prüfbar, bleibt der Hinweis stehen und sagt das (SCRUM-500).
+ *   Teams (SCRUM-464): genannt wird nur die Anzahl. Auch Einträge, die älter sind als die Zeitfenster der Auswertung,
+ *   zählen (SCRUM-509). Ist etwas davon nicht prüfbar, bleibt der Hinweis stehen und sagt das (SCRUM-500).
  * - Offene Bewertungen: ein vergangener Termin der letzten 7 Tage, bei dem noch Spieler ohne Bewertung sind; ab dem Tag
  *   nach dem Termin.
  * - Wachstum und Belastung gemeinsam ansehen (SCRUM-257): aktueller Wachstumshinweis und seit der jüngsten Messung ein
@@ -162,6 +162,8 @@ export interface AlertPlayerData extends GrowthLoadData {
   readonly maturity?: MaturityInputs | null;
   /** Gespeicherte Einheiten außerhalb des Teams (SCRUM-464); nur bei Widerruf geprüft, `null` = nicht prüfbar. */
   readonly storedExtraSessions?: number | null;
+  /** Bei Widerruf: Abwesenheiten, Messwerte oder Befinden gespeichert, egal wie alt (SCRUM-509). */
+  readonly storedHealth?: boolean;
   /** Bei Widerruf nicht prüfbare Angaben (SCRUM-500), Wortlaut in der Mehrzahl für den Hinweis. */
   readonly uncheckedHealth?: readonly string[];
 }
@@ -224,6 +226,7 @@ export function consentRevokedMatch(data: AlertPlayerData): boolean {
   const statusStored = player.status !== 'Fit' || !!player.injuryUntil || !!player.injuredSince;
   return (
     statusStored ||
+    !!data.storedHealth ||
     data.absences.length > 0 ||
     data.measurements.length > 0 ||
     (data.wellness ?? []).some(hasAnyWellnessAnswer) ||

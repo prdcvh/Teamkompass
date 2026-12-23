@@ -7,18 +7,17 @@
       <button tkButton type="button" variant="primary" (click)="closed.emit()">Fertig</button>
     </div>
   } @else {
-    <p class="muted">
-      Lade eine CSV-Datei mit deinem Spielplan. Sie wird nur in deinem Browser gelesen und nicht hochgeladen. Erst nach der Vorschau werden die Spiele angelegt.
-    </p>
-    <p class="muted">
-      Spalten: Datum (TT.MM.JJJJ), Uhrzeit (HH:MM), Heim/Gast, Gegner, Ort. „Datum“ und „Gegner“ sind Pflicht. Höchstens {{ maxRows }} Zeilen.
-    </p>
-    <p class="muted">
-      Oder eine Kalenderdatei (.ics), z. B. der Spielplan von fussball.de: Termine müssen „Heim - Gast“ heißen, Uhrzeiten gelten als deutsche Zeit.
-      Damit Heim und Gast erkannt werden, hier den Namen deiner Mannschaft so eintragen, wie er im Titel steht. Termine, die nicht eindeutig lesbar sind, werden als Fehler markiert.
-    </p>
+    <!-- SCRUM-470: sichtbar bleiben Datenschutz und „nichts ohne Vorschau“; der Aufbau der Datei steht hinter „?“. -->
+    <div class="muted">
+      CSV- oder Kalenderdatei (.ics) wählen. Sie wird nur in deinem Browser gelesen und nicht hochgeladen. Erst nach der Vorschau werden die Spiele angelegt.
+      <tk-info topic="Wie muss die Datei aussehen?">
+        <p><strong>CSV:</strong> Spalten Datum (TT.MM.JJJJ), Uhrzeit (HH:MM), Heim/Gast, Gegner, Ort. „Datum“ und „Gegner“ sind Pflicht. Höchstens {{ maxRows }} Zeilen.</p>
+        <p><strong>Kalenderdatei (.ics),</strong> z. B. der Spielplan von fussball.de: Termine müssen „Heim - Gast“ heißen, Uhrzeiten gelten als deutsche Zeit.</p>
+        <p>Damit Heim und Gast erkannt werden, trage den Namen deiner Mannschaft so ein, wie er im Titel steht. Termine, die nicht eindeutig lesbar sind, werden als Fehler markiert.</p>
+      </tk-info>
+    </div>
     <label class="own-name">
-      <span>Name deiner Mannschaft (für Kalenderdateien)</span>
+      <span>Name deiner Mannschaft (nur .ics, wie im Termintitel)</span>
       <input type="text" maxlength="80" autocomplete="off" placeholder="z. B. SG Musterstadt" [value]="ownName()" (change)="changeOwnName($event)" data-testid="import-own-name" />
     </label>
     <input #csv class="file" type="file" accept=".csv,.ics,text/csv,text/calendar,text/plain" aria-label="Spielplan-Datei wählen (CSV oder ICS)" (change)="choose($event)" />

@@ -18,6 +18,7 @@ import { SyncService } from '../../core/shell/sync.service';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { Dialog } from '../../ui/dialog/dialog';
+import { SectionHead, type SectionStatusKind } from '../../ui/section-head/section-head';
 import { AbsenceDialog } from './absence-dialog';
 import { FieldTestCard } from './field-test-card';
 import { GrowthVelocityCard } from './growth-velocity-card';
@@ -35,7 +36,7 @@ interface Deleting {
 /** Zusatzdaten im Profil: Förderpläne, Abwesenheiten/Verletzungen, Messwerte (mit Verlaufsdiagramm) und Reife-Kompass. */
 @Component({
   selector: 'tk-profile-extras',
-  imports: [FormsModule, Button, Card, Dialog, PlanDialog, AbsenceDialog, MeasurementDialog, MaturityCard, GrowthVelocityCard, FieldTestCard],
+  imports: [FormsModule, Button, Card, Dialog, PlanDialog, AbsenceDialog, MeasurementDialog, MaturityCard, GrowthVelocityCard, FieldTestCard, SectionHead],
   templateUrl: './profile-extras.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -83,6 +84,11 @@ export class ProfileExtras {
   protected readonly canEdit = computed(() => this.editable() && this.records.canWrite());
   /** Abwesenheiten/Messwerte anlegen und ändern: nicht bei gesperrten Gesundheitsdaten (löschen geht immer). */
   protected readonly canEditHealth = computed(() => this.canEdit() && !this.healthLocked());
+  /** Leerer Gesundheitsabschnitt (SCRUM-482): „keine Einträge“ und „ohne Einwilligung nicht möglich“ sind zweierlei. */
+  protected readonly healthKind = computed<SectionStatusKind>(() => (this.canEdit() && this.healthLocked() ? 'blocked' : 'none'));
+  protected healthStatus(empty: string): string {
+    return this.healthKind() === 'blocked' ? 'Einwilligung noch nicht dokumentiert' : empty;
+  }
   protected readonly hiddenText = HEALTH_HIDDEN_TEXT;
   /**
    * Einzelmessungen, Sitzhöhe, Beinlänge, Prüfhinweise und Änderungsprotokoll (SCRUM-253): nur Trainer und Medizin –
