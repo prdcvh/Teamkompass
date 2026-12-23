@@ -7,6 +7,7 @@ import type { Player } from '../../core/player/player';
 import { CurrentTeam } from '../../core/team/current-team.service';
 import { Card } from '../../ui/card/card';
 import { Chip } from '../../ui/chip/chip';
+import { InfoButton } from '../../ui/info-button/info-button';
 
 /**
  * Lernpfad des eigenen Spielers (SCRUM-192): Stand, nächster Schritt mit kurzer Einheit und Aufgabe für zu Hause.
@@ -16,7 +17,7 @@ import { Chip } from '../../ui/chip/chip';
  */
 @Component({
   selector: 'tk-learning-panel',
-  imports: [Card, Chip],
+  imports: [Card, Chip, InfoButton],
   templateUrl: './learning-panel.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
