@@ -144,9 +144,10 @@ export class PlayerRecordsApi {
   }
 
   async deletePlayerRecord(playerId: string, name: PlayerRecordKind, id: string): Promise<void> {
+    const teamId = this.team.id(); // beim Aufruf, nicht erst nach dem Warten (SCRUM-523)
     const { db } = await this.connection.get();
     const { deleteDoc, doc } = await import('firebase/firestore');
-    await deleteDoc(doc(db, 'teams', this.team.id(), 'players', playerId, name, id));
+    await deleteDoc(doc(db, 'teams', teamId, 'players', playerId, name, id));
   }
 
   /** Selbstreflexion: ändert nur diese beiden Felder des Förderplans (so erlauben es die Regeln dem Spieler). */

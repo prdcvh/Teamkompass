@@ -9,6 +9,7 @@ import { type Player, type PlayerDraft, type PlayerErrors, playerFromCard, playe
 import { EventsService } from '../events/events.service';
 import { isOpenInjury } from '../records/availability';
 import { todayIso } from '../shared/dates';
+import { SessionScope } from '../auth/session-scope.service';
 import { SessionService } from '../auth/session.service';
 import { SyncService } from '../shell/sync.service';
 
@@ -24,6 +25,7 @@ export class SquadService {
   private readonly playersApi = inject(PlayersApi);
   private readonly session = inject(SessionService);
   private readonly sync = inject(SyncService);
+  private readonly scope = inject(SessionScope);
   private readonly absences = inject(AbsenceSyncService);
   private readonly team = inject(CurrentTeam);
   // EventsService hängt selbst vom Kader ab: erst beim Gebrauch holen, sonst gäbe es einen Zirkelbezug.
@@ -207,10 +209,10 @@ export class SquadService {
       player = { ...player, consentDate: player.consentDate || today, consentBy: this.session.email() ?? '', consentByUid: this.session.uid() ?? '' };
     }
     if (!this.sync.isFailed()) this.sync.state.set('syncing');
-    const startedAt = this.absences.stamp();
+    const startedAt = this.scope.stamp();
     void this.playersApi
       .savePlayer(id, docFromPlayer(player))
-      .then(() => this.sync.clearError())
+      .then(() => this.clearError(startedAt))
       // Status, „verletzt bis“ oder „verletzt seit“ geändert: Events dieses Spielers automatisch abgleichen (SCRUM-80).
       // Der Status „Verletzt“ ohne Datum wirkt nur ab heute; vergangene Termine behalten ihr „Fehlt“ (SCRUM-164).
       .then(async () => {
@@ -218,26 +220,27 @@ export class SquadService {
           ? previous.status !== player.status || previous.injuryUntil !== player.injuryUntil || previous.injuredSince !== player.injuredSince
           : player.status === 'Verletzt';
         // Inzwischen abgemeldet oder Team gewechselt: keine Termine des neuen Teams holen (SCRUM-520).
-        if (!changed || !this.absences.isCurrent(startedAt)) return;
+        if (!changed || !this.scope.isCurrent(startedAt)) return;
         const wasOpen = isOpenInjury(previous);
         const open = isOpenInjury(player);
         const events = await this.injector.get(EventsService).whenLoaded();
         await this.absences.reconcilePlayer(player, events, { startedAt, ...(wasOpen || open ? { pastBefore: today, keepPastOpenInjury: wasOpen && !open } : {}) });
       })
-      .catch((error) => this.failWrite(error, `„${player.name}“ konnte nicht gespeichert werden.`));
+      .catch((error) => this.failWrite(error, `„${player.name}“ konnte nicht gespeichert werden.`, startedAt));
     return {};
   }
 
-  /** Löscht den Spieler (inkl. Bewertungen). Rückgabe: erfolgreich? */
+  /** Löscht den Spieler (inkl. Bewertungen). Rückgabe: erfolgreich? Nach Abmelden oder Teamwechsel immer false (SCRUM-523). */
   async remove(id: string): Promise<boolean> {
     if (!this.canEdit()) return false;
     if (!this.sync.isFailed()) this.sync.state.set('syncing');
+    const startedAt = this.scope.stamp();
     try {
       await this.playersApi.deletePlayer(id);
-      this.sync.clearError();
-      return true;
+      this.clearError(startedAt);
+      return this.scope.isCurrent(startedAt);
     } catch (error) {
-      this.failWrite(error, 'Spieler konnte nicht vollständig gelöscht werden.');
+      this.failWrite(error, 'Spieler konnte nicht vollständig gelöscht werden.', startedAt);
       return false;
     }
   }
@@ -252,8 +255,13 @@ export class SquadService {
     this.sync.fail('Laden fehlgeschlagen', 'load');
   }
 
-  private failWrite(error: unknown, text: string): void {
+  private clearError(startedAt: string): void {
+    if (this.scope.isCurrent(startedAt)) this.sync.clearError();
+  }
+
+  private failWrite(error: unknown, text: string, startedAt: string): void {
     console.error(error);
+    if (!this.scope.isCurrent(startedAt)) return; // keine Meldung beim neuen Team oder nach dem Abmelden (SCRUM-523)
     this.sync.fail(`${text} ${authErrorMessage(errorCode(error), this.session.role())}`);
   }
 }
