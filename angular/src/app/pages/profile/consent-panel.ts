@@ -117,6 +117,8 @@ type Pending = 'grant' | 'status' | 'absences' | 'measurements' | 'maturity' | '
               }
               @if (maturity.state() === 'error') {
                 <p class="error" role="alert">{{ maturity.error() }}</p>
+                <!-- Eigener Knopf: Die Reife-Karte kann ausgeblendet sein (SCRUM-479). -->
+                <button tkButton size="sm" type="button" data-test="consent-task-maturity-retry" (click)="maturity.retry()">Erneut versuchen</button>
               }
               @if (unchecked().length > 0) {
                 <p class="error" role="alert" data-test="consent-task-unchecked">Nicht geprüft: {{ unchecked().join(', ') }}. Es können noch Daten gespeichert sein. Bitte Verbindung prüfen.</p>

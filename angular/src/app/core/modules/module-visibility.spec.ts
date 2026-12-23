@@ -4,7 +4,7 @@ import { provideRouter } from '@angular/router';
 import { EventDetails } from '../../pages/event-rating/event-details';
 import { EventDialog } from '../../pages/events/event-dialog';
 import { Home } from '../../pages/home/home';
-import { q, qa, renderProfile, renderProfileExtras, text } from '../../pages/profile/testing/profile-fixture';
+import { clickByText, q, qa, renderProfile, renderProfileExtras, settle, text } from '../../pages/profile/testing/profile-fixture';
 import { Search } from '../../pages/search/search';
 import { TeamAnalysis } from '../../pages/team-analysis/team-analysis';
 import { SessionService } from '../auth/session.service';
@@ -78,6 +78,77 @@ describe('Ausgeblendete Module auf den Seiten (SCRUM-479)', () => {
     expect(cards()).toContain('tk-maturity-card');
     expect(cards()).toContain('tk-field-test-card');
     expect(stored()).toBe(data);
+  });
+
+  /** Widerrufene Einwilligung, Reife-Kompass und Feldtests vom ersten Laden an ausgeblendet. */
+  async function renderRevoked(setup: (firebase: FakeFirebase) => void) {
+    const result = await renderProfile({
+      id: 'p2',
+      team: 'U14',
+      consent: 'revoked',
+      setup: (firebase) => {
+        firebase.modules.docs.set('U14/uid-trainer', { hidden: ['reifekompass', 'fieldTests'] });
+        setup(firebase);
+      },
+    });
+    const task = () => text(q(result.fixture, '.task'));
+    const until = (check: () => void) =>
+      vi.waitFor(() => {
+        result.fixture.detectChanges();
+        check();
+      });
+    await until(() => {
+      expect(q(result.fixture, 'tk-growth-velocity-card')).not.toBeNull();
+      expect(q(result.fixture, 'tk-maturity-card')).toBeNull();
+      expect(q(result.fixture, 'tk-field-test-card')).toBeNull();
+    });
+    return { ...result, task, until };
+  }
+
+  it('Widerruf: die Lösch-Aufgabe nennt und löscht Reife-Angaben und Feldtests, auch wenn beide Module ausgeblendet sind', async () => {
+    const { fixture, firebase, task, until } = await renderRevoked((fake) => {
+      fake.maturity.docs.set('p2', { playerId: 'p2', sex: 'm', parentsConsent: true, motherHeight: 168, fatherHeight: 182, updatedAt: '2026-11-01T10:00:00.000Z' });
+      fake.records.playerRecords.set('p2/measurements', new Map<string, Record<string, unknown>>([
+        ['me1', { date: '2026-08-01', height: '150', weight: '40' }],
+        ['ft1', { kind: 'fieldTest', date: '2026-09-01', protocolId: 'sprint-10', protocolVersion: '1.0', unit: 's', method: 'stopwatch', attempts: [{ n: 1, value: 1.95, valid: true }], playerId: 'p2' }],
+      ]));
+    });
+    await until(() => {
+      expect(task()).toContain('1 Messwert(e) und 1 Feldtest-Ergebnis(se)');
+      expect(task()).toContain('Angaben für den Reife-Kompass');
+    });
+    expect(q(fixture, 'tk-profile-extras .consent-warning')).not.toBeNull();
+    expect(q(fixture, 'tk-health-reasons-task')).not.toBeNull();
+
+    clickByText(fixture, '[data-test="consent-task-maturity"] button', 'Angaben löschen');
+    await settle(fixture);
+    clickByText(fixture, 'tk-consent-panel tk-dialog button', 'Endgültig löschen');
+    await until(() => {
+      expect(firebase.maturity.docs.has('p2')).toBe(false);
+      expect(q(fixture, '[data-test="consent-task-maturity"]')).toBeNull();
+      expect(qa(fixture, 'tk-consent-panel tk-dialog button').map(text)).not.toContain('Bitte warten …');
+    });
+    clickByText(fixture, '.task li button', 'Alle löschen');
+    await settle(fixture);
+    clickByText(fixture, 'tk-consent-panel tk-dialog button', 'Endgültig löschen');
+    await until(() => expect(task()).toContain('Keine Gesundheitsdaten mehr gespeichert'));
+    expect(firebase.records.playerRecords.get('p2/measurements')?.size ?? 0).toBe(0);
+    // Die Anzeigewahl selbst bleibt, wie sie ist.
+    expect(firebase.modules.docs.get('U14/uid-trainer')).toEqual({ hidden: ['reifekompass', 'fieldTests'] });
+  });
+
+  it('Widerruf: sind die Reife-Angaben nicht ladbar, lässt sich das ohne Reife-Karte erneut versuchen', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { fixture, firebase, task, until } = await renderRevoked((fake) => {
+      fake.maturity.watchError = { code: 'unavailable' };
+      fake.maturity.docs.set('p2', { playerId: 'p2', motherHeight: 168, parentsConsent: true });
+    });
+    await until(() => expect(task()).toContain('Der Reife-Kompass konnte nicht geladen werden.'));
+    expect(task()).not.toContain('Keine Gesundheitsdaten mehr gespeichert');
+    firebase.maturity.watchError = null;
+    q<HTMLButtonElement>(fixture, '[data-test="consent-task-maturity-retry"]')!.click();
+    await until(() => expect(q(fixture, '[data-test="consent-task-maturity"]')).not.toBeNull());
+    expect(task()).not.toContain('konnte nicht geladen werden');
   });
 
   it('Profil: Lernpfade gehören zu „Wissen“', async () => {
