@@ -14,7 +14,7 @@ const TODAY = '2026-10-14';
 describe('PlanningService: Serie ändern und löschen', () => {
   let firebase: FakeFirebase;
   const base: SeriesDraft = { ...emptySeriesDraft('2026-10-20', null), weekday: 2, startTime: '17:30', title: 'Training', startDate: '2026-10-06', endDate: '2026-12-29' };
-  const log = () => firebase.calls.filter((call) => /^(saveEventsBatch|deleteEventsBatch|findEventsWithRecords)/.test(call));
+  const log = () => firebase.calls.filter((call) => /^(saveEventsBatch|deleteUnratedEvents|findEventsWithRecords)/.test(call));
   const finished = (planning: PlanningService) => vi.waitFor(() => expect(['done', 'error']).toContain(planning.run().state));
 
   async function setup() {
@@ -97,11 +97,21 @@ describe('PlanningService: Serie ändern und löschen', () => {
     expect(planning.run().text).toBe('8 Termine wurden entfernt.');
     expect(futureIds()).toHaveLength(3);
     expect(firebase.events.events.has(seriesEventId(saved.id, '2026-10-06'))).toBe(true);
-    expect(log()).toEqual(['findEventsWithRecords:11', 'deleteEventsBatch:8']);
+    expect(log()).toEqual(['findEventsWithRecords:11', 'deleteUnratedEvents:8']);
     planning.run.set({ state: 'idle', text: '' });
     planning.saveSeries({ ...base, id: saved.id, endDate: '2026-11-17' });
     await vi.waitFor(() => expect(planning.run().text).toBe('2 Trainings wurden angelegt.'));
     expect(futureIds()).toHaveLength(5);
+  });
+
+  it('behält einen Termin, der erst nach der Prüfung bewertet wurde, und sagt das (SCRUM-513)', async () => {
+    const { planning, saved } = await setup();
+    const rated = seriesEventId(saved.id, '2026-11-10');
+    firebase.events.ratedMeanwhile.add(rated);
+    planning.saveSeries({ ...base, id: saved.id, endDate: '2026-11-03' });
+    await finished(planning);
+    expect(planning.run().text).toBe('7 Termine wurden entfernt. 1 Termin blieb unverändert, weil er bewertet oder von Hand geändert wurde.');
+    expect(firebase.events.events.has(rated)).toBe(true);
   });
 
   it('wechselt den Wochentag: alte künftige Termine weg, neue am neuen Tag', async () => {
@@ -168,7 +178,7 @@ describe('PlanningService: Serie ändern und löschen', () => {
     expect([...firebase.events.events.keys()].sort()).toEqual(
       [seriesEventId(saved.id, '2026-10-06'), seriesEventId(saved.id, '2026-10-27'), editedId].sort(),
     );
-    expect(log()).toEqual(['findEventsWithRecords:9', 'deleteEventsBatch:8']);
+    expect(log()).toEqual(['findEventsWithRecords:9', 'deleteUnratedEvents:8']);
   });
 
   it('löscht die Serie in Stapeln, und bei einem Fehler bleibt die Serie bestehen und lässt sich erneut löschen', async () => {
