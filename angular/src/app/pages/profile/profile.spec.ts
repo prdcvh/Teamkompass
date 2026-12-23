@@ -1,9 +1,12 @@
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 import { LayoutService } from '../../core/shell/layout.service';
 import { SessionService } from '../../core/auth/session.service';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
+import { visibleText } from '../../core/testing/visible-text';
+import { LoadExplanationCard } from './load-explanation';
 import { Profile } from './profile';
 import { isMobile, q, qa, root, text, renderProfile } from './testing/profile-fixture';
 
@@ -80,28 +83,34 @@ describe('Profile (Spielerprofil)', () => {
     expect(text(q(fixture, '[data-test="risk-data-notes"]'))).toMatch(/^Nicht beurteilbar: .*Befinden/);
   });
 
-  it('Belastung erklärt: Kurzfassung sichtbar, technische Werte zugeklappt mit Quelle (SCRUM-276)', async () => {
+  it('Belastung: Status, Grund und nächste Aktion sichtbar, Werte und Erklärung hinter „?“ (SCRUM-276, SCRUM-512)', async () => {
     const fixture = await render();
-    const box = q(fixture, '.risk');
-    const summary = q(fixture, '[data-test="load-explanation"]');
-    expect(text(summary)).toContain('Was ist aufgefallen?');
-    expect(text(summary)).toContain('Was kann ich als Trainer prüfen?');
+    const box = q(fixture, '.risk')!;
+    const short = visibleText(box);
     expect(qa(fixture, '[data-test="lx-noticed"] li').length).toBeGreaterThan(0);
-    expect(qa(fixture, '[data-test="lx-checks"] li').length).toBeGreaterThan(0);
+    expect(qa(fixture, '[data-test="risk-next"], [data-test="risk-backfill"]').length).toBeGreaterThan(0);
+    expect(short).not.toMatch(/\bAU\b|Fitness|-fach|%|Regelwerk|Vergleich möglich|Alter/);
     // Zu wenig eigene Historie: kein Normalbereich, sondern ausdrücklich „noch kein persönlicher Vergleich“.
     expect(q(fixture, '[data-test="lx-comparison"]')?.getAttribute('data-key')).toBe('unknown');
     expect(text(q(fixture, '[data-test="lx-comparison"]'))).toContain('Noch kein persönlicher Vergleich möglich');
     // Alter nur als Kontext, mit dem festen Zusatz.
     expect(text(q(fixture, '[data-test="risk-age-context"]'))).toContain('keine Diagnose und keine Trainings- oder Einsatzfreigabe');
-    // Technische Details: vorhanden, aber standardmäßig zugeklappt; Kurzfassung ohne Fachbegriffe.
-    const details = q(fixture, '[data-test="risk-details"]') as HTMLDetailsElement;
-    expect(details.tagName).toBe('DETAILS');
-    expect(details.open).toBe(false);
+    const details = q(fixture, '[data-test="risk-details"]')!;
+    expect(details.closest('tk-info')).not.toBeNull();
     expect(text(details)).toContain('Datengrundlage (letzte 4 Wochen)');
     expect(text(details)).toContain('Regelwerk Version');
     expect(text(details)).toContain('Müdigkeit (7 Tage)');
-    expect(text(summary)).not.toMatch(/\bAU\b|Fitness|-fach|%/);
-    expect(box?.contains(details)).toBe(true);
+  });
+
+  it('Belastung: „Anwesenheit nachtragen“ führt zum jüngsten Termin ohne Anwesenheit (SCRUM-512)', async () => {
+    const today = new Date().toLocaleDateString('sv-SE');
+    const fixture = await render({ setup: (fb) => fb.events.events.set('offen', { type: 'Training', title: 'Offen', date: today }) });
+    // Die Adresse selbst prüft load-explanation.spec.ts; hier ist der Router eine Attrappe ohne Adressbildung.
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(text(q(fixture, '[data-test="risk-backfill"]'))).toBe('Anwesenheit nachtragen');
+    });
+    expect(fixture.debugElement.query(By.directive(LoadExplanationCard)).componentInstance.openEventId()).toBe('offen');
   });
 
   it('zeigt Statistik-Karten mit den berechneten Werten', async () => {

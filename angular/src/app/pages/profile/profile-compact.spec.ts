@@ -49,22 +49,21 @@ describe('Profil: kompakte Darstellung (SCRUM-450)', () => {
     expect(infoButton(card, 'Wie wird die Entwicklung berechnet?')).not.toBeNull();
   });
 
-  it('Belastungsstufe: Kurz-Warnung und Kurzfassung sichtbar, Begründung hinter „?“, Regelwerk in den technischen Details', async () => {
+  it('Belastungsstufe: Grund, nächste Aktion und Kurz-Warnung sichtbar, alles Weitere hinter „?“ (SCRUM-512)', async () => {
     const { fixture } = await renderProfile({ id: 'p1' });
     await settle(fixture);
     const risk = q(fixture, '.risk')!;
     expect(visible(risk.querySelector('[data-test="risk-disclaimer"]'))).toBe('Hinweis zur Trainingssteuerung – keine Verletzungswahrscheinlichkeit und keine Einsatzfreigabe.');
-    // Kurzfassung in Alltagssprache (SCRUM-276) bleibt sichtbar.
-    expect(visible(risk)).toContain('Was ist aufgefallen?');
-    expect(visible(risk)).toContain('Was kann ich als Trainer prüfen?');
-    expect(visible(risk)).toContain('Technische Details');
-    expect(visible(risk)).not.toContain('Regelwerk Version');
-    expect(visible(risk)).not.toContain('Die Stufe zeigt, ob die Belastung');
-    expect(text(risk)).toContain('Regelwerk Version');
-    expect(text(risk)).toContain('Die Stufe zeigt, ob die Belastung');
-    // Die Begründung steht genau einmal im Profil (im „?“), nicht zusätzlich als Dauertext.
+    expect(visible(risk)).toContain('Noch nicht beurteilbar');
+    expect(visible(risk)).toContain('Keine erfassten Termine in den letzten 4 Wochen');
+    expect(visible(risk)).toContain('Anwesenheit der letzten Termine eintragen');
+    for (const hidden of ['Regelwerk Version', 'Die Stufe zeigt, ob die Belastung', 'Was kann ich als Trainer prüfen?', 'persönlicher Vergleich', 'Alter als Kontext']) {
+      expect(visible(risk)).not.toContain(hidden);
+      expect(text(risk)).toContain(hidden);
+    }
+    // Die Erklärung steht einmal, nicht zusätzlich zur Kurz-Warnung.
     expect(text(risk).split('Die Stufe zeigt, ob die Belastung')).toHaveLength(2);
-    expect(infoButton(risk, 'Wie ist die Belastungsstufe zu lesen?')).not.toBeNull();
+    expect(infoButton(risk, 'Details zur Belastung')).not.toBeNull();
   });
 
   it('Entwicklungsraster: Einleitung hinter „?“, ein Kurzstatus ohne Beobachtung, Kriterien in einer Aufklappzeile', async () => {

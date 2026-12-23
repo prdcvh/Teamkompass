@@ -271,6 +271,15 @@ export function loadCoverage(items: readonly EventRating[], today: string, estim
   return { observed, unrecorded, sessions: participated.length, estimatedMinutes, historyWeeks, lastObserved, sufficient: issues.length === 0, issues, issueText: issues.map((issue) => issue.text).join(' · '), summary: parts.join(' · ') };
 }
 
+/**
+ * Ziel von „Anwesenheit nachtragen“ (SCRUM-512): jüngster Termin ohne eingetragene Anwesenheit im selben Fenster wie
+ * {@link loadCoverage}; `items` wie dort ohne die nicht gezählten Doppeleinträge (`countedSessions`).
+ */
+export function latestUnrecorded(items: readonly EventRating[], today: string): EventRating | null {
+  const open = items.map((item) => ({ item, ago: daysAgo(item.event.date, today) })).filter(({ item, ago }) => ago >= 0 && ago < COVERAGE_WINDOW_DAYS && !recorded(item));
+  return open.sort((a, b) => a.ago - b.ago)[0]?.item ?? null;
+}
+
 /** Text für „Noch nicht beurteilbar“: „Angaben ergänzen: …“ mit den konkreten Schritten. */
 export function insufficientAction(coverage: LoadCoverage): string {
   const todos = [...new Set(coverage.issues.map((issue) => issue.todo))];
