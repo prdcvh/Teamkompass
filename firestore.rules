@@ -1578,7 +1578,7 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['hidden'])
           && request.resource.data.hidden is list
           && request.resource.data.hidden.size() <= 5
-          && request.resource.data.hidden.hasOnly(['maturity', 'opponents', 'knowledge', 'teamAnalysis', 'fieldTests']);
+          && request.resource.data.hidden.hasOnly(['reifekompass', 'opponents', 'knowledge', 'teamAnalysis', 'fieldTests']);
       }
 
       // ---------------------------------------------------------------------------------------------

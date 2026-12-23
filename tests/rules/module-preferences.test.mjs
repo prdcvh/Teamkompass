@@ -44,15 +44,15 @@ test("Trainer liest und speichert seine eigene Auswahl, je Team getrennt", async
   await assertSucceeds(getDoc(doc(db, path("U14", "coach"))));
   // Noch nichts gespeichert: lesen ist erlaubt (leer), damit die App den Standard zeigt.
   await assertSucceeds(getDoc(doc(db, path("U15", "coach"))));
-  await assertSucceeds(setDoc(doc(db, path("U14", "coach")), { hidden: ["maturity", "opponents", "knowledge", "teamAnalysis", "fieldTests"] }));
+  await assertSucceeds(setDoc(doc(db, path("U14", "coach")), { hidden: ["reifekompass", "opponents", "knowledge", "teamAnalysis", "fieldTests"] }));
   await assertSucceeds(setDoc(doc(db, path("U14", "coach")), { hidden: [] }));
-  await assertSucceeds(setDoc(doc(db, path("U15", "coach")), { hidden: ["maturity"] }));
+  await assertSucceeds(setDoc(doc(db, path("U15", "coach")), { hidden: ["reifekompass"] }));
 });
 
 test("Nur das Feld hidden mit bekannten Kennungen", async () => {
   const mine = doc(as("coach"), path("U14", "coach"));
   for (const data of [
-    {}, { hidden: "knowledge" }, { hidden: { knowledge: true } }, { hidden: null }, { hidden: ["settings"] }, { hidden: ["knowledge", 1] },
+    {}, { hidden: "knowledge" }, { hidden: { knowledge: true } }, { hidden: null }, { hidden: ["settings"] }, { hidden: ["maturity"] }, { hidden: ["knowledge", 1] },
     { hidden: ["knowledge", "irgendein freier Text"] }, { hidden: [], email: "coach@example.test" }, { visible: [] },
     { hidden: ["knowledge", "knowledge", "knowledge", "knowledge", "knowledge", "knowledge"] }
   ]) await assertFails(setDoc(mine, data));
@@ -83,7 +83,7 @@ test("Auch der Trainer selbst listet und loescht nicht", async () => {
 test("Die Auswahl aendert keine Rechte: ausgeblendete Bereiche bleiben les- und schreibbar, fremde bleiben gesperrt", async () => {
   await env.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore();
-    await setDoc(doc(db, path("U14", "coach")), { hidden: ["maturity", "opponents", "knowledge", "teamAnalysis", "fieldTests"] });
+    await setDoc(doc(db, path("U14", "coach")), { hidden: ["reifekompass", "opponents", "knowledge", "teamAnalysis", "fieldTests"] });
     await setDoc(doc(db, "teams/U14/opponents/o1"), { name: "Gegner" });
   });
   await assertSucceeds(getDoc(doc(as("coach"), "teams/U14/opponents/o1")));

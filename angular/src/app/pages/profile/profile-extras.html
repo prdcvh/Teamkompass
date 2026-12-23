@@ -196,7 +196,7 @@
   <tk-growth-velocity-card />
 
   <!-- Reife-Kompass (SCRUM-190): nur Trainer und Medizin; die Karte blendet sich für andere Rollen selbst aus. -->
-  @if (modules.isVisible('maturity')) { <tk-maturity-card [editable]="canEdit()" [healthLocked]="healthLocked()" /> }
+  @if (modules.isVisible('reifekompass')) { <tk-maturity-card [editable]="canEdit()" [healthLocked]="healthLocked()" /> }
   }
   }
 }

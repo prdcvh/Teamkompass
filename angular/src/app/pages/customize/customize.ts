@@ -32,7 +32,10 @@ export class Customize {
     return name ? (APP_MODULES.find((module) => module.path === `/${name}`) ?? null) : null;
   });
 
-  protected toggle(id: ModuleId, event: Event): void {
-    void this.modules.setVisible(id, (event.target as HTMLInputElement).checked);
+  protected async toggle(id: ModuleId, event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    await this.modules.setVisible(id, input.checked);
+    // Schlägt das Speichern sofort fehl, sieht die Bindung keine Änderung: Haken von Hand auf den gültigen Stand setzen.
+    input.checked = this.modules.isVisible(id);
   }
 }

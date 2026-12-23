@@ -6,9 +6,11 @@
  * Messplan (seine Termine speisen die Wachstums- und Belastungshinweise), Belastung und automatische Hinweise,
  * Einwilligungen, Suche, Zugänge, Export, Einstellungen und die Seite „Anpassung“ selbst.
  *
+ * Die Kennungen sind reine Anzeigenamen; „reifekompass“ heißt bewusst anders als die Sammlung der Reifedaten, auf die die
+ * Modulauswahl nie zugreift (tests/maturity-privacy.test.mjs).
  * Die Kennungen stehen auch in firestore.rules (`modulePreferences`); tests/module-preferences.test.mjs hält beide gleich.
  */
-export const MODULE_IDS = ['maturity', 'opponents', 'knowledge', 'teamAnalysis', 'fieldTests'] as const;
+export const MODULE_IDS = ['reifekompass', 'opponents', 'knowledge', 'teamAnalysis', 'fieldTests'] as const;
 export type ModuleId = (typeof MODULE_IDS)[number];
 
 export interface AppModule {
@@ -19,7 +21,7 @@ export interface AppModule {
 }
 
 export const APP_MODULES: readonly AppModule[] = [
-  { id: 'maturity', label: 'Reife-Kompass' },
+  { id: 'reifekompass', label: 'Reife-Kompass' },
   { id: 'opponents', label: 'Gegneranalyse', path: '/gegneranalyse' },
   { id: 'knowledge', label: 'Wissen', path: '/wissen' },
   { id: 'teamAnalysis', label: 'Teamanalyse', path: '/teamanalyse' },

@@ -87,7 +87,7 @@ export class EventDetails {
    * Medizin. Er liest je Spieler Reife-Kompass und Messwerte – deshalb erst auf Knopfdruck, nicht bei jedem Öffnen der
    * Bewertungsseite (vorher: beim Öffnen von „Anschauen“). Es wird nichts gespeichert.
    */
-  protected readonly bioAvailable = computed(() => this.event().type === 'Training' && this.bioBanding.visible() && this.modules.isVisible('maturity'));
+  protected readonly bioAvailable = computed(() => this.event().type === 'Training' && this.bioBanding.visible() && this.modules.isVisible('reifekompass'));
   protected readonly bioOpen = signal(false);
   private readonly bioWanted = computed(() => this.bioOpen() && this.bioAvailable());
   protected readonly bio = computed(() => (this.bioWanted() ? { state: this.bioBanding.state(), suggestion: this.bioBanding.suggestion() } : null));

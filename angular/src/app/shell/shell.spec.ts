@@ -54,7 +54,7 @@ describe('Shell (in der App)', () => {
     const admin = [...root.querySelectorAll('tk-sidebar ul.admin a')].map((a) => a.textContent?.trim());
     expect(admin).toEqual(ADMIN_ITEMS.map((item) => item.label));
     const app = [...root.querySelectorAll('tk-sidebar ul.app a, tk-sidebar ul.app label')].map((a) => a.textContent?.replace(/\s+/g, ' ').trim());
-    expect(app).toEqual(['Einstellungen & Datenschutz', 'Darkmode', 'Abmelden']);
+    expect(app).toEqual(['Einstellungen & Datenschutz', 'Anpassung', 'Darkmode', 'Abmelden']);
   });
 
   it('schaltet den Darkmode am PC um', async () => {
