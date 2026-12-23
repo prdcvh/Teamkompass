@@ -2,10 +2,14 @@
   <summary><h2 class="section-title">Taktikdiagnostik · {{ store.scenes().length }} {{ store.scenes().length === 1 ? 'Szene' : 'Szenen' }}</h2></summary>
   <tk-card>
     <section class="scenes" aria-label="Taktikdiagnostik (nur für Trainer sichtbar)">
-      <p class="muted intro">
-        Einzelne Szenen getrennt einordnen: War die <b>Entscheidung</b> sinnvoll? Und nur dann: Hat die <b>Ausführung</b> geklappt?
-        Ergänzt die Teilnote „Spielwirkung“. Die Auswertung steht im Spielerprofil. Nur für Trainer sichtbar.
-      </p>
+      <!-- SCRUM-470: sichtbar bleibt, wer es sieht; die Anleitung steht hinter „?“. -->
+      <div class="muted intro">
+        Entscheidung und Ausführung getrennt einordnen. Nur für Trainer sichtbar.
+        <tk-info topic="Wie ordne ich eine Szene ein?">
+          <p>War die <b>Entscheidung</b> sinnvoll? Und nur dann: Hat die <b>Ausführung</b> geklappt?</p>
+          <p>Die Szenen ergänzen die Teilnote „Spielwirkung“. Die Auswertung steht im Spielerprofil.</p>
+        </tk-info>
+      </div>
 
       @if (store.state() === 'error') {
         <div class="notice" role="alert">
@@ -83,15 +87,21 @@
             </div>
           </fieldset>
 
-          <label class="tk-label">
-            Interner Videolink <small class="muted">(optional)</small>
-            <input class="tk-input" name="videoUrl" type="url" inputmode="url" [attr.maxlength]="limits.video" placeholder="https://…" [value]="draft().videoUrl" (input)="update({ videoUrl: valueOf($event) })" [attr.aria-invalid]="!!errors().videoUrl" />
-            <small class="muted">
-              Nur einen internen Link eintragen, wenn für den Spieler die Einwilligung zu Videoaufnahmen vorliegt und der Zugriff auf
-              das Video selbst geschützt ist. Der Link wird nur als Text gespeichert, nicht eingebettet und nur Trainern angezeigt.
-            </small>
-            @if (errors().videoUrl; as message) { <small class="error">{{ message }}</small> }
-          </label>
+          <div class="video-field">
+            <label class="tk-label">
+              Interner Videolink <small class="muted">(optional)</small>
+              <input class="tk-input" name="videoUrl" type="url" inputmode="url" aria-describedby="scene-video-consent" [attr.maxlength]="limits.video" placeholder="https://…" [value]="draft().videoUrl" (input)="update({ videoUrl: valueOf($event) })" [attr.aria-invalid]="!!errors().videoUrl" />
+              @if (errors().videoUrl; as message) { <small class="error">{{ message }}</small> }
+            </label>
+            <!-- Einwilligungshinweis bleibt sichtbar; wie der Link gespeichert wird, steht hinter „?“. -->
+            <div class="muted">
+              <span id="scene-video-consent">
+                Nur einen internen Link eintragen, wenn für den Spieler die Einwilligung zu Videoaufnahmen vorliegt und der Zugriff auf
+                das Video selbst geschützt ist.
+              </span>
+              <tk-info topic="Was passiert mit dem Videolink?">Der Link wird nur als Text gespeichert, nicht eingebettet und nur Trainern angezeigt.</tk-info>
+            </div>
+          </div>
 
           <div class="actions">
             <button tkButton variant="primary" type="submit" [disabled]="busy() || store.state() !== 'ready'">{{ busy() ? 'Wird gespeichert …' : 'Szene speichern' }}</button>

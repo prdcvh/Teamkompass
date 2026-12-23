@@ -21,3 +21,7 @@ test('Absatzabstand im Info-Dialog steht beim Baustein, nicht im Grundstil', () 
   assert.ok(selectors('app/ui/info-button/info-button.css').includes('tk-info p + p:not(.tk-x)'));
   assert.ok(!css('styles/base.css').includes('tk-info'));
 });
+
+test('Spielplan-Import: die Erfolgsmeldung-Regel trifft nicht „Verstanden“ im Info-Dialog (SCRUM-470)', () => {
+  assert.ok(!selectors('app/pages/events/schedule-import-dialog.css').includes('tk-schedule-import-dialog .done'));
+});

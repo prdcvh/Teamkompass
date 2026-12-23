@@ -113,6 +113,13 @@ tk-event-details .plan-meta {
   font-size: 0.9rem;
 }
 
+/* Überschrift bzw. Haken mit Info-Knopf daneben (SCRUM-470). */
+tk-event-details .head-row {
+  display: flex;
+  align-items: center;
+  gap: var(--tk-space-2);
+}
+
 /* Aufwärmprogramm (SCRUM-178) */
 tk-event-details .warmup {
   display: grid;
