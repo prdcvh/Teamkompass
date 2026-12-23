@@ -236,8 +236,8 @@ das Ergebnis von `injuryRisk`; die Erklärung selbst ändert weder Regelwerk noc
 
 - **Was ist aufgefallen?** Höchstens drei Gründe ohne Zahlen und Fachbegriffe: zuerst die auslösenden Signale, dann
   weitere Hinweise (gemeldete Schmerzen vor Rückkehr nach Verletzung, harten Einheiten, Erholung, Wachstum), Infos zuletzt.
-  Bei „Noch nicht beurteilbar“ stehen zuerst die fehlenden Angaben. Weitere Gründe werden gezählt („in den technischen
-  Details“), nie verschwiegen. Ausnahme: Die Info „Wiedereinstieg nach Pause“ erscheint bei lückenhaften Angaben nicht in
+  Bei „Noch nicht beurteilbar“ stehen zuerst die fehlenden Angaben. Weitere Gründe werden gezählt (im Profil „hinter ‚?‘“,
+  in den Berichten „in den technischen Details“), nie verschwiegen. Ausnahme: Die Info „Wiedereinstieg nach Pause“ erscheint bei lückenhaften Angaben nicht in
   der Kurzfassung (sie entsteht dann oft nur aus nicht eingetragener Anwesenheit, Befund 1), nur in den Details. Ohne Grund: „In den erfassten Daten ist nichts aufgefallen – das ist keine Garantie.“
 - **Was kann ich als Trainer prüfen?** Je Grund ein fester Prüfschritt plus die Handlung der Stufe; der erste Schritt ist
   die empfohlene nächste Prüfung. Bei „Noch nicht beurteilbar“ zuerst „Angaben ergänzen: …“. Bei „Weiter wie geplant“ mit
@@ -252,7 +252,12 @@ das Ergebnis von `injuryRisk`; die Erklärung selbst ändert weder Regelwerk noc
   Altersgruppe.“ Das Alter erzeugt keinen Grund und keinen Prüfschritt.
 - **Wachstum.** Bei einem Wachstumsschub verweist das Profil auf den vorhandenen Verlauf „Wachstum, Belastung und
   Befinden“ (SCRUM-257), die Berichte nennen ihn; keine zweite Grafik.
-- **Technische Details** (im Profil aufklappbar, in den Berichten unter „Technische Details“): Auslöser, jeder Grund mit
+- **Spielerprofil (SCRUM-512).** Sofort sichtbar sind nur Status, die Gründe (bei mehreren Datenlücken eine: keine Angaben
+  vor fehlender Anwesenheit vor veraltet vor zu wenig Vergleich), die nächste Aktion, die Kurz-Einschränkung („keine
+  Verletzungswahrscheinlichkeit und keine Einsatzfreigabe“) und getrennt die Verfügbarkeit. Bei lückenhaften Angaben führt
+  „Anwesenheit nachtragen“ zum jüngsten Termin der letzten 4 Wochen ohne Anwesenheit. Prüfschritte, Vergleich, Alter,
+  technische Werte und Regelwerk stehen hinter „?“.
+- **Technische Details** (im Profil hinter „?“, in den Berichten unter „Technische Details“): Auslöser, jeder Grund mit
   Datengrundlage, Belastung in AU (Minuten × Anstrengung), Schnitt der 3 Wochen davor, Müdigkeit/Fitness/Verhältnis,
   gewohnte Spitzenwoche, Datengrundlage mit geschätzten Minuten, Datenlücken, Regelwerk-Version.
 - Keine Prozentzahl, keine Wahrscheinlichkeit und kein Vergleich zwischen Spielern. Die Teamübersicht zeigt je Spieler
