@@ -30,10 +30,10 @@ dürfen in keinem sichtbaren Text mehr vorkommen. Begründete Ausnahmen stehen i
 | Erste Seite nach dem Anmelden | Start, Startseite | „Dashboard“ |
 | Neuen Eintrag anlegen (Spieler, Event, Serie, Gegner, Zugang …) | … anlegen | „Zugang erzeugen“, „Gegner erfassen“ |
 | Etwas zu einem Spieler eintragen (Messung, Abwesenheit, Beobachtung, Feldtest) | … eintragen | – |
-| Stand ist beim Team gespeichert | Gespeichert · Stand 14:36 Uhr | „Cloud“, „Cloud synchronisiert“, „synchronisiert“ |
-| Speichern läuft | Wird gespeichert … | „Synchronisierung“ |
-| Kein Netz | Offline – Änderungen werden erst gespeichert, wenn du wieder Netz hast | – |
-| Speichern hat nicht geklappt | Nicht gespeichert – bitte erneut versuchen | – |
+| Stand ist beim Team gespeichert | in der Kopfzeile nur ein Haken (vorgelesen: „Gespeichert“) | Uhrzeit („Stand 14:36 Uhr“), „Cloud“, „Cloud synchronisiert“, „synchronisiert“ |
+| Speichern läuft | Speichert … (vorgelesen: „Wird gespeichert …“) | „Synchronisierung“ |
+| Kein Netz | Offline (Kopfzeile), darunter: Offline – Änderungen werden erst gespeichert, wenn du wieder Netz hast | – |
+| Speichern hat nicht geklappt | Nicht gespeichert (Kopfzeile), darunter: Nicht gespeichert – bitte erneut versuchen | – |
 | Was das Gerät selbst aufhebt | Daten auf diesem Gerät | „Zwischenspeicher“, „Lokale Daten“, „Lokale Aufbewahrung“ |
 | Einstellung für alle im Team | … des Teams, … für das Team | „Cloud, für das Team“ |
 | Datei mit allen Teamdaten | Sicherung | „JSON“, „Datenexport“ |

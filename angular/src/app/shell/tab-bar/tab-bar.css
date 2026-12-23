@@ -9,7 +9,8 @@ tk-tab-bar {
   max-width: 30rem;
   height: var(--tk-tabbar);
   margin-inline: auto;
-  background: color-mix(in srgb, var(--tk-surface) 78%, transparent);
+  /* 84 %: Auch über ganz hellem oder dunklem Inhalt behalten alle Beschriftungen 4,5:1, hell wie dunkel. */
+  background: color-mix(in srgb, var(--tk-surface) 84%, transparent);
   border-radius: var(--tk-radius-pill);
   box-shadow: var(--tk-shadow-float);
   -webkit-backdrop-filter: blur(16px) saturate(1.6);

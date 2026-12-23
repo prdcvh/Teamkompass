@@ -1,0 +1,248 @@
+// SCRUM-317: App-Rahmen am Handy (Kopfzeile, Tab-Leiste, „+“-Knopf, sichere Ränder) im Browser geprüft.
+// Aufgerufen aus responsive.test.mjs, das Build, Server und Browser stellt. Jede Prüfung liefert eine Liste von Problemen.
+
+/** Übergeordnete Seite je Seite, wenn man sie direkt über einen Link öffnet; null = kein „Zurück“. */
+export const PARENTS = {
+  '/start': null, '/kader': null, '/events': null, '/profile': null, '/ansicht?as=player': null, '/ansicht?as=physio': null, '/ansicht?as=scout': null,
+  '/events/e1': '/events', '/events/e2': '/events', '/profile/p1': '/kader', '/verein': '/start', '/verein/U14': '/verein', '/verein?as=player': '/ansicht',
+  '/planung': '/start', '/wissen': '/start', '/teamanalyse': '/start', '/gegneranalyse': '/start', '/aufstellung': '/start', '/messplan': '/start', '/feldtests': '/start',
+  '/suche': '/start', '/zugaenge': '/start', '/export': '/start', '/anpassung': '/start', '/einstellungen': '/start', '/willkommen?as=fresh': '/start',
+  '/trainer-konto': '/zugaenge', '/scout-zugang': '/zugaenge', '/medizin-zugang': '/zugaenge',
+};
+
+/** Handys hoch und quer mit simulierten sicheren Rändern (Aussparung, Home-Balken) und einmal ohne. */
+const PHONES = [
+  { name: '320', width: 320, height: 568, insets: { top: 0, left: 0, right: 0, bottom: 0 } },
+  { name: '390 mit Aussparung', width: 390, height: 844, insets: { top: 47, left: 0, right: 0, bottom: 34 } },
+  { name: 'quer mit Aussparung', width: 667, height: 375, insets: { top: 0, left: 44, right: 44, bottom: 21 } },
+];
+
+async function openPhone({ browser, cleanup, openPage }, { width, height, insets, name = `${width}`, features = [] }) {
+  const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+  cleanup.add(`Handy ${name}`, () => context.close());
+  const page = await openPage(context);
+  const session = await context.newCDPSession(page);
+  if (insets) await session.send('Emulation.setSafeAreaInsetsOverride', { insets });
+  if (features.length) await session.send('Emulation.setEmulatedMedia', { features });
+  return { context, page };
+}
+
+async function open(page, url, wait = 'tk-page-head') {
+  await page.goto(url);
+  await page.waitForSelector(wait);
+  await page.waitForSelector('#tk-splash', { state: 'detached' });
+  await page.waitForTimeout(150);
+}
+
+/** Läuft im Browser. Oben an der Seite: genau ein Kopf, Tippflächen groß genug, alles innerhalb der sicheren Ränder. */
+function measureTop({ insets, parent }) {
+  const problems = [];
+  const box = (el) => el.getBoundingClientRect();
+  const heads = document.querySelectorAll('main tk-page-head');
+  if (heads.length !== 1) problems.push(`${heads.length} Seitenköpfe`);
+  if (document.querySelector('main header.head')) problems.push('alter eigener Kopf');
+  if (document.querySelectorAll('main h1').length !== 1) problems.push('nicht genau eine Hauptüberschrift');
+  const bar = document.querySelector('.head-bar');
+  const back = bar.querySelector('.back');
+  if ((back?.getAttribute('href') ?? null) !== parent) problems.push(`Zurück führt zu ${back?.getAttribute('href') ?? 'nichts'} statt ${parent ?? 'nichts'}`);
+  if (back && !back.textContent.trim()) problems.push('Zurück ohne Namen');
+  const actions = [...bar.querySelectorAll('.head-tools a, .head-tools button')];
+  if (actions.length > 2) problems.push(`${actions.length} Aktionen in der Kopfzeile`);
+  const frame = { left: insets.left, top: insets.top, right: innerWidth - insets.right, bottom: innerHeight - insets.bottom };
+  const inside = (el, what) => {
+    const r = box(el);
+    if (r.left < frame.left - 0.5 || r.top < frame.top - 0.5 || r.right > frame.right + 0.5 || r.bottom > frame.bottom + 0.5) problems.push(`${what} liegt im unsicheren Rand (${[r.left, r.top, r.right, r.bottom].map(Math.round)})`);
+  };
+  for (const el of [back, ...actions].filter(Boolean)) {
+    inside(el, el.className);
+    if (box(el).height < 44 || box(el).width < 44) problems.push(`${el.className}: Tippfläche ${Math.round(box(el).width)}×${Math.round(box(el).height)}`);
+  }
+  const title = document.querySelector('main h1');
+  if (box(title).left < frame.left || box(title).top < frame.top) problems.push('Titel im unsicheren Rand');
+  // Der große Titel darf nicht unter Zeichen und Knöpfen der Leiste liegen.
+  const range = document.createRange();
+  range.selectNodeContents(title);
+  for (const text of range.getClientRects()) {
+    for (const el of [back, ...bar.querySelector('.head-tools').children].filter(Boolean)) {
+      const r = box(el);
+      if (r.width && text.left < r.right - 0.5 && text.right > r.left + 0.5 && text.top < r.bottom - 6 && text.bottom > r.top + 6) problems.push(`Titel überlappt ${el.className || el.tagName}`);
+    }
+  }
+  for (const tab of document.querySelectorAll('tk-tab-bar a, tk-tab-bar button')) {
+    inside(tab, `Tab ${tab.textContent.trim()}`);
+    if (box(tab).height < 48) problems.push(`Tab ${tab.textContent.trim()} nur ${Math.round(box(tab).height)} px hoch`);
+  }
+  const fab = document.querySelector('.fab');
+  if (fab) {
+    inside(fab, '„+“-Knopf');
+    const gap = box(document.querySelector('tk-tab-bar')).top - box(fab).bottom;
+    if (gap < 4 || gap > 24) problems.push(`„+“-Knopf ${Math.round(gap)} px über der Leiste`);
+  }
+  return problems;
+}
+
+/** Läuft im Browser, ganz nach unten gescrollt: Nichts vom Inhalt bleibt unter Leiste, „+“-Knopf oder Hinweis. */
+function measureEnd(safeBottom = 0) {
+  const problems = [];
+  const page = document.querySelector('main .page');
+  const covers = [document.querySelector('tk-tab-bar'), document.querySelector('.fab'), document.querySelector('app-root > .update')].filter(Boolean);
+  for (const el of page.querySelectorAll('*')) {
+    if (el.closest('tk-fab, dialog, .head-bar, .tk-sr-only, svg') || el.children.length || !el.textContent.trim() && !/^(BUTTON|INPUT|SELECT|IMG)$/.test(el.tagName)) continue;
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height || !el.checkVisibility?.({ checkVisibilityCSS: true })) continue;
+    for (const cover of covers) {
+      const c = cover.getBoundingClientRect();
+      if (r.right > c.left && r.left < c.right && r.bottom > c.top + 0.5) problems.push(`${el.tagName.toLowerCase()} „${el.textContent.trim().slice(0, 30)}“ endet unter ${cover.className || cover.tagName.toLowerCase()} (${Math.round(r.bottom)} > ${Math.round(c.top)})`);
+    }
+  }
+  // Pauschaler Leerraum: Zwischen dem Ende der Seite und dem, was unten steht, bleibt nur ein normaler Abstand.
+  const last = document.querySelector('.fab') ?? document.querySelector('app-root > .update') ?? document.querySelector('tk-tab-bar');
+  const end = Math.max(...[...page.children].filter((el) => !el.matches('tk-fab, dialog, tk-dialog') && el.getBoundingClientRect().height > 0).map((el) => el.getBoundingClientRect().bottom));
+  const gap = (last ? last.getBoundingClientRect().top : innerHeight - safeBottom) - end;
+  if (document.documentElement.scrollHeight > innerHeight + 1 && gap > 72) problems.push(`${Math.round(gap)} px Leerraum am Seitenende`);
+  return problems.slice(0, 4);
+}
+
+/** Läuft im Browser, gescrollt: Die Leiste steht oben fest, ist durchscheinend, zeigt den kleinen Titel und keine harte Linie. */
+function measureScrolled() {
+  const problems = [];
+  const head = document.querySelector('tk-page-head');
+  const bar = head.querySelector('.head-bar');
+  const surface = getComputedStyle(bar, '::before');
+  const title = head.querySelector('.head-small');
+  if (Math.round(bar.getBoundingClientRect().top) !== 0) problems.push('Kopfzeile bleibt nicht oben');
+  if (surface.opacity !== '1') problems.push('Kopfzeile ohne Fläche');
+  if (!surface.backdropFilter.includes('blur')) problems.push('Kopfzeile ohne Unschärfe');
+  if (surface.borderBottomWidth !== '0px') problems.push('Kopfzeile mit harter Linie');
+  if (getComputedStyle(title).opacity !== '1' || title.getBoundingClientRect().width < 24) problems.push('kleiner Titel nicht sichtbar');
+  const tabs = document.querySelector('tk-tab-bar');
+  if (tabs && !getComputedStyle(tabs).backdropFilter.includes('blur')) problems.push('Tab-Leiste ohne Unschärfe');
+  return problems;
+}
+
+export async function checkPages(env) {
+  const failures = [];
+  await Promise.all(PHONES.map(async (phone) => {
+    const { page } = await openPhone(env, phone);
+    for (const [route, parent] of Object.entries(PARENTS)) {
+      await open(page, env.base + route);
+      const problems = await page.evaluate(measureTop, { insets: phone.insets, parent });
+      await page.evaluate(() => scrollTo(0, 1e6));
+      await page.waitForTimeout(250);
+      const scrolled = await page.evaluate(() => scrollY > 150);
+      if (scrolled) problems.push(...await page.evaluate(measureScrolled));
+      problems.push(...await page.evaluate(measureEnd, phone.insets.bottom));
+      if (problems.length) failures.push(`${phone.name} ${route}: ${problems.join('; ')}`);
+    }
+  }));
+  return failures;
+}
+
+/** Wege: Herkunft im Namen, zurück an die alte Stelle, aktiver Tab nach oben, Tastatur nicht unter den Leisten. */
+export async function checkWays(env) {
+  const failures = [];
+  const { page } = await openPhone(env, { ...PHONES[1], name: 'Wege' });
+  const label = () => page.locator('.back').textContent().then((text) => text.trim());
+  const expect = (ok, what) => { if (!ok) failures.push(what); };
+  await open(page, `${env.base}/kader`);
+  await page.evaluate(() => scrollTo(0, 400));
+  await page.waitForTimeout(200);
+  await page.locator('app-squad .who').filter({ visible: true }).nth(6).click();
+  await page.waitForURL('**/profile/**');
+  expect(await label() === 'Kader', `Profil aus dem Kader: „${await label()}“`);
+  // Am Profil einen anderen Spieler wählen: Die Herkunft bleibt.
+  await page.locator('tk-page-head select').selectOption({ index: 2 });
+  await page.waitForTimeout(200);
+  expect(await label() === 'Kader', `nach Spielerwechsel: „${await label()}“`);
+  await page.locator('.back').click();
+  await page.waitForURL('**/kader');
+  await page.waitForTimeout(400);
+  const y = await page.evaluate(() => scrollY);
+  expect(Math.abs(y - 400) < 60, `Zurück zum Kader an Stelle ${y} statt 400`);
+  await page.locator('tk-tab-bar a').filter({ hasText: 'Kader' }).click();
+  await page.waitForFunction(() => scrollY === 0, null, { timeout: 5000 }).catch(() => failures.push('Tipp auf den aktiven Tab scrollt nicht nach oben'));
+  // „Mehr“ → Planung nennt die Seite, von der man kam.
+  await page.locator('tk-tab-bar button').click();
+  await page.locator('tk-more-sheet a', { hasText: 'Planung' }).click();
+  await page.waitForURL('**/planung');
+  expect(await label() === 'Kader', `Planung aus dem Kader: „${await label()}“`);
+  // Direkt geöffnet: Zurück ersetzt den Eintrag durch die übergeordnete Seite.
+  await open(page, `${env.base}/events/e1`);
+  await page.locator('.back').click();
+  await page.waitForURL('**/events');
+  // Tastatur: Was den Fokus hat, liegt nicht unter Kopfzeile oder Tab-Leiste.
+  await open(page, `${env.base}/kader`);
+  for (let i = 0; i < 24; i++) {
+    await page.keyboard.press('Tab');
+    const hidden = await page.evaluate(() => {
+      const el = document.activeElement;
+      if (!el || el === document.body || el.closest('.head-bar, tk-tab-bar, tk-fab')) return '';
+      const r = el.getBoundingClientRect();
+      return r.top < document.querySelector('.head-bar').getBoundingClientRect().bottom - 1 || r.bottom > document.querySelector('tk-tab-bar').getBoundingClientRect().top + 1 ? `${el.tagName} „${el.textContent.trim().slice(0, 30)}“` : '';
+    });
+    if (hidden) failures.push(`Fokus unter einer Leiste: ${hidden}`);
+  }
+  return failures;
+}
+
+/** Zustände: Speicher-Anzeige, Versionshinweis, „Transparenz reduzieren“, Computer. */
+export async function checkStates(env) {
+  const failures = [];
+  const expect = (ok, what) => { if (!ok) failures.push(what); };
+  for (const phone of [PHONES[0], { ...PHONES[1], name: '390 Zustände' }]) {
+    const { page } = await openPhone(env, phone);
+    for (const [state, short, note] of [['syncing', 'Speichert …', ''], ['offline', 'Offline', 'Offline – Änderungen werden erst gespeichert'], ['error', 'Nicht gespeichert', 'Testspieler konnte nicht gespeichert werden.']]) {
+      for (const route of ['/kader', '/planung', '/ansicht?as=player']) {
+        await open(page, `${env.base}${route}${route.includes('?') ? '&' : '?'}sync=${state}`, '.sync .text');
+        const seen = await page.evaluate(() => {
+          const text = document.querySelector('.sync .text');
+          const title = document.querySelector('main h1');
+          const range = document.createRange();
+          range.selectNodeContents(title);
+          const r = text.getBoundingClientRect();
+          return {
+            short: text.textContent.trim(), full: text.scrollWidth <= text.clientWidth + 1 && r.right <= innerWidth,
+            note: document.querySelector('.head-note')?.textContent ?? '',
+            overlap: [...range.getClientRects()].some((t) => t.left < r.right && t.right > r.left && t.top < r.bottom - 4 && t.bottom > r.top + 4),
+          };
+        });
+        expect(seen.short === short && seen.full && !seen.overlap && seen.note.includes(note) && !!seen.note === !!note, `${phone.name} ${route} ${state}: ${JSON.stringify(seen)}`);
+      }
+    }
+    for (const route of ['/kader', '/einstellungen', '/ansicht?as=player']) {
+      await open(page, `${env.base}${route}${route.includes('?') ? '&' : '?'}update=ready`);
+      await page.waitForSelector('app-root > .update');
+      const overlap = await page.evaluate(() => {
+        const n = document.querySelector('app-root > .update').getBoundingClientRect();
+        return ['tk-tab-bar', '.fab', '.head-bar'].filter((selector) => {
+          const r = document.querySelector(selector)?.getBoundingClientRect();
+          return r && r.left < n.right && r.right > n.left && r.top < n.bottom && r.bottom > n.top;
+        });
+      });
+      expect(!overlap.length, `${phone.name} ${route}: Versionshinweis liegt auf ${overlap}`);
+      await page.evaluate(() => scrollTo(0, 1e6));
+      await page.waitForTimeout(200);
+      failures.push(...(await page.evaluate(measureEnd, phone.insets.bottom)).map((problem) => `${phone.name} ${route} mit Versionshinweis: ${problem}`));
+    }
+  }
+  const { page: solid } = await openPhone(env, { ...PHONES[0], name: 'deckend', features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }] });
+  await open(solid, `${env.base}/kader`);
+  await solid.evaluate(() => scrollTo(0, 400));
+  await solid.waitForTimeout(250);
+  const surfaces = await solid.evaluate(() => [getComputedStyle(document.querySelector('.head-bar'), '::before'), getComputedStyle(document.querySelector('tk-tab-bar'))].map((style) => [style.backgroundColor, style.backdropFilter]));
+  for (const [color, filter] of surfaces) expect(/^rgb\(/.test(color) && filter === 'none', `Transparenz reduzieren: ${color} ${filter}`);
+
+  // Am Computer bleibt es bei der Seitenleiste: keine festen Leisten, „Zurück“ nur beim Event wie bisher.
+  const desk = await env.browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
+  env.cleanup.add('Computer', () => desk.close());
+  const page = await env.openPage(desk);
+  for (const [route, back] of [['/start', false], ['/planung', false], ['/profile/p1', false], ['/events/e1', true]]) {
+    await open(page, env.base + route);
+    const seen = await page.evaluate(() => ({
+      sidebar: !!document.querySelector('tk-sidebar'), tabs: !!document.querySelector('tk-tab-bar'), bar: getComputedStyle(document.querySelector('.head-bar')).display,
+      small: document.querySelector('.head-small').getBoundingClientRect().height, back: !!document.querySelector('.back')?.getBoundingClientRect().height,
+    }));
+    expect(seen.sidebar && !seen.tabs && seen.bar === 'contents' && seen.small === 0 && seen.back === back, `Computer ${route}: ${JSON.stringify(seen)}`);
+  }
+  return failures;
+}

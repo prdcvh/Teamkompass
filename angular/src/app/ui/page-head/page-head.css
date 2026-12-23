@@ -32,6 +32,10 @@ tk-page-head[data-back='always'] > .head-bar > .back {
   order: -1;
 }
 
+tk-page-head[data-back='always'] {
+  row-gap: 0;
+}
+
 /* Zeilenumbruch nach „Zurück“: Der Titel beginnt darunter, anklickbar bleibt nur der Link selbst. */
 tk-page-head[data-back='always']::before {
   flex: 1 0 100%;
@@ -47,7 +51,7 @@ tk-page-head > .head-bar > .back > tk-icon {
 
 tk-page-head > .head-titles {
   display: grid;
-  flex: 1 1 16rem;
+  flex: 1 1 14rem;
   gap: var(--tk-space-1);
   justify-items: start;
   order: 1;
@@ -152,7 +156,7 @@ tk-page-head .create > tk-icon {
     gap: var(--tk-space-2);
     align-items: center;
     height: calc(var(--tk-headbar) + var(--tk-safe-top));
-    padding: var(--tk-safe-top) var(--tk-bar-side, var(--tk-gutter)) 0;
+    padding: var(--tk-safe-top) max(var(--tk-bar-side, var(--tk-gutter)), var(--tk-safe-right)) 0 max(var(--tk-bar-side, var(--tk-gutter)), var(--tk-safe-left));
     pointer-events: none;
   }
 

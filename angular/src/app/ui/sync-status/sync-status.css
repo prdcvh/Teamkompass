@@ -24,12 +24,17 @@ tk-sync-status[data-state='error']::before {
   border-radius: 50%;
 }
 
+tk-sync-status[data-state='offline']::before {
+  background: var(--tk-amber);
+}
+
 tk-sync-status[data-state='saved'] > tk-icon {
   color: var(--tk-green);
 }
 
+/* Farbig ist nur der Punkt: Bernstein-Schrift wäre über durchlaufendem Inhalt zu schwach. */
 tk-sync-status[data-state='offline'] {
-  color: var(--tk-amber);
+  color: var(--tk-ink);
 }
 
 tk-sync-status[data-state='error'] {

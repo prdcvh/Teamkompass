@@ -555,7 +555,7 @@ app-event-rating .page[data-variant='desktop'] .view {
 
 app-event-rating .page[data-variant='desktop'] .sync {
   flex: 1 1 auto;
-  text-align: right;
+  justify-content: flex-end;
 }
 
 /* Warnung und Fehler bekommen in der Leiste eine eigene, flache Zeile. */
