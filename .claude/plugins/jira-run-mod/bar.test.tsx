@@ -97,8 +97,8 @@ test('nach dem Abschlussbericht: nur bestandene PRs, Drafts getrennt markiert, K
   // Draft: eigener Abschnitt mit Grund, nicht unter den freigabebereiten
   expect(text).toMatch(/Wartet auf deine Entscheidung/)
   expect(text).toMatch(/\(SCRUM-190, Draft\): neues Hosting-Ziel/)
-  expect(text).toMatch(/„Genehmigt“, merged der nächste Run/)
-  expect(text).toMatch(/U15, U17 und das Hauptteam/)
+  expect(text).toMatch(/Ein Run merged diese PRs nicht/)
+  expect(text).toMatch(/U15, U17, U19 und\s+das Hauptteam/)
 
   const hrefs = (await ui.findAll({ type: 'Link' })).map((n: any) => n.props.href)
   expect(hrefs).toEqual([
