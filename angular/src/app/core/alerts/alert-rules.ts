@@ -26,7 +26,8 @@
  *   Termine dieses Teams plus eingetragene Einheiten außerhalb des Teams (SCRUM-463), nie bei widerrufener Einwilligung.
  * - Einwilligung widerrufen: solange die Einwilligung widerrufen ist und noch Gesundheitsdaten gespeichert sind (die
  *   Aufgabe „Gesundheitsdaten prüfen und löschen“ also noch offen ist). Dazu zählen auch die Einheiten außerhalb des
- *   Teams (SCRUM-464): genannt wird nur die Anzahl; sind sie nicht prüfbar, bleibt der Hinweis stehen und sagt das.
+ *   Teams (SCRUM-464): genannt wird nur die Anzahl. Sind sie, das Befinden, die Prüfungen oder die Reife-Kompass-Angaben
+ *   nicht prüfbar, bleibt der Hinweis stehen und sagt das (SCRUM-500).
  * - Offene Bewertungen: ein vergangener Termin der letzten 7 Tage, bei dem noch Spieler ohne Bewertung sind; ab dem Tag
  *   nach dem Termin.
  * - Wachstum und Belastung gemeinsam ansehen (SCRUM-257): aktueller Wachstumshinweis und seit der jüngsten Messung ein
@@ -161,6 +162,8 @@ export interface AlertPlayerData extends GrowthLoadData {
   readonly maturity?: MaturityInputs | null;
   /** Gespeicherte Einheiten außerhalb des Teams (SCRUM-464); nur bei Widerruf geprüft, `null` = nicht prüfbar. */
   readonly storedExtraSessions?: number | null;
+  /** Bei Widerruf nicht prüfbare Angaben (SCRUM-500), Wortlaut in der Mehrzahl für den Hinweis. */
+  readonly uncheckedHealth?: readonly string[];
 }
 
 /** Ein Treffer an einem Tag. `key` ist je Regel und Spieler (bzw. Termin) eindeutig. */
@@ -213,7 +216,7 @@ export function loadSpikeMatch(data: AlertPlayerData, day: string): InjuryRisk |
 
 /**
  * Einwilligung widerrufen und noch Gesundheitsdaten da (Status, Abwesenheiten, Messwerte, Befinden, Prüfungen,
- * Reife-Kompass-Angaben oder Einheiten außerhalb des Teams) – oder Letztere sind nicht prüfbar.
+ * Reife-Kompass-Angaben oder Einheiten außerhalb des Teams) – oder etwas davon ist nicht prüfbar.
  */
 export function consentRevokedMatch(data: AlertPlayerData): boolean {
   const { player } = data;
@@ -227,15 +230,18 @@ export function consentRevokedMatch(data: AlertPlayerData): boolean {
     (data.growthReviews ?? []).length > 0 ||
     (!!data.maturity && hasStoredMaturityData(data.maturity)) ||
     data.storedExtraSessions === null ||
+    (data.uncheckedHealth?.length ?? 0) > 0 ||
     (data.storedExtraSessions ?? 0) > 0
   );
 }
 
 /** Text des Hinweises; von den Einheiten außerhalb des Teams steht nach dem Widerruf nur die Anzahl da. */
-function consentRevokedDetail({ storedExtraSessions: count }: AlertPlayerData): string {
-  const task = 'Gesundheitsdaten prüfen und löschen';
-  if (count === null) return `${task} · Einheiten außerhalb des Teams konnten nicht geprüft werden`;
-  return count ? `${task} · ${count} ${count === 1 ? 'Einheit' : 'Einheiten'} außerhalb des Teams gespeichert` : task;
+function consentRevokedDetail({ storedExtraSessions: count, uncheckedHealth = [] }: AlertPlayerData): string {
+  const parts = ['Gesundheitsdaten prüfen und löschen'];
+  if (count) parts.push(`${count} ${count === 1 ? 'Einheit' : 'Einheiten'} außerhalb des Teams gespeichert`);
+  const unchecked = count === null ? [...uncheckedHealth, 'Einheiten außerhalb des Teams'] : uncheckedHealth;
+  if (unchecked.length > 0) parts.push(`${new Intl.ListFormat('de').format(unchecked)} konnten nicht geprüft werden`);
+  return parts.join(' · ');
 }
 
 /** Vergangene Termine der letzten 7 Tage (vor `day`), bei denen noch Spieler ohne Bewertung sind. */
