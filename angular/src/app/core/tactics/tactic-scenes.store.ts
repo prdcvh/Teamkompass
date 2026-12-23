@@ -1,6 +1,7 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { authErrorMessage, errorCode } from '../auth/auth-errors';
 import { SessionService } from '../auth/session.service';
+import { EventWriteErrors } from '../events/event-write-errors';
 import type { TeamEvent } from '../events/event';
 import { type TacticSceneFilter, TacticScenesApi } from '../firebase/tactic-scenes.api';
 import {
@@ -26,6 +27,7 @@ import {
 export class TacticScenesStore {
   private readonly api = inject(TacticScenesApi);
   private readonly session = inject(SessionService);
+  private readonly writeErrors = inject(EventWriteErrors);
 
   readonly visible = computed(() => this.session.role() === 'trainer');
   readonly scenes = signal<readonly TacticScene[]>([]);
@@ -120,7 +122,7 @@ export class TacticScenesStore {
       return {};
     } catch (error) {
       console.error(error);
-      return { context: `Die Szene konnte nicht gespeichert werden. ${authErrorMessage(errorCode(error), this.session.role())}` };
+      return { context: `Die Szene konnte nicht gespeichert werden. ${await this.writeErrors.text(event.id, error)}` };
     }
   }
 

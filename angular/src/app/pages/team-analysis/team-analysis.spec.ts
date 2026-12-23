@@ -62,6 +62,19 @@ describe('TeamAnalysis (Teamanalyse)', () => {
     expect(goal.textContent).toContain('keine Rangliste');
   });
 
+  it('doppelt eingetragenes Spiel: Kennzahlen zählen einmal, mit Hinweis (SCRUM-497)', async () => {
+    const fixture = await render('trainer', false, true, (fb) => {
+      const game = { ...fb.events.events.get('e1'), date: '2026-09-08', startTime: '15:00' };
+      fb.events.events.set('e1', game);
+      fb.events.events.set('e1b', game);
+      fb.ratings.ratings.set('e1b', new Map([['p1', { attendance: 'absent', playerId: 'p1' }]]));
+    });
+    await ready(fixture);
+    const cards = Object.fromEntries([...root(fixture).querySelectorAll('.stat')].map((el) => [el.querySelector('span')?.textContent, el.querySelector('strong')?.textContent]));
+    expect(cards).toMatchObject({ Spiele: '1', Bilanz: '1 S · 0 U · 0 N', Torverhältnis: '3:1', 'Ø Teamnote': '2,5', Teilnahmequote: '100%' });
+    expect(root(fixture).querySelector('[data-testid="stats-duplicate-hint"]')?.textContent?.trim()).toBe('Möglicher Doppeleintrag (Spiel am 08.09.2026, 15:00 Uhr): nur einmal gezählt. Unter „Events“ prüfen, ob ein Termin doppelt angelegt ist, und den überzähligen löschen.');
+  });
+
   it('zeigt Kennzahlen, Teamform, Geburtsquartale, Positionsabdeckung und Trainingsfokus', async () => {
     const fixture = await render();
     await ready(fixture);

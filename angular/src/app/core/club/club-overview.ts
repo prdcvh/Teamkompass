@@ -7,12 +7,13 @@
  * Name, Nummer und Positionen der Spieler liest er darum aus einer Kurzfassung `teams/{teamId}/meta/clubOverview`, die
  * der Trainer-Client schreibt (club-overview.service.ts). Diese Datei enthält nur reine Funktionen dazu.
  */
+import { countedItems } from '../analysis/counted-sessions';
 import type { TeamEvent } from '../events/event';
 import type { RawDoc } from '../firebase/types';
 import type { Player } from '../player/player';
-import { countsForStats } from '../profile/profile';
+import { type EventRating, countsForStats } from '../profile/profile';
 import { evaluableGrade } from '../ratings/evaluable';
-import { roundGrade } from '../ratings/rating';
+import { type Rating, roundGrade } from '../ratings/rating';
 import { ratingFromStatsEntry } from '../team/player-stats';
 
 /** Datenformat der Kurzfassung (Feld `version`). */
@@ -122,8 +123,9 @@ export interface PlayerSummary {
  * Gleiche Gesamtnote und gleiche Auswahl der zählenden Noten wie überall in der App (`evaluableGrade`, SCRUM-261): nur
  * Termine aus `events` mit gültigem Datum bis `today` und Anwesenheit „Anwesend“/„Teilweise“. Die Zusammenfassung
  * kennt kein Datum, deshalb kommt es aus den Terminen; ein Eintrag zu einem unbekannten Termin zählt für die Note nicht.
+ * Doppelt eingetragene Termine zählen einmal (SCRUM-497).
  */
-export function playerSummaries(stats: readonly RawDoc[], events: readonly Pick<TeamEvent, 'id' | 'date'>[], today: string): Map<string, PlayerSummary> {
+export function playerSummaries(stats: readonly RawDoc[], events: readonly TeamEvent[], today: string): Map<string, PlayerSummary> {
   const result = new Map<string, PlayerSummary>();
   const eventsById = new Map(events.map((event) => [event.id, event]));
   for (const entry of stats) {
@@ -133,9 +135,16 @@ export function playerSummaries(stats: readonly RawDoc[], events: readonly Pick<
     let goals = 0;
     let assists = 0;
     const grades: number[] = [];
+    const known: EventRating[] = [];
+    const unknown: Rating[] = [];
     for (const [eventId, value] of Object.entries(entries as Record<string, unknown>)) {
       const rating = ratingFromStatsEntry(value);
       const event = eventsById.get(eventId);
+      if (event) known.push({ event, rating });
+      else unknown.push(rating);
+    }
+    for (const { event, rating } of [...countedItems(known), ...unknown.map((entry) => ({ event: null, rating: entry }))]) {
+      if (!rating) continue;
       if (event && countsForStats(event, rating, today) && (rating.attendance === 'present' || rating.attendance === 'limited')) appearances += 1;
       goals += rating.goals ?? 0;
       assists += rating.assists ?? 0;

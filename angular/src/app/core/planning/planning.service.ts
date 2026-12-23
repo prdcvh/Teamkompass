@@ -230,6 +230,13 @@ export class PlanningService {
     return this.writeChunks(creates, plan.update.map((entry) => ({ id: entry.id, data: entry.changes })), plan.remove, retryHint);
   }
 
+  /** Termine, die erst nach der Prüfung bewertet wurden, bleiben (SCRUM-513) und zählen in der Meldung als „bewertet“. */
+  private keptLate = 0;
+
+  private async removeUnrated(ids: readonly string[]): Promise<void> {
+    this.keptLate += (await this.eventsApi.deleteUnratedEvents(ids)).length;
+  }
+
   /** Schreibt Anlegen, Anpassen und Entfernen in Blöcken. Rückgabe: null = geschafft, sonst die Fehlermeldung. */
   async writeChunks(
     creates: readonly { readonly id: string; readonly data: Readonly<Record<string, unknown>> }[],
@@ -239,13 +246,14 @@ export class PlanningService {
   ): Promise<string | null> {
     const chunks = <T>(items: readonly T[]) => Array.from({ length: Math.ceil(items.length / SERIES_EVENT_BATCH_SIZE) }, (_, index) => items.slice(index * SERIES_EVENT_BATCH_SIZE, (index + 1) * SERIES_EVENT_BATCH_SIZE));
     const save = (items: typeof creates) => chunks(items).map((chunk) => ({ size: chunk.length, run: () => this.eventsApi.saveEventsBatch(chunk) }));
-    const steps = [...save(creates), ...save(updates), ...chunks(removes).map((chunk) => ({ size: chunk.length, run: () => this.eventsApi.deleteEventsBatch(chunk) }))];
+    const steps = [...save(creates), ...save(updates), ...chunks(removes).map((chunk) => ({ size: chunk.length, run: () => this.removeUnrated(chunk) }))];
     const total = steps.reduce((sum, step) => sum + step.size, 0);
     // Den Kader schon vorher holen (für das Vorbelegen danach): sein Start setzt den Sync-Status zurück und darf
     // eine Fehlermeldung des Anlegens nicht überdecken.
     const players = creates.length > 0 ? this.squad.whenLoaded() : Promise.resolve([]);
     let done = 0;
     let failure: string | null = null;
+    this.keptLate = 0;
     try {
       for (const step of steps) {
         await step.run();
@@ -277,8 +285,8 @@ export class PlanningService {
     const part = (n: number, one: string, many: string) => (n > 0 ? parts.push(n === 1 ? `1 ${one}` : `${n} ${many}`) : 0);
     part(plan.create.length, 'Training wurde angelegt', 'Trainings wurden angelegt');
     part(plan.update.length, 'Termin wurde angepasst', 'Termine wurden angepasst');
-    part(plan.remove.length, 'Termin wurde entfernt', 'Termine wurden entfernt');
-    const kept = plan.keptRated + plan.keptEdited;
+    part(plan.remove.length - this.keptLate, 'Termin wurde entfernt', 'Termine wurden entfernt');
+    const kept = plan.keptRated + plan.keptEdited + this.keptLate;
     const keptText = kept > 0 ? ` ${kept === 1 ? '1 Termin blieb' : `${kept} Termine blieben`} unverändert, weil ${kept === 1 ? 'er' : 'sie'} bewertet oder von Hand geändert ${kept === 1 ? 'wurde' : 'wurden'}.` : '';
     return `${parts.length > 0 ? `${parts.join(', ')}.` : 'Es gab keine neuen Trainings anzulegen.'}${keptText}`;
   }

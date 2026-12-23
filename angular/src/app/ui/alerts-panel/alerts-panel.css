@@ -4,7 +4,7 @@ tk-alerts-panel {
   display: contents;
 }
 
-tk-alerts-panel .panel {
+tk-alerts-panel section.panel {
   display: grid;
   gap: var(--tk-space-3);
   padding: var(--tk-space-4);
@@ -23,6 +23,12 @@ tk-alerts-panel h2 {
   margin: 0;
 }
 
+tk-alerts-panel .head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tk-space-3);
+}
+
 tk-alerts-panel .more {
   color: var(--tk-red);
   font-size: var(--tk-text-sm);
@@ -35,8 +41,7 @@ tk-alerts-panel .subject:hover {
   text-decoration: underline;
 }
 
-tk-alerts-panel a:focus-visible,
-tk-alerts-panel summary:focus-visible {
+tk-alerts-panel a:focus-visible {
   outline: 2px solid var(--tk-red);
   outline-offset: 2px;
 }
@@ -45,10 +50,6 @@ tk-alerts-panel .muted {
   margin: 0;
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
-}
-
-tk-alerts-panel .small {
-  font-size: var(--tk-text-xs);
 }
 
 tk-alerts-panel .hints,
@@ -61,11 +62,8 @@ tk-alerts-panel .log-list {
 }
 
 tk-alerts-panel .hint {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--tk-space-1) var(--tk-space-3);
+  display: grid;
+  gap: 2px;
   padding: var(--tk-space-3);
   background: var(--tk-soft-amber);
   border-left: 4px solid var(--tk-amber);
@@ -83,6 +81,14 @@ tk-alerts-panel .hint[data-rule='openRatings'],
 tk-alerts-panel .hint[data-rule='consentRevoked'] {
   background: var(--tk-soft-blue);
   border-left-color: var(--tk-blue);
+}
+
+tk-alerts-panel .hint-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--tk-space-3);
 }
 
 tk-alerts-panel .hint-text {
@@ -118,18 +124,6 @@ tk-alerts-panel .when {
   white-space: nowrap;
 }
 
-tk-alerts-panel .log summary {
-  min-height: var(--tk-touch);
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-  font-weight: 600;
-}
-
-tk-alerts-panel .log[open] summary {
-  margin-bottom: var(--tk-space-2);
-}
-
 tk-alerts-panel .log-list li {
   display: grid;
   gap: 2px;
@@ -137,8 +131,4 @@ tk-alerts-panel .log-list li {
   border-bottom: 1px solid var(--tk-line);
   font-size: var(--tk-text-sm);
   overflow-wrap: anywhere;
-}
-
-tk-alerts-panel .log .muted.small {
-  margin-top: var(--tk-space-2);
 }
