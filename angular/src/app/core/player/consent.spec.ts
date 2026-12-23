@@ -6,6 +6,7 @@ import { cardChanges } from './consent-card.service';
 import {
   OWN_TEAM_IDS,
   consentPrintHtml,
+  consentStateLabel,
   consentTextParagraphs,
   hasHealthFields,
   healthLockedMessage,
@@ -31,6 +32,15 @@ describe('Einwilligung (SCRUM-245)', () => {
     expect(mayStoreHealth({ consentStatus: 'pending' }, FOREIGN)).toBe(false);
     expect(mayStoreHealth({ consentStatus: 'revoked' }, FOREIGN)).toBe(false);
     expect(mayStoreHealth(null, FOREIGN)).toBe(false);
+  });
+
+  it('Stand der Einwilligung in Worten, „offen“ nur im fremden Verein mit Sperre', () => {
+    const none = { consentDate: '', consentBy: '' };
+    expect(consentStateLabel({ ...none, consentStatus: 'revoked' }, 'U14')).toBe('widerrufen');
+    expect(consentStateLabel({ ...none, consentStatus: 'pending' }, 'U14')).toBe('offen');
+    expect(consentStateLabel({ ...none, consentStatus: 'pending' }, FOREIGN)).toBe('offen – Gesundheitsdaten gesperrt');
+    expect(consentStateLabel({ ...none, consentStatus: 'granted' }, 'U14')).toBe('dokumentiert');
+    expect(consentStateLabel({ consentStatus: 'granted', consentDate: '2026-09-01', consentBy: 'Tom' }, 'U14')).toBe('dokumentiert am 01.09.2026 von Tom');
   });
 
   it('Absagegrund: nie bei Widerruf, in fremden Vereinen nur dokumentiert', () => {

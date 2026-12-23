@@ -2,12 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, si
 import { PROFILE_KINDS, RevokedStoredHealth } from '../../core/alerts/revoked-stored-health';
 import { ExtraSessionsService } from '../../core/analysis/extra-sessions.service';
 import { formatDate } from '../../core/events/event';
-import {
-  hasHealthFields,
-  healthLockedMessage,
-  mayStoreHealth,
-  requiresDocumentedConsent,
-} from '../../core/player/consent';
+import { consentStateLabel, hasHealthFields, healthLockedMessage, mayStoreHealth } from '../../core/player/consent';
 import { type Player, draftFromPlayer } from '../../core/player/player';
 import { SelfReportsService } from '../../core/self-report/self-reports.service';
 import { SquadService } from '../../core/player/squad.service';
@@ -117,6 +112,8 @@ type Pending = 'grant' | 'status' | 'absences' | 'measurements' | 'maturity' | '
               }
               @if (maturity.state() === 'error') {
                 <p class="error" role="alert">{{ maturity.error() }}</p>
+                <!-- Eigener Knopf: Die Reife-Karte kann ausgeblendet sein (SCRUM-479). -->
+                <button tkButton size="sm" type="button" data-test="consent-task-maturity-retry" (click)="maturity.retry()">Erneut versuchen</button>
               }
               @if (unchecked().length > 0) {
                 <p class="error" role="alert" data-test="consent-task-unchecked">Nicht geprüft: {{ unchecked().join(', ') }}. Es können noch Daten gespeichert sein. Bitte Verbindung prüfen.</p>
@@ -217,15 +214,7 @@ export class ConsentPanel {
       this.extraCount() === 0 &&
       !this.extraSessions.failed(),
   );
-  protected readonly stateLabel = computed(() => {
-    const player = this.player();
-    if (player.consentStatus === 'revoked') return 'widerrufen';
-    if (player.consentStatus === 'pending') return requiresDocumentedConsent(this.team.id()) ? 'offen – Gesundheitsdaten gesperrt' : 'offen';
-    const parts = ['dokumentiert'];
-    if (player.consentDate) parts.push(`am ${formatDate(player.consentDate)}`);
-    if (player.consentBy) parts.push(`von ${player.consentBy}`);
-    return parts.join(' ');
-  });
+  protected readonly stateLabel = computed(() => consentStateLabel(this.player(), this.team.id()));
 
   protected readonly pending = signal<Pending | null>(null);
   protected readonly busy = signal(false);

@@ -17,6 +17,7 @@ import {
 } from '../../core/events/event';
 import { EventsService } from '../../core/events/events.service';
 import { type Opponent, opponentNameKey } from '../../core/opponents/opponent';
+import { AppModulesService } from '../../core/modules/app-modules.service';
 import { OpponentsService } from '../../core/opponents/opponents.service';
 import { type GeocodedPlace, GeocodingService, GEOCODING_MIN_QUERY, coordsFromPlace, geocodingMessage, placeLabel } from '../../core/geocoding/geocoding.service';
 import { TEAM_HOME_LOCATION } from '../../core/team-settings/team-settings';
@@ -40,6 +41,7 @@ export class EventDialog {
   private readonly events = inject(EventsService);
   private readonly geocoding = inject(GeocodingService);
   private readonly opponents = inject(OpponentsService);
+  protected readonly modules = inject(AppModulesService);
 
   readonly open = input(false);
   /** Zu bearbeitendes Event; leer = neues Event anlegen. */
