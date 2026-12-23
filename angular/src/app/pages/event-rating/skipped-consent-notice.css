@@ -4,23 +4,23 @@ tk-skipped-consent-notice {
   display: contents;
 }
 
+/* Rot als Rahmen und Fläche, Schrift in `--tk-ink`: Rot auf Hellrot liegt im dunklen Design unter 4,5 : 1. */
 tk-skipped-consent-notice > tk-disclosure {
   min-width: 0;
   padding: 0 var(--tk-space-3);
-  color: var(--tk-red);
   background: var(--tk-soft-red);
   border: 1px solid var(--tk-red);
+  border-left-width: 4px;
   border-radius: var(--tk-radius-md);
 }
 
 tk-skipped-consent-notice > tk-disclosure > .toggle {
-  color: var(--tk-red);
   font-size: var(--tk-text-sm);
 }
 
 tk-skipped-consent-notice > tk-disclosure > .toggle > .tail > .hint,
 tk-skipped-consent-notice > tk-disclosure > .toggle > .tail > .chevron {
-  color: var(--tk-red);
+  color: var(--tk-ink);
 }
 
 tk-skipped-consent-notice .why {
@@ -57,7 +57,6 @@ tk-skipped-consent-notice li .name {
 }
 
 tk-skipped-consent-notice li .action {
-  color: var(--tk-red);
   font-weight: 600;
   text-decoration: underline;
 }
