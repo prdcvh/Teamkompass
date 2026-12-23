@@ -120,7 +120,7 @@ export function waitingForPo(t: RunTicket): string | null {
 export const jiraUrl = (key: string) => `https://pascalrdcvh.atlassian.net/browse/${key}`
 
 export type Approval = {
-  /** Kontrolle bestanden, kein Draft: wartet auf „Genehmigt“ des PO in Jira. */
+  /** Kontrolle bestanden, kein Draft: wartet auf den PO, der Run merged nicht. */
   ready: RunTicket[]
   /** Wartet auf eine Entscheidung des PO (Draft-PR oder Frage), mit Grund. */
   decide: { ticket: RunTicket; reason: string }[]
