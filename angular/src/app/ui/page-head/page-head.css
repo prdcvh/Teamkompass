@@ -21,16 +21,21 @@ tk-page-head > .head-bar > .back {
   display: none;
   gap: var(--tk-space-1);
   align-items: center;
-  min-height: 2rem;
+  min-height: 1.5rem;
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
   text-decoration: none;
 }
 
-/* Der Rand nimmt den Rest der Zeile ein, damit der Titel darunter beginnt; anklickbar ist nur der Link. */
 tk-page-head[data-back='always'] > .head-bar > .back {
   display: inline-flex;
-  margin-right: 100%;
+  order: -1;
+}
+
+/* Zeilenumbruch nach „Zurück“: Der Titel beginnt darunter, anklickbar bleibt nur der Link selbst. */
+tk-page-head[data-back='always']::before {
+  flex: 1 0 100%;
+  content: '';
 }
 
 
@@ -127,6 +132,10 @@ tk-page-head .create > tk-icon {
     padding-top: var(--tk-head-room);
   }
 
+  tk-page-head[data-back='always']::before {
+    display: none;
+  }
+
   /* Ohne „Zurück“ und Aktionen teilen sich großer Titel und Speicher-Anzeige eine Zeile. */
   tk-page-head:not([data-back]):not(:has([headActions])) {
     padding-top: 0;
@@ -177,7 +186,6 @@ tk-page-head .create > tk-icon {
     max-width: 45vw;
     min-width: var(--tk-touch);
     min-height: var(--tk-touch);
-    margin: 0;
     color: var(--tk-red-dark);
     font-size: min(var(--tk-text-md), 22px);
     font-weight: 500;

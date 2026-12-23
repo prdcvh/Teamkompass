@@ -27,7 +27,7 @@ tk-tab-bar button {
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--tk-space-1);
   align-items: center;
   justify-content: center;
   min-width: 0;
@@ -47,7 +47,7 @@ tk-tab-bar button {
 
 tk-tab-bar .pill {
   display: flex;
-  padding: 3px 16px;
+  padding: var(--tk-space-1) var(--tk-space-4);
   border-radius: var(--tk-radius-pill);
 }
 
