@@ -28,6 +28,13 @@ tk-coach-backdrop > picture > img {
   object-fit: cover;
 }
 
+/* Breite Karten am Rechner: tiefer ausschneiden, damit der Ball im Bild bleibt (am Handy mittig wie in Figma). */
+@media (min-width: 900px) {
+  tk-coach-backdrop > picture > img {
+    object-position: center 75%;
+  }
+}
+
 /* Verlauf für lesbare Schrift über dem Foto (Figma „Bild · Kontrastverlauf“). */
 tk-coach-backdrop[data-image='yes']::after {
   content: '';

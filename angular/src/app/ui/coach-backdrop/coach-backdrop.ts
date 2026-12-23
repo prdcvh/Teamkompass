@@ -31,7 +31,7 @@ export class CoachBackdrop {
   /** `hero` = Terminkarte (mindestens 210 px hoch), `compact` = Kaderkarte (mindestens 134 px). */
   readonly size = input<'hero' | 'compact'>('hero');
 
-  protected readonly sizes = '(min-width: 900px) 720px, 100vw';
+  protected readonly sizes = '(min-width: 900px) 900px, 100vw';
   private readonly source = computed(() => this.motif().image);
   /** Gilt nur für das Bild, das nicht geladen werden konnte; ein anderes Motiv wird neu versucht. */
   protected readonly failed = linkedSignal({ source: this.source, computation: () => false });

@@ -7,7 +7,7 @@ keine fremden Bildadressen und keinen Aufruf eines Bild- oder KI-Dienstes, währ
 
 | Motiv | Dateien | Quelle |
 | --- | --- | --- |
-| Fußballplatz am Abend mit Ball | `training-{720,1200}.{avif,webp}` | Figma-Datei des Product Owners `4iguOOGSJalBiPga6brL0g`, Bildfüllung der Karten „Nächster Termin“ (Knoten 7:118, Seite 7:112) und „Kaderstatus“ (15:385, Seite 15:222); in beiden dasselbe Bild (1200 × 896, PNG) |
+| Fußballplatz am Abend mit Ball | `training-{720,1200}.{avif,webp}` | Figma-Datei des Product Owners `4iguOOGSJalBiPga6brL0g`, Bildfüllung der Karten „Nächster Termin“ (Knoten 7:118 im Bildschirm 7:112) und „Kaderstatus“ (15:385 im Bildschirm 15:222); in beiden dasselbe Bild (1200 × 896, PNG) |
 
 **Das Bild ist mit KI erzeugt.** Die Originaldatei trug die Angaben „Made with Google AI“, die Herkunftsart
 `trainedAlgorithmicMedia` (IPTC/XMP) und einen Herkunftsnachweis (C2PA) von Google.
@@ -20,7 +20,8 @@ ist nirgends festgehalten. **Offen (Frage an den PO).**
 
 - **Marke entfernt:** Auf dem Ball standen ein Logo (drei Streifen, wie bei adidas) und zwei Schriftzüge. Beide Felder
   wurden aus der umliegenden Ballfarbe aufgefüllt. Sonst ist das Motiv unverändert.
-- **Ausschnitt 5 : 3**, mittig (Zeilen 88 bis 807). Das deckt ab, was die beiden Figma-Karten zeigen.
+- **Ausschnitt 5 : 3**, mittig (Zeilen 88 bis 807). Das deckt ab, was die beiden Figma-Karten zeigen. Am Rechner (ab 900 px) schneidet der Baustein breite Karten tiefer aus, damit der Ball
+  sichtbar bleibt.
 - **Zusatzdaten entfernt**, auch die KI-Kennzeichnung in der Datei. Dass das Bild KI-erzeugt ist, steht deshalb hier.
 - Zu sehen sind keine erkennbaren Personen (hinten zwei unscharfe gelbe Figuren, der Form nach Trainingsdummys), keine
   lesbaren Texte und keine Beispieldaten.
