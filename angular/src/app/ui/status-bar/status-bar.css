@@ -1,0 +1,99 @@
+/* Globale Styles von <tk-status-bar> (SCRUM-487): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-status-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--tk-space-2);
+}
+
+/* Nur `flex-grow` bestimmt die Breite, ohne Mindestbreite: Die Teile stehen dadurch genau im Verhältnis ihrer Werte. */
+tk-status-bar > .bar-track {
+  display: flex;
+  gap: 2px;
+  height: 0.375rem;
+}
+
+/* Kein Wert größer 0: leere Bahn mit Rand (3 : 1), damit „nichts“ nicht wie „alles“ aussieht. */
+tk-status-bar > .bar-track:empty {
+  border: 1px solid var(--tk-line-strong);
+  border-radius: var(--tk-radius-pill);
+}
+
+tk-status-bar .bar-segment {
+  flex: 0 0 0;
+  background: var(--tk-line-strong);
+  transition: flex-grow 0.25s ease-out;
+}
+
+tk-status-bar .bar-segment:first-child {
+  border-start-start-radius: var(--tk-radius-pill);
+  border-end-start-radius: var(--tk-radius-pill);
+}
+
+tk-status-bar .bar-segment:last-child {
+  border-start-end-radius: var(--tk-radius-pill);
+  border-end-end-radius: var(--tk-radius-pill);
+}
+
+tk-status-bar .bar-segment[data-tone='green'] {
+  background: var(--tk-green-fill);
+}
+
+tk-status-bar .bar-segment[data-tone='amber'] {
+  background: var(--tk-amber-fill);
+}
+
+tk-status-bar .bar-segment[data-tone='red'] {
+  background: var(--tk-red-fill);
+}
+
+tk-status-bar .bar-segment[data-tone='blue'] {
+  background: var(--tk-blue-fill);
+}
+
+tk-status-bar > .bar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tk-space-1) var(--tk-space-3);
+  justify-content: space-between;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+tk-status-bar > :is(.bar-legend, .bar-empty) {
+  margin: 0;
+  color: var(--tk-muted);
+  font-size: var(--tk-text-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: var(--tk-leading-snug);
+}
+
+tk-status-bar > .bar-legend > [data-tone='green'] {
+  color: var(--tk-green);
+}
+
+tk-status-bar > .bar-legend > [data-tone='amber'] {
+  color: var(--tk-amber);
+}
+
+tk-status-bar > .bar-legend > [data-tone='red'] {
+  color: var(--tk-red);
+}
+
+tk-status-bar > .bar-legend > [data-tone='blue'] {
+  color: var(--tk-blue);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  tk-status-bar .bar-segment {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  tk-status-bar .bar-segment {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+}

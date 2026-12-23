@@ -11,13 +11,14 @@ import { InfoButton } from '../../ui/info-button/info-button';
 import { NameList } from '../../ui/name-list/name-list';
 import { SectionHead } from '../../ui/section-head/section-head';
 import { StyleguideBasics } from './styleguide-basics';
+import { StyleguideCoach } from './styleguide-coach';
 import { StyleguideControls } from './styleguide-controls';
 import { StyleguideLists } from './styleguide-lists';
 
 /** Entwickler-Seite: alle Basiskomponenten nebeneinander, zum Abgleich mit Figma. */
 @Component({
   selector: 'app-styleguide',
-  imports: [Button, Card, CoachBackdrop, Dialog, Disclosure, EmptyState, InfoButton, NameList, SectionHead, StyleguideBasics, StyleguideControls, StyleguideLists],
+  imports: [Button, Card, CoachBackdrop, Dialog, Disclosure, EmptyState, InfoButton, NameList, SectionHead, StyleguideBasics, StyleguideCoach, StyleguideControls, StyleguideLists],
   templateUrl: './styleguide.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

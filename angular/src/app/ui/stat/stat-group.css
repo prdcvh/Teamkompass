@@ -1,0 +1,6 @@
+/* Globale Styles von <tk-stat-group> (SCRUM-487): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-stat-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tk-space-2);
+}

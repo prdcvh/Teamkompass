@@ -1,0 +1,75 @@
+/* Globale Styles von <tk-stat> (SCRUM-487): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-stat {
+  display: grid;
+  flex: 1 1 6.5rem;
+  gap: var(--tk-space-1);
+  align-content: start;
+  min-width: 0;
+  padding: var(--tk-space-3);
+  background: var(--tk-surface);
+  border-radius: var(--tk-radius-lg);
+  box-shadow: var(--tk-shadow-card);
+  overflow-wrap: anywhere;
+}
+
+tk-stat > .stat-value {
+  font-size: var(--tk-text-xl);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tk-track-heading);
+  line-height: var(--tk-leading-tight);
+}
+
+tk-stat > :is(.stat-label, .stat-note) {
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+  hyphens: auto;
+  line-height: var(--tk-leading-snug);
+}
+
+tk-stat > .stat-note {
+  font-size: var(--tk-text-xs);
+}
+
+tk-stat > .stat-note.error {
+  color: var(--tk-red);
+  font-weight: 600;
+}
+
+tk-stat[data-tone='green'] {
+  background: var(--tk-soft-green);
+}
+
+tk-stat[data-tone='green'] > .stat-value {
+  color: var(--tk-green);
+}
+
+tk-stat[data-tone='amber'] {
+  background: var(--tk-soft-amber);
+}
+
+tk-stat[data-tone='amber'] > .stat-value {
+  color: var(--tk-amber);
+}
+
+tk-stat[data-tone='red'] {
+  background: var(--tk-soft-red);
+}
+
+tk-stat[data-tone='red'] > .stat-value {
+  color: var(--tk-red);
+}
+
+tk-stat[data-tone='blue'] {
+  background: var(--tk-soft-blue);
+}
+
+tk-stat[data-tone='blue'] > .stat-value {
+  color: var(--tk-blue);
+}
+
+@media (forced-colors: active) {
+  tk-stat {
+    outline: 1px solid;
+  }
+}

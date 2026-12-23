@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, booleanAttribute, computed, input } from '@angular/core';
 import type { Tone } from '../chip/chip';
 
 /** Gemeinsames Status-Vokabular der Spieler-Ansichten (Figma: Status-Punkt + Text). */
@@ -27,11 +27,13 @@ export function toneForStatus(label: string): Tone {
   selector: 'tk-status',
   template: '<span class="dot" aria-hidden="true"></span>{{ label() }}',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[attr.data-tone]': 'shownTone()' },
+  host: { '[attr.data-tone]': 'shownTone()', '[attr.data-pill]': 'pill() ? "" : null' },
 })
 export class Status {
   readonly label = input.required<string>();
   /** Farbe für Wörter außerhalb des gemeinsamen Vokabulars, z. B. „Gesperrt“ in Rot. */
   readonly tone = input<Tone>();
+  /** Als farbiges Schild statt als Punkt mit Text, z. B. am Ende einer Listenzeile. */
+  readonly pill = input(false, { transform: booleanAttribute });
   protected readonly shownTone = computed(() => this.tone() ?? toneForStatus(this.label()));
 }

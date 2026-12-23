@@ -1,0 +1,21 @@
+/* Globale Styles von <tk-skeleton> (SCRUM-487): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-skeleton {
+  display: block;
+  max-width: 100%;
+  height: 1lh;
+  background: currentcolor;
+  border-radius: var(--tk-radius-sm);
+  opacity: 0.16;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  tk-skeleton {
+    animation: tk-skeleton--pulse 1.2s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes tk-skeleton--pulse {
+  to {
+    opacity: 0.32;
+  }
+}
