@@ -17,6 +17,7 @@ import {
 import { FileOutput } from '../../core/export/file-output';
 import { Button } from '../../ui/button/button';
 import { Dialog } from '../../ui/dialog/dialog';
+import { InfoButton } from '../../ui/info-button/info-button';
 
 /** Liest eine CSV-Datei als Text: UTF-8, sonst (ältere Excel-Dateien) Windows-1252. */
 export function decodeCsv(bytes: ArrayBuffer): string {
@@ -42,7 +43,7 @@ function readFile(file: File): Promise<ArrayBuffer> {
  */
 @Component({
   selector: 'tk-schedule-import-dialog',
-  imports: [Dialog, Button],
+  imports: [Dialog, Button, InfoButton],
   templateUrl: './schedule-import-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -64,6 +64,11 @@ tk-tactic-scenes-panel .form {
   gap: var(--tk-space-3);
 }
 
+tk-tactic-scenes-panel .video-field {
+  display: grid;
+  gap: var(--tk-space-2);
+}
+
 tk-tactic-scenes-panel .row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 9rem);
