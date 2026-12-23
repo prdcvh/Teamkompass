@@ -2,8 +2,9 @@ import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { authErrorMessage, errorCode } from '../auth/auth-errors';
 import { SessionService } from '../auth/session.service';
 import { PlayerRecordsApi } from '../firebase/player-records.api';
+import { accountName } from '../shared/account-name';
 import { todayIso } from '../shared/dates';
-import { type GrowthReview, type GrowthReviewDraft, type GrowthReviewErrors, MAX_REVIEW_BY, docFromGrowthReview, growthReviewFromDoc, validateGrowthReview } from './growth-review';
+import { type GrowthReview, type GrowthReviewDraft, type GrowthReviewErrors, docFromGrowthReview, growthReviewFromDoc, validateGrowthReview } from './growth-review';
 
 /**
  * Trainerprüfungen „Wachstum und Belastung“ (SCRUM-257) EINES Spielers im Profil. Nur der Trainer lädt und schreibt
@@ -19,8 +20,8 @@ export class GrowthReviewsService {
   readonly state = signal<'idle' | 'loading' | 'ready' | 'error'>('idle');
   readonly error = signal('');
   readonly visible = computed(() => this.session.role() === 'trainer');
-  /** Name, der als prüfender Trainer eingetragen wird: E-Mail vor dem „@“ – genau das verlangen die Regeln (SCRUM-397). */
-  readonly reviewer = computed(() => (this.session.email()?.split('@')[0] || 'Trainer').slice(0, MAX_REVIEW_BY));
+  /** Name, der als prüfender Trainer eingetragen wird (SCRUM-397). */
+  readonly reviewer = computed(() => accountName(this.session.email()));
 
   private unsubscribe: (() => void) | null = null;
   private generation = 0;

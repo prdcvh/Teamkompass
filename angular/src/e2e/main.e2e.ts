@@ -89,12 +89,12 @@ function seed(): FakeFirebase {
       fake.selfReports.set('p1', kind, eventId, { ...saved, byUid, date, updatedAt: new Date(`${date}T20:00:00`) });
     }
   }
-  // Wenn-dann-Regeln (SCRUM-195): p3 meldet in den letzten Tagen zweimal starken Muskelkater → Hinweis „Schmerz wiederholt“.
+  // Wenn-dann-Regeln (SCRUM-195): p3 meldet in den letzten Tagen zweimal starke Schmerzen (SCRUM-296) → Hinweis „Schmerz wiederholt“.
   fake.players.players.set('p3', { ...fake.players.players.get('p3'), consentStatus: 'granted' });
   for (const daysAgo of [4, 1]) {
     const day = new Date(Date.now() - daysAgo * 24 * 3600 * 1000);
     const date = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
-    fake.selfReports.set('p3', 'wellness', `schmerz-${daysAgo}`, { playerId: 'p3', eventId: `schmerz-${daysAgo}`, date, fatigue: 3, sleep: 4, soreness: 2, stress: 4, by: 'player', updatedAt: null });
+    fake.selfReports.set('p3', 'wellness', `schmerz-${daysAgo}`, { playerId: 'p3', eventId: `schmerz-${daysAgo}`, date, fatigue: 3, sleep: 4, soreness: 2, stress: 4, complaint: 'pain', painArea: 'knee', painLevel: 7, by: 'player', updatedAt: null });
   }
   const ratings = new Map<string, Record<string, unknown>>();
   const attendances = ['present', 'absent', 'excused', 'late'];
@@ -134,6 +134,12 @@ function seed(): FakeFirebase {
     ['bo3', obs('communication', 3, 'Trainer Demo', 'e2e-uid', 2)],
     ['bo4', obs('learning', 4, 'Trainer Demo', 'e2e-uid', 8)],
     ['bo5', { playerId: 'p1', criterionId: 'learning', value: 2, date: '2025-04-01', by: 'Früherer Trainer' }],
+  ]));
+  // Selbsteinschätzung (SCRUM-406): p1 mit dokumentierter Einwilligung, zwei von vier Sätzen beantwortet.
+  fake.players.players.set('p1', { ...fake.players.players.get('p1'), consentStatus: 'granted' });
+  fake.selfAssessments.docs.set('p1', new Map<string, Record<string, unknown>>([
+    ['afterMistake', { playerId: 'p1', framework: 'selbst-1', answer: 'often', byUid: 'e2e-player', updatedAt: new Date(`${obsDay(3)}T17:00:00`) }],
+    ['communication', { playerId: 'p1', framework: 'selbst-1', answer: 'sometimes', byUid: 'e2e-player', updatedAt: new Date(`${obsDay(3)}T17:00:00`) }],
   ]));
   fake.planning.doc = {
     series: {

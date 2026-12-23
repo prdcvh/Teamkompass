@@ -12,6 +12,7 @@ import { INVITE_PARAM, inviteCodeFromParam } from '../../core/auth/invite-link';
 import { homeFor } from '../../core/auth/role';
 import { SessionService } from '../../core/auth/session.service';
 import { Button } from '../../ui/button/button';
+import { InfoButton } from '../../ui/info-button/info-button';
 
 type Tab = 'email' | 'code';
 
@@ -22,7 +23,7 @@ type Tab = 'email' | 'code';
  */
 @Component({
   selector: 'app-login',
-  imports: [FormsModule, RouterLink, Button],
+  imports: [FormsModule, RouterLink, Button, InfoButton],
   templateUrl: './login.html',
   // Reihenfolge = Kaskade (mobile/motion überschreiben die Grundregeln).
   changeDetection: ChangeDetectionStrategy.OnPush,

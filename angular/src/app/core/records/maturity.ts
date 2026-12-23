@@ -41,6 +41,7 @@
  */
 import type { ConsentStatus } from '../player/player';
 import { isIsoDate } from '../shared/dates';
+import { type GrowthSpurtEntry, growthSpurtFromDoc } from './growth-spurt';
 import { type Measurement, sortedMeasurements } from './measurement';
 
 export type MaturitySex = 'm' | 'f';
@@ -215,6 +216,11 @@ export interface MaturityInputs {
    * (SCRUM-256). Geschrieben wird er wie bisher über `docFromMaturityInputs(…, updatedAt)`.
    */
   readonly updatedAt?: string;
+  /**
+   * Von Hand eingeordnete Wachstumsspitze (SCRUM-388) – nur gelesen; gespeichert wird sie getrennt von diesen Angaben
+   * (`MaturityService.saveGrowthSpurt`). Fließt in keine Rechnung ein.
+   */
+  readonly growthSpurt?: GrowthSpurtEntry;
 }
 
 export const EMPTY_MATURITY_INPUTS: MaturityInputs = { sex: null, parentsConsent: false, motherHeight: null, fatherHeight: null };
@@ -251,10 +257,36 @@ export function maturityInputsForCalculation(inputs: MaturityInputs, player: { r
   return maturityStopped(player) ? EMPTY_MATURITY_INPUTS : inputs;
 }
 
-/** Ist überhaupt etwas gespeichert (Geschlecht, Häkchen oder eine Größe)? Für die Lösch-Aufgabe beim Widerruf. */
+/** Sind Angaben für die Berechnung gespeichert (Geschlecht, Häkchen oder eine Größe)? */
 export function hasMaturityData(inputs: MaturityInputs): boolean {
   return !!inputs.sex || inputs.parentsConsent || inputs.motherHeight !== null || inputs.fatherHeight !== null;
 }
+
+/**
+ * Ist überhaupt etwas zum Reife-Kompass gespeichert – auch nur die Einordnung zur Wachstumsspitze (SCRUM-388)? Für die
+ * Lösch-Aufgabe beim Widerruf und die Sicherung.
+ */
+export function hasStoredMaturityData(inputs: MaturityInputs): boolean {
+  return hasMaturityData(inputs) || !!inputs.growthSpurt;
+}
+
+/**
+ * Felder von `maturity/parents`, die das Speichern der Angaben schreibt. Die Einordnung zur Wachstumsspitze
+ * (`growthSpurt`) gehört nicht dazu und bleibt dabei stehen.
+ */
+export const MATURITY_PARENT_FIELDS = [
+  'playerId',
+  'sex',
+  'parentsConsent',
+  'motherHeight',
+  'fatherHeight',
+  'motherHeightSource',
+  'fatherHeightSource',
+  'parentsConsentDate',
+  'parentsConsentBy',
+  'parentsConsentByUid',
+  'updatedAt',
+] as const;
 
 /** Mittelelterngröße (cm) oder null, wenn die Einwilligung oder eine Größe fehlt. */
 export function midParentHeight(inputs: MaturityInputs): number | null {
@@ -316,6 +348,7 @@ export function maturityInputsFromDoc(data: Readonly<Record<string, unknown>> | 
     height !== null && (value === 'measured' || value === 'reported') ? value : null;
   const text = (value: unknown): string => (parentsConsent && typeof value === 'string' ? value : '');
   const motherHeight = height(data['motherHeight']);
+  const growthSpurt = growthSpurtFromDoc(data['growthSpurt']);
   const fatherHeight = height(data['fatherHeight']);
   return {
     sex,
@@ -328,6 +361,7 @@ export function maturityInputsFromDoc(data: Readonly<Record<string, unknown>> | 
     parentsConsentBy: text(data['parentsConsentBy']),
     parentsConsentByUid: text(data['parentsConsentByUid']),
     updatedAt: typeof data['updatedAt'] === 'string' && isIsoDate(data['updatedAt'].slice(0, 10)) ? data['updatedAt'] : '',
+    ...(growthSpurt ? { growthSpurt } : {}),
   };
 }
 

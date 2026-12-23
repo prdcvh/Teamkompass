@@ -418,13 +418,13 @@ service cloud.firestore {
       // - Einwilligung "offen" in den eigenen Teams: alles wie bisher.
       // - Fremde Vereine (jedes Team ausser den eigenen Teams unten): Gesundheitsdaten werden nur mit
       //   dokumentierter Einwilligung (consentStatus "granted") gespeichert - volle Sperre beim Schreiben.
-      // Eigene Teams = die vier Team-IDs des 1. FC Koenigstein (U14-Test, Hauptteam, U15, U17). Bewusst eine
+      // Eigene Teams = die fuenf Team-IDs des 1. FC Koenigstein (U14-Test, Hauptteam, U15, U17, U19 seit SCRUM-507). Bewusst eine
       // feste Liste in den Regeln: kein Client kann ein Team "zum eigenen" machen, und jedes neue Team (auch im
       // eigenen Verein) ist ab Werk streng. Gleiche Liste in der App: angular/src/app/core/player/consent.ts
       // (tests/consent.test.mjs prueft, dass beide gleich sind).
       // ---------------------------------------------------------------------------------------------
       function isOwnTeam() {
-        return teamId in ['mein-team', 'U14', 'U15', 'U17'];
+        return teamId in ['mein-team', 'U14', 'U15', 'U17', 'U19'];
       }
 
       function playerPath(playerId) {
@@ -856,7 +856,7 @@ service cloud.firestore {
         // - Lesen nur Trainer. Spieler, Eltern, Medizin, Scouts und - wie bei den Trainerpruefungen - der Vereinsadmin
         //   nicht. Kein collectionGroup-Zugriff (keine Regel dafuer). Erweiterung nur nach PO-Entscheidung.
         // - Anlegen nur Trainer, mit dem eigenen Konto, fuer einen bestehenden Spieler, nur diese Felder, Quelle
-        //   "trainer" (Selbsteinschaetzung/Peer-Feedback gibt es nicht), Termin als Beleg nur ein bestehender Termin
+        //   "trainer" (Selbsteinschaetzung liegt getrennt in selfAssessments, Peer-Feedback gibt es nicht), Termin als Beleg nur ein bestehender Termin
         //   im Beobachtungszeitraum periodFrom..periodTo (SCRUM-408, nur beim Anlegen), nicht bei widerrufener
         //   Einwilligung. Aendern nie (Verlauf bleibt nachvollziehbar), loeschen Trainer.
         match /behaviorObservations/{observationId} {
@@ -890,6 +890,48 @@ service cloud.firestore {
             && request.resource.data.by is string && request.resource.data.by.size() <= 80
             && request.resource.data.createdAt is string && request.resource.data.createdAt.size() <= 40;
           allow delete: if isTrainer();
+        }
+
+        // -----------------------------------------------------------------------------------------
+        // Selbsteinschaetzung des Spielers zu den vier Verhaltens-Kriterien (SCRUM-406, PO-Antwort "1a, 2a, 3a" vom
+        // 22.12.2026, docs/beobachtungsanker.md). Getrennt von den Trainerbeobachtungen, nie mit ihnen verrechnet.
+        // Ein Dokument je Kriterium (Dokument-ID = Kriterium) mit der letzten Antwort - kein Verlauf, kein Freitext, keine
+        // Zahl. Gleiche Listen in der App: angular/src/app/core/self-assessment/self-assessment.ts (tests/consent.test.mjs).
+        // - Lesen: Trainer und der Spieler selbst (Rolle "player"). NICHT die Eltern (1a), Medizin, Scouts, Vereinsadmin
+        //   oder andere Teams (keine collectionGroup-Regel). Grenze: Neue Codes sind seit SCRUM-114 immer "player"; Eltern, die
+        //   einen solchen Zugang mitbenutzen, kann der Server nicht vom Spieler unterscheiden (die App sagt das dem Spieler).
+        // - Schreiben: nur der Spieler selbst, eigenes Konto, Zeitpunkt vom Server. Trainer legen nichts an.
+        // - Spieler lesen und schreiben nur mit dokumentierter Einwilligung ("granted", 3a) und ab 12 Jahren (2a). Fehlt das
+        //   Geburtsdatum oder ist es unbrauchbar: nein. Der Trainer liest danach weiter, um zu loeschen (die App zeigt ihm dann
+        //   nur die Anzahl).
+        // - Loeschen: Trainer und der Spieler selbst, auch nach einem Widerruf.
+        // -----------------------------------------------------------------------------------------
+        match /selfAssessments/{criterionId} {
+          function isPlayerSelf() {
+            return isPlayerFor(playerId) && memberDoc().data.role == 'player';
+          }
+          // Ab dem 12. Geburtstag, 00:00 Berliner Zeit (grob in UTC wie reportWindowOpen).
+          function oldEnough(birthdate) {
+            return birthdate is string
+              && birthdate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+              && timestamp.date(int(birthdate.split('-')[0]) + 12, int(birthdate.split('-')[1]), int(birthdate.split('-')[2])) - duration.value(2, 'h') <= request.time;
+          }
+          function selfAssessmentAllowed() {
+            return get(playerPath(playerId)).data.get('consentStatus', 'pending') == 'granted'
+              && oldEnough(get(playerPath(playerId)).data.get('birthdate', null));
+          }
+          allow read: if isTrainer() || (isPlayerSelf() && selfAssessmentAllowed());
+          allow create, update: if isPlayerSelf()
+            && selfAssessmentAllowed()
+            && criterionId in ['afterMistake', 'communication', 'responsibility', 'learning']
+            && request.resource.data.keys().hasOnly(['playerId', 'framework', 'answer', 'byUid', 'updatedAt'])
+            && request.resource.data.keys().hasAll(['playerId', 'framework', 'answer', 'byUid', 'updatedAt'])
+            && request.resource.data.playerId == playerId
+            && request.resource.data.framework is string && request.resource.data.framework.matches('selbst-[0-9]{1,3}')
+            && request.resource.data.answer in ['rarely', 'sometimes', 'often', 'mostly']
+            && request.resource.data.byUid == request.auth.uid
+            && request.resource.data.updatedAt == request.time;
+          allow delete: if isTrainer() || isPlayerSelf();
         }
 
         // Entwicklungsraster (SCRUM-266, docs/bewertungsmodell.md §5 und §9): eine Beobachtung = ein Kriterium, ein Tag,
@@ -932,7 +974,7 @@ service cloud.firestore {
         // - Lesen: nur Trainer und Medizin (Medizin nicht bei widerrufener Einwilligung, wie Messwerte). Spieler,
         //   Eltern, Scouts, Vereinsadmin und andere Teams nie - ohne die Groesse der Eltern laesst sich der Reifestand
         //   nicht berechnen. Kein collectionGroup-Zugriff (es gibt keine Regel dafuer).
-        // - Schreiben: nur Trainer, nur genau diese Felder, Groessen 100-250 cm. Ohne Haekchen "Eltern sind
+        // - Schreiben der Angaben: nur Trainer, nur genau diese Felder, Groessen 100-250 cm. Ohne Haekchen "Eltern sind
         //   einverstanden" (parentsConsent) duerfen keine Groessen und kein Nachweis gespeichert sein. Fremde Vereine
         //   wie bei Gesundheitsdaten nur mit dokumentierter Einwilligung (mayStoreHealth). Loeschen: Trainer.
         // - Nachweis (SCRUM-252): Wer das Haekchen neu setzt, traegt sich mit Konto (parentsConsentByUid), Anzeige
@@ -943,6 +985,13 @@ service cloud.firestore {
         //   ist, bleibt bis der Trainer es loescht - geloescht wird nie automatisch.
         // - Herkunft der Elterngroesse (SCRUM-303): motherHeightSource / fatherHeightSource = 'measured' | 'reported';
         //   fehlt = nicht angegeben. Gleiche Rollen und gleiche Loesch-/Widerrufslogik wie die Groessen.
+        // - Wachstumsspitze von Hand (SCRUM-388, PO-Antwort: "Trainer und Medizin tragen ein. Es gilt der letzte Eintrag,
+        //   mit Name und Datum."): Feld growthSpurt = {status 'pre'|'mid'|'post', reason (Pflicht, 1-300), by, byUid, at}.
+        //   Trainer und Medizin schreiben nur dieses Feld (Medizin sonst nichts in diesem Dokument). Name = E-Mail vor
+        //   dem "@" und Konto des Schreibenden, Zeitpunkt vom Server. Neu eintragen nur fuer bestehende Spieler, nicht bei
+        //   widerrufener Einwilligung, in fremden Vereinen nur mit dokumentierter Einwilligung. Entfernen = null
+        //   (Trainer immer, Medizin nicht bei Widerruf). Ist das Feld einmal da, darf es nicht einfach fehlen - so
+        //   loescht auch eine alte App-Version beim Speichern der Elternangaben nichts.
         // Neue Felder (z. B. SCRUM-253): Rohmesswerte wie Sitzhoehe gehoeren in measurements (dort gelten Lesen/
         // Schreiben/Widerruf schon fuer jedes Feld). Weitere Reife-Angaben in DIESEM Dokument muessen unten in hasOnly
         // aufgenommen werden; gespeicherte Ableitungen sind nicht vorgesehen.
@@ -981,22 +1030,53 @@ service cloud.firestore {
                   && data.get('parentsConsentBy', '') is string
                   && data.get('parentsConsentBy', '').size() <= 200));
           }
+          // SCRUM-388: Beim Speichern der Angaben bleibt growthSpurt genau wie vorher (auch "nicht vorhanden").
+          function growthSpurtKept() {
+            return request.resource.data.get('growthSpurt', 'none') == (resource == null ? 'none' : resource.data.get('growthSpurt', 'none'));
+          }
+          function growthSpurtEntryOk(entry) {
+            return entry is map
+              && entry.keys().hasOnly(['status', 'reason', 'by', 'byUid', 'at'])
+              && entry.keys().hasAll(['status', 'reason', 'by', 'byUid', 'at'])
+              && entry.status in ['pre', 'mid', 'post']
+              && entry.reason is string && entry.reason.size() <= 300 && entry.reason.trim().size() > 0
+              && entry.by == request.auth.token.get('email', 'Trainer').split('@')[0]
+              && entry.byUid == request.auth.uid
+              && entry.at == request.time;
+          }
+          function growthSpurtWrite() {
+            let data = request.resource.data;
+            return (isTrainer() || (isPhysio() && !consentRevoked(playerId)))
+              && 'growthSpurt' in data
+              && (resource == null
+                ? data.keys().hasOnly(['playerId', 'growthSpurt']) && data.playerId == playerId && data.growthSpurt != null
+                : data.diff(resource.data).affectedKeys().hasOnly(['growthSpurt']))
+              && (data.growthSpurt == null
+                || (growthSpurtEntryOk(data.growthSpurt)
+                  && exists(playerPath(playerId))
+                  && !consentRevoked(playerId)
+                  && !revokedAfterWrite()
+                  && mayStoreHealth(playerId)));
+          }
+          function parentsWrite() {
+            return isTrainer()
+              && mayStoreHealth(playerId)
+              && request.resource.data.keys().hasOnly(['playerId', 'sex', 'parentsConsent', 'motherHeight', 'fatherHeight', 'motherHeightSource', 'fatherHeightSource', 'parentsConsentDate', 'parentsConsentBy', 'parentsConsentByUid', 'updatedAt', 'growthSpurt'])
+              && growthSpurtKept()
+              && request.resource.data.playerId == playerId
+              && request.resource.data.get('sex', '') in ['', 'm', 'f']
+              && request.resource.data.parentsConsent is bool
+              && request.resource.data.get('updatedAt', '') is string
+              && parentHeightOk(request.resource.data.get('motherHeight', null))
+              && parentHeightOk(request.resource.data.get('fatherHeight', null))
+              && parentSourceOk(request.resource.data.get('motherHeightSource', null), request.resource.data.get('motherHeight', null))
+              && parentSourceOk(request.resource.data.get('fatherHeightSource', null), request.resource.data.get('fatherHeight', null))
+              && (request.resource.data.parentsConsent == true || noParentHeights(request.resource.data))
+              && parentsConsentRecordOk(request.resource.data)
+              && (!revokedAfterWrite() || noParentHeights(request.resource.data));
+          }
           allow read: if isTrainer() || (isPhysio() && !consentRevoked(playerId));
-          allow create, update: if isTrainer()
-            && docId == 'parents'
-            && mayStoreHealth(playerId)
-            && request.resource.data.keys().hasOnly(['playerId', 'sex', 'parentsConsent', 'motherHeight', 'fatherHeight', 'motherHeightSource', 'fatherHeightSource', 'parentsConsentDate', 'parentsConsentBy', 'parentsConsentByUid', 'updatedAt'])
-            && request.resource.data.playerId == playerId
-            && request.resource.data.get('sex', '') in ['', 'm', 'f']
-            && request.resource.data.parentsConsent is bool
-            && request.resource.data.get('updatedAt', '') is string
-            && parentHeightOk(request.resource.data.get('motherHeight', null))
-            && parentHeightOk(request.resource.data.get('fatherHeight', null))
-            && parentSourceOk(request.resource.data.get('motherHeightSource', null), request.resource.data.get('motherHeight', null))
-            && parentSourceOk(request.resource.data.get('fatherHeightSource', null), request.resource.data.get('fatherHeight', null))
-            && (request.resource.data.parentsConsent == true || noParentHeights(request.resource.data))
-            && parentsConsentRecordOk(request.resource.data)
-            && (!revokedAfterWrite() || noParentHeights(request.resource.data));
+          allow create, update: if docId == 'parents' && (parentsWrite() || growthSpurtWrite());
           allow delete: if isTrainer();
         }
 
@@ -1009,7 +1089,8 @@ service cloud.firestore {
         //   und loescht von Hand (geloescht wird nie automatisch).
         //   SCRUM-273: dazu freiwillig "complaint" (Beschwerden: none/pain/ill) und nur bei "pain" "painArea" (grobe Stelle
         //   aus fester Liste). Nur mit der gesonderten Zusatz-Einwilligung im Spielerdokument (complaintConsent == true);
-        //   ohne sie duerfen beide Felder nicht vorkommen. Geloescht wird mit dem Befinden-Dokument (SCRUM-281).
+        //   ohne sie duerfen die Beschwerden-Felder nicht vorkommen. Geloescht wird mit dem Befinden-Dokument (SCRUM-281).
+        //   SCRUM-296: dazu freiwillig und nur bei "pain" die Staerke "painLevel" (ganze Zahl 0-10), gleiche Bedingungen.
         // Lesen: Trainer (alle Trainer-Konten = Trainerteam), Medizin und der eigene Spieler bzw. die eigenen Eltern.
         // Der Spieler steht im Pfad, deshalb sind auch Listen des eigenen Spielers ohne Filter erlaubt; fremde nie.
         // Schreiben: nur der eigene Spieler bzw. die eigenen Eltern, nur fuer ein bestehendes Event, bei dem der
@@ -1046,7 +1127,7 @@ service cloud.firestore {
           allow create, update: if isPlayerFor(playerId)
             && get(/databases/$(database)/documents/teams/$(teamId)/players/$(playerId)).data.get('consentStatus', 'pending') == 'granted'
             && selfReportAllowed(playerId, eventId)
-            && request.resource.data.keys().hasOnly(['playerId', 'eventId', 'date', 'fatigue', 'sleep', 'soreness', 'stress', 'complaint', 'painArea', 'by', 'byUid', 'updatedAt'])
+            && request.resource.data.keys().hasOnly(['playerId', 'eventId', 'date', 'fatigue', 'sleep', 'soreness', 'stress', 'complaint', 'painArea', 'painLevel', 'by', 'byUid', 'updatedAt'])
             && wellnessValue(request.resource.data.get('fatigue', null))
             && wellnessValue(request.resource.data.get('sleep', null))
             && wellnessValue(request.resource.data.get('soreness', null))
@@ -1182,14 +1263,19 @@ service cloud.firestore {
       }
 
       // Beschwerden im Befinden (SCRUM-273): ohne Angabe immer erlaubt; mit Angabe nur mit Zusatz-Einwilligung, nur
-      // die festen Werte, und eine Stelle nur bei Schmerzen. Gleiche Listen in der App: core/self-report/complaint.ts.
+      // die festen Werte, Stelle und Staerke (0-10) nur bei Schmerzen. Gleiche Listen in der App: core/self-report/complaint.ts.
       function complaintAllowed(playerId, data) {
-        return (data.get('complaint', null) == null && data.get('painArea', null) == null)
+        return (data.get('complaint', null) == null && data.get('painArea', null) == null && data.get('painLevel', null) == null)
           || (get(/databases/$(database)/documents/teams/$(teamId)/players/$(playerId)).data.get('complaintConsent', false) == true
             && data.get('complaint', null) in ['none', 'pain', 'ill']
             && (data.get('painArea', null) == null
               || (data.get('complaint', null) == 'pain'
-                && data.get('painArea', null) in ['knee', 'heelFoot', 'ankle', 'shinCalf', 'thigh', 'hipGroin', 'back', 'other'])));
+                && data.get('painArea', null) in ['knee', 'heelFoot', 'ankle', 'shinCalf', 'thigh', 'hipGroin', 'back', 'other']))
+            && (data.get('painLevel', null) == null
+              || (data.get('complaint', null) == 'pain'
+                && data.get('painLevel', null) is int
+                && data.get('painLevel', null) >= 0
+                && data.get('painLevel', null) <= 10)));
       }
 
       match /events/{eventId} {

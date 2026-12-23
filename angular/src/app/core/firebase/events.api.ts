@@ -62,11 +62,12 @@ export class EventsApi {
   /**
    * Welche dieser Events haben Bewertungen/Anwesenheit oder interne Notizen (mindestens ein Dokument in einer der
    * Unterkollektionen)? Je Event zwei kleine Abfragen, in Gruppen parallel. Ein Fehler wird weitergereicht: wer
-   * danach löscht oder überschreibt, muss die Antwort kennen.
+   * danach löscht oder überschreibt, muss die Antwort kennen. Gelesen wird deshalb immer vom Server: ohne Verbindung
+   * käme sonst ein leerer Zwischenspeicher als „nicht bewertet“ zurück (SCRUM-474).
    */
   async findEventsWithRecords(ids: readonly string[]): Promise<ReadonlySet<string>> {
     const { db } = await this.connection.get();
-    const { collection, getDocs, limit, query, where } = await import('firebase/firestore');
+    const { collection, getDocsFromServer: getDocs, limit, query, where } = await import('firebase/firestore');
     const found = new Set<string>();
     for (let offset = 0; offset < ids.length; offset += 10) {
       await Promise.all(
@@ -88,6 +89,17 @@ export class EventsApi {
   }
 
   /**
+   * Alle Events zwischen zwei Tagen (beide eingeschlossen), einmalig und frisch vom Server – auch aus älteren Saisons, die
+   * das Abo nicht lädt (SCRUM-199), und nie aus dem Zwischenspeicher: danach wird gelöscht (Pausen, SCRUM-474).
+   */
+  async readEventsBetween(from: string, to: string): Promise<RawDoc[]> {
+    const { db } = await this.connection.get();
+    const { collection, getDocsFromServer, query, where } = await import('firebase/firestore');
+    const snapshot = await getDocsFromServer(query(collection(db, 'teams', this.team.id(), 'events'), where('date', '>=', from), where('date', '<=', to)));
+    return snapshot.docs.map((entry) => ({ id: entry.id, data: entry.data() }));
+  }
+
+  /**
    * Löscht mehrere Event-Dokumente in einem Schreibvorgang (höchstens 500). Anders als {@link deleteEvent} werden
    * keine Unterkollektionen angefasst: gedacht für Events, bei denen vorher geprüft wurde, dass es dort nichts gibt.
    */
@@ -101,11 +113,13 @@ export class EventsApi {
 
   /**
    * Löscht das Event samt Bewertungen (und ihren Kopien für die Spieleransicht), internen Notizen und Zu-/Absagen (in Blöcken, Limit 500 je Schreibvorgang). Der Eintrag des
-   * Events in der Zusammenfassung jedes bewerteten Spielers geht im selben Block wie seine Bewertung mit (SCRUM-201).
+   * Events in der Zusammenfassung jedes bewerteten Spielers geht im selben Block wie seine Bewertung mit (SCRUM-201), ebenso
+   * seine eigenen Angaben zu Anstrengung und Befinden (SCRUM-474; möglich nur mit Anwesenheit, also mit Bewertungsdokument).
+   * Gelesen wird vom Server, damit ohne Verbindung nichts übersehen wird und verwaist zurückbleibt.
    */
   async deleteEvent(id: string): Promise<void> {
     const { db } = await this.connection.get();
-    const { collection, deleteField, doc, getDocs, query, where, writeBatch } = await import('firebase/firestore');
+    const { collection, deleteField, doc, getDocsFromServer: getDocs, query, where, writeBatch } = await import('firebase/firestore');
     const base = ['teams', this.team.id(), 'events', id] as const;
     const withCopies = await this.viewMode.writesCopies();
     const [ratings, privateNotes, responses, withSummary, values, grades, scenes] = await Promise.all([
@@ -124,6 +138,8 @@ export class EventsApi {
     const remove = (ref: Parameters<ReturnType<typeof writeBatch>['delete']>[0]): Op => (batch) => batch.delete(ref);
     const ops: Op[] = [
       ...ratings.docs.flatMap((entry): Op[] => [
+        // Vor der Bewertung: bricht ein Block dazwischen ab, findet der nächste Versuch den Spieler noch.
+        ...(['selfReports', 'wellness'] as const).map((kind) => remove(doc(db, 'teams', this.team.id(), 'players', entry.id, kind, id))),
         remove(entry.ref),
         ...(withSummary
           ? [

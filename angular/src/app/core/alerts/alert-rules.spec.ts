@@ -37,6 +37,8 @@ describe('alert-rules (Wenn-dann-Regeln)', () => {
   const wellness = (date: string, values: Partial<Pick<WellnessEntry, 'fatigue' | 'sleep' | 'soreness' | 'stress'>> = {}): WellnessEntry => ({
     eventId: `w-${date}`, date, fatigue: 5, sleep: 5, soreness: 5, stress: 5, updatedAt: null, ...values,
   });
+  /** Check-in mit gemeldeten Schmerzen; ohne `painLevel` fehlt die (freiwillige) Stärke (SCRUM-296). */
+  const pain = (date: string, painLevel: number | null = 7): WellnessEntry => ({ ...wellness(date), complaint: 'pain', painArea: 'knee', painLevel });
   const data = (overrides: Partial<AlertPlayerData> = {}): AlertPlayerData => ({ player: player(), items: [], absences: [], measurements: [], wellness: [], ...overrides });
   const only = (id: (typeof ALERT_RULE_IDS)[number]): AlertSwitches =>
     Object.fromEntries(ALERT_RULE_IDS.map((rule) => [rule, rule === id])) as unknown as AlertSwitches;
@@ -44,23 +46,33 @@ describe('alert-rules (Wenn-dann-Regeln)', () => {
     alertMatchesOn(players, events, only(rule), audience, day);
 
   describe('Schmerz wiederholt', () => {
-    it('löst aus bei zweimal Muskelkater „deutlich“ oder stärker innerhalb von 14 Tagen', () => {
-      const result = matches([data({ wellness: [wellness(ago(13), { soreness: 3 }), wellness(ago(2), { soreness: 1 })] })], 'pain');
+    it('löst aus bei zweimal Schmerzstärke 6 oder mehr innerhalb von 14 Tagen (SCRUM-296)', () => {
+      const result = matches([data({ wellness: [pain(ago(13), 6), pain(ago(2), 10)] })], 'pain');
       expect(result).toHaveLength(1);
-      expect(result[0]).toMatchObject({ ruleId: 'pain', playerId: 'p1', subject: 'Jonas Keller' });
-      expect(result[0].detail).toContain('2×');
+      expect(result[0]).toMatchObject({ ruleId: 'pain', playerId: 'p1', subject: 'Jonas Keller', detail: '2× Schmerzen mit Stärke 6 von 10 oder höher in 14 Tagen' });
     });
 
-    it('löst nicht aus bei nur einer starken Meldung, bei „etwas“ oder wenn die erste älter als 14 Tage ist', () => {
-      expect(matches([data({ wellness: [wellness(ago(2), { soreness: 1 })] })], 'pain')).toEqual([]);
-      expect(matches([data({ wellness: [wellness(ago(3), { soreness: 4 }), wellness(ago(1), { soreness: 4 })] })], 'pain')).toEqual([]);
-      expect(matches([data({ wellness: [wellness(ago(14), { soreness: 2 }), wellness(ago(1), { soreness: 2 })] })], 'pain')).toEqual([]);
+    it('löst nicht aus bei nur einer Meldung, bei Stärke unter 6, ohne Stärke oder wenn die erste älter als 14 Tage ist', () => {
+      expect(matches([data({ wellness: [pain(ago(2), 9)] })], 'pain')).toEqual([]);
+      expect(matches([data({ wellness: [pain(ago(3), 5), pain(ago(1), 5)] })], 'pain')).toEqual([]);
+      expect(matches([data({ wellness: [pain(ago(3), null), pain(ago(1), null)] })], 'pain')).toEqual([]);
+      expect(matches([data({ wellness: [pain(ago(3), 0), pain(ago(1), 8)] })], 'pain')).toEqual([]);
+      expect(matches([data({ wellness: [pain(ago(14)), pain(ago(1))] })], 'pain')).toEqual([]);
       // Ohne lesbares Befinden schweigt die Regel.
       expect(matches([data({ wellness: null })], 'pain')).toEqual([]);
     });
 
+    it('Muskelkater allein zählt nicht mehr (früher der Ersatz für den Schmerzwert)', () => {
+      expect(matches([data({ wellness: [wellness(ago(3), { soreness: 1 }), wellness(ago(1), { soreness: 1 })] })], 'pain')).toEqual([]);
+    });
+
+    it('Schmerzen ohne Stärke: der Prüfhinweis „Beschwerden gemeldet“ bleibt', () => {
+      const entries = [pain(ago(3), null), pain(ago(1), null)];
+      expect(alertMatchesOn([data({ wellness: entries })], [], DEFAULT_ALERT_SWITCHES, 'trainer', TODAY).map((match) => match.ruleId)).toEqual(['complaint']);
+    });
+
     it('zählt Meldungen nach dem Auswertungstag nicht (Protokoll rechnet je Tag)', () => {
-      const entries = [wellness(ago(5), { soreness: 2 }), wellness(ago(1), { soreness: 2 })];
+      const entries = [pain(ago(5)), pain(ago(1))];
       expect(matches([data({ wellness: entries })], 'pain', [], 'trainer', ago(2))).toEqual([]);
       expect(matches([data({ wellness: entries })], 'pain', [], 'trainer', ago(1))).toHaveLength(1);
     });
@@ -146,7 +158,8 @@ describe('alert-rules (Wenn-dann-Regeln)', () => {
   });
 
   describe('Schalter und Rollen', () => {
-    const painful = data({ wellness: [wellness(ago(3), { soreness: 2 }), wellness(ago(1), { soreness: 2 })], player: player({ consentStatus: 'revoked' }) });
+    // Die Beschwerden sind hier älter als 7 Tage: nur „Schmerz wiederholt“ (14 Tage) und der Widerruf.
+    const painful = data({ wellness: [pain(ago(9)), pain(ago(8))], player: player({ consentStatus: 'revoked' }) });
 
     it('eine ausgeschaltete Vorlage löst nie aus', () => {
       expect(alertMatchesOn([painful], [], { ...DEFAULT_ALERT_SWITCHES, pain: false }, 'trainer', TODAY).map((match) => match.ruleId)).toEqual(['consentRevoked']);
@@ -171,10 +184,11 @@ describe('alert-rules (Wenn-dann-Regeln)', () => {
       // Schmerz am 10. und 9. Tag zurück: läuft von Tag 9 bis Tag 0 (14-Tage-Fenster) – noch aktiv.
       // Ein zweiter Spieler hatte Schmerz vor 25 und 24 Tagen: Regel lief von Tag 24 bis Tag 12, ist vorbei.
       const players = [
-        data({ wellness: [wellness(ago(10), { soreness: 2 }), wellness(ago(9), { soreness: 2 })] }),
-        data({ player: player({ id: 'p2', name: 'Ben' }), wellness: [wellness(ago(25), { soreness: 1 }), wellness(ago(24), { soreness: 1 })] }),
+        data({ wellness: [pain(ago(10)), pain(ago(9))] }),
+        data({ player: player({ id: 'p2', name: 'Ben' }), wellness: [pain(ago(25)), pain(ago(24))] }),
       ];
-      const { hints, log } = evaluateAlerts(players, [], DEFAULT_ALERT_SWITCHES, 'trainer', TODAY);
+      // Nur „Schmerz wiederholt“ (ohne den 7-Tage-Hinweis „Beschwerden gemeldet“).
+      const { hints, log } = evaluateAlerts(players, [], only('pain'), 'trainer', TODAY);
       expect(hints.map((hint) => [hint.subject, hint.since, hint.sinceBefore])).toEqual([['Jonas Keller', ago(9), false]]);
       expect(log.map((entry) => [entry.subject, entry.date, entry.until, entry.active])).toEqual([
         ['Jonas Keller', ago(9), TODAY, true],
@@ -196,7 +210,7 @@ describe('alert-rules (Wenn-dann-Regeln)', () => {
   describe('E-Mail (später über den Erinnerungsdienst)', () => {
     it('enthält keine Gesundheitsdetails, keine Namen und keine Regel – nur „bitte in die App schauen“', () => {
       const players = [
-        data({ player: player({ name: 'Jonas Keller', consentStatus: 'revoked' }), wellness: [wellness(ago(3), { soreness: 1 }), wellness(ago(1), { soreness: 1 })] }),
+        data({ player: player({ name: 'Jonas Keller', consentStatus: 'revoked' }), wellness: [pain(ago(3)), pain(ago(1))] }),
       ];
       const { hints } = evaluateAlerts(players, [], DEFAULT_ALERT_SWITCHES, 'trainer', TODAY);
       expect(hints.length).toBeGreaterThan(0);

@@ -1,4 +1,4 @@
-/* Globale Styles von <tk-maturity-card>, <tk-maturity-explanation> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+/* Globale Styles von <tk-maturity-card>, <tk-maturity-explanation>, <tk-growth-spurt> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
 /* Reife-Kompass (SCRUM-190). Grundlayout (block, items, pill, notice) aus profile-extras.css. */
 :is(tk-maturity-card, tk-maturity-explanation) h3 {
   margin: var(--tk-space-3) 0 0;
@@ -67,6 +67,49 @@
   :is(tk-maturity-card, tk-maturity-explanation) .grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* Wachstumsspitze von Hand (SCRUM-388). */
+tk-maturity-card .growth-spurt {
+  margin-top: var(--tk-space-3);
+  padding-top: var(--tk-space-3);
+  border-top: 1px solid var(--tk-line);
+}
+
+tk-maturity-card h3 {
+  margin: 0 0 var(--tk-space-2);
+  font-size: var(--tk-text-md);
+}
+
+tk-maturity-card .growth-spurt > p {
+  margin: var(--tk-space-1) 0 0;
+}
+
+tk-maturity-card .growth-spurt-reason {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+tk-maturity-card .growth-spurt-form {
+  display: grid;
+  gap: var(--tk-space-3);
+  margin-top: var(--tk-space-2);
+}
+
+tk-maturity-card .growth-spurt-form .tk-label {
+  display: grid;
+  gap: 6px;
+}
+
+tk-maturity-card .growth-spurt-form .error {
+  margin: 0;
+}
+
+tk-maturity-card .growth-spurt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tk-space-2);
+  margin-top: var(--tk-space-2);
 }
 
 /* Erklärung der Einordnung (SCRUM-256). */

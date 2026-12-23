@@ -15,9 +15,10 @@
  * - Beschwerden gemeldet (SCRUM-273, vorrangig, darum zuerst): Die jüngste Antwort auf die Check-in-Frage „Schmerzen
  *   oder krank?“ der letzten 7 Tage lautet „Schmerzen“ oder „krank“ (complaint.ts). Unabhängig von Last und
  *   Verfügbarkeit; der Hinweis heißt „Spieler persönlich prüfen – bei Bedarf medizinisch abklären“ und entscheidet nichts.
- * - Schmerz wiederholt: Die App fragt keinen Schmerzwert (0–10) ab; der nächste Wert ist die Frage „Muskelkater“
- *   (1–7, 7 = keiner). „Schmerz ab 6 von 10“ entspricht dort „deutlich“ oder stärker (Wert 3 oder kleiner). Regel:
- *   mindestens 2 solche Antworten innerhalb von 14 Tagen.
+ * - Schmerz wiederholt: mindestens 2 Check-ins innerhalb von 14 Tagen mit „Schmerzen“ und Stärke 6 von 10 oder höher
+ *   (SCRUM-296; freiwillig, nur mit Zusatz-Einwilligung). Schmerzen ohne Stärke zählen nicht (dafür gibt es weiter
+ *   „Beschwerden gemeldet“), Muskelkater auch nicht (vor SCRUM-296 war er der Ersatz für den Schmerzwert). Weil das
+ *   Protokoll neu berechnet wird, verschwinden damit auch frühere Einträge, die nur auf Muskelkater beruhten.
  * - Befinden schlechter als üblich: jüngste vollständige Antwort (Summe der 4 Fragen, 4–28) mindestens 3 Punkte unter
  *   dem eigenen Normalwert (Schnitt der 28 Tage davor, frühestens ab 6 Antworten; wie die Anzeige im Profil).
  * - Belastungsspitze: genau der Hinweis „Belastungsspitze“ der Belastungsampel (Müdigkeit ab dem 1,5-fachen der
@@ -25,7 +26,8 @@
  *   Termine dieses Teams plus eingetragene Einheiten außerhalb des Teams (SCRUM-463), nie bei widerrufener Einwilligung.
  * - Einwilligung widerrufen: solange die Einwilligung widerrufen ist und noch Gesundheitsdaten gespeichert sind (die
  *   Aufgabe „Gesundheitsdaten prüfen und löschen“ also noch offen ist). Dazu zählen auch die Einheiten außerhalb des
- *   Teams (SCRUM-464): genannt wird nur die Anzahl; sind sie nicht prüfbar, bleibt der Hinweis stehen und sagt das.
+ *   Teams (SCRUM-464): genannt wird nur die Anzahl. Sind sie, das Befinden, die Prüfungen oder die Reife-Kompass-Angaben
+ *   nicht prüfbar, bleibt der Hinweis stehen und sagt das (SCRUM-500).
  * - Offene Bewertungen: ein vergangener Termin der letzten 7 Tage, bei dem noch Spieler ohne Bewertung sind; ab dem Tag
  *   nach dem Termin.
  * - Wachstum und Belastung gemeinsam ansehen (SCRUM-257): aktueller Wachstumshinweis und seit der jüngsten Messung ein
@@ -35,7 +37,7 @@
  * E-Mail (später über den Erinnerungsdienst, SCRUM-101): {@link ALERT_EMAIL_TEXT} ist der einzige Text, den eine E-Mail
  * je enthalten darf – ohne Namen, Regel oder Werte, nur „bitte in die App schauen“.
  */
-import { type MaturityInputs, hasMaturityData } from '../records/maturity';
+import { type MaturityInputs, hasStoredMaturityData } from '../records/maturity';
 import type { TeamEvent } from '../events/event';
 import { loadWeekText } from '../analysis/extra-sessions';
 import { type InjuryRisk, injuryRisk } from '../analysis/risk';
@@ -66,7 +68,7 @@ export interface AlertRule {
   readonly audience: readonly AlertAudience[];
 }
 
-export const PAIN_MAX_VALUE = 3;
+export const PAIN_MIN_LEVEL = 6;
 export const PAIN_MIN_COUNT = 2;
 export const PAIN_WINDOW_DAYS = 14;
 export const WELLNESS_DROP = 3;
@@ -88,7 +90,7 @@ export const ALERT_RULES: readonly AlertRule[] = [
   {
     id: 'pain',
     title: 'Schmerz wiederholt',
-    when: `Ein Spieler meldet innerhalb von ${PAIN_WINDOW_DAYS} Tagen mindestens ${PAIN_MIN_COUNT}-mal Muskelkater/Schmerz „deutlich“ oder stärker (entspricht etwa 6 von 10).`,
+    when: `Ein Spieler meldet innerhalb von ${PAIN_WINDOW_DAYS} Tagen mindestens ${PAIN_MIN_COUNT}-mal Schmerzen mit Stärke ${PAIN_MIN_LEVEL} von 10 oder höher. Die Stärke ist freiwillig und wird im Check-in nur bei Schmerzen und mit Zusatz-Einwilligung gefragt; Muskelkater zählt nicht.`,
     health: true,
     audience: ['trainer', 'physio'],
   },
@@ -160,6 +162,8 @@ export interface AlertPlayerData extends GrowthLoadData {
   readonly maturity?: MaturityInputs | null;
   /** Gespeicherte Einheiten außerhalb des Teams (SCRUM-464); nur bei Widerruf geprüft, `null` = nicht prüfbar. */
   readonly storedExtraSessions?: number | null;
+  /** Bei Widerruf nicht prüfbare Angaben (SCRUM-500), Wortlaut in der Mehrzahl für den Hinweis. */
+  readonly uncheckedHealth?: readonly string[];
 }
 
 /** Ein Treffer an einem Tag. `key` ist je Regel und Spieler (bzw. Termin) eindeutig. */
@@ -191,7 +195,7 @@ export function complaintMatch(data: Pick<AlertPlayerData, 'player' | 'absences'
 export function painMatch(wellness: readonly WellnessEntry[] | null, day: string): { count: number } | null {
   if (!wellness) return null;
   const from = addDays(day, -(PAIN_WINDOW_DAYS - 1));
-  const count = wellness.filter((entry) => entry.soreness !== null && entry.soreness <= PAIN_MAX_VALUE && entry.date >= from && entry.date <= day).length;
+  const count = wellness.filter((entry) => entry.complaint === 'pain' && (entry.painLevel ?? 0) >= PAIN_MIN_LEVEL && entry.date >= from && entry.date <= day).length;
   return count >= PAIN_MIN_COUNT ? { count } : null;
 }
 
@@ -212,7 +216,7 @@ export function loadSpikeMatch(data: AlertPlayerData, day: string): InjuryRisk |
 
 /**
  * Einwilligung widerrufen und noch Gesundheitsdaten da (Status, Abwesenheiten, Messwerte, Befinden, Prüfungen,
- * Reife-Kompass-Angaben oder Einheiten außerhalb des Teams) – oder Letztere sind nicht prüfbar.
+ * Reife-Kompass-Angaben oder Einheiten außerhalb des Teams) – oder etwas davon ist nicht prüfbar.
  */
 export function consentRevokedMatch(data: AlertPlayerData): boolean {
   const { player } = data;
@@ -224,17 +228,20 @@ export function consentRevokedMatch(data: AlertPlayerData): boolean {
     data.measurements.length > 0 ||
     (data.wellness ?? []).some(hasAnyWellnessAnswer) ||
     (data.growthReviews ?? []).length > 0 ||
-    (!!data.maturity && hasMaturityData(data.maturity)) ||
+    (!!data.maturity && hasStoredMaturityData(data.maturity)) ||
     data.storedExtraSessions === null ||
+    (data.uncheckedHealth?.length ?? 0) > 0 ||
     (data.storedExtraSessions ?? 0) > 0
   );
 }
 
 /** Text des Hinweises; von den Einheiten außerhalb des Teams steht nach dem Widerruf nur die Anzahl da. */
-function consentRevokedDetail({ storedExtraSessions: count }: AlertPlayerData): string {
-  const task = 'Gesundheitsdaten prüfen und löschen';
-  if (count === null) return `${task} · Einheiten außerhalb des Teams konnten nicht geprüft werden`;
-  return count ? `${task} · ${count} ${count === 1 ? 'Einheit' : 'Einheiten'} außerhalb des Teams gespeichert` : task;
+function consentRevokedDetail({ storedExtraSessions: count, uncheckedHealth = [] }: AlertPlayerData): string {
+  const parts = ['Gesundheitsdaten prüfen und löschen'];
+  if (count) parts.push(`${count} ${count === 1 ? 'Einheit' : 'Einheiten'} außerhalb des Teams gespeichert`);
+  const unchecked = count === null ? [...uncheckedHealth, 'Einheiten außerhalb des Teams'] : uncheckedHealth;
+  if (unchecked.length > 0) parts.push(`${new Intl.ListFormat('de').format(unchecked)} konnten nicht geprüft werden`);
+  return parts.join(' · ');
 }
 
 /** Vergangene Termine der letzten 7 Tage (vor `day`), bei denen noch Spieler ohne Bewertung sind. */
@@ -274,7 +281,7 @@ export function alertMatchesOn(
     }
     if (on('pain')) {
       const pain = painMatch(data.wellness, day);
-      if (pain) add('pain', data, `${pain.count}× Muskelkater/Schmerz „deutlich“ oder stärker in ${PAIN_WINDOW_DAYS} Tagen`);
+      if (pain) add('pain', data, `${pain.count}× Schmerzen mit Stärke ${PAIN_MIN_LEVEL} von 10 oder höher in ${PAIN_WINDOW_DAYS} Tagen`);
     }
     if (on('wellness')) {
       const drop = wellnessDropMatch(data.wellness, day);
