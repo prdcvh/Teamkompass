@@ -41,8 +41,9 @@ app-root > .update.load-error {
   margin-block: var(--tk-space-2);
 }
 
-/* Anmeldung (SCRUM-498): kein schwebender Hinweis über den Anmelde- und Registrierungslinks. */
-@media (max-width: 720px) {
+/* Anmeldung (SCRUM-498): kein schwebender Hinweis über den Anmelde- und Registrierungslinks. Gilt auch für Handys im
+   Querformat (breiter als 720px, aber niedrig). */
+@media (max-width: 720px), (max-height: 500px) {
   app-root > .update.signed-out {
     position: static;
     box-sizing: border-box;

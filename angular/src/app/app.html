@@ -14,7 +14,7 @@
     <button tkButton variant="primary" size="sm" [attr.aria-busy]="pageLoad.retrying()" (click)="pageLoad.retry()">Erneut versuchen</button>
   </div>
 }
-<!-- Auf der mobilen Anmeldung liegt der Hinweis im Seitenfluss, damit alle Links erreichbar bleiben. -->
+<!-- Auf der Anmeldung am Handy liegt der Hinweis im Seitenfluss, damit alle Links erreichbar bleiben. -->
 @if (update.ready()) {
   <div class="update" [class.signed-out]="auth.status() === 'signedOut'" role="status">
     <span>Neue Version verfügbar.</span>
