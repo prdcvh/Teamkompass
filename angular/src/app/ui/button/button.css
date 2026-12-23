@@ -83,7 +83,7 @@
 /* Gedrückt: sofort sichtbar, ohne Bewegung (die kommt mit SCRUM-315). `data-show` setzt nur der Styleguide. */
 :is(button, a).tk-button[data-variant='primary']:is(:active, [data-show='pressed']) {
   background: var(--tk-red-fill-hover);
-  box-shadow: inset 0 0 0 2px var(--tk-ink);
+  box-shadow: inset 0 0 0 10rem rgb(0 0 0 / 18%);
 }
 
 :is(button, a).tk-button:is([data-variant='neutral'], [data-variant='ghost']):is(:active, [data-show='pressed']) {
@@ -135,7 +135,7 @@
 @media (pointer: coarse) {
   .tk-button,
   :is(button, a).tk-button[data-size='sm'] {
-    min-width: var(--tk-touch);
     min-height: var(--tk-touch);
+    min-width: var(--tk-touch);
   }
 }

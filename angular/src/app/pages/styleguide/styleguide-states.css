@@ -56,3 +56,7 @@ tk-styleguide-controls .narrow > .error {
   font-size: var(--tk-text-sm);
   font-weight: 600;
 }
+
+tk-styleguide-lists .stack.groups {
+  gap: var(--tk-space-5);
+}

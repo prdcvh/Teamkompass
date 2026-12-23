@@ -99,7 +99,8 @@ export function measureDesign({ checks }) {
     }
     for (const el of document.querySelectorAll('button, a.tk-button, input, select, textarea, [role="switch"]')) {
       if (!visible(el) || disabled(el)) continue;
-      const style = getComputedStyle(el);
+      // Beim Schalter ist das Element nur die Tippfläche, die sichtbare Bahn mit dem Rahmen ist ::before (SCRUM-314).
+      const style = getComputedStyle(el, el.matches('[role="switch"]') ? '::before' : undefined);
       const around = el.parentElement && backdrop(el.parentElement);
       if (!around || style.appearance === 'auto' || parseFloat(style.borderTopWidth) === 0 || style.borderTopStyle === 'none') continue;
       const line = parse(style.borderTopColor);
@@ -123,7 +124,7 @@ export function measureDesign({ checks }) {
     for (const card of cards) {
       for (const el of card.querySelectorAll('*')) {
         const box = el.getBoundingClientRect();
-        if (box.width < 120 || box.height < 40 || !visible(el) || el.closest('button, a, label, input, select, textarea, svg, dialog, [role="tablist"], [role="group"], .chip') || el.querySelector(':scope > input')) continue;
+        if (box.width < 120 || box.height < 40 || !visible(el) || el.closest('button, a, label, input, select, textarea, svg, dialog, [role="tablist"], [role="radiogroup"], [role="group"], .chip') || el.querySelector(':scope > input')) continue;
         if (boxed(el)) add('Karte in Karte', el, `${Math.round(box.width)}×${Math.round(box.height)}`);
       }
       const style = getComputedStyle(card);
