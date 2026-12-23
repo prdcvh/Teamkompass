@@ -8,6 +8,8 @@ tk-season-report-panel .error,
 tk-season-report-panel .warn { color: var(--tk-red-dark); font-size: var(--tk-text-sm); margin: 0; }
 tk-season-report-panel form { display: grid; gap: var(--tk-space-3); }
 tk-season-report-panel label { display: grid; gap: var(--tk-space-1); }
+/* Der Hinweis rückt an das Feld darüber, damit klar ist, wozu er gehört (SCRUM-471). */
+tk-season-report-panel .hint { margin-top: calc(-1 * var(--tk-space-2)); }
 tk-season-report-panel .grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--tk-space-2); }
 tk-season-report-panel .check { display: flex; align-items: center; gap: var(--tk-space-2); font-weight: 600; }
 tk-season-report-panel .check input { width: 20px; height: 20px; margin: 0; }
