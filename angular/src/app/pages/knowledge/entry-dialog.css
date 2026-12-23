@@ -8,7 +8,7 @@
 
 :is(tk-knowledge-dialog, tk-path-dialog, tk-puzzle-dialog) .field {
   display: grid;
-  gap: 6px;
+  gap: var(--tk-space-2);
   align-content: start;
 }
 
@@ -52,7 +52,7 @@
   touch-action: manipulation;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 45em) {
   :is(tk-knowledge-dialog, tk-path-dialog, tk-puzzle-dialog) menu button.tk-button:not(:where(tk-dialog > dialog > .panel > header) *) {
     min-height: var(--tk-touch);
   }

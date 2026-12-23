@@ -6,8 +6,7 @@ app-lineup {
 app-lineup .page {
   display: grid;
   gap: var(--tk-space-4);
-  max-width: 1200px;
-  padding: var(--tk-space-5);
+  max-width: 75rem;
 }
 
 app-lineup h1,
@@ -62,7 +61,7 @@ app-lineup [data-variant='mobile'] .layout {
 }
 
 /* Mit Seitenmenü reicht die Breite unter 1100 px nicht für zwei Spalten (SCRUM-134). */
-@media (max-width: 1099px) {
+@media (max-width: 68.6875em) {
   app-lineup .layout {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -92,7 +91,6 @@ app-lineup .suggest {
 app-lineup .panel:not(:where(tk-dialog > dialog > .panel)) {
   display: grid;
   gap: var(--tk-space-3);
-  padding: var(--tk-space-4);
 }
 
 /*
@@ -107,9 +105,9 @@ app-lineup .pitch {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 4px;
+  gap: var(--tk-space-1);
   aspect-ratio: 3 / 4;
-  padding-block: 8px;
+  padding-block: var(--tk-space-2);
   background:
     linear-gradient(var(--tk-line), var(--tk-line)) center / 100% 2px no-repeat,
     var(--tk-soft-green);
@@ -121,9 +119,9 @@ app-lineup .row {
   --card-width: min(6.5rem, calc((100cqw - 16px) / 5));
   display: grid;
   grid-template-columns: var(--card-width) minmax(0, 1fr) var(--card-width);
-  gap: 3px;
+  gap: var(--tk-space-1);
   align-items: center;
-  padding-inline: 2px;
+  padding-inline: var(--tk-space-1);
 }
 
 app-lineup .zone {
@@ -131,7 +129,7 @@ app-lineup .zone {
   flex-wrap: wrap;
   grid-row: 1;
   grid-column: 2;
-  gap: 3px;
+  gap: var(--tk-space-1);
   align-items: center;
   justify-content: center;
 }
@@ -154,10 +152,10 @@ app-lineup .chip {
   box-sizing: border-box;
   width: var(--card-width);
   height: 2.75rem;
-  padding: 2px;
+  padding: var(--tk-space-1);
   border-radius: var(--tk-radius-md);
   font-size: var(--tk-text-xs);
-  line-height: 1.25;
+  line-height: var(--tk-leading-snug);
   text-align: center;
   cursor: pointer;
 }
@@ -175,7 +173,7 @@ app-lineup .chip {
   place-content: center;
   color: var(--tk-ink);
   background: var(--tk-surface);
-  border: 1px solid var(--tk-line);
+  border: 1px solid var(--tk-line-strong);
 }
 
 app-lineup .chip em {
@@ -221,11 +219,11 @@ app-lineup .formations {
 
 app-lineup .formation {
   display: grid;
-  gap: 2px;
+  gap: var(--tk-space-1);
   padding: var(--tk-space-3);
   color: var(--tk-ink);
   background: var(--tk-surface);
-  border: 1px solid var(--tk-line);
+  border: 1px solid var(--tk-line-strong);
   border-radius: var(--tk-radius-md);
   text-align: left;
   cursor: pointer;
@@ -247,7 +245,7 @@ app-lineup .formation.recommended {
 
 app-lineup .badge {
   justify-self: start;
-  padding: 1px var(--tk-space-2);
+  padding: 0 var(--tk-space-2);
   color: var(--tk-green);
   background: var(--tk-soft-green);
   border-radius: var(--tk-radius-pill);
@@ -274,7 +272,7 @@ app-lineup .pick button {
   padding: var(--tk-space-2) var(--tk-space-3);
   color: var(--tk-ink);
   background: var(--tk-surface);
-  border: 1px solid var(--tk-line);
+  border: 1px solid var(--tk-line-strong);
   border-radius: var(--tk-radius-md);
   text-align: left;
   cursor: pointer;
@@ -292,8 +290,8 @@ app-lineup .number {
   display: inline-grid;
   flex: none;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 2rem;
+  height: 2rem;
   color: var(--tk-red);
   background: var(--tk-soft-red);
   border-radius: 50%;
@@ -321,7 +319,7 @@ app-lineup .grade {
 
 app-lineup .zone-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 4rem), 1fr));
   gap: var(--tk-space-2);
 }
 
@@ -347,11 +345,7 @@ app-lineup .error {
   font-weight: 600;
 }
 
-@media (max-width: 720px) {
-  app-lineup .page {
-    padding: var(--tk-space-4) var(--tk-space-4) 140px;
-  }
-
+@media (max-width: 45em) {
   /* Das Spielfeld bekommt auf dem Handy die ganze Breite der Karte, damit fünf Felder nebeneinander lesbar bleiben. */
   app-lineup tk-card.pitch-card {
     padding: var(--tk-space-2);
@@ -404,11 +398,11 @@ app-lineup .grip {
   display: inline-grid;
   flex: none;
   place-items: center;
-  width: 28px;
-  height: 40px;
+  width: 1.75rem;
+  height: 2.5rem;
   margin-left: calc(-1 * var(--tk-space-2));
   color: var(--tk-muted);
-  font-size: 18px;
+  font-size: var(--tk-text-lg);
   cursor: grab;
 }
 
@@ -436,9 +430,9 @@ app-lineup .drag-source {
 app-lineup .remove-drop {
   position: fixed;
   inset-inline: var(--tk-space-4);
-  bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(var(--tk-tabbar) + var(--tk-space-3) + env(safe-area-inset-bottom, 0px));
   z-index: 30;
-  max-width: 420px;
+  max-width: 26.25rem;
   margin-inline: auto;
   padding: var(--tk-space-4);
   color: var(--tk-red);
@@ -452,14 +446,14 @@ app-lineup .remove-drop {
 
 app-lineup .remove-drop.over {
   color: var(--tk-on-red);
-  background: var(--tk-red);
+  background: var(--tk-red-fill);
   border-style: solid;
 }
 
 app-lineup .ghost {
   position: fixed;
   z-index: 40;
-  padding: 6px 10px;
+  padding: var(--tk-space-1) var(--tk-space-3);
   color: var(--tk-ink);
   background: var(--tk-surface);
   border: 2px solid var(--tk-green);

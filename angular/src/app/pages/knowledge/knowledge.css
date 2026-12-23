@@ -6,8 +6,7 @@ app-knowledge {
 app-knowledge .page {
   display: grid;
   gap: var(--tk-space-4);
-  max-width: 900px;
-  padding: var(--tk-space-5);
+  max-width: 56.25rem;
 }
 
 app-knowledge .head {
@@ -83,17 +82,17 @@ app-knowledge .row {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--tk-space-3);
   align-items: start;
-  padding: var(--tk-space-3) var(--tk-space-1);
+  padding: var(--tk-space-3) 0;
 }
 
 app-knowledge .what:not(:where(tk-icon, tk-learning-paths, tk-puzzles, tk-knowledge-dialog, tk-dialog > dialog > .panel > header, tk-info > .trigger) *) {
   display: grid;
-  gap: 4px;
+  gap: var(--tk-space-1);
   min-width: 0;
 }
 
 app-knowledge .what strong:not(:where(tk-icon, tk-learning-paths, tk-puzzles, tk-knowledge-dialog, tk-dialog > dialog > .panel > header, tk-info > .trigger) *) {
-  font-size: var(--tk-text-lg);
+  font-size: var(--tk-text-md);
   overflow-wrap: anywhere;
 }
 
@@ -117,8 +116,8 @@ app-knowledge .link:hover strong:not(:where(tk-icon, tk-learning-paths, tk-puzzl
 
 app-knowledge .link tk-icon {
   flex: none;
-  width: 16px;
-  height: 16px;
+  width: 1rem;
+  height: 1rem;
 }
 
 app-knowledge .host {
@@ -141,11 +140,7 @@ app-knowledge .confirm-actions:not(:where(tk-icon, tk-learning-paths, tk-puzzles
   margin-top: var(--tk-space-4);
 }
 
-@media (max-width: 720px) {
-  app-knowledge .page {
-    padding: var(--tk-space-4) var(--tk-space-4) 100px;
-  }
-
+@media (max-width: 45em) {
   app-knowledge .head {
     flex-direction: column;
     align-items: stretch;

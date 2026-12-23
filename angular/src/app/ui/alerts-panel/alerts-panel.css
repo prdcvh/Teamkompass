@@ -7,7 +7,6 @@ tk-alerts-panel {
 tk-alerts-panel section.panel {
   display: grid;
   gap: var(--tk-space-3);
-  padding: var(--tk-space-4);
   min-width: 0;
 }
 
@@ -63,7 +62,7 @@ tk-alerts-panel .log-list {
 
 tk-alerts-panel .hint {
   display: grid;
-  gap: 2px;
+  gap: 0;
   padding: var(--tk-space-3);
   background: var(--tk-soft-amber);
   border-left: 4px solid var(--tk-amber);
@@ -93,7 +92,7 @@ tk-alerts-panel .hint-head {
 
 tk-alerts-panel .hint-text {
   display: grid;
-  gap: 2px;
+  gap: 0;
   min-width: 0;
 }
 
@@ -126,7 +125,7 @@ tk-alerts-panel .when {
 
 tk-alerts-panel .log-list li {
   display: grid;
-  gap: 2px;
+  gap: 0;
   padding-bottom: var(--tk-space-2);
   border-bottom: 1px solid var(--tk-line);
   font-size: var(--tk-text-sm);

@@ -8,7 +8,7 @@ tk-break-dialog form {
 
 tk-break-dialog .field {
   display: grid;
-  gap: 6px;
+  gap: var(--tk-space-2);
   align-content: start;
 }
 
@@ -61,7 +61,7 @@ tk-break-dialog .preview {
   padding: var(--tk-space-3);
   color: var(--tk-ink);
   background: var(--tk-field);
-  border-radius: var(--tk-radius-md, 8px);
+  border-radius: var(--tk-radius-md);
   font-size: var(--tk-text-sm);
   font-weight: 600;
 }
@@ -73,14 +73,14 @@ tk-break-dialog .warning {
   color: var(--tk-ink);
   background: var(--tk-soft-red);
   border-left: 4px solid var(--tk-red);
-  border-radius: var(--tk-radius-md, 8px);
+  border-radius: var(--tk-radius-md);
 }
 
 tk-break-dialog .warning:focus {
   outline: none;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 45em) {
   tk-break-dialog .grid {
     grid-template-columns: 1fr;
   }

@@ -1,0 +1,57 @@
+<section data-testid="sg-type">
+  <h2>Schriftstufen</h2>
+  <ul class="list">
+    @for (step of type; track step.token) {
+      <li>
+        <span class="sample" [style.font-size]="'var(' + step.token + ')'">{{ step.name }}</span>
+        <span class="note">{{ step.use }} · <code>{{ step.token }}</code></span>
+      </li>
+    }
+  </ul>
+</section>
+
+<section data-testid="sg-space">
+  <h2>Abstände</h2>
+  <ul class="list">
+    @for (token of spaces; track token) {
+      <li class="line"><span class="bar" [style.width]="'var(' + token + ')'"></span><code>{{ token }}</code></li>
+    }
+    <li class="line"><span class="bar" [style.width]="'var(--tk-gutter)'"></span><code>--tk-gutter</code><span class="note">Seitenrand, am Handy 16 px</span></li>
+  </ul>
+</section>
+
+<section data-testid="sg-colors">
+  <h2>Farbpaare und Kontrast</h2>
+  <ul class="list">
+    @for (pair of measured(); track pair.label) {
+      <li class="line">
+        <span class="swatch" aria-hidden="true" [style.color]="'var(' + pair.front + ')'" [style.background]="'var(' + pair.back + ')'">
+          @if (pair.min === 3) {
+            <span class="edge"></span>
+          } @else {
+            Aa
+          }
+        </span>
+        <span class="text">{{ pair.label }}<span class="note">{{ pair.text }}, mindestens {{ pair.min === 3 ? '3' : '4,5' }} : 1 · <code>{{ pair.front }}</code></span></span>
+      </li>
+    }
+  </ul>
+</section>
+
+<section data-testid="sg-surfaces">
+  <h2>Flächen</h2>
+  <div class="surfaces">
+    @for (surface of surfaces; track surface.level) {
+      <div class="surface" [attr.data-level]="surface.level"><strong>{{ surface.name }}</strong><span class="note">{{ surface.use }}</span></div>
+    }
+  </div>
+</section>
+
+<section data-testid="sg-radii">
+  <h2>Rundungen</h2>
+  <div class="radii">
+    @for (token of radii; track token) {
+      <span class="radius" [style.border-radius]="'var(' + token + ')'"><code>{{ token }}</code></span>
+    }
+  </div>
+</section>

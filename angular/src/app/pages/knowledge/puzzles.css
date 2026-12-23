@@ -86,7 +86,7 @@ tk-puzzles .open-list {
 
 tk-puzzles .open-list li:not(:where(tk-puzzle-dialog, tk-dialog > dialog > .panel > header, tk-info > .trigger) *) {
   display: grid;
-  gap: 2px;
+  gap: var(--tk-space-1);
 }
 
 tk-puzzles .puzzle-list {
@@ -143,11 +143,11 @@ tk-puzzles .dist-bar {
 tk-puzzles .dist-bar > span:not(:where(tk-puzzle-dialog, tk-dialog > dialog > .panel > header, tk-info > .trigger) *) {
   display: block;
   height: 100%;
-  background: var(--tk-blue);
+  background: var(--tk-blue-fill);
 }
 
 tk-puzzles .dist li[data-correct='true'] .dist-bar > span:not(:where(tk-puzzle-dialog, tk-dialog > dialog > .panel > header, tk-info > .trigger) *) {
-  background: var(--tk-green);
+  background: var(--tk-green-fill);
 }
 
 tk-puzzles .dist-count {
@@ -185,7 +185,7 @@ tk-puzzles .confirm-actions {
   margin-top: var(--tk-space-4);
 }
 
-@media (max-width: 720px) {
+@media (max-width: 45em) {
   tk-puzzles .block-head {
     flex-direction: column;
     align-items: stretch;

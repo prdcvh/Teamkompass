@@ -6,8 +6,7 @@ app-home {
 app-home .page {
   display: grid;
   gap: var(--tk-space-4);
-  max-width: 1100px;
-  padding: var(--tk-space-5);
+  max-width: 68.75rem;
 }
 
 app-home h1,
@@ -58,11 +57,12 @@ app-home [data-variant='mobile'] .stats {
 
 app-home .stat {
   display: grid;
-  gap: 4px;
+  align-content: start;
+  gap: var(--tk-space-1);
   padding: var(--tk-space-4);
   background: var(--tk-surface);
-  border: 1px solid var(--tk-line);
   border-radius: var(--tk-radius-lg);
+  box-shadow: var(--tk-shadow-card);
 }
 
 app-home .stat span:not(:where(tk-break-notice, tk-install-hint, tk-alerts-panel, app-home-ranking, app-home-lineup, tk-weather, app-home-board) *) {
@@ -85,7 +85,7 @@ app-home [data-variant='mobile'] .columns {
 }
 
 /* Mit Seitenmenü reicht die Breite unter 1100 px nicht für zwei Spalten (SCRUM-134). */
-@media (max-width: 1099px) {
+@media (max-width: 68.6875em) {
   app-home .columns {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -96,7 +96,6 @@ app-home .panel:not(:where(tk-break-notice, tk-install-hint, tk-alerts-panel, ap
   /* Eine Spalte, die schrumpfen darf – sonst weitet ein langer Termin (z. B. heute) die Kachel über den Rand. */
   grid-template-columns: minmax(0, 1fr);
   gap: var(--tk-space-3);
-  padding: var(--tk-space-4);
 }
 
 app-home .panel-head:not(:where(tk-break-notice, tk-install-hint, tk-alerts-panel, app-home-ranking, app-home-lineup, tk-weather, app-home-board) *) {
@@ -136,16 +135,16 @@ app-home .empty {
 app-home .empty-icon {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 2.75rem;
+  height: 2.75rem;
   color: var(--tk-red);
   background: var(--tk-soft-red);
   border-radius: var(--tk-radius-md);
 }
 
 app-home .empty-icon svg:not(:where(tk-break-notice, tk-install-hint, tk-alerts-panel, app-home-ranking, app-home-lineup, tk-weather, app-home-board) *) {
-  width: 22px;
-  height: 22px;
+  width: 1.375rem;
+  height: 1.375rem;
   fill: none;
   stroke: currentColor;
   stroke-width: 1.8;
@@ -157,12 +156,10 @@ app-home .next {
   grid-template-columns: auto 1fr auto;
   gap: var(--tk-space-4);
   align-items: center;
-  padding: var(--tk-space-4);
   color: inherit;
   text-decoration: none;
-  background: var(--tk-surface-2);
-  border: 1px solid var(--tk-line);
-  border-radius: var(--tk-radius-lg);
+  padding: var(--tk-space-3) 0;
+  border-block: 1px solid var(--tk-line);
 }
 
 app-home .next:hover {
@@ -172,16 +169,16 @@ app-home .next:hover {
 app-home .date-tile {
   display: grid;
   justify-items: center;
-  min-width: 60px;
-  padding: 8px 6px;
+  min-width: 3.75rem;
+  padding: var(--tk-space-2) var(--tk-space-2);
   color: var(--tk-on-red);
-  background: var(--tk-red);
+  background: var(--tk-red-fill);
   border-radius: var(--tk-radius-md);
-  line-height: 1.1;
+  line-height: var(--tk-leading-tight);
 }
 
 app-home [data-type='Training'] .date-tile {
-  background: var(--tk-blue);
+  background: var(--tk-blue-fill);
 }
 
 app-home .date-tile small {
@@ -193,24 +190,24 @@ app-home .date-tile small {
 }
 
 app-home .date-tile strong:not(:where(tk-break-notice, tk-install-hint, tk-alerts-panel, app-home-ranking, app-home-lineup, tk-weather, app-home-board) *) {
-  font-size: 26px;
+  font-size: var(--tk-text-xl);
   font-weight: 800;
 }
 
 app-home .next-body {
   display: grid;
-  gap: 6px;
+  gap: var(--tk-space-2);
   min-width: 0;
 }
 
 app-home .tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--tk-space-2);
 }
 
 app-home .tag {
-  padding: 2px 8px;
+  padding: 0 var(--tk-space-2);
   border-radius: var(--tk-radius-pill);
   font-size: var(--tk-text-xs);
   font-weight: 600;
@@ -240,14 +237,14 @@ app-home .next-title {
 app-home .next-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 12px;
+  gap: var(--tk-space-1) var(--tk-space-3);
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
 app-home .go {
   color: var(--tk-muted);
-  font-size: 24px;
+  font-size: var(--tk-text-xl);
 }
 
 app-home .later {
@@ -259,14 +256,14 @@ app-home .later {
 
 app-home .later a:not(:where(tk-break-notice, tk-install-hint, tk-alerts-panel, app-home-ranking, app-home-lineup, tk-weather, app-home-board) *) {
   display: grid;
-  grid-template-columns: 92px 1fr auto;
+  grid-template-columns: 5.75rem minmax(0, 1fr) auto;
   gap: var(--tk-space-3);
   align-items: center;
-  padding: 10px 4px;
+  padding: var(--tk-space-2) var(--tk-space-1);
   color: inherit;
   text-decoration: none;
   border-top: 1px solid var(--tk-line);
-  font-size: var(--tk-text-sm);
+  font-size: var(--tk-text-md);
 }
 
 app-home .later a:hover .later-title {
@@ -279,14 +276,13 @@ app-home .later-date {
 }
 
 app-home .later-title {
-  overflow: hidden;
+  min-width: 0;
   font-weight: 600;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: break-word;
 }
 
 app-home [data-variant='mobile'] .later a:not(:where(tk-break-notice, tk-install-hint, tk-alerts-panel, app-home-ranking, app-home-lineup, tk-weather, app-home-board) *) {
-  grid-template-columns: 76px 1fr auto;
+  grid-template-columns: 4.75rem minmax(0, 1fr) auto;
 }
 
 app-home .live-start {
@@ -296,13 +292,13 @@ app-home .live-start {
   white-space: normal;
   text-align: center;
   min-height: 56px;
-  font-size: var(--tk-text-md, 1rem);
+  font-size: var(--tk-text-md);
 }
 
 /* Aufwärmprogramm (SCRUM-178) */
 app-home .warmup-quote {
   margin: 0;
-  font-size: var(--tk-text-lg);
+  font-size: var(--tk-text-md);
 }
 
 app-home .warmup-hint {
@@ -326,7 +322,7 @@ app-home .load-watch {
 app-home .load-watch li {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px var(--tk-space-2);
+  gap: 0 var(--tk-space-2);
   align-items: baseline;
   justify-content: space-between;
   min-width: 0;
@@ -346,7 +342,7 @@ app-home .load-watch small {
 }
 
 app-home .load-level {
-  padding: 2px 8px;
+  padding: 0 var(--tk-space-2);
   color: var(--tk-red);
   background: var(--tk-soft-red);
   border-radius: var(--tk-radius-pill);
@@ -366,7 +362,7 @@ app-home .customize {
   gap: var(--tk-space-3);
   align-items: center;
   min-height: 48px;
-  padding: 10px var(--tk-space-3);
+  padding: var(--tk-space-2) var(--tk-space-3);
   color: var(--tk-ink);
   background: var(--tk-surface);
   border: 1px solid var(--tk-line);
@@ -389,7 +385,7 @@ app-home .customize-icon {
   place-items: center;
   width: 28px;
   height: 28px;
-  padding: 5px;
+  padding: var(--tk-space-1);
   color: var(--tk-red);
   background: var(--tk-soft-red);
   border-radius: var(--tk-radius-sm);

@@ -8,7 +8,7 @@ tk-event-dialog form {
 
 tk-event-dialog .field {
   display: grid;
-  gap: 6px;
+  gap: var(--tk-space-2);
   align-content: start;
 }
 
@@ -57,17 +57,17 @@ tk-event-dialog .places {
 
 tk-event-dialog .place-option {
   display: grid;
-  gap: 2px;
+  gap: 0;
   width: 100%;
   min-height: var(--tk-touch);
   padding: var(--tk-space-2) var(--tk-space-3);
-  border: 1px solid var(--tk-line);
   border-radius: var(--tk-radius-md);
   background: var(--tk-surface);
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
+  border: 1px solid var(--tk-line-strong);
 }
 
 tk-event-dialog .place-option:focus-visible {
@@ -106,7 +106,7 @@ tk-event-dialog textarea {
   touch-action: manipulation;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 45em) {
   tk-event-dialog .grid {
     grid-template-columns: 1fr;
   }

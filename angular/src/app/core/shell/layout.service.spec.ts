@@ -37,7 +37,8 @@ describe('LayoutService', () => {
 
   it('nutzt denselben Umbruch wie die bisherige App', () => {
     setup(false);
-    expect(requested).toBe(`(max-width: ${MOBILE_MAX_WIDTH}px)`);
+    // In em, damit der Umbruch mit der im Browser eingestellten Schriftgröße wächst (SCRUM-313): 45em = 720 px.
+    expect(requested).toBe('(max-width: 45em)');
     expect(MOBILE_MAX_WIDTH).toBe(720);
   });
 

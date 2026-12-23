@@ -16,13 +16,13 @@ app-member-view .bars {
 
 app-member-view .bars li:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
   display: grid;
-  gap: 4px;
+  gap: var(--tk-space-1);
 }
 
 app-member-view .bars li > div:first-child:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
   display: flex;
   justify-content: space-between;
-  font-size: var(--tk-text-sm);
+  font-size: var(--tk-text-md);
 }
 
 app-member-view .bar:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
@@ -35,7 +35,7 @@ app-member-view .bar:not(:where(tk-break-notice, tk-install-hint, tk-connect-ema
 app-member-view .bar span:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
   display: block;
   height: 100%;
-  background: var(--tk-red);
+  background: var(--tk-red-fill);
 }
 
 app-member-view .bar.muted-bar span:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
@@ -44,13 +44,13 @@ app-member-view .bar.muted-bar span:not(:where(tk-break-notice, tk-install-hint,
 
 app-member-view .cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.375rem), 1fr));
   gap: var(--tk-space-3);
 }
 
 app-member-view .stat:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
   display: grid;
-  gap: 4px;
+  gap: var(--tk-space-1);
   padding: var(--tk-space-4);
   background: var(--tk-surface);
   border: 1px solid var(--tk-line);
@@ -95,15 +95,15 @@ app-member-view .points-history small:not(:where(tk-break-notice, tk-install-hin
 }
 
 app-member-view .history p:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
-  margin: 4px 0 0;
+  margin: var(--tk-space-1) 0 0;
 }
 
 app-member-view .badge {
   align-self: start;
   display: grid;
   place-items: center;
-  min-width: 44px;
-  height: 44px;
+  min-width: 2.75rem;
+  height: 2.75rem;
   color: var(--tk-red);
   background: var(--tk-soft-red);
   border-radius: 50%;
@@ -115,5 +115,5 @@ app-member-view .points-total {
 }
 
 app-member-view .points-total strong:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
-  font-size: 1.5rem;
+  font-size: var(--tk-text-xl);
 }

@@ -55,9 +55,9 @@ tk-self-assessment-panel .options label {
   gap: var(--tk-space-2);
   min-height: var(--tk-touch, 44px);
   padding: 0 var(--tk-space-3);
-  border: 1px solid var(--tk-line);
   border-radius: var(--tk-radius-md);
   cursor: pointer;
+  border: 1px solid var(--tk-line-strong);
 }
 
 tk-self-assessment-panel .options label:has(input:checked) {

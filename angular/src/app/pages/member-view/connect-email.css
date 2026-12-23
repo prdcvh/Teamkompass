@@ -15,7 +15,7 @@ tk-connect-email p {
   margin: 0;
 }
 tk-connect-email h2 {
-  font-size: var(--tk-text-lg, 18px);
+  font-size: var(--tk-text-lg);
 }
 tk-connect-email .connect-text,
 tk-connect-email .connect-hint,

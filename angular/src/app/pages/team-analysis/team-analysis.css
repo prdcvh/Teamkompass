@@ -6,8 +6,7 @@ app-team-analysis {
 app-team-analysis .page {
   display: grid;
   gap: var(--tk-space-4);
-  max-width: 1200px;
-  padding: var(--tk-space-5);
+  max-width: 75rem;
 }
 
 app-team-analysis h1,
@@ -48,17 +47,18 @@ app-team-analysis .notice {
 
 app-team-analysis .stats {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.375rem), 1fr));
   gap: var(--tk-space-3);
 }
 
 app-team-analysis .stat {
   display: grid;
-  gap: 4px;
+  align-content: start;
+  gap: var(--tk-space-1);
   padding: var(--tk-space-4);
   background: var(--tk-surface);
-  border: 1px solid var(--tk-line);
   border-radius: var(--tk-radius-lg);
+  box-shadow: var(--tk-shadow-card);
 }
 
 app-team-analysis .stat span:not(:where(tk-name-list, tk-development-view-card, tk-club-comparison-card, tk-info > .trigger, tk-dialog > dialog > .panel > header, tk-empty > .text) *):not(:where(tk-empty > .text)) {
@@ -86,7 +86,7 @@ app-team-analysis [data-variant='mobile'] .columns.three {
 }
 
 /* Mit Seitenmenü reicht die Breite unter 1100 px nicht für zwei bzw. drei Spalten (SCRUM-134). */
-@media (max-width: 1099px) {
+@media (max-width: 68.6875em) {
   app-team-analysis .columns,
 app-team-analysis .columns.three {
     grid-template-columns: minmax(0, 1fr);
@@ -99,7 +99,7 @@ app-team-analysis .columns.stack {
   grid-template-columns: minmax(0, 1fr);
 }
 
-@media (min-width: 1100px) {
+@media (min-width: 68.75em) {
   app-team-analysis [data-variant='desktop'] .insights {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
@@ -116,7 +116,6 @@ app-team-analysis .columns.stack {
 app-team-analysis .panel:not(:where(tk-name-list, tk-development-view-card, tk-club-comparison-card, tk-info > .trigger, tk-dialog > dialog > .panel > header, tk-empty > .text) *):not(:where(tk-dialog > dialog > .panel)) {
   display: grid;
   gap: var(--tk-space-3);
-  padding: var(--tk-space-4);
 }
 
 app-team-analysis .legend {
@@ -147,16 +146,15 @@ app-team-analysis .key.training {
 /* Kennzahlen-Blöcke im Stil der Dashboard-Kacheln (.stat), SCRUM-162 */
 app-team-analysis .insights {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
-  gap: var(--tk-space-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--tk-space-4) var(--tk-space-6);
 }
 
 app-team-analysis [data-variant='mobile'] .insights {
   grid-template-columns: minmax(0, 1fr);
 }
 
-/* Handy (SCRUM-452): weniger Innenabstand in den verschachtelten Kacheln, damit Kennzahlen früher sichtbar sind. */
-app-team-analysis [data-variant='mobile'] .insight,
+/* Handy (SCRUM-452): weniger Innenabstand in den Kacheln, damit Kennzahlen früher sichtbar sind. */
 app-team-analysis [data-variant='mobile'] .stat {
   padding: var(--tk-space-3);
 }
@@ -166,10 +164,8 @@ app-team-analysis .insight {
   align-content: start;
   gap: var(--tk-space-2);
   min-width: 0;
-  padding: var(--tk-space-4);
-  background: var(--tk-surface);
-  border: 1px solid var(--tk-line);
-  border-radius: var(--tk-radius-lg);
+  padding: var(--tk-space-3) 0 0;
+  border-top: 1px solid var(--tk-line);
 }
 
 app-team-analysis .insight h3:not(:where(tk-name-list, tk-development-view-card, tk-club-comparison-card, tk-info > .trigger, tk-dialog > dialog > .panel > header, tk-empty > .text) *) {
@@ -186,7 +182,7 @@ app-team-analysis .insight p:not(:where(tk-name-list, tk-development-view-card, 
 app-team-analysis .insight-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px var(--tk-space-2);
+  gap: 0 var(--tk-space-2);
   align-items: baseline;
   justify-content: space-between;
   min-width: 0;
@@ -204,7 +200,7 @@ app-team-analysis .insight-row a:not(:where(tk-name-list, tk-development-view-ca
 }
 
 app-team-analysis .value-badge {
-  font-size: var(--tk-text-lg);
+  font-size: var(--tk-text-md);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -217,7 +213,7 @@ app-team-analysis .insight-reason {
 }
 
 app-team-analysis .level-badge {
-  padding: 2px 8px;
+  padding: 0 var(--tk-space-2);
   color: var(--tk-red);
   background: var(--tk-soft-red);
   border-radius: var(--tk-radius-pill);
@@ -260,7 +256,7 @@ app-team-analysis .figures {
 }
 
 app-team-analysis .figures.small {
-  grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 4.5rem), 1fr));
 }
 
 /* Zwei Kennzahlen nebeneinander statt untereinander (SCRUM-452). */
@@ -290,17 +286,17 @@ app-team-analysis .figure-row {
 app-team-analysis .figure-row span:not(:where(tk-name-list, tk-development-view-card, tk-club-comparison-card, tk-info > .trigger, tk-dialog > dialog > .panel > header, tk-empty > .text) *):not(:where(tk-empty > .text)) {
   min-width: 0;
   color: var(--tk-muted);
-  font-size: var(--tk-text-sm);
+  font-size: var(--tk-text-md);
   overflow-wrap: anywhere;
 }
 
 app-team-analysis .figure-row strong:not(:where(tk-name-list, tk-development-view-card, tk-club-comparison-card, tk-info > .trigger, tk-dialog > dialog > .panel > header, tk-empty > .text) *) {
-  font-size: var(--tk-text-lg);
+  font-size: var(--tk-text-md);
 }
 
 app-team-analysis .figure {
   display: grid;
-  gap: 4px;
+  gap: var(--tk-space-1);
 }
 
 app-team-analysis .figure strong:not(:where(tk-name-list, tk-development-view-card, tk-club-comparison-card, tk-info > .trigger, tk-dialog > dialog > .panel > header, tk-empty > .text) *) {
@@ -322,13 +318,13 @@ app-team-analysis .bars {
 
 app-team-analysis .bars li:not(:where(tk-name-list, tk-development-view-card, tk-club-comparison-card, tk-info > .trigger, tk-dialog > dialog > .panel > header, tk-empty > .text) *) {
   display: grid;
-  gap: 4px;
+  gap: var(--tk-space-1);
 }
 
 app-team-analysis .bars li > div:first-child:not(:where(tk-name-list, tk-development-view-card, tk-club-comparison-card, tk-info > .trigger, tk-dialog > dialog > .panel > header, tk-empty > .text) *):not(:where(tk-info .body, tk-dialog > dialog > .panel)) {
   display: flex;
   justify-content: space-between;
-  font-size: var(--tk-text-sm);
+  font-size: var(--tk-text-md);
 }
 
 app-team-analysis .bar {
@@ -341,15 +337,15 @@ app-team-analysis .bar {
 app-team-analysis .bar span:not(:where(tk-name-list, tk-development-view-card, tk-club-comparison-card, tk-info > .trigger, tk-dialog > dialog > .panel > header, tk-empty > .text) *):not(:where(tk-empty > .text)) {
   display: block;
   height: 100%;
-  background: var(--tk-red);
+  background: var(--tk-red-fill);
 }
 
 app-team-analysis .bar.green span:not(:where(tk-name-list, tk-development-view-card, tk-club-comparison-card, tk-info > .trigger, tk-dialog > dialog > .panel > header, tk-empty > .text) *):not(:where(tk-empty > .text)) {
-  background: var(--tk-green);
+  background: var(--tk-green-fill);
 }
 
 app-team-analysis .bar.amber span:not(:where(tk-name-list, tk-development-view-card, tk-club-comparison-card, tk-info > .trigger, tk-dialog > dialog > .panel > header, tk-empty > .text) *):not(:where(tk-empty > .text)) {
-  background: var(--tk-amber);
+  background: var(--tk-amber-fill);
 }
 
 app-team-analysis progress {

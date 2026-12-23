@@ -6,8 +6,7 @@ app-events {
 app-events .page {
   display: grid;
   gap: var(--tk-space-4);
-  max-width: 1100px;
-  padding: var(--tk-space-5);
+  max-width: 68.75rem;
 }
 
 app-events .head {
@@ -51,7 +50,7 @@ app-events .notice p {
 
 app-events .filters {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
   gap: var(--tk-space-3);
   align-items: center;
 }
@@ -97,7 +96,7 @@ app-events .actions:not(:where(tk-schedule-import-dialog *)) {
 
 app-events .badge {
   display: inline-block;
-  padding: 2px var(--tk-space-3);
+  padding: 0 var(--tk-space-3);
   color: var(--tk-ink);
   background: var(--tk-field);
   border-radius: var(--tk-radius-pill);
@@ -162,13 +161,13 @@ app-events .event-card {
   align-items: center;
   width: 100%;
   min-height: 64px;
-  padding: var(--tk-space-3) var(--tk-space-1);
   color: var(--tk-ink);
   background: transparent;
   border: 0;
   text-align: left;
   text-decoration: none;
   cursor: pointer;
+  padding: var(--tk-space-3) 0;
 }
 
 app-events .card-weather {
@@ -180,12 +179,12 @@ app-events .card-weather {
 app-events .what:not(:where(tk-schedule-import-dialog *)) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 2px;
+  gap: 0;
   min-width: 0;
 }
 
 /* Schmale Handys: Typ-Schild über den Titel, damit der Titel die Breite neben „Bearbeiten“ bekommt (SCRUM-155). */
-@media (max-width: 479px) {
+@media (max-width: 29.9375em) {
   app-events .event-card {
     grid-template-columns: minmax(0, 1fr) auto;
     row-gap: var(--tk-space-1);
@@ -209,7 +208,7 @@ app-events .what:not(:where(tk-schedule-import-dialog *)) {
 }
 
 app-events .what strong:not(:where(tk-schedule-import-dialog *)) {
-  font-size: var(--tk-text-lg);
+  font-size: var(--tk-text-md);
   /* Lange Titel („Abschlusstraining …“) trennen statt unter den Knopf zu laufen (SCRUM-155). */
   overflow-wrap: break-word;
   hyphens: auto;
@@ -225,20 +224,20 @@ app-events .result {
 }
 
 app-events .fab tk-icon {
-  width: 24px;
-  height: 24px;
+  width: 1.5rem;
+  height: 1.5rem;
 }
 
 app-events .fab {
   position: fixed;
   right: var(--tk-space-4);
-  bottom: calc(76px + env(safe-area-inset-bottom));
+  bottom: calc(var(--tk-tabbar) + var(--tk-space-3) + env(safe-area-inset-bottom));
   display: grid;
   place-items: center;
-  width: 56px;
-  height: 56px;
+  width: 3.5rem;
+  height: 3.5rem;
   color: var(--tk-on-red);
-  background: var(--tk-red);
+  background: var(--tk-red-fill);
   border: 0;
   border-radius: 50%;
   box-shadow: var(--tk-shadow-fab);
@@ -249,7 +248,7 @@ app-events .run {
   margin: 0 0 var(--tk-space-3);
   padding: var(--tk-space-3);
   background: var(--tk-field);
-  border-radius: var(--tk-radius-md, 8px);
+  border-radius: var(--tk-radius-md);
   font-size: var(--tk-text-sm);
 }
 
@@ -259,13 +258,14 @@ app-events .run[data-state='error'] {
   font-weight: 600;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 45em) {
   app-events .page {
-    padding: var(--tk-space-4) var(--tk-space-4) 140px;
+    padding-bottom: var(--tk-fab-space);
   }
 
+  /* Zwei Felder je Zeile, solange der gewählte Text ganz hineinpasst. */
   app-events .filters {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
   }
 
   app-events .filters .search {
@@ -290,7 +290,7 @@ app-events .section {
 
 app-events .sec-head {
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--tk-text-md);
 }
 
 app-events .sec-head.static {
@@ -391,7 +391,7 @@ app-events .calendar {
 
 app-events .calendar p {
   margin: 0;
-  flex: 1 1 240px;
+  flex: 1 1 15rem;
 }
 
 /* Kachel und Titel öffnen die Bewertungsseite (SCRUM-285): deutlich sichtbarer Tastaturfokus. */

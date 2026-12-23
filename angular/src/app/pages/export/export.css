@@ -6,8 +6,7 @@ app-export {
 app-export .page {
   display: grid;
   gap: var(--tk-space-4);
-  max-width: 720px;
-  padding: var(--tk-space-5);
+  max-width: 45rem;
 }
 
 app-export h1,

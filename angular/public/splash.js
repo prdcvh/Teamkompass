@@ -9,7 +9,12 @@
   // Gewähltes Design schon jetzt anwenden (wie ThemeService), damit der Bildschirm nicht falsch aufblitzt.
   try {
     var stored = localStorage.getItem('teamkompass-theme');
-    if (stored === 'dark' || stored === 'light') document.documentElement.setAttribute('data-theme', stored);
+    if (stored === 'dark' || stored === 'light') {
+      document.documentElement.setAttribute('data-theme', stored);
+      // Browser-/Statusleiste in der Farbe des gewählten Designs (BAR_COLORS in theme.service.ts).
+      var bars = document.querySelectorAll('meta[name="theme-color"]');
+      for (var b = 0; b < bars.length; b++) bars[b].setAttribute('content', stored === 'dark' ? '#111615' : '#f7f7f5');
+    }
   } catch (e) {}
   var gone = false;
   var timers = [];

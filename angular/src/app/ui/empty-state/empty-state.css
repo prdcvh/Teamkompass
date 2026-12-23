@@ -9,7 +9,7 @@ tk-empty {
   min-height: 32px;
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
-  line-height: 1.35;
+  line-height: var(--tk-leading-snug);
 }
 
 /* Leerer Kreis = „nichts da“; bewusst weder grün noch Häkchen, damit es nicht wie eine Entwarnung aussieht. */
@@ -34,7 +34,7 @@ tk-empty[data-tone='missing'] {
 }
 
 tk-empty[data-tone='missing'] > .text > .marker {
-  background: var(--tk-amber);
+  background: var(--tk-amber-fill);
   border-color: var(--tk-amber);
 }
 

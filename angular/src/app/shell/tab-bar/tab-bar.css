@@ -21,15 +21,17 @@ tk-tab-bar a,
 tk-tab-bar button {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: var(--tk-space-1);
   align-items: center;
-  width: 72px;
+  flex: 1 1 0;
   min-width: 0;
   padding: 0;
-  color: var(--tk-placeholder);
+  color: var(--tk-muted);
   background: none;
   border: 0;
-  font-size: var(--tk-text-xs);
+  /* Fünf Beschriftungen teilen sich die Breite: sie wachsen nur, soweit „Aufstellung“ noch passt. */
+  font-size: clamp(12px, var(--tk-text-xs), 4vw);
+  line-height: var(--tk-leading-tight);
   font-weight: 600;
   text-decoration: none;
 }

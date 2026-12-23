@@ -112,7 +112,7 @@
     @if (measurementsNewestFirst().length > 0) {
     <tk-card>
       @if (chart().enough) {
-        <svg class="chart" [attr.viewBox]="'0 0 ' + chart().width + ' ' + chart().height" role="img" [attr.aria-label]="'Verlauf von Größe, Gewicht und BMI der letzten 12 Monate: ' + chart().summary">
+        <svg appChartLabels class="chart" [attr.viewBox]="'0 0 ' + chart().width + ' ' + chart().height" role="img" [attr.aria-label]="'Verlauf von Größe, Gewicht und BMI der letzten 12 Monate: ' + chart().summary">
           @for (series of chart().series; track series.key) {
             <path [attr.d]="series.path" class="line" [attr.data-series]="series.key" />
             @for (point of series.points; track $index) {

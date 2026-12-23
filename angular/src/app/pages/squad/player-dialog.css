@@ -24,7 +24,7 @@ tk-player-dialog legend {
 
 tk-player-dialog .field {
   display: grid;
-  gap: 6px;
+  gap: var(--tk-space-2);
   align-content: start;
 }
 
@@ -41,28 +41,28 @@ tk-player-dialog .chips {
 }
 
 tk-player-dialog .position {
-  min-width: 52px;
+  min-width: 3.25rem;
   min-height: 36px;
   padding: 0 var(--tk-space-3);
   color: var(--tk-ink);
   background: var(--tk-surface);
-  border: 1px solid var(--tk-line);
   border-radius: var(--tk-radius-pill);
   font-weight: 600;
   cursor: pointer;
+  border: 1px solid var(--tk-line-strong);
 }
 
 tk-player-dialog .position[aria-pressed='true'] {
   color: var(--tk-on-red);
-  background: var(--tk-red);
+  background: var(--tk-red-fill);
   border-color: var(--tk-red);
 }
 
 tk-player-dialog .segmented {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 2px;
-  padding: 2px;
+  grid-template-columns: repeat(4, auto);
+  gap: var(--tk-space-1);
+  padding: var(--tk-space-1);
   background: var(--tk-field);
   border-radius: var(--tk-radius-md);
 }
@@ -115,7 +115,7 @@ tk-player-dialog select {
   touch-action: manipulation;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 45em) {
   tk-player-dialog .grid {
     grid-template-columns: 1fr;
   }

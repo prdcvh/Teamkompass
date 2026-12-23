@@ -10,9 +10,9 @@ tk-info {
 tk-info > .trigger {
   display: inline-grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  margin: -6px;
+  width: 2rem;
+  height: 2rem;
+  margin: calc(-1 * var(--tk-space-2));
   padding: 0;
   color: var(--tk-muted);
   background: transparent;
@@ -24,11 +24,11 @@ tk-info > .trigger {
 tk-info > .trigger > .dot {
   display: inline-grid;
   place-items: center;
-  width: 20px;
-  height: 20px;
+  width: 1.25rem;
+  height: 1.25rem;
   border: 1.5px solid currentColor;
   border-radius: 50%;
-  font-size: 12px;
+  font-size: var(--tk-text-xs);
   font-weight: 700;
   line-height: 1;
 }
@@ -44,7 +44,7 @@ tk-info > .trigger[aria-expanded='true'] {
     width: var(--tk-touch);
     height: var(--tk-touch);
     min-height: var(--tk-touch);
-    margin: -12px;
+    margin: calc(-1 * var(--tk-space-3));
   }
 }
 
@@ -53,7 +53,7 @@ tk-info > tk-dialog {
   font-size: var(--tk-text-md);
   font-weight: 400;
   font-style: normal;
-  line-height: 1.5;
+  line-height: var(--tk-leading);
   letter-spacing: normal;
   text-align: start;
   text-transform: none;

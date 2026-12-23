@@ -11,12 +11,12 @@ tk-load-report-action .check {
 }
 
 tk-load-report-action .check input {
-  width: 20px;
-  height: 20px;
+  width: 1.25rem;
+  height: 1.25rem;
   margin: 0;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 45em) {
   /* `.tk-button` davor: muss gegen Größe/Variante des Knopf-Bausteins gewinnen (bisher Zufall der Style-Reihenfolge, SCRUM-458). */
   tk-load-report-action .tk-button.open {
     width: 100%;
