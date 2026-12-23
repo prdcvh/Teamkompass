@@ -1,3 +1,4 @@
+import type { TeamEvent } from '../events/event';
 import type { Player } from '../player/player';
 import { CLUB_OVERVIEW_VERSION, lastAndNext, overviewFromDoc, overviewFromPlayers, overviewKey, playerSummaries, trainersFromMembers } from './club-overview';
 
@@ -95,7 +96,7 @@ describe('Vereinsübersicht (SCRUM-183)', () => {
       goals,
       assists: 1,
     });
-    const events = [{ id: 'e1', date: '2026-10-01' }, { id: 'e2', date: '2026-10-02' }, { id: 'e3', date: '2026-10-03' }];
+    const events = [{ id: 'e1', date: '2026-10-01' }, { id: 'e2', date: '2026-10-02' }, { id: 'e3', date: '2026-10-03' }] as TeamEvent[];
     const result = playerSummaries([
       { id: 'p1', data: { playerId: 'p1', version: 1, events: { e1: entry('present', 2, 1), e2: entry('limited', 3), e3: entry('absent', null) } } },
       { id: 'p2', data: { playerId: 'p2', version: 1, events: {} } },
@@ -106,7 +107,7 @@ describe('Vereinsübersicht (SCRUM-183)', () => {
 
   it('Einsätze zählen nur Termine bis heute mit gültigem Datum (SCRUM-262)', () => {
     const entry = { attendance: 'present', effort: 2, technique: 2, tactics: 2, comprehension: 2, minutes: 60, goals: 0, assists: 0 };
-    const events = [{ id: 'past', date: '2026-10-01' }, { id: 'future', date: '2026-10-20' }, { id: 'undated', date: '' }];
+    const events = [{ id: 'past', date: '2026-10-01' }, { id: 'future', date: '2026-10-20' }, { id: 'undated', date: '' }] as TeamEvent[];
     const result = playerSummaries(
       [{ id: 'p1', data: { playerId: 'p1', version: 1, events: { past: entry, future: entry, undated: entry, unknown: entry, open: { ...entry, attendance: 'open' } } } }],
       events,
