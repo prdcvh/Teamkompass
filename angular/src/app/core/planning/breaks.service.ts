@@ -1,5 +1,6 @@
 import { Injectable, effect, inject, signal } from '@angular/core';
 import { authErrorMessage, errorCode } from '../auth/auth-errors';
+import { SessionScope } from '../auth/session-scope.service';
 import { SessionService } from '../auth/session.service';
 import { type TeamEvent, docFromEvent } from '../events/event';
 import { EventsService } from '../events/events.service';
@@ -7,7 +8,6 @@ import { EventsApi } from '../firebase/events.api';
 import { PlanningApi } from '../firebase/planning.api';
 import { todayIso } from '../shared/dates';
 import { SyncService } from '../shell/sync.service';
-import { CurrentTeam } from '../team/current-team.service';
 import { type BreakCreate, type BreakImpact, breakChangeText, breakScope, breakSummary, planCreates, planRemovals, removalRanges } from './break-change';
 import { type BreakDraft, type BreakErrors, type PlanningBreak, breakFromDraft, docFromBreak, validateBreakDraft } from './breaks';
 import { PlanningService } from './planning.service';
@@ -33,7 +33,7 @@ export class BreaksService {
   private readonly planning = inject(PlanningService);
   private readonly session = inject(SessionService);
   private readonly sync = inject(SyncService);
-  private readonly team = inject(CurrentTeam);
+  private readonly scope = inject(SessionScope);
   private readonly api = inject(PlanningApi);
   private readonly events = inject(EventsService);
   private readonly eventsApi = inject(EventsApi);
@@ -91,7 +91,8 @@ export class BreaksService {
   /**
    * Schaut frisch auf dem Server nach, welche Trainings beim Speichern gelöscht würden und welche davon schon Bewertungen,
    * Anwesenheit oder Notizen haben. Ändert nichts. Null = es konnte nicht geprüft werden (z. B. keine Verbindung) oder der
-   * Entwurf ist ungültig; dann darf auch nicht gespeichert werden.
+   * Entwurf ist ungültig; dann darf auch nicht gespeichert werden. Ebenso nach Abmelden oder Teamwechsel: Der Dialog des alten
+   * Teams speicherte sonst seine Pause im neuen (SCRUM-523).
    */
   async checkBreak(draft: BreakDraft): Promise<BreakImpact | null> {
     const states = this.breakStates(draft);
@@ -99,12 +100,16 @@ export class BreaksService {
     const { before, after } = states;
     const key = this.breakKey(before, after);
     const run = ++this.checkRun;
+    const startedAt = this.scope.stamp();
+    const current = () => this.scope.isCurrent(startedAt);
     let impact: BreakImpact | null = null;
     try {
       const loaded = await this.events.whenLoaded();
+      if (!current()) return null;
       if (this.events.load() === 'ready') {
         const breaks = this.breaksAfter(before, after);
         const docs = await Promise.all(removalRanges(before, after).map((range) => this.eventsApi.readEventsBetween(range.from, range.to)));
+        if (!current()) return null;
         const removals = planRemovals(docs.flat(), breaks);
         const rated = await this.eventsApi.findEventsWithRecords(removals.map((entry) => entry.id));
         impact = { key, removals, rated, create: this.creates(before, after, loaded) };
@@ -112,6 +117,7 @@ export class BreaksService {
     } catch (error) {
       console.error(error);
     }
+    if (!current()) return null;
     if (run === this.checkRun) this.breakCheck.set({ key, state: impact ? 'ready' : 'error', impact });
     return impact;
   }
@@ -175,62 +181,78 @@ export class BreaksService {
   }
 
   private async applyBreak(after: PlanningBreak, impact: BreakImpact): Promise<void> {
+    const startedAt = this.scope.stamp();
     this.run.set({ state: 'running', text: 'Termine werden aktualisiert …' });
-    if (!(await this.planning.write(this.api.saveBreak(after.id, docFromBreak(after)), 'Die Pause konnte nicht gespeichert werden.'))) {
+    const saved = await this.planning.write(this.api.saveBreak(after.id, docFromBreak(after)), 'Die Pause konnte nicht gespeichert werden.');
+    if (!this.scope.isCurrent(startedAt)) return;
+    if (!saved) {
       this.run.set({ state: 'error', text: 'Die Pause wurde nicht gespeichert, deshalb wurden keine Termine geändert.' });
       return;
     }
-    const failure = (await this.executeCreates(impact.create, 'Bitte die Pause erneut speichern, dann wird der Rest erledigt.')) ?? (await this.executeRemovals(after, impact));
-    if (this.planning.load() === 'idle') return this.run.set({ state: 'idle', text: '' }); // abgemeldet: keine Meldung stehen lassen
+    const failure = (await this.executeCreates(impact.create, 'Bitte die Pause erneut speichern, dann wird der Rest erledigt.', startedAt)) ?? (await this.executeRemovals(after, impact, startedAt));
+    // Abgemeldet oder Team gewechselt: keine Meldung, der Rest bleibt in der Pause des alten Teams vorgemerkt (SCRUM-523).
+    if (!this.scope.isCurrent(startedAt)) return;
+    if (this.planning.load() === 'idle') return this.run.set({ state: 'idle', text: '' }); // Planung beendet: keine Meldung stehen lassen
     this.run.set(failure ? { state: 'error', text: failure } : { state: 'done', text: breakSummary(impact.removals.length, impact.create) });
   }
 
-  /** Löscht die Trainings einzeln, jedes mit allem, was daran hängt. Rückgabe: null = alles geschafft, sonst die Meldung. */
-  private async executeRemovals(entry: PlanningBreak, impact: BreakImpact): Promise<string | null> {
+  /**
+   * Löscht die Trainings einzeln, jedes mit allem, was daran hängt. Rückgabe: null = alles geschafft, sonst die Meldung. Nach
+   * Abmelden oder Teamwechsel hört es still auf (null); der Aufrufer prüft das selbst.
+   */
+  private async executeRemovals(entry: PlanningBreak, impact: BreakImpact, startedAt: string): Promise<string | null> {
     const total = impact.removals.length;
     if (total === 0) return null;
-    const team = this.team.id();
+    const current = () => this.scope.isCurrent(startedAt);
     let done = 0;
     try {
       for (const removal of impact.removals) {
-        // Abgemeldet oder Team gewechselt: nicht weiterlöschen, der Rest bleibt in der Pause vorgemerkt.
-        if (this.planning.load() !== 'ready' || this.team.id() !== team) throw new Error('Das Löschen wurde unterbrochen.');
+        if (!current()) return null;
+        // Planung nicht mehr geladen: nicht weiterlöschen, der Rest bleibt in der Pause vorgemerkt.
+        if (this.planning.load() !== 'ready') throw new Error('Das Löschen wurde unterbrochen.');
         this.run.set({ state: 'running', text: `Trainings werden gelöscht: ${done + 1} von ${total} …` });
-        await this.events.deleteCompletely(removal.id, removal.rememberSkipped);
+        await this.events.deleteCompletely(removal.id, removal.rememberSkipped, current);
         done += 1;
       }
     } catch (error) {
       console.error(error);
+      if (!current()) return null;
       if (this.planning.load() === 'idle') return 'Das Löschen wurde unterbrochen.';
       const reason = authErrorMessage(errorCode(error), this.session.role());
       this.sync.fail(`Nicht alle Trainings in der Pause konnten gelöscht werden. ${reason}`);
       return `Die Pause ist gespeichert, aber es wurden nur ${done} von ${total} Trainings gelöscht. Bitte die Pause „${entry.name}“ noch einmal bearbeiten und speichern, dann wird der Rest gelöscht. ${reason}`;
     }
+    if (!current()) return null; // „alles gelöscht“ nie in ein anderes Team schreiben
     if (await this.planning.write(this.api.saveBreak(entry.id, docFromBreak({ ...entry, cleanup: [] })), 'Der Abschluss der Pause konnte nicht gespeichert werden.')) return null;
     return `Die Pause ist gespeichert und alle ${total} Trainings sind gelöscht, aber der Abschluss konnte nicht gespeichert werden. Bitte die Pause „${entry.name}“ noch einmal bearbeiten und speichern.`;
   }
 
   private async removeBreak(before: PlanningBreak): Promise<void> {
+    const startedAt = this.scope.stamp();
     this.run.set({ state: 'running', text: 'Pause wird gelöscht …' });
     const events = await this.events.whenLoaded();
+    if (!this.scope.isCurrent(startedAt)) return;
     if (this.events.load() !== 'ready') {
       this.run.set({ state: 'error', text: 'Die Pause wurde nicht gelöscht, denn die vorhandenen Events konnten nicht geladen werden. Es wurden keine Termine geändert. Bitte später erneut löschen.' });
       return;
     }
     const create = this.creates(before, null, events);
-    const failure = await this.executeCreates(create, 'Die Pause besteht noch; bitte erneut löschen, dann wird der Rest erledigt.');
+    const failure = await this.executeCreates(create, 'Die Pause besteht noch; bitte erneut löschen, dann wird der Rest erledigt.', startedAt);
+    if (!this.scope.isCurrent(startedAt)) return;
     if (failure) {
       this.run.set({ state: 'error', text: failure });
       return;
     }
-    if (!(await this.planning.write(this.api.deleteBreak(before.id), 'Die Pause konnte nicht gelöscht werden.'))) {
+    const deleted = await this.planning.write(this.api.deleteBreak(before.id), 'Die Pause konnte nicht gelöscht werden.');
+    if (!this.scope.isCurrent(startedAt)) return;
+    if (!deleted) {
       this.run.set({ state: 'error', text: 'Die Serien-Trainings wurden wieder angelegt, aber die Pause konnte nicht gelöscht werden. Bitte erneut löschen.' });
       return;
     }
     this.run.set({ state: 'done', text: `Die Pause „${before.name}“ wurde gelöscht. ${breakSummary(0, create)}` });
   }
 
-  private async executeCreates(create: readonly BreakCreate[], retryHint: string): Promise<string | null> {
+  private async executeCreates(create: readonly BreakCreate[], retryHint: string, startedAt: string): Promise<string | null> {
     if (create.length === 0) return null;
     const creates = create.flatMap((entry) =>
       entry.dates.map((date) => {
@@ -238,6 +260,6 @@ export class BreaksService {
         return { id: event.id, data: docFromEvent(event) };
       }),
     );
-    return this.planning.writeChunks(creates, [], [], retryHint);
+    return this.planning.writeChunks(creates, [], [], retryHint, startedAt);
   }
 }

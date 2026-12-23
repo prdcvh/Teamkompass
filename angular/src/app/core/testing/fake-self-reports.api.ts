@@ -58,6 +58,23 @@ export class FakeSelfReportsApi implements Pick<SelfReportsApi, keyof SelfReport
     return () => set.delete(listener);
   }
 
+  async watchAnySelfReport(
+    playerId: string,
+    kind: SelfReportKind,
+    onData: (docs: RawDoc[], meta: SnapshotMeta) => void,
+    onError: (error: unknown) => void,
+  ): Promise<() => void> {
+    this.calls.push(`watchAnySelfReport:${playerId}:${kind}`);
+    const key = `${playerId}/${kind}`;
+    const listener: Listener = { onData: (docs, meta) => onData(docs.slice(0, 1), meta), onError };
+    const set = this.listeners.get(key) ?? new Set<Listener>();
+    this.listeners.set(key, set.add(listener));
+    const error = this.watchErrors.get(kind);
+    if (error) onError(error);
+    else this.emit(key);
+    return () => set.delete(listener);
+  }
+
   readError: unknown = null;
 
   async readSelfReports(playerId: string, kind: SelfReportKind): Promise<RawDoc[]> {

@@ -9,6 +9,7 @@ import { BioBandingService } from '../../core/records/bio-banding.service';
 import { percentText } from '../../core/records/maturity';
 import { Button } from '../../ui/button/button';
 import { Icon } from '../../ui/icon/icon';
+import { InfoButton } from '../../ui/info-button/info-button';
 
 /**
  * Eventdetails oben auf der Bewertungsseite (SCRUM-285, vorher die Leseansicht „Anschauen“ im Event-Dialog, SCRUM-144):
@@ -17,7 +18,7 @@ import { Icon } from '../../ui/icon/icon';
  */
 @Component({
   selector: 'tk-event-details',
-  imports: [Button, Icon],
+  imports: [Button, Icon, InfoButton],
   templateUrl: './event-details.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

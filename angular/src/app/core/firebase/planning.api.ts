@@ -30,16 +30,18 @@ export class PlanningApi {
 
   /** Legt die Serie an oder ersetzt sie; andere Serien und spätere Teile des Dokuments bleiben unberührt. */
   async saveSeries(id: string, data: Readonly<Record<string, unknown>>): Promise<void> {
+    const teamId = this.team.id(); // beim Aufruf, nicht erst nach dem Warten (SCRUM-523)
     const { db } = await this.connection.get();
     const { doc, setDoc } = await import('firebase/firestore');
-    await setDoc(doc(db, 'teams', this.team.id(), 'meta', 'planning'), { series: { [id]: data } }, { merge: true });
+    await setDoc(doc(db, 'teams', teamId, 'meta', 'planning'), { series: { [id]: data } }, { merge: true });
   }
 
   /** Löscht die Serie samt den Merkern ihrer von Hand gelöschten Termine. */
   async deleteSeries(id: string): Promise<void> {
+    const teamId = this.team.id(); // beim Aufruf, nicht erst nach dem Warten (SCRUM-523)
     const { db } = await this.connection.get();
     const { doc, setDoc, deleteField } = await import('firebase/firestore');
-    await setDoc(doc(db, 'teams', this.team.id(), 'meta', 'planning'), { series: { [id]: deleteField() }, skipped: { [id]: deleteField() } }, { merge: true });
+    await setDoc(doc(db, 'teams', teamId, 'meta', 'planning'), { series: { [id]: deleteField() }, skipped: { [id]: deleteField() } }, { merge: true });
   }
 
   /**
@@ -49,9 +51,10 @@ export class PlanningApi {
    * wird der Merker vorsichtshalber gesetzt.
    */
   async markSkipped(seriesId: string, date: string): Promise<void> {
+    const teamId = this.team.id(); // beim Aufruf, nicht erst nach dem Warten (SCRUM-523)
     const { db } = await this.connection.get();
     const { doc, getDoc, setDoc } = await import('firebase/firestore');
-    const ref = doc(db, 'teams', this.team.id(), 'meta', 'planning');
+    const ref = doc(db, 'teams', teamId, 'meta', 'planning');
     const seriesExists = await getDoc(ref).then(
       (snapshot) => (snapshot.get(`series.${seriesId}`) ?? null) !== null,
       () => true,
@@ -78,14 +81,16 @@ export class PlanningApi {
 
   /** Legt die Pause an oder ersetzt sie (SCRUM-148); andere Pausen bleiben unberührt. */
   async saveBreak(id: string, data: Readonly<Record<string, unknown>>): Promise<void> {
+    const teamId = this.team.id(); // beim Aufruf, nicht erst nach dem Warten (SCRUM-523)
     const { db } = await this.connection.get();
     const { doc, setDoc } = await import('firebase/firestore');
-    await setDoc(doc(db, 'teams', this.team.id(), 'meta', 'breaks'), { breaks: { [id]: data } }, { merge: true });
+    await setDoc(doc(db, 'teams', teamId, 'meta', 'breaks'), { breaks: { [id]: data } }, { merge: true });
   }
 
   async deleteBreak(id: string): Promise<void> {
+    const teamId = this.team.id(); // beim Aufruf, nicht erst nach dem Warten (SCRUM-523)
     const { db } = await this.connection.get();
     const { doc, setDoc, deleteField } = await import('firebase/firestore');
-    await setDoc(doc(db, 'teams', this.team.id(), 'meta', 'breaks'), { breaks: { [id]: deleteField() } }, { merge: true });
+    await setDoc(doc(db, 'teams', teamId, 'meta', 'breaks'), { breaks: { [id]: deleteField() } }, { merge: true });
   }
 }

@@ -1,4 +1,4 @@
-import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Injectable, effect, inject, signal, untracked } from '@angular/core';
 import { authErrorMessage, errorCode } from '../auth/auth-errors';
 import { type TeamEvent } from '../events/event';
 import { EventWriteErrors } from '../events/event-write-errors';
@@ -11,6 +11,7 @@ import { type Rating, docFromRating, ratingFromDoc } from '../ratings/rating';
 import { type Absence, absenceFromDoc } from './absence';
 import { autoAbsenceRating, keepPastOpenInjury, unavailabilityReason } from './availability';
 import { NEUTRAL_ABSENCE_NOTE } from './health-reasons';
+import { SessionScope } from '../auth/session-scope.service';
 import { SessionService } from '../auth/session.service';
 import { SyncService } from '../shell/sync.service';
 
@@ -55,12 +56,12 @@ export class AbsenceSyncService {
    */
   readonly lockedSkips = signal<readonly { readonly id: string; readonly name: string }[]>([]);
 
-  private readonly owner = computed(() => `${this.team.id()}|${this.session.uid()}|${this.session.role()}`);
-  private loadedFor = untracked(() => this.owner());
+  private readonly scope = inject(SessionScope);
+  private loadedFor = untracked(() => this.scope.owner());
 
   constructor() {
     effect(() => {
-      const owner = this.owner();
+      const owner = this.scope.owner();
       untracked(() => {
         if (owner === this.loadedFor) return;
         this.loadedFor = owner;
@@ -69,17 +70,14 @@ export class AbsenceSyncService {
     });
   }
 
-  /**
-   * Für wen ein Ablauf arbeitet (Team, Konto, Rolle und Zahl der Abmeldungen/Teamwechsel). Vor dem ersten `await` holen
-   * und an den Abgleich mitgeben. Wird sofort gelesen, nicht erst im nächsten Effektlauf.
-   */
+  /** {@link SessionScope.stamp}: vor dem ersten `await` holen und an den Abgleich mitgeben. */
   stamp(): string {
-    return `${this.session.clearCount}|${this.owner()}`;
+    return this.scope.stamp();
   }
 
   /** false = seit `startedAt` abgemeldet oder Team gewechselt: dann nichts mehr lesen, schreiben oder melden. */
   isCurrent(startedAt: string): boolean {
-    return startedAt === this.stamp();
+    return this.scope.isCurrent(startedAt);
   }
 
   /** Dürfen für den Spieler Gesundheitsdaten (auch als Grund in der Bewertung) gespeichert werden? */

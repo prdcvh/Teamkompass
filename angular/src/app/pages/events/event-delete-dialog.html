@@ -2,14 +2,14 @@
   @if (choice(); as c) {
     @if (c.kind === 'series') {
       <p>
-        „{{ event()?.title }}“ gehört zu einer Trainingsserie. Soll nur dieser Termin gelöscht werden oder alle Termine der Serie?
+        „{{ event()?.title }}“ gehört zu einer Trainingsserie.
       </p>
       <p><strong>Nur diesen Termin:</strong> wird mit allen Bewertungen und internen Notizen gelöscht und entsteht nicht neu.</p>
       @if (c.allAvailable) {
         <p><strong>Alle Termine der Serie:</strong> die Serie wird gelöscht. Vergangene Termine bleiben immer bestehen.</p>
         <p class="preview" role="status" data-testid="series-delete-preview">{{ seriesPreview() ?? 'Es wird geprüft, welche Termine schon bewertet sind …' }}</p>
       } @else {
-        <p class="hint" role="status">Die ganze Serie lässt sich hier gerade nicht löschen: Die Planung ist noch nicht geladen oder die Serie gibt es nicht mehr.</p>
+        <p class="hint" role="status">Ganze Serie gerade nicht löschbar: Planung noch nicht geladen oder Serie nicht mehr vorhanden.</p>
       }
     } @else {
       <p>
