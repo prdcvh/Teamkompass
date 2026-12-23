@@ -58,7 +58,7 @@
       <h2>Pausen</h2>
       <button tkButton size="sm" type="button" (click)="openNewBreak()">+ Pause anlegen</button>
     </div>
-    <p class="muted">Ferien, Winter- und Sommerpausen. An diesen Tagen entstehen keine Serien-Trainings; einzelne Events bleiben bestehen.</p>
+    <p class="muted">Ferien, Winter- und Sommerpausen. Beim Speichern werden alle Trainings in diesem Zeitraum gelöscht, auch bewertete, und es entstehen dort keine Serien-Trainings. Spiele bleiben bestehen.</p>
     @if (planning.breaks().length === 0) {
       <tk-card>
         <div class="empty">
@@ -73,6 +73,9 @@
               <div class="what">
                 <strong>{{ entry.name }}</strong>
                 <small>{{ period(entry) }}</small>
+                @if (entry.cleanup && planning.run().state !== 'running') {
+                  <small class="open" data-testid="break-open">Es sind noch nicht alle Trainings gelöscht. Bitte bearbeiten und noch einmal speichern.</small>
+                }
               </div>
               <button tkButton size="sm" type="button" (click)="openEditBreak(entry)" [attr.aria-label]="'Pause bearbeiten: ' + entry.name">Bearbeiten</button>
             </li>
@@ -105,10 +108,10 @@
 <tk-break-dialog [open]="breakDialogOpen()" [entry]="editingBreak()" (closed)="breakDialogOpen.set(false)" (deleteRequested)="askDeleteBreak($event)" />
 
 <tk-dialog [open]="deletingBreak() !== null" title="Pause löschen?" (closed)="deletingBreak.set(null)">
-  <p>Die Pause „{{ deletingBreak()?.name }}“ wird gelöscht. Serien-Trainings in diesem Zeitraum entstehen wieder, außer du hast sie von Hand gelöscht.</p>
-  <p class="preview" role="status" data-testid="delete-break-preview">{{ deleteBreakPreview(deletingBreak()) ?? 'Es wird geprüft, welche Termine schon bewertet sind …' }}</p>
+  <p>Die Pause „{{ deletingBreak()?.name }}“ wird gelöscht. Künftige Serien-Trainings in diesem Zeitraum entstehen wieder, außer du hast sie von Hand gelöscht. Vergangene und einzeln angelegte Trainings sowie Bewertungen kommen nicht zurück.</p>
+  <p class="preview" role="status" data-testid="delete-break-preview">{{ deleteBreakPreview(deletingBreak()) ?? 'Termine werden geladen …' }}</p>
   <div class="confirm-actions">
     <button tkButton type="button" (click)="deletingBreak.set(null)">Abbrechen</button>
-    <button tkButton type="button" variant="primary" (click)="confirmDeleteBreak()">Endgültig löschen</button>
+    <button tkButton type="button" variant="primary" [disabled]="planning.run().state === 'running'" (click)="confirmDeleteBreak()">Endgültig löschen</button>
   </div>
 </tk-dialog>

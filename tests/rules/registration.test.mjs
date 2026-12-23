@@ -97,7 +97,7 @@ test("R1. Vereinscode: neuer Trainer legt Verein, Adminrolle, erstes Team und Tr
   if (found.docs.map((entry) => entry.ref.parent.parent.id).join() !== NEW_TEAM) throw new Error("Teamsuche falsch");
   await assertSucceeds(getDoc(doc(db, `teams/${NEW_TEAM}`)));
   await assertSucceeds(setDoc(doc(db, `teams/${NEW_TEAM}/players/p1`), { name: "Erster Spieler" }));
-  await assertSucceeds(setDoc(doc(db, `teams/${NEW_TEAM}/events/e1`), { title: "Erstes Training" }));
+  await assertSucceeds(setDoc(doc(db, `teams/${NEW_TEAM}/events/e1`), { title: "Erstes Training", date: "2026-11-01" }));
   await assertSucceeds(updateDoc(doc(db, `clubs/${NEW_CLUB}`), { name: "Umbenannt" }));
   await assertSucceeds(getDocs(query(collection(db, "teams"), where("clubId", "==", NEW_CLUB))));
   // Erster Trainer laesst sich nicht noch einmal einsetzen (hasTrainer bleibt true).

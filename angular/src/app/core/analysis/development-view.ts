@@ -22,6 +22,7 @@ import { type BioBandingData } from '../records/bio-banding';
 import { type MaturityBand, hasMaturityData, maturityInputsForCalculation } from '../records/maturity';
 import { assessMaturity } from '../records/maturity-assessment';
 import type { Quarter } from './analysis';
+import { countedSchedule } from './counted-sessions';
 
 export type DevelopmentQuarter = Quarter | 'unknown';
 export type DevelopmentGroup = MaturityBand | 'unclassified';
@@ -190,7 +191,8 @@ export function inCohort(player: Pick<Player, 'birthdate'>, cohort: string): boo
 
 export function developmentView(input: DevelopmentInput): DevelopmentResult {
   const { filter, today } = input;
-  const games = input.events.filter((event) => event.type === 'Spiel' && !!event.date && event.date >= filter.from && event.date <= filter.to && event.date <= today);
+  const { events, ratings } = countedSchedule(input.events, input.ratings);
+  const games = events.filter((event) => event.type === 'Spiel' && !!event.date && event.date >= filter.from && event.date <= filter.to && event.date <= today);
   const players = input.players.filter((player) => inCohort(player, filter.cohort));
 
   const cells = new Map<string, Accumulator>();
@@ -209,7 +211,7 @@ export function developmentView(input: DevelopmentInput): DevelopmentResult {
     let hasMinutes = false;
     let missed = 0;
     for (const event of games) {
-      const rating = input.ratings.get(event.id)?.get(player.id);
+      const rating = ratings.get(event.id)?.get(player.id);
       if (!rating) continue;
       if (rating.minutes !== null) {
         minutes += rating.minutes;

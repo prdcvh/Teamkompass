@@ -1,6 +1,7 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
-import { authErrorMessage, errorCode } from '../auth/auth-errors';
+import { errorCode } from '../auth/auth-errors';
 import { SessionService } from '../auth/session.service';
+import { EventWriteErrors } from '../events/event-write-errors';
 import type { TeamEvent } from '../events/event';
 import { type SelfReportKind, SelfReportsApi } from '../firebase/self-reports.api';
 import type { RawDoc } from '../firebase/types';
@@ -28,6 +29,7 @@ import type { ComplaintAnswer } from './complaint';
 export class SelfReportsService {
   private readonly api = inject(SelfReportsApi);
   private readonly session = inject(SessionService);
+  private readonly writeErrors = inject(EventWriteErrors);
   private readonly sync = inject(SyncService);
 
   readonly playerId = signal<string | null>(null);
@@ -44,6 +46,8 @@ export class SelfReportsService {
   /** Laden des Befindens fehlgeschlagen (keine Berechtigung, Verbindung). */
   readonly wellnessFailed = signal(false);
   readonly saving = signal(false);
+  /** Termine, bei denen die Schmerzstärke nicht mitgespeichert werden konnte (Hinweis an den Spieler, SCRUM-296). */
+  readonly painLevelMissing = signal<ReadonlySet<string>>(new Set());
 
   /** Spieler und Eltern antworten nur für den eigenen Spieler. */
   readonly canAnswer = computed(() => {
@@ -97,6 +101,7 @@ export class SelfReportsService {
     this.wellnessReadable.set(false);
     this.wellnessFailed.set(false);
     this.saving.set(false);
+    this.painLevelMissing.set(new Set());
   }
 
   /**
@@ -115,17 +120,40 @@ export class SelfReportsService {
     try {
       await this.write(playerId, 'selfReports', event.id, docFromSelfReport(playerId, event, exertion, role, uid));
       if (wellness && (hasAnyWellnessAnswer(wellness) || this.wellness().has(event.id))) {
-        await this.write(playerId, 'wellness', event.id, docFromWellness(playerId, event, wellness, role, uid));
+        await this.saveWellness(playerId, event.id, docFromWellness(playerId, event, wellness, role, uid));
       }
       this.sync.clearError();
       return true;
     } catch (error) {
       console.error(error);
-      this.sync.fail(`Deine Angabe konnte nicht gespeichert werden. ${authErrorMessage(errorCode(error), role)}`);
+      this.sync.fail(`Deine Angabe konnte nicht gespeichert werden. ${await this.writeErrors.text(event.id, error)}`);
       return false;
     } finally {
       this.saving.set(false);
     }
+  }
+
+  /**
+   * App und Datenbankregeln gehen nicht gleichzeitig live (SCRUM-296): Lehnen noch die alten Regeln die Schmerzstärke
+   * ab, wird das Befinden einmal ohne sie gespeichert und {@link painLevelMissing} sagt es der Anzeige – so geht die
+   * übrige Angabe nicht verloren. Eine echte Ablehnung (Frist, Einwilligung) trifft auch den zweiten Versuch.
+   */
+  private async saveWellness(playerId: string, eventId: string, data: Readonly<Record<string, unknown>>): Promise<void> {
+    let dropped = false;
+    try {
+      await this.write(playerId, 'wellness', eventId, data);
+    } catch (error) {
+      const { painLevel, ...rest } = data;
+      if (painLevel === undefined || !errorCode(error).includes('permission-denied')) throw error;
+      await this.write(playerId, 'wellness', eventId, rest);
+      dropped = true;
+    }
+    this.painLevelMissing.update((set) => {
+      const next = new Set(set);
+      if (dropped) next.add(eventId);
+      else next.delete(eventId);
+      return next;
+    });
   }
 
   /**

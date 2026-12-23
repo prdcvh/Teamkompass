@@ -1,6 +1,7 @@
 import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { authErrorMessage, errorCode } from '../auth/auth-errors';
 import { SessionService } from '../auth/session.service';
+import { EventWriteErrors } from '../events/event-write-errors';
 import { RatingsApi } from '../firebase/ratings.api';
 import { RankingService } from '../points/ranking.service';
 import { SyncService } from '../shell/sync.service';
@@ -25,6 +26,7 @@ export class LiveOutboxService {
   private readonly team = inject(CurrentTeam);
   private readonly sync = inject(SyncService);
   private readonly ranking = inject(RankingService);
+  private readonly writeErrors = inject(EventWriteErrors);
 
   private readonly entries = signal<readonly PendingLiveChange[]>(loadOutbox(deviceStorage()));
   /** In diesem Tab bestätigte oder verworfene Kennungen (damit ein anderer Tab sie nicht wieder einträgt). */
@@ -122,7 +124,7 @@ export class LiveOutboxService {
       if (FINAL_ERRORS.some((final) => code.includes(final))) {
         console.error(error);
         this.forget(change.id);
-        this.sync.fail(`Punkte konnten nicht gespeichert werden. ${authErrorMessage(code, this.session.role())}`);
+        this.sync.fail(`Punkte konnten nicht gespeichert werden. ${await this.writeErrors.text(change.eventId, error)}`);
       } else {
         // Vorübergehend (z. B. Netz, Server nicht erreichbar): bleibt im Postausgang und geht beim nächsten Start erneut raus.
         console.warn(error);

@@ -14,6 +14,11 @@ export interface PlanningBreak {
   readonly startDate: string;
   /** ISO-Datum, letzter Tag der Pause (eingeschlossen). */
   readonly endDate: string;
+  /**
+   * Zeiträume, in denen das Löschen der Trainings noch nicht abgeschlossen ist (SCRUM-474), z. B. nach einem Abbruch der
+   * Verbindung. Erneutes Speichern der Pause erledigt den Rest; danach ist die Liste leer bzw. fehlt.
+   */
+  readonly cleanup?: readonly DateRange[];
 }
 
 /** Formulareingaben. */
@@ -34,6 +39,15 @@ export interface DateRange {
 
 export function breakRange(entry: Pick<PlanningBreak, 'startDate' | 'endDate'>): DateRange {
   return { from: entry.startDate, to: entry.endDate };
+}
+
+/** Die Tage aus `range`, die nicht in `without` liegen (höchstens ein Stück davor und eines danach). */
+export function rangeWithout(range: DateRange, without: DateRange): DateRange[] {
+  if (without.to < range.from || without.from > range.to) return [range];
+  return [
+    { from: range.from, to: addDays(without.from, -1) },
+    { from: addDays(without.to, 1), to: range.to },
+  ].filter((part) => part.from <= part.to);
 }
 
 export function inRange(date: string, range: DateRange): boolean {
@@ -78,16 +92,23 @@ export function breakFromDraft(draft: BreakDraft, id: string): PlanningBreak {
 
 /** Felder einer Pause im Firestore-Dokument (ohne die ID, sie ist der Schlüssel in der Map). */
 export function docFromBreak(entry: PlanningBreak): Record<string, unknown> {
-  return { name: entry.name, startDate: entry.startDate, endDate: entry.endDate };
+  // `cleanup` steht immer dabei: Geschrieben wird mit merge, ein fehlendes Feld würde den alten Stand behalten.
+  return { name: entry.name, startDate: entry.startDate, endDate: entry.endDate, cleanup: (entry.cleanup ?? []).map(({ from, to }) => ({ from, to })) };
+}
+
+function cleanupFromDoc(data: unknown): DateRange[] {
+  if (!Array.isArray(data)) return [];
+  return data.filter((entry): entry is DateRange => typeof entry?.from === 'string' && typeof entry.to === 'string' && isIsoDate(entry.from) && isIsoDate(entry.to) && entry.from <= entry.to);
 }
 
 /** Eine Pause aus dem Dokument; null, wenn sie unbrauchbar ist (wird übersprungen, nie geraten). */
 export function breakFromDoc(id: string, data: unknown): PlanningBreak | null {
   if (typeof data !== 'object' || data === null) return null;
-  const { name, startDate, endDate } = data as Record<string, unknown>;
+  const { name, startDate, endDate, cleanup } = data as Record<string, unknown>;
   if (typeof startDate !== 'string' || typeof endDate !== 'string' || !isIsoDate(startDate) || !isIsoDate(endDate) || endDate < startDate) return null;
   const label = typeof name === 'string' ? name.trim().slice(0, MAX_TITLE_LENGTH) : '';
-  return { id, name: label === '' ? 'Pause' : label, startDate, endDate };
+  const open = cleanupFromDoc(cleanup);
+  return { id, name: label === '' ? 'Pause' : label, startDate, endDate, ...(open.length > 0 ? { cleanup: open } : {}) };
 }
 
 /** Alle brauchbaren Pausen aus dem Dokument `meta/breaks`, sortiert nach Beginn. */

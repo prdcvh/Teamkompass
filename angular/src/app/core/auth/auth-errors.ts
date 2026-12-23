@@ -23,6 +23,9 @@ export function authErrorMessage(code: string | undefined, role?: Role | null): 
   if (value.includes('operation-not-allowed')) {
     return 'Diese Anmeldemethode ist in der Firebase-Konsole noch nicht aktiviert.';
   }
+  if (value.includes('event-kept')) {
+    return 'Jemand hat inzwischen „Termin behalten“ gewählt. Der Termin bleibt bestehen; schon gelöschte Bewertungen fehlen.';
+  }
   if (value.includes('permission-denied') || value.includes('insufficient-permissions')) {
     // Der technische Hinweis ist für den Trainer (Admin); alle anderen bekommen einen Text ohne Technikbegriffe (SCRUM-235).
     return role === 'trainer'

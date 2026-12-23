@@ -78,6 +78,8 @@ export interface WellnessEntry {
   /** Beschwerden (SCRUM-273); null/fehlt = keine Angabe. */
   readonly complaint?: ComplaintAnswer['complaint'];
   readonly painArea?: ComplaintAnswer['painArea'];
+  /** Stärke der Schmerzen 0–10 (SCRUM-296), nur bei `complaint: 'pain'`. */
+  readonly painLevel?: ComplaintAnswer['painLevel'];
   /** Konto, das die Angabe eingetragen hat; fehlt bei Angaben von vor SCRUM-494. */
   readonly byUid?: string;
   readonly updatedAt: Date | null;
@@ -190,5 +192,5 @@ export function docFromSelfReport(playerId: string, event: TeamEvent, exertion: 
 /** Beschwerden nur, wenn beantwortet (ohne Zusatz-Einwilligung übergibt die Anzeige keine). */
 export function docFromWellness(playerId: string, event: TeamEvent, answers: WellnessAnswers & Partial<ComplaintAnswer>, by: string, byUid: string | null): Record<string, unknown> {
   const { fatigue, sleep, soreness, stress } = answers;
-  return { playerId, eventId: event.id, date: event.date, fatigue, sleep, soreness, stress, ...docFromComplaint({ complaint: answers.complaint ?? null, painArea: answers.painArea ?? null }), by, ...(byUid ? { byUid } : {}) };
+  return { playerId, eventId: event.id, date: event.date, fatigue, sleep, soreness, stress, ...docFromComplaint({ complaint: answers.complaint ?? null, painArea: answers.painArea ?? null, painLevel: answers.painLevel ?? null }), by, ...(byUid ? { byUid } : {}) };
 }
