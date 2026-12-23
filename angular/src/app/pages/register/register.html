@@ -32,10 +32,13 @@
           @if (signedIn()) {
             <!-- SCRUM-290: schon angemeldet – Code mit dem eigenen Konto einlösen, ohne Abmelden. -->
             <form (ngSubmit)="submitAccount()" novalidate>
-              <p class="hint">
-                Du bist angemeldet als <strong>{{ reg.email() }}</strong>. Mit dem Einladungscode trittst du mit diesem Konto bei – du musst dich
-                nicht abmelden. Das neue Team findest du danach unter „Team wechseln“.
-              </p>
+              <div class="hint">
+                Du trittst mit deinem Konto <strong>{{ reg.email() }}</strong> bei.
+                <tk-info topic="Beitreten mit deinem Konto">
+                  <p>Du musst dich dafür nicht abmelden.</p>
+                  <p>Das neue Team findest du danach unter „Team wechseln“.</p>
+                </tk-info>
+              </div>
               <div class="field">
                 <label class="tk-label">
                   Einladungscode
@@ -50,13 +53,9 @@
             </form>
           } @else {
           <form (ngSubmit)="submitAccount()" novalidate>
-            <p class="hint">
-              TeamKompass ist im Moment nur mit Einladung nutzbar. Den Code hast du per Mail oder Link bekommen.
-            </p>
+            <p class="hint">Du brauchst den Einladungscode aus deiner Mail oder deinem Link.</p>
             @if (existing()) {
-              <p class="hint" data-testid="existing-hint">
-                Melde dich mit E-Mail und Passwort deines bestehenden Kontos an. Es wird kein neues Konto angelegt.
-              </p>
+              <p class="hint" data-testid="existing-hint">Melde dich mit deinem vorhandenen Konto an. Es entsteht kein neues.</p>
             }
             <div class="field">
               <label class="tk-label">
@@ -115,11 +114,8 @@
         }
         @case ('verify') {
           <div class="verify">
-            <p>
-              Wir haben eine Mail an <strong>{{ reg.email() }}</strong> geschickt. Klicke auf den Link darin, um deine Adresse zu
-              bestätigen. Danach geht es hier weiter.
-            </p>
-            <p class="muted">Keine Mail da? Bitte auch im Spam-Ordner nachsehen.</p>
+            <p>Klicke auf den Link in der Mail an <strong>{{ reg.email() }}</strong>. Dann geht es hier weiter.</p>
+            <p class="muted">Keine Mail da? Sieh im Spam-Ordner nach.</p>
             <button tkButton variant="primary" type="button" [disabled]="reg.busy()" [attr.aria-busy]="reg.busy()" (click)="reg.checkVerified()">Ich habe bestätigt – weiter</button>
             <button type="button" class="linklike" [disabled]="reg.busy()" (click)="reg.resend()">Mail noch einmal schicken</button>
           </div>
@@ -128,14 +124,17 @@
           @if (reg.invite()?.kind === 'admin') {
             <!-- SCRUM-289: Admincode eines Vereinsadmins – Vereinsadmin werden, ohne eigenes Team. -->
             <form (ngSubmit)="submitTeam()" novalidate>
-              <p class="hint">
+              <div class="hint">
                 Du wirst Vereinsadmin
                 @if (reg.clubName()) {
                   im Verein <strong>{{ reg.clubName() }}</strong>
                 }
-                – ohne eigenes Team. Du siehst die Vereinsübersicht mit allen Teams (nur lesen, ohne Gesundheitsdaten) und kannst
-                Trainer und weitere Vereinsadmins einladen.
-              </p>
+                und siehst alle Teams nur zum Lesen, ohne Gesundheitsdaten.
+                <tk-info topic="Was macht ein Vereinsadmin?">
+                  <p>Du bekommst kein eigenes Team, sondern die Vereinsübersicht mit allen Teams.</p>
+                  <p>Dort kannst du Trainer und weitere Vereinsadmins einladen.</p>
+                </tk-info>
+              </div>
               <button tkButton variant="primary" type="submit" [disabled]="reg.busy()" [attr.aria-busy]="reg.busy()">Vereinsadmin werden</button>
             </form>
           } @else if (reg.invite()?.kind === 'trainer') {
@@ -153,7 +152,13 @@
           } @else {
           <form (ngSubmit)="submitTeam()" novalidate>
             @if (reg.invite()?.kind === 'club') {
-              <p class="hint">Dein Code <strong>{{ formattedCode() }}</strong> legt einen neuen Verein an. Du wirst Vereinsadmin und Trainer des ersten Teams.</p>
+              <div class="hint">
+                Du legst einen Verein an und wirst Vereinsadmin und Trainer.
+                <tk-info topic="Was passiert mit deinem Code?">
+                  <p>Dein Code <strong>{{ formattedCode() }}</strong> legt einen neuen Verein an.</p>
+                  <p>Du wirst Vereinsadmin und Trainer des ersten Teams.</p>
+                </tk-info>
+              </div>
               <div class="field">
                 <label class="tk-label">
                   Name des Vereins
