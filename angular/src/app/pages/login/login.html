@@ -48,7 +48,7 @@
         @if (tab() === 'email' && resetting()) {
           <form (ngSubmit)="submitReset()" #resetForm="ngForm">
             <h3 id="reset-heading" tabindex="-1">Passwort zurücksetzen</h3>
-            <p class="hint">Gib die E-Mail-Adresse deines Kontos ein. Du bekommst einen Link, über den du selbst ein neues Passwort festlegst.</p>
+            <p class="hint">Gib deine E-Mail-Adresse ein. Du bekommst einen Link für ein neues Passwort.</p>
             <label class="tk-label">
               E-Mail
               <input class="tk-input" type="email" name="resetEmail" autocomplete="username" required [(ngModel)]="email" />
@@ -89,10 +89,13 @@
         } @else {
           <form (ngSubmit)="submitCode()" #codeForm="ngForm" novalidate>
             <h3>Neu hier? Code einlösen</h3>
-            <p class="hint">
-              Gib den Einladungscode von deinem Trainer ein und lege einmalig E-Mail und Passwort fest. Danach meldest du dich auf
-              jedem Gerät unter „Anmelden“ mit E-Mail und Passwort an. Eltern und Spieler können sich einen Zugang teilen.
-            </p>
+            <div class="hint">
+              Gib den Code von deinem Trainer ein und lege E-Mail und Passwort fest.
+              <tk-info topic="So geht es danach weiter">
+                <p>E-Mail und Passwort legst du nur einmal fest. Danach meldest du dich damit auf jedem Gerät unter „Anmelden“ an.</p>
+                <p>Eltern und Spieler können sich einen Zugang teilen.</p>
+              </tk-info>
+            </div>
             <label class="tk-label">
               Einladungscode
               <input class="tk-input" type="text" name="code" autocomplete="off" autocapitalize="off" spellcheck="false" required [attr.aria-invalid]="codeError() ? 'true' : null" [attr.aria-describedby]="codeError() ? 'code-error' : null" [(ngModel)]="code" (ngModelChange)="codeError.set('')" />

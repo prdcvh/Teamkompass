@@ -5,6 +5,7 @@ import { AccessService } from '../../core/access/access.service';
 import { consentRevokedMessage, isConsentRevoked, type Player } from '../../core/player/player';
 import { Button } from '../../ui/button/button';
 import { Dialog } from '../../ui/dialog/dialog';
+import { InfoButton } from '../../ui/info-button/info-button';
 
 /**
  * Einladungscode für einen Spieler erzeugen; der Code wird danach einmalig angezeigt. Seit SCRUM-114 gibt es keine Wahl
@@ -12,7 +13,7 @@ import { Dialog } from '../../ui/dialog/dialog';
  */
 @Component({
   selector: 'tk-invite-dialog',
-  imports: [Dialog, Button],
+  imports: [Dialog, Button, InfoButton],
   templateUrl: './invite-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
