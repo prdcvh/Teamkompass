@@ -20,7 +20,7 @@ const FOREIGN = 'Xy7Fremd0000Verein01';
 
 describe('Einwilligung (SCRUM-245)', () => {
   it('eigene Teams ohne Sperre, jedes andere Team mit voller Sperre', () => {
-    expect(OWN_TEAM_IDS).toEqual(['mein-team', 'U14', 'U15', 'U17']);
+    expect(OWN_TEAM_IDS).toEqual(['mein-team', 'U14', 'U15', 'U17', 'U19']);
     for (const team of OWN_TEAM_IDS) expect(requiresDocumentedConsent(team)).toBe(false);
     for (const team of [FOREIGN, 'u17', 'U18', '']) expect(requiresDocumentedConsent(team)).toBe(true);
   });
