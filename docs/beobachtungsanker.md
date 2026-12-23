@@ -89,7 +89,34 @@ Rasterversion). Die beiden Sammlungen sind bewusst getrennt, solange SCRUM-266 n
 
 ## 6. Bewusst nicht gebaut
 
-- **Selbsteinschätzung** (altersgerecht, getrennt): bräuchte Schreibrechte für Spieler/Eltern in einem neuen Pfad und
-  eine Entscheidung, ob und wie Trainer und Spieler die Einschätzung des anderen sehen. Folgeticket.
 - **Peer-Feedback**: erst nach eigener Datenschutz-/Schutzkonzeptprüfung.
-- Sichtbarkeit für Spieler/Eltern: entscheidet der PO.
+- Sichtbarkeit der Trainerbeobachtungen für Spieler/Eltern: entscheidet der PO.
+
+## 7. Selbsteinschätzung des Spielers (SCRUM-406)
+
+PO-Antwort vom 22.12.2026: „1a, 2a, 3a“ – sehen dürfen sie Trainer und der Spieler selbst, nicht die Eltern; ab 12 Jahren;
+nur mit dokumentierter Einwilligung (keine eigene). Code: `angular/src/app/core/self-assessment/`, Fassung der Sätze **selbst-1**.
+
+| Kriterium | Satz |
+| --- | --- |
+| `afterMistake` | Nach einem Fehler mache ich gleich wieder mit. |
+| `communication` | Ich rede auf dem Platz mit meinen Mitspielern. |
+| `responsibility` | Ich übernehme Aufgaben, auch wenn es schwierig wird. |
+| `learning` | Ich probiere neue Tipps im Training aus. |
+
+- **Antworten**: selten, manchmal, oft, fast immer – oder keine Antwort. Bewusst Wörter statt Stufe 1–5: Die Angaben lassen
+  sich so nicht mit den Trainerbeobachtungen verrechnen oder als Note lesen. Kein Freitext, keine Rückmeldung „gut/schlecht“.
+- **Speicher**: `teams/{teamId}/players/{playerId}/selfAssessments/{criterionId}` mit `playerId`, `framework`, `answer`,
+  `byUid` (eigenes Konto) und `updatedAt` (Server). Nur die letzte Antwort je Satz, kein Verlauf (Datensparsamkeit).
+- **Rechte**: Der Spieler (Rolle `player`) liest und schreibt nur mit Einwilligung „dokumentiert“ und ab dem 12. Geburtstag;
+  ohne brauchbares Geburtsdatum nicht. Trainer lesen und löschen, schreiben nie. Eltern (Rolle `parent`), Medizin, Scouts,
+  Vereinsadmin und andere Teams: kein Zugriff. Tests: `tests/rules/self-assessments.test.mjs`.
+- **Grenze**: Neue Einladungscodes haben seit SCRUM-114 immer die Rolle `player`; Spieler und Eltern teilen sich diesen Zugang.
+  Eltern mit einem solchen Zugang sehen die Angaben und könnten sie auch ausfüllen. Der Server kann das nicht unterscheiden.
+  Die App sagt es dem Spieler vor dem Antworten.
+- **Einwilligung nicht (mehr) dokumentiert oder unter 12**: Der Spieler sieht nichts, der Trainer nur die Anzahl mit
+  „Antworten löschen“ (bei Widerruf auch in der Lösch-Aufgabe im Profil). Der Spieler darf seine Angaben immer löschen.
+- **Spieler löschen** löscht auch die Selbsteinschätzung.
+- **Nicht in der Sicherung (JSON)**, in Berichten, PDFs, Ranglisten oder der Scout-Sicht: Dem Spieler ist gesagt, wer es
+  sieht, und einspielen ließen sich die Angaben nicht (nur der Spieler darf schreiben). Der Info-Text der Export-Seite nennt das.
+- **Laden**: einmalig beim Öffnen (höchstens 4 Dokumente), kein Dauer-Abo, nie aus dem Zwischenspeicher.

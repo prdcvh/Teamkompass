@@ -151,6 +151,9 @@ tk-self-report-history .sr-values dd {
   font-size: 18px;
   font-weight: 700;
 }
+tk-self-report-history .sr-info .sr-mismatch {
+  color: var(--tk-red-dark);
+}
 tk-self-report-history .sr-diff dd {
   color: var(--tk-red-dark);
 }

@@ -30,5 +30,7 @@
 @import '../app/pages/profile/load-report-action.css';
 @import '../app/pages/profile/maturity-card.css';
 @import '../app/pages/profile/measurement-dialog.css';
+@import '../app/pages/profile/self-assessment-card.css';
+@import '../app/pages/profile/self-assessment-removal.css';
 @import '../app/pages/profile/self-report-history.css';
 @import '../app/pages/profile/tactic-diagnostics-card.css';

@@ -164,6 +164,8 @@
           @if (member()) {
             <!-- Förderpläne mit Selbstreflexion gehören zur Entwicklung (SCRUM-403); Abwesenheiten/Messwerte stehen im Rückblick. -->
             <tk-profile-extras part="plans" [editable]="false" [healthHidden]="!!p.healthHidden" />
+            <!-- Freiwillige Selbsteinschätzung (SCRUM-406): nur der Spieler selbst, nicht Eltern. -->
+            <tk-self-assessment-panel [player]="p" />
           } @else {
             <h2 class="section-title">Events</h2>
             <tk-card>
