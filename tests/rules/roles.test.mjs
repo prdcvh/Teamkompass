@@ -4,7 +4,7 @@ import { test, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { initializeTestEnvironment, assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
-import { collection, doc, getDoc, getDocs, query, setDoc, deleteDoc, updateDoc, where, Timestamp } from "firebase/firestore";
+import { collection, doc, getDoc, getDocs, query, setDoc, deleteDoc, updateDoc, where, writeBatch, Timestamp } from "firebase/firestore";
 
 // Eigenes Team (SCRUM-245): hier gilt die Einwilligungs-Sperre fremder Vereine nicht - die Rollen-Matrix bleibt unveraendert.
 const TEAM = "U14";
@@ -77,6 +77,28 @@ test("Trainer liest und schreibt alles Wesentliche", async () => {
   await assertSucceeds(deleteDoc(doc(db, t("opponents/o1"))));
   await assertSucceeds(getDocs(collection(db, t("members"))));
   await assertSucceeds(getDocs(collection(db, t("invites"))));
+});
+
+// SCRUM-474: So loescht die App einen Termin (EventsApi.deleteEvent) - alles in einem Block, die Angaben der Spieler auch
+// dann, wenn es sie gar nicht gibt.
+test("Trainer loescht einen Termin samt Bewertungen und Spielerangaben in einem Block, Spieler nicht", async () => {
+  const players = Array.from({ length: 25 }, (_, index) => `d${index}`);
+  await env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, t("events/del")), { title: "Training", type: "Training", date: "2026-12-22" });
+    for (const id of players) await setDoc(doc(db, t(`events/del/ratings/${id}`)), { playerId: id, attendance: "present" });
+    await setDoc(doc(db, t("players/d0/wellness/del")), { playerId: "d0", eventId: "del", date: "2026-12-22" });
+  });
+  const remove = (uid) => {
+    const db = as(uid);
+    const batch = writeBatch(db);
+    for (const id of players) for (const path of [`players/${id}/selfReports/del`, `players/${id}/wellness/del`, `events/del/ratings/${id}`]) batch.delete(doc(db, t(path)));
+    batch.delete(doc(db, t("events/del")));
+    return batch.commit();
+  };
+  await assertFails(remove("pl1"));
+  await assertSucceeds(remove("coach"));
+  assert.equal((await getDoc(doc(as("coach"), t("players/d0/wellness/del")))).exists(), false);
 });
 
 test("Ohne Anmeldung und als Nicht-Mitglied geht nichts", async () => {
