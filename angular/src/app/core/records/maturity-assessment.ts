@@ -2,9 +2,9 @@
  * Erklärung der Reifeeinordnung (SCRUM-256): Datengrundlage, Unsicherheit und widersprüchliche Hinweise. Reine
  * Rechenfunktionen ohne Angular; nichts davon wird gespeichert.
  *
- * Diese Datei ändert keine Zahl des Rechners (maturity.ts, Methodenversion 1.0). Sie entscheidet nur, ob die
- * Einordnung „früh / im Schnitt / spät“ (PO, 02.11.2026; bis SCRUM-386 weiter gültig, PO 17.11.2026 Option D) als
- * belastbar angezeigt wird oder als „nicht eingeordnet“ bzw. „Einordnung unsicher – prüfen“ mit den konkreten Ursachen.
+ * Diese Datei ändert keine Zahl des Rechners (maturity.ts). Sie entscheidet nur, ob der jüngste Wert belastbar ist
+ * (dann darf er mit der Mannschaft verglichen werden, maturity-comparison.ts) oder als „nicht eingeordnet“ bzw.
+ * „Einordnung unsicher – prüfen“ mit den konkreten Ursachen angezeigt wird.
  *
  * Regeln:
  * - Veraltet (Methodenversion 1.0 §6): Der jüngste Reifewert ist älter als 90 Tage → Wert bleibt mit Datum sichtbar,
@@ -18,13 +18,9 @@
 import { formatDate } from '../shared/dates';
 import { analyzeGrowth } from './growth-velocity';
 import {
-  EARLY_ABOVE_PERCENT,
-  LATE_BELOW_PERCENT,
-  MATURITY_BAND_LABELS,
   MATURITY_MAX_AGE_EXCLUSIVE,
   MATURITY_METHOD_VERSION,
   MATURITY_MIN_AGE,
-  type MaturityBand,
   type MaturityInputs,
   type MaturityPoint,
   type MaturitySex,
@@ -53,10 +49,10 @@ export const PAH_DROP_CHECK_POINTS = 1.5;
  */
 export const ADULT_HEIGHT_ERROR_90_CM: Readonly<Record<MaturitySex, number>> = { m: 5.3, f: 4.3 };
 
-export type MaturityAssessmentStatus = 'not-calculated' | 'stale' | 'uncertain' | 'classified';
+export type MaturityAssessmentStatus = 'not-calculated' | 'stale' | 'uncertain' | 'usable';
 
-/** Text des Status, wenn keine Einordnung gezeigt wird. */
-export const ASSESSMENT_STATUS_TEXT: Readonly<Record<Exclude<MaturityAssessmentStatus, 'classified'>, string>> = {
+/** Text des Status, wenn der Wert nicht belastbar ist und deshalb keine Einordnung gezeigt wird. */
+export const ASSESSMENT_STATUS_TEXT: Readonly<Record<Exclude<MaturityAssessmentStatus, 'usable'>, string>> = {
   'not-calculated': 'nicht eingeordnet',
   stale: 'nicht eingeordnet – Messung veraltet',
   uncertain: 'Einordnung unsicher – prüfen',
@@ -85,8 +81,6 @@ export interface MaturityDataBasis {
 export interface MaturityRange {
   readonly lowPercent: number;
   readonly highPercent: number;
-  /** Einordnungsgrenzen (85, 95), die in diesem Bereich liegen. */
-  readonly boundaries: readonly number[];
   readonly errorCm: number;
 }
 
@@ -94,9 +88,7 @@ export interface MaturityAssessment {
   readonly status: MaturityAssessmentStatus;
   /** Jüngster Reifewert (auch wenn veraltet oder unsicher; die Zahl bleibt mit Datum sichtbar). */
   readonly latest: MaturityPoint | null;
-  /** Nur bei `classified` gesetzt. */
-  readonly band: MaturityBand | null;
-  /** Statustext: Einordnung oder „nicht eingeordnet“ / „Einordnung unsicher – prüfen“. */
+  /** „nicht eingeordnet“ / „Einordnung unsicher – prüfen“; leer bei belastbarem Wert. */
   readonly statusText: string;
   /** Konkrete Ursachen für `stale`/`uncertain`/`not-calculated`. */
   readonly causes: readonly string[];
@@ -123,8 +115,7 @@ export function maturityRange(point: MaturityPoint, sex: MaturitySex): MaturityR
   const errorCm = ADULT_HEIGHT_ERROR_90_CM[sex];
   const lowPercent = roundPercent((point.heightCm / (point.predictedAdultCm + errorCm)) * 100);
   const highPercent = roundPercent((point.heightCm / (point.predictedAdultCm - errorCm)) * 100);
-  const boundaries = [LATE_BELOW_PERCENT, EARLY_ABOVE_PERCENT].filter((limit) => lowPercent <= limit && limit <= highPercent);
-  return { lowPercent, highPercent, boundaries, errorCm };
+  return { lowPercent, highPercent, errorCm };
 }
 
 /**
@@ -175,7 +166,7 @@ export function assessMaturity(measurements: readonly Measurement[], birthdate: 
 
   if (!last || !latest || !inputs.sex) {
     const causes = basis.missing.length ? [...basis.missing] : ['keine verwertbare Messung'];
-    return { status: 'not-calculated', latest: null, band: null, statusText: ASSESSMENT_STATUS_TEXT['not-calculated'], causes, basis, range: null, recalculation: '', history };
+    return { status: 'not-calculated', latest: null, statusText: ASSESSMENT_STATUS_TEXT['not-calculated'], causes, basis, range: null, recalculation: '', history };
   }
 
   // Widersprüchliche Hinweise zum jüngsten Wert – jeder einzeln, keine Abstimmung.
@@ -217,12 +208,12 @@ export function assessMaturity(measurements: readonly Measurement[], birthdate: 
 
   if (contradictions.length) {
     const causes = stale ? [...contradictions, staleCause] : contradictions;
-    return { status: 'uncertain', latest, band: null, statusText: ASSESSMENT_STATUS_TEXT.uncertain, causes, basis, range, recalculation, history };
+    return { status: 'uncertain', latest, statusText: ASSESSMENT_STATUS_TEXT.uncertain, causes, basis, range, recalculation, history };
   }
   if (stale) {
-    return { status: 'stale', latest, band: null, statusText: ASSESSMENT_STATUS_TEXT.stale, causes: [staleCause], basis, range, recalculation, history };
+    return { status: 'stale', latest, statusText: ASSESSMENT_STATUS_TEXT.stale, causes: [staleCause], basis, range, recalculation, history };
   }
-  return { status: 'classified', latest, band: latest.band, statusText: MATURITY_BAND_LABELS[latest.band], causes: [], basis, range, recalculation, history };
+  return { status: 'usable', latest, statusText: '', causes: [], basis, range, recalculation, history };
 }
 
 /** Neuberechnung nach einer Korrektur der verwendeten Messung (Änderungsprotokoll aus SCRUM-253). */

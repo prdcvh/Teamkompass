@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { SessionService } from '../../core/auth/session.service';
-import { MATURITY_BAND_NOTE } from '../../core/records/maturity-note';
+import { TEAM_COMPARISON_NOTE } from '../../core/records/maturity-comparison';
 import { SquadService } from '../../core/player/squad.service';
 import { addDays, todayIso } from '../../core/shared/dates';
 import { TeamService } from '../../core/team/team.service';
@@ -10,7 +10,7 @@ import { DevelopmentViewCard } from './development-view-card';
 
 describe('DevelopmentViewCard (Entwicklungsansicht, SCRUM-258)', () => {
   const today = todayIso();
-  // 14,5 Jahre alt: 178 cm / 60 kg → früh entwickelt, 165 / 51 → im Schnitt (Elterngrößen 168/182).
+  // 14,5 Jahre alt, gegen neun Mitspieler mit 165 / 51: 178 cm / 60 kg → früher, 165 / 51 → ähnlich (Elterngrößen 168/182).
   const birth = (offsetDays = 0) => addDays(today, -Math.round(14.5 * 365.25) + offsetDays);
   const parents = (id: string) => ({ playerId: id, sex: 'm', parentsConsent: true, motherHeight: 168, fatherHeight: 182, updatedAt: new Date().toISOString() });
 
@@ -28,6 +28,11 @@ describe('DevelopmentViewCard (Entwicklungsansicht, SCRUM-258)', () => {
     firebase.records.playerRecords.set('p1/measurements', measurement('178', '60'));
     firebase.records.playerRecords.set('p2/measurements', measurement('165', '51'));
     firebase.records.playerRecords.set('p3/measurements', measurement('178', '60'));
+    for (let i = 0; i < 9; i += 1) {
+      firebase.players.players.set(`x${i}`, player(`Mitspieler ${i}`, 'granted', 4 + i));
+      firebase.maturity.docs.set(`x${i}`, parents(`x${i}`));
+      firebase.records.playerRecords.set(`x${i}/measurements`, measurement('165', '51'));
+    }
     TestBed.configureTestingModule({ providers: [provideRouter([]), ...provideFakeFirebase(firebase)] });
     TestBed.inject(SessionService).role.set(role);
     TestBed.inject(SquadService).start();
@@ -56,27 +61,27 @@ describe('DevelopmentViewCard (Entwicklungsansicht, SCRUM-258)', () => {
   it('lädt nichts, solange die Ansicht nicht geöffnet ist (kein Zugriff auf Reifedaten)', async () => {
     const { fixture, firebase } = await render('trainer');
     expect(text(fixture)).toContain('Entwicklungsansicht öffnen');
-    expect(root(fixture).querySelector('[data-testid="development-band-note"]')?.textContent?.trim()).toBe(MATURITY_BAND_NOTE); // SCRUM-385
+    expect(root(fixture).querySelector('[data-testid="development-comparison-note"]')?.textContent?.trim()).toBe(TEAM_COMPARISON_NOTE);
     expect(firebase.maturity.calls.filter((call) => call.startsWith('readMaturity'))).toEqual([]);
   });
 
   it('zeigt Spieler und Minuten je Gruppe, Datenabdeckung und Erläuterung; widerrufene Spieler werden nicht berechnet', async () => {
     const { fixture, firebase } = await render('trainer');
     await open(fixture);
-    expect(cell(fixture, 'early')).toContain('1 Spieler 70 Min.');
-    expect(cell(fixture, 'average')).toContain('1 Spieler 20 Min.');
+    expect(cell(fixture, 'earlier')).toContain('1 Spieler 70 Min.');
+    expect(cell(fixture, 'similar')).toContain('10 Spieler 20 Min.');
     // p3 (widerrufen, 40 Min.) und p4 (ohne Angaben) sind „nicht eingeordnet“ – die Reife des widerrufenen Spielers wird nie gelesen.
     expect(cell(fixture, 'unclassified')).toContain('2 Spieler 40 Min.');
     expect(firebase.maturity.calls).not.toContain('readMaturity:p3');
     expect(firebase.records.calls).not.toContain('readPlayerRecords:p3:measurements');
     const coverage = text(fixture);
-    expect(coverage).toMatch(/Mit Reifegruppe\s*2 von 4/);
-    expect(coverage).toMatch(/Mit Minuten-Eintrag\s*3 von 4/);
+    expect(coverage).toMatch(/Mit Einordnung\s*11 von 13/);
+    expect(coverage).toMatch(/Mit Minuten-Eintrag\s*3 von 13/);
     const reasons = [...root(fixture).querySelectorAll('[data-reason]')].map((el) => el.getAttribute('data-reason')).sort();
     expect(reasons).toEqual(['no-inputs', 'revoked']);
     expect(coverage).toContain('kleine Gruppe');
     expect(coverage).toContain('beweist keine Benachteiligung');
-    expect(coverage).toContain('Diese Spieler stehen bewusst in keiner Reifegruppe');
+    expect(coverage).toContain('Diese Spieler stehen bewusst in keiner der drei Gruppen');
   });
 
   it('weist in der Vergangenheit ausdrücklich „keine historische Einordnung“ aus, statt die heutige Reife zu unterstellen', async () => {
@@ -90,8 +95,8 @@ describe('DevelopmentViewCard (Entwicklungsansicht, SCRUM-258)', () => {
     to.dispatchEvent(new Event('change'));
     fixture.detectChanges();
     expect(root(fixture).querySelector('[data-testid="development-historic"]')).not.toBeNull();
-    expect(cell(fixture, 'early')).toContain('0 Spieler');
-    expect(cell(fixture, 'unclassified')).toContain('4 Spieler');
+    expect(cell(fixture, 'earlier')).toContain('0 Spieler');
+    expect(cell(fixture, 'unclassified')).toContain('13 Spieler');
     expect(text(fixture)).toContain('keine historische Einordnung vorhanden');
   });
 
