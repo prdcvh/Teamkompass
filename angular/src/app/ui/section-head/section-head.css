@@ -1,0 +1,105 @@
+/* Globale Styles von <tk-section-head> (SCRUM-482): Regel in angular/README.md, „Styles: global statt in der Komponente“.
+   Kindkombinator „>“ entlang des Templates, weil der Baustein fremde Inhalte (Info-Knopf, Aktion) durchreicht. */
+tk-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tk-space-2) var(--tk-space-3);
+  min-width: 0;
+}
+
+/* Titel und Status nebeneinander; auf schmalen Geräten rutscht der Status unter den Titel. */
+tk-section-head > .text {
+  display: flex;
+  flex: 1 1 9rem;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--tk-space-4);
+  min-width: 0;
+}
+
+tk-section-head > .text > .title {
+  display: flex;
+  align-items: center;
+  gap: var(--tk-space-2);
+  min-width: 0;
+}
+
+tk-section-head > .text > .title > h2 {
+  min-width: 0;
+  margin: 0;
+  font-size: var(--tk-text-lg);
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+tk-section-head > .text > .status {
+  min-width: 0;
+  margin: 0;
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+  line-height: 1.35;
+}
+
+/* Leerer Kreis = „nichts da“; nie grün oder Häkchen, damit es nicht wie eine Entwarnung aussieht. */
+tk-section-head > .text > .status > .marker {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: var(--tk-space-2);
+  vertical-align: 1px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+
+tk-section-head:is([data-kind='missing'], [data-kind='blocked'], [data-kind='error']) > .text > .status {
+  color: var(--tk-ink);
+}
+
+tk-section-head[data-kind='missing'] > .text > .status > .marker,
+tk-section-head[data-kind='blocked'] > .text > .status > .marker {
+  background: var(--tk-amber);
+  border-color: var(--tk-amber);
+}
+
+tk-section-head[data-kind='error'] > .text > .status > .marker {
+  background: var(--tk-red);
+  border-color: var(--tk-red);
+}
+
+/* Ohne Daten etwas kleiner: Die Zeile soll hinter den gefüllten Abschnitten zurücktreten. */
+tk-section-head[data-kind] > .text > .title > h2 {
+  font-size: var(--tk-text-md);
+}
+
+tk-section-head[data-kind][data-framed] {
+  padding: var(--tk-space-2) var(--tk-space-4);
+  min-height: 52px;
+  background: var(--tk-surface);
+  border: 1px solid var(--tk-line);
+  border-radius: var(--tk-radius-lg);
+}
+
+tk-section-head > :is(button, a) {
+  flex: none;
+}
+
+/* Schmal: Titel über die ganze Breite, darunter Status und Aktion nebeneinander – sonst bricht der Titel mitten im Wort um. */
+@media (max-width: 600px) {
+  tk-section-head[data-kind] {
+    gap: 2px var(--tk-space-3);
+  }
+
+  tk-section-head[data-kind] > .text {
+    display: contents;
+  }
+
+  tk-section-head[data-kind] > .text > .title {
+    flex: 1 0 100%;
+  }
+
+  tk-section-head[data-kind] > .text > .status {
+    flex: 1 1 9rem;
+  }
+}

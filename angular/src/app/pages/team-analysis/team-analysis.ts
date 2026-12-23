@@ -11,7 +11,7 @@ import { loadExplanation, loadExplanationLine } from '../../core/analysis/load-e
 import { SessionService } from '../../core/auth/session.service';
 import { SyncService } from '../../core/shell/sync.service';
 import { duplicateEventsHint } from '../../core/analysis/counted-sessions';
-import { leaders } from '../../core/team/team';
+import { leaders, isPastOrToday } from '../../core/team/team';
 import { TeamService } from '../../core/team/team.service';
 import { TeamSettingsService } from '../../core/team-settings/team-settings.service';
 import { teamGoalProgress } from '../../core/streaks/streak';
@@ -20,6 +20,7 @@ import { Card } from '../../ui/card/card';
 import { EmptyState } from '../../ui/empty-state/empty-state';
 import { InfoButton } from '../../ui/info-button/info-button';
 import { NameList } from '../../ui/name-list/name-list';
+import { SectionHead } from '../../ui/section-head/section-head';
 import { ClubComparisonCard } from './club-comparison-card';
 import { DevelopmentViewCard } from './development-view-card';
 
@@ -48,7 +49,7 @@ export function formatGoals(record: { goalsFor: number; goalsAgainst: number }):
 /** Teamanalyse: Teamform, Kennzahlen, Geburtsquartale, Positionsabdeckung und Trainingsfokus (nur Trainer). */
 @Component({
   selector: 'app-team-analysis',
-  imports: [RouterLink, Button, Card, EmptyState, InfoButton, NameList, ClubComparisonCard, DevelopmentViewCard],
+  imports: [RouterLink, Button, Card, EmptyState, InfoButton, NameList, SectionHead, ClubComparisonCard, DevelopmentViewCard],
   templateUrl: './team-analysis.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -83,6 +84,21 @@ export class TeamAnalysis implements OnInit {
     return plotChart(points, 'levels');
   });
 
+  // Ohne Daten steht „–“ oder eine Statuszeile statt einer 0, die wie ein Ergebnis aussieht (SCRUM-482).
+  protected readonly hasPlayers = computed(() => this.team.data().length > 0);
+  protected readonly recordKnown = computed(() => {
+    const { wins, draws, losses } = this.stats().record;
+    return wins + draws + losses > 0;
+  });
+  protected readonly focusKnown = computed(() => Object.values(this.focus()).some((count) => count > 0));
+  protected readonly quartersKnown = computed(() => Object.values(this.quarters()).some((count) => count > 0));
+  /** Mindestens eine Angabe, die in die Teilnahmequote zählt (wie in `teamStats`). */
+  private readonly attendanceKnown = computed(() => {
+    const today = todayIso();
+    const ratings = this.team.ratingsByEvent();
+    return this.team.events().some((event) => isPastOrToday(event, today) && [...(ratings.get(event.id)?.values() ?? [])].some(({ attendance }) => attendance !== 'excluded' && attendance !== 'open'));
+  });
+
   protected readonly cards = computed(() => {
     const stats = this.stats();
     const { record } = stats;
@@ -90,15 +106,15 @@ export class TeamAnalysis implements OnInit {
     const quarters = this.quarters();
     return [
       { label: 'Spiele', value: stats.gamesPlanned ? `${stats.games} gespielt · ${stats.gamesPlanned} geplant` : String(stats.games) },
-      { label: 'Bilanz', value: formatRecord(record) },
-      { label: 'Torverhältnis', value: formatGoals(record) },
+      { label: 'Bilanz', value: this.recordKnown() ? formatRecord(record) : '–' },
+      { label: 'Torverhältnis', value: this.recordKnown() ? formatGoals(record) : '–' },
       { label: 'Ø Teamnote', value: this.gradeLabel(stats.avgGrade) },
-      { label: 'Teilnahmequote', value: `${stats.attendanceRate}%` },
+      { label: 'Teilnahmequote', value: this.attendanceKnown() ? `${stats.attendanceRate}%` : '–' },
       { label: 'Ø Anstrengung', value: stats.avgIntensity === null ? '-' : stats.avgIntensity.toFixed(1).replace('.', ',') },
-      { label: 'Training BB/GGB', value: `${focus['Eigener Ballbesitz']}/${focus['Gegnerischer Ballbesitz']}` },
-      { label: 'Training Umschalten', value: String(focus['Umschalten']) },
-      { label: 'Geburten Q1/Q2', value: `${quarters.Q1}/${quarters.Q2}` },
-      { label: 'Geburten Q3/Q4', value: `${quarters.Q3}/${quarters.Q4}` },
+      { label: 'Training BB/GGB', value: this.focusKnown() ? `${focus['Eigener Ballbesitz']}/${focus['Gegnerischer Ballbesitz']}` : '–' },
+      { label: 'Training Umschalten', value: this.focusKnown() ? String(focus['Umschalten']) : '–' },
+      { label: 'Geburten Q1/Q2', value: this.quartersKnown() ? `${quarters.Q1}/${quarters.Q2}` : '–' },
+      { label: 'Geburten Q3/Q4', value: this.quartersKnown() ? `${quarters.Q3}/${quarters.Q4}` : '–' },
       { label: 'Positionslücken', value: this.thin().length ? String(this.thin().length) : '-' },
     ];
   });
@@ -133,6 +149,12 @@ export class TeamAnalysis implements OnInit {
     const [year, number] = month.split('-').map(Number);
     const name = new Intl.DateTimeFormat('de-DE', { month: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(year, number - 1, 15)));
     return { ...progress, monthName: name };
+  });
+
+  protected readonly goalMissingText = computed(() => {
+    if (this.teamSettings.load() === 'error') return 'Die Einstellung konnte nicht geladen werden';
+    const { count, monthName } = this.goal();
+    return `kein Ziel für ${monthName}${count > 0 ? `, bisher ${count} ${count === 1 ? 'Check-in' : 'Check-ins'}` : ''}`;
   });
 
   protected readonly focusRows = computed(() => bars(Object.entries(this.focus()).map(([label, value]) => ({ label, value }))));

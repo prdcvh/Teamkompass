@@ -14,18 +14,6 @@ tk-tactic-diagnostics-card .block {
   gap: var(--tk-space-3);
 }
 
-tk-tactic-diagnostics-card .title-row {
-  display: flex;
-  align-items: center;
-  gap: var(--tk-space-2);
-  margin: var(--tk-space-2) 0 0;
-}
-
-tk-tactic-diagnostics-card .section-title {
-  margin: 0;
-  font-size: var(--tk-text-lg);
-}
-
 /* Erklärtexte im Info-Dialog (SCRUM-450). */
 tk-tactic-diagnostics-card tk-info p {
   margin: 0;

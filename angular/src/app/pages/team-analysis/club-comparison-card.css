@@ -1,5 +1,7 @@
 /* Globale Styles von <tk-club-comparison-card> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
 tk-club-comparison-card { display: block; }
+/* Ausgeschaltet: keine Lücke im Raster der Seite (SCRUM-482). */
+tk-club-comparison-card:empty { display: none; }
     tk-club-comparison-card .panel { display: grid; gap: var(--tk-space-3); min-width: 0; }
     tk-club-comparison-card h2,
 tk-club-comparison-card h3,

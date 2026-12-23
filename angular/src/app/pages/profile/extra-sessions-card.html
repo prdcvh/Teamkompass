@@ -1,12 +1,16 @@
 @if (visible()) {
-  <tk-card>
+  <tk-card [class.tk-compact]="empty() && editing() === null">
     <section class="xs" aria-labelledby="xs-title" data-testid="extra-sessions">
-      <div class="xs-head">
-        <h2 id="xs-title">Einheiten außerhalb des Teams</h2>
+      <!-- Ohne Einträge nur die Statuszeile, Erklärung auf Abruf (SCRUM-482). -->
+      <tk-section-head heading="Einheiten außerhalb des Teams" headingId="xs-title" [status]="empty() ? 'Noch keine Einheit eingetragen' : ''">
+        <tk-info topic="Was sind Einheiten außerhalb des Teams?" data-testid="xs-info">
+          <p>{{ intro() }}</p>
+          <p>Belastung = echte Minuten × Anstrengung (0–10), wie bei den Terminen des Teams. Was nicht eingetragen ist, kennt die App nicht.</p>
+        </tk-info>
         @if (ready() && service.canAdd() && !revoked() && !locked() && editing() === null) {
           <button tkButton size="sm" variant="primary" type="button" data-testid="xs-add" (click)="openNew()">+ Einheit eintragen</button>
         }
-      </div>
+      </tk-section-head>
 
       @if (revoked()) {
         <p class="xs-note" role="status" data-testid="xs-revoked">
@@ -39,14 +43,15 @@
       } @else if (!ready()) {
         <p class="xs-note" role="status">Wird geladen …</p>
       } @else {
-        <p class="xs-hint">{{ intro() }}</p>
-
         @if (savedNote(); as note) {
           <p class="xs-saved" role="status">{{ note }}</p>
         }
 
         @if (editing() !== null) {
           <form class="xs-form" data-testid="xs-form" (submit)="submit($event)">
+            @if (!trainer()) {
+              <p class="xs-hint">Freiwillig. Das Trainerteam sieht den Eintrag und rechnet ihn zur Belastung dazu.</p>
+            }
             @if (editEntry()?.originTeamId) {
               <p class="xs-fixed">
                 {{ formatDate(editEntry()!.date) }} · {{ kindLabel(editEntry()!.kind) }} · {{ settingLabel(editEntry()!.setting) }} – aus dem anderen Team übernommen; Datum und Art bleiben.
@@ -127,9 +132,7 @@
           </div>
         }
 
-        @if (entries().length === 0) {
-          <p class="xs-empty" data-testid="xs-empty">Noch keine Einheit außerhalb des Teams eingetragen.</p>
-        } @else {
+        @if (entries().length > 0) {
           <ul class="xs-list" data-testid="xs-list">
             @for (entry of shown(); track entry.session.id) {
               <li [attr.data-counted]="entry.counted">
@@ -155,8 +158,8 @@
           @if (entries().length > shown().length) {
             <button tkButton size="sm" type="button" class="xs-more" (click)="showAll.set(true)">Alle {{ entries().length }} anzeigen</button>
           }
+          <p class="xs-label">Zählen zur Belastung dazu. Was nicht eingetragen ist, kennt die App nicht.</p>
         }
-        <p class="xs-label">Belastung = echte Minuten × Anstrengung (0–10), wie bei den Terminen des Teams. Was nicht eingetragen ist, kennt die App nicht.</p>
       }
     </section>
   </tk-card>

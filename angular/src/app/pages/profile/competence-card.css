@@ -3,22 +3,6 @@
 tk-competence-card {
   display: block;
 }
-/* Kopfzeile der Karte, nicht die des Aufklappers (tk-disclosure, SCRUM-459). */
-tk-competence-card .head:not(:where(tk-disclosure > .toggle) *) {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--tk-space-2);
-}
-tk-competence-card .head h2 {
-  margin: 0;
-}
-tk-competence-card .title-row {
-  display: flex;
-  align-items: center;
-  gap: var(--tk-space-2);
-}
 tk-competence-card tk-info p {
   margin: 0;
   color: var(--tk-ink);

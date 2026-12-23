@@ -25,7 +25,9 @@ import { todayIso } from '../../core/shared/dates';
 import { CurrentTeam } from '../../core/team/current-team.service';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
+import { InfoButton } from '../../ui/info-button/info-button';
 import { Scale } from '../../ui/scale/scale';
+import { SectionHead } from '../../ui/section-head/section-head';
 
 /** So viele Einträge zeigt die Liste, bevor „Alle anzeigen“ erscheint. */
 const SHOWN = 6;
@@ -41,7 +43,7 @@ const AUTHOR_LABELS: Readonly<Record<ExtraSession['by'], string>> = { trainer: '
  */
 @Component({
   selector: 'tk-extra-sessions-card',
-  imports: [Button, Card, Scale],
+  imports: [Button, Card, InfoButton, Scale, SectionHead],
   templateUrl: './extra-sessions-card.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -70,6 +72,8 @@ export class ExtraSessionsCard {
   protected readonly locked = computed(() => !mayStoreHealth(this.player(), this.team.id()));
   protected readonly ready = computed(() => this.service.playerId() === this.player().id && this.service.readable());
   protected readonly entries = computed<ExtraSessionEntry[]>(() => (this.ready() ? accountExtraSessions(this.service.sessions()) : []));
+  /** Geladen, erlaubt und nichts eingetragen; Widerruf, fehlende Einwilligung und Ladefehler haben eigene Hinweise. */
+  protected readonly empty = computed(() => this.ready() && !this.revoked() && !this.locked() && !this.service.failed() && this.entries().length === 0);
   protected readonly showAll = signal(false);
   protected readonly shown = computed(() => (this.showAll() ? this.entries() : this.entries().slice(0, SHOWN)));
 

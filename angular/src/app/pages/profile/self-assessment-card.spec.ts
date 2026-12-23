@@ -29,12 +29,13 @@ describe('Profil: Selbsteinschätzung des Spielers', () => {
   });
 
   it.each([
-    ['ohne dokumentierte Einwilligung', {}, 'wenn die Einwilligung im Profil dokumentiert ist'],
-    ['ohne Geburtsdatum', { consentStatus: 'granted', birthdate: '' }, 'fehlt das Geburtsdatum'],
-  ] as const)('%s: Antworten nicht angezeigt, aber löschbar', async (_name, change, reason) => {
+    ['ohne dokumentierte Einwilligung', {}, 'wenn die Einwilligung im Profil dokumentiert ist', 'blocked'],
+    ['ohne Geburtsdatum', { consentStatus: 'granted', birthdate: '' }, 'fehlt das Geburtsdatum', 'missing'],
+  ] as const)('%s: Antworten nicht angezeigt, aber löschbar', async (_name, change, reason, kind) => {
     const { fixture, firebase } = await renderProfile({ id: 'p2', setup: seed('p2', change) });
     await until(fixture, () => expect(text(card(fixture))).toContain('noch 1 Antwort(en) aus der Selbsteinschätzung gespeichert'));
-    expect(text(q(fixture, '[data-testid="self-assessment-blocked"]'))).toContain(reason);
+    expect(text(q(fixture, '[data-testid="self-assessment-card"] .status'))).toContain(reason);
+    expect(q(fixture, '[data-testid="self-assessment-card"] tk-section-head')!.getAttribute('data-kind')).toBe(kind);
     expect(text(card(fixture))).not.toContain('Ich probiere');
     clickByText(fixture, '[data-testid="self-assessment-card"] button', 'Antworten löschen');
     await settle(fixture);

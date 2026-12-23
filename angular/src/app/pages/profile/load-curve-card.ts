@@ -2,18 +2,17 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import type { LoadCurvePoint } from '../../core/analysis/load-curve';
 import { CURVE_CHART_DESKTOP, CURVE_CHART_MOBILE, loadCurveChart } from '../../core/analysis/load-curve-chart';
 import { Card } from '../../ui/card/card';
-import { EmptyState } from '../../ui/empty-state/empty-state';
 import { InfoButton } from '../../ui/info-button/info-button';
+import { SectionHead } from '../../ui/section-head/section-head';
 
 /** Belastungskurve im Spielerprofil (SCRUM-176): Müdigkeit, Fitness und Form der letzten 12 Wochen. Nur Trainer (Profilseite). */
 @Component({
   selector: 'tk-load-curve-card',
-  imports: [Card, EmptyState, InfoButton],
+  imports: [Card, InfoButton, SectionHead],
   template: `
-    <tk-card>
+    <tk-card [class.tk-compact]="!chart().current">
       <section class="load-curve" aria-labelledby="load-curve-title">
-        <div class="title-row">
-          <h2 id="load-curve-title">Belastungskurve</h2>
+        <tk-section-head heading="Belastungskurve" headingId="load-curve-title" kind="missing" [status]="chart().current || pending() ? '' : 'Noch keine Belastung eingetragen'">
           <!-- Berechnung auf Abruf (SCRUM-451); die Lesehilfe „Form unter 0“ bleibt unter dem Diagramm sichtbar. -->
           <tk-info topic="Wie wird die Belastungskurve berechnet?" data-test="load-curve-info">
             <p>
@@ -23,7 +22,7 @@ import { InfoButton } from '../../ui/info-button/info-button';
             </p>
             <p>Die Kurve erscheint mit dem ersten besuchten Termin, für den eine Belastung eingetragen ist.</p>
           </tk-info>
-        </div>
+        </tk-section-head>
         @if (chart().current; as now) {
           <ul class="legend" aria-label="Werte heute">
             <li class="fatigue"><span class="swatch"></span>Müdigkeit (7 Tage) <strong>{{ now.fatigue }}</strong></li>
@@ -43,8 +42,8 @@ import { InfoButton } from '../../ui/info-button/info-button';
             <path [attr.d]="chart().form" class="curve form" />
           </svg>
           <p class="hint" data-test="load-curve-hint">Form unter 0: gerade mehr belastet als gewohnt.</p>
-        } @else {
-          <tk-empty tone="missing" data-test="load-curve-empty" text="Noch keine Belastung eingetragen" />
+        } @else if (pending()) {
+          <p class="hint" role="status">Wird geladen …</p>
         }
       </section>
     </tk-card>
@@ -55,6 +54,8 @@ export class LoadCurveCard {
   readonly curve = input.required<readonly LoadCurvePoint[]>();
   /** Handybreite: schmaleres Diagramm mit größerer Schrift. */
   readonly compact = input(false);
+  /** Einheiten außerhalb des Teams laden noch: noch nicht „keine Belastung“ behaupten (SCRUM-482). */
+  readonly pending = input(false);
   protected readonly chart = computed(() => loadCurveChart(this.curve(), this.compact() ? CURVE_CHART_MOBILE : CURVE_CHART_DESKTOP));
 
   protected signed(value: number): string {

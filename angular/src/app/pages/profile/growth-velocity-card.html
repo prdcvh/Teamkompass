@@ -1,10 +1,20 @@
 <section class="block" aria-labelledby="growth-title">
-  <h2 id="growth-title">Wachstumsgeschwindigkeit</h2>
+  <!-- Methode auf Abruf (SCRUM-482); Abstand und Aktualität stehen weiter direkt bei den Raten. -->
+  <tk-section-head heading="Wachstumsgeschwindigkeit" headingId="growth-title" framed [status]="analysis().stage === 'none' ? 'Noch keine Größenmessung' : ''">
+    <tk-info topic="Wie wird die Wachstumsgeschwindigkeit berechnet?" data-testid="growth-method">
+      <p>Ab zwei Messungen an verschiedenen Tagen lässt sich eine Wachstumsgeschwindigkeit berechnen.</p>
+      <p>
+          Rate = (Größe neu − Größe alt) / Kalendertage × 365,25, erst ab {{ minDays }} Tagen Abstand; kürzere Intervalle zeigen nur die Werte.
+          Ein Rückgang ab 0,4 cm heißt „Messung prüfen“ und ergibt nie eine Rate. Für den Hinweis zählt die jüngste gültige Messung
+          (höchstens {{ freshDays }} Tage alt) gegen die jüngste ältere mit {{ minDays }} bis {{ maxHintDays }} Tagen Abstand; Raten über
+          {{ outlierRate }} cm/Jahr gelten als ungeprüfter Ausreißer (eigener Vorschlagswert). Der Verlauf bleibt immer sichtbar.
+          Grundlage: Methodenversion 1.0, Methodendokument §6.
+      </p>
+    </tk-info>
+  </tk-section-head>
+  @if (analysis().stage !== 'none') {
   <tk-card>
     @switch (analysis().stage) {
-      @case ('none') {
-        <p class="muted pad">Noch keine Größenmessung. Ab zwei Messungen an verschiedenen Tagen lässt sich eine Wachstumsgeschwindigkeit berechnen.</p>
-      }
       @case ('baseline') {
         <p class="pad" role="status">
           <span class="pill">Ausgangswert</span>
@@ -79,14 +89,9 @@
             </tbody>
           </table>
         </div>
-        <p class="muted pad">
-          Rate = (Größe neu − Größe alt) / Kalendertage × 365,25, erst ab {{ minDays }} Tagen Abstand; kürzere Intervalle zeigen nur die Werte.
-          Ein Rückgang ab 0,4 cm heißt „Messung prüfen“ und ergibt nie eine Rate. Für den Hinweis zählt die jüngste gültige Messung
-          (höchstens {{ freshDays }} Tage alt) gegen die jüngste ältere mit {{ minDays }} bis {{ maxHintDays }} Tagen Abstand; Raten über
-          {{ outlierRate }} cm/Jahr gelten als ungeprüfter Ausreißer (eigener Vorschlagswert). Der Verlauf bleibt immer sichtbar.
-          Grundlage: Methodenversion 1.0, Methodendokument §6.
-        </p>
+        <p class="muted pad">Raten erst ab {{ minDays }} Tagen Abstand; für den Hinweis zählen nur Messungen der letzten {{ freshDays }} Tage.</p>
       }
     }
   </tk-card>
+  }
 </section>
