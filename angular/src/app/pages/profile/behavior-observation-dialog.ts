@@ -71,6 +71,11 @@ import { Dialog } from '../../ui/dialog/dialog';
             @if (errors().periodTo) { <span class="error" role="alert">{{ errors().periodTo }}</span> }
           </div>
         </div>
+        <!-- Direkt unter den Datumsfeldern, weil die Terminauswahl auf dem Handy oft nicht im Bild ist (SCRUM-491).
+             Bleibt auch leer im Dokument, damit Screenreader den Hinweis ansagen. -->
+        <div role="status">
+          @if (removedNotice(); as notice) { <p class="hint" data-testid="event-removed">{{ notice }}</p> }
+        </div>
         <div class="field">
           <label class="tk-label">
             Konkrete Beobachtungsgelegenheiten
@@ -90,10 +95,6 @@ import { Dialog } from '../../ui/dialog/dialog';
               }
             </select>
           </label>
-          <!-- Bleibt auch leer im Dokument, damit Screenreader den Hinweis ansagen (SCRUM-491). -->
-          <div role="status">
-            @if (removedNotice(); as notice) { <p class="hint" data-testid="event-removed">{{ notice }}</p> }
-          </div>
           @if (errors().eventId) { <span class="error" role="alert">{{ errors().eventId }}</span> }
         </div>
         <div class="field">

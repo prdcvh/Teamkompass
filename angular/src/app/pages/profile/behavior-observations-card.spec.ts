@@ -147,6 +147,8 @@ describe('Profil: Beobachtungen mit Verhaltensankern', () => {
     expect(d.notice()).toContain('08.09.2026');
     expect(d.notice()).toContain('liegt nicht im Beobachtungszeitraum und ist abgewählt');
     expect(d.dialog.querySelector('[data-testid="event-removed"]')!.closest('[role="status"]')).not.toBeNull();
+    // Direkt nach den Datumsfeldern, damit er auf dem Handy beim Ändern des Zeitraums sichtbar ist.
+    expect(d.dialog.querySelector('input[name="periodTo"]')!.closest('.grid')!.nextElementSibling!.contains(d.dialog.querySelector('[data-testid="event-removed"]'))).toBe(true);
     await d.save();
     expect(d.saved()).toHaveLength(1);
     expect(d.saved()[0]).toMatchObject({ eventId: null, periodFrom: '2026-10-01' });
