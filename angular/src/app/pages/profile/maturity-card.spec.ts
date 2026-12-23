@@ -1,10 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import { SessionService } from '../../core/auth/session.service';
-import { MATURITY_BAND_NOTE } from '../../core/records/maturity-note';
-import { maturityAt, percentText } from '../../core/records/maturity';
+import { TEAM_COMPARISON_NOTE } from '../../core/records/maturity-comparison';
+import { percentText } from '../../core/records/maturity';
+import { MaturityComparisonService } from '../../core/records/maturity-comparison.service';
 import { MaturityService } from '../../core/records/maturity.service';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
-import type { FakeFirebase as FakeFirebaseType } from '../../core/testing/fake-firebase';
+import { expected, mates, measurements, parents } from './testing/maturity-fixture';
 import { q, qa, renderProfile, renderProfileExtras, settle, text, typeInto } from './testing/profile-fixture';
 
 /** Reife-Kompass im Spielerprofil (SCRUM-190). Jonas (p1) ist am 05.05.2012 geboren, heute = 03.11.2026 (14,5 Jahre). */
@@ -12,43 +13,42 @@ describe('Profil: Reife-Kompass', () => {
   beforeEach(() => vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-03T12:00:00') }));
   afterEach(() => vi.useRealTimers());
 
-  const measurements = (firebase: FakeFirebaseType) =>
-    firebase.records.playerRecords.set(
-      'p1/measurements',
-      new Map([
-        ['me1', { date: '2026-04-01', height: '160', weight: '47' }],
-        ['me2', { date: '2026-10-01', height: '165', weight: '51' }],
-      ]),
-    );
-  const parents = { playerId: 'p1', sex: 'm', parentsConsent: true, motherHeight: 168, fatherHeight: 182, updatedAt: '2026-11-01T10:00:00.000Z' };
   const card = (fixture: { nativeElement: unknown }) => q<HTMLElement>(fixture, 'tk-maturity-card');
-  const expected = (date: string, height: number, weight: number) =>
-    maturityAt({ id: date, date, height, weight }, '2012-05-05', { sex: 'm', parentsConsent: true, motherHeight: 168, fatherHeight: 182 })!;
 
-  it('zeigt dem Trainer Reifestand, Einordnung, Hinweis zu den Noten und den Verlauf', async () => {
-    const { fixture } = await renderProfile({
+  it('zeigt dem Trainer Reifestand, Einordnung im Team-Vergleich, Hinweis zu den Noten und den Verlauf', async () => {
+    const { fixture, firebase } = await renderProfile({
       setup: (firebase) => {
         measurements(firebase);
         firebase.maturity.docs.set('p1', parents);
+        mates(firebase, 9, '145');
       },
     });
     await vi.waitFor(() => {
       fixture.detectChanges();
-      expect(q(fixture, '.maturity-percent')).not.toBeNull();
+      expect(q(fixture, '[data-test="maturity-standing"]')).not.toBeNull();
     });
     const latest = expected('2026-10-01', 165, 51);
     const earlier = expected('2026-04-01', 160, 47);
     const content = text(card(fixture));
     expect(text(q(fixture, '.maturity-percent'))).toBe(percentText(latest.percent));
     expect(content).toContain('der geschätzten Erwachsenengröße');
-    expect(text(q(fixture, '[data-test="maturity-band-note"]'))).toBe(MATURITY_BAND_NOTE); // SCRUM-385: kein Vergleich mit Gleichaltrigen
+    // SCRUM-386: 20 cm größer als die neun Mitspieler → früher; angezeigt wird nur die Anzahl, keine Werte oder Namen.
+    expect(text(q(fixture, '[data-test="maturity-standing"]'))).toBe('im Vergleich zur Mannschaft früher');
+    expect(text(q(fixture, '[data-test="maturity-comparison"]'))).toContain('Verglichen mit 9 anderen Spielern der Mannschaft.');
+    expect(text(q(fixture, '[data-test="maturity-comparison-note"]'))).toBe(TEAM_COMPARISON_NOTE);
+    expect(content).not.toContain('Mitspieler');
+    expect(content).not.toMatch(/früh entwickelt\b.*85|85–95|über 95 %/);
+    // Je Mitspieler wird genau einmal gelesen, ohne Dauer-Abo.
+    expect(firebase.maturity.calls.filter((call) => call === 'readMaturity:x0')).toHaveLength(1);
+    expect(firebase.maturity.calls.filter((call) => call.startsWith('watchMaturity'))).toEqual(['watchMaturity:p1']);
+    expect(firebase.maturity.calls).not.toContain('readMaturity:p2'); // Einwilligung nicht erteilt
     expect(text(q(fixture, '[data-test="maturity-sentence"]'))).toBe(
       `Stand 01.10.2026 · etwa ${percentText(latest.percent)} der geschätzten Erwachsenengröße (heute 165 cm, geschätzt ca. ${Math.round(latest.predictedAdultCm)} cm erwachsen)`,
     );
     // Datengrundlage, Eingabestand und Methodenversion (SCRUM-256)
     expect(text(q(fixture, '[data-test="maturity-basis"]'))).toContain('2 mit Größe vom 01.04.2026 bis 01.10.2026, davon 2 mit Reifewert');
     expect(text(q(fixture, '[data-test="maturity-inputs-date"]'))).toBe('Angaben für die Berechnung gespeichert am 01.11.2026');
-    expect(text(q(fixture, '[data-test="maturity-method"]'))).toContain('Methodenversion 1.0');
+    expect(text(q(fixture, '[data-test="maturity-method"]'))).toContain('Methodenversion 1.1');
     expect(text(q(fixture, '[data-test="maturity-range"]'))).toContain('keine Sicherheitsangabe');
     expect(q(fixture, '[data-test="maturity-causes"]')).toBeNull();
     expect(text(q(fixture, '[data-test="maturity-phv"]'))).toContain('nicht automatisch');
@@ -56,7 +56,7 @@ describe('Profil: Reife-Kompass', () => {
     expect(content).toContain('Noten und Tests im Licht des Reifestands lesen');
     expect(content).toContain('nicht umgerechnet');
     expect(content).toContain('nur für Trainer und Medizin sichtbar');
-    expect(q(fixture, '.maturity-band')?.getAttribute('data-band')).toBe(latest.band);
+    expect(q(fixture, '.maturity-standing')?.getAttribute('data-standing')).toBe('earlier');
     const rows = qa(fixture, 'tk-maturity-card .items li').map(text);
     expect(rows).toHaveLength(2);
     expect(rows[0]).toContain('01.10.2026');
@@ -250,13 +250,13 @@ describe('Profil: Reife-Kompass', () => {
     });
   });
 
-  it('Medizin sieht den Reifestand, aber kein Formular', async () => {
-    const { fixture, firebase } = await renderProfileExtras('physio');
+  it('Medizin sieht den Reifestand samt Team-Vergleich, aber kein Formular', async () => {
+    const { fixture, firebase } = await renderProfileExtras('physio', (fb) => mates(fb, 8));
     firebase.maturity.set('p1', parents);
     // Fixture-Messungen: 01.10.2026 155 cm / 43 kg.
     await vi.waitFor(() => {
       fixture.detectChanges();
-      expect(q(fixture, '.maturity-percent')).not.toBeNull();
+      expect(q(fixture, '[data-test="maturity-standing"]')).not.toBeNull();
     });
     expect(q(fixture, 'tk-maturity-card form')).toBeNull();
   });
@@ -270,6 +270,8 @@ describe('MaturityService: Rollen', () => {
     TestBed.inject(SessionService).role.set(role);
     const service = TestBed.inject(MaturityService);
     service.start('p1');
+    expect(firebase.maturity.calls).toEqual([]);
+    void TestBed.inject(MaturityComparisonService).ensure();
     expect(firebase.maturity.calls).toEqual([]);
     expect(service.state()).toBe('idle');
     expect(service.inputs().motherHeight).toBeNull();

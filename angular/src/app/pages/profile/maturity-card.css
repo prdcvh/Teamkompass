@@ -17,11 +17,11 @@
   font-size: var(--tk-text-title);
 }
 
-:is(tk-maturity-card, tk-maturity-explanation) .maturity-band[data-band='early'] {
+:is(tk-maturity-card, tk-maturity-explanation) .maturity-standing[data-standing='earlier'] {
   color: var(--tk-amber);
 }
 
-:is(tk-maturity-card, tk-maturity-explanation) .maturity-band[data-band='late'] {
+:is(tk-maturity-card, tk-maturity-explanation) .maturity-standing[data-standing='later'] {
   color: var(--tk-chart-1);
 }
 
@@ -190,6 +190,7 @@ tk-maturity-card .growth-spurt-actions {
   margin-top: var(--tk-space-2);
 }
 
+:is(tk-maturity-card, tk-maturity-explanation) .maturity-comparison,
 :is(tk-maturity-card, tk-maturity-explanation) .maturity-range,
 :is(tk-maturity-card, tk-maturity-explanation) .maturity-phv {
   display: flex;
@@ -198,6 +199,7 @@ tk-maturity-card .growth-spurt-actions {
   margin-top: var(--tk-space-2);
 }
 
+:is(tk-maturity-card, tk-maturity-explanation) .maturity-comparison > span,
 :is(tk-maturity-card, tk-maturity-explanation) .maturity-range > span,
 :is(tk-maturity-card, tk-maturity-explanation) .maturity-phv > span {
   flex: 1 1 auto;
