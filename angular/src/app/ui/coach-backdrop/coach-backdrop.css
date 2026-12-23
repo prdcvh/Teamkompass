@@ -4,7 +4,7 @@ tk-coach-backdrop {
   display: grid;
   min-height: 210px;
   overflow: hidden;
-  border-radius: 22px;
+  border-radius: var(--tk-radius-xl);
   background: #10171f;
   color: var(--tk-on-red);
   box-shadow: var(--tk-shadow-card);
@@ -13,7 +13,6 @@ tk-coach-backdrop {
 
 tk-coach-backdrop[data-size='compact'] {
   min-height: 134px;
-  border-radius: var(--tk-radius-xl);
 }
 
 tk-coach-backdrop > picture,
@@ -29,22 +28,23 @@ tk-coach-backdrop > picture > img {
 }
 
 /* Breite Karten am Rechner: tiefer ausschneiden, damit der Ball im Bild bleibt (am Handy mittig wie in Figma). */
-@media (min-width: 900px) {
+@media (min-width: 56.25em) {
   tk-coach-backdrop > picture > img {
     object-position: center 75%;
   }
 }
 
-/* Verlauf für lesbare Schrift über dem Foto (Figma „Bild · Kontrastverlauf“). */
+/* Verlauf für lesbare Schrift über dem Foto (Figma „Bild · Kontrastverlauf“). Er deckt überall mindestens 57 % ab:
+   Weiße Schrift erreicht so auch über einem rein weißen Bildpunkt (Flutlicht) 4,5 : 1 (tests/coach-images.test.mjs). */
 tk-coach-backdrop[data-image='yes']::after {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(to right, #06090bf0, #0507099c 54%, #0406094f);
+  background: linear-gradient(to right, #06090bf0, #0507099c 54%, #04060991);
 }
 
 tk-coach-backdrop[data-image='yes'][data-size='compact']::after {
-  background: linear-gradient(to right, #06090bf0, #06090b8a);
+  background: linear-gradient(to right, #06090bf0, #06090b91);
 }
 
 tk-coach-backdrop > .content {

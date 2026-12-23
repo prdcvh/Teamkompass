@@ -25,17 +25,46 @@ test("Die Bilder tragen keine Zusatzdaten (EXIF, XMP, IPTC, Herkunftsnachweis)",
   }
 });
 
+const names = [...motifs.matchAll(/coachImage\('([a-z0-9-]+)'\)/g)].map((match) => match[1]);
+
 test("Jedes eingetragene Motiv liegt mit allen Größen und Formaten in der App", () => {
-  const names = [...motifs.matchAll(/coachImage\('([a-z0-9-]+)'\)/g)].map((match) => match[1]);
-  assert.ok(names.length > 0, "kein Motiv gefunden");
+  assert.ok(names.length >= 8, `nur ${names.length} Motive eingetragen`);
+  assert.equal(new Set(names).size, names.length, "Motiv doppelt eingetragen");
   for (const name of names) {
     for (const file of ["720.avif", "720.webp", "1200.avif", "1200.webp"]) assert.ok(files.includes(`${name}-${file}`), `${name}-${file} fehlt`);
   }
   for (const file of files) assert.ok(names.includes(file.replace(/-\d+\.\w+$/, "")), `${file} gehört zu keinem Motiv`);
 });
 
+test("Jedes Motiv ist mit Herkunft dokumentiert", async () => {
+  const doc = await readFile(url("docs/bildpool.md"), "utf8");
+  for (const name of names) assert.ok(doc.includes(`\`${name}\``), `${name} fehlt in docs/bildpool.md`);
+});
+
+// Unabhängig vom Bild: Selbst über einem rein weißen Bildpunkt muss die weiße Schrift 4,5 : 1 erreichen. Zwischen zwei
+// Stützstellen des Verlaufs ändert sich die Deckung gleichmäßig, deshalb reicht es, die Stützstellen zu prüfen.
+test("Der Verlauf hält weiße Schrift über jedem Bild bei mindestens 4,5 : 1", async () => {
+  const css = await readFile(url("angular/src/app/ui/coach-backdrop/coach-backdrop.css"), "utf8");
+  const gradients = [...css.matchAll(/linear-gradient\(([^;]+)\);/g)].map((match) => match[1]);
+  assert.equal(gradients.length, 2, "Verläufe für große und kompakte Karte erwartet");
+  const luminance = (channels) => {
+    const [r, g, b] = channels.map((value) => (value / 255 <= 0.03928 ? value / 255 / 12.92 : ((value / 255 + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  for (const gradient of gradients) {
+    const stops = [...gradient.matchAll(/#([0-9a-f]{8})/gi)].map((match) => match[1].match(/../g).map((hex) => parseInt(hex, 16)));
+    assert.ok(stops.length >= 2, gradient);
+    assert.doesNotMatch(gradient, /transparent|rgb|var\(/, "nur Farben mit Deckung (#rrggbbaa), sonst prüft dieser Test sie nicht");
+    for (const [r, g, b, a] of stops) {
+      const overWhite = [r, g, b].map((value) => value * (a / 255) + 255 * (1 - a / 255));
+      const ratio = 1.05 / (luminance(overWhite) + 0.05);
+      assert.ok(ratio >= 4.5, `${gradient}: ${ratio.toFixed(2)} : 1`);
+    }
+  }
+});
+
 test("Keine externen Bildadressen in Auswahl und Anzeige", async () => {
-  for (const path of ["angular/src/app/core/motif/coach-motif.ts", "angular/src/app/ui/coach-backdrop/coach-backdrop.ts", "angular/src/app/ui/coach-backdrop/coach-backdrop.css"]) {
+  for (const path of ["angular/src/app/core/motif/coach-motif.ts", "angular/src/app/core/motif/coach-motif.service.ts", "angular/src/app/ui/coach-backdrop/coach-backdrop.ts", "angular/src/app/ui/coach-backdrop/coach-backdrop.css"]) {
     assert.doesNotMatch(await readFile(url(path), "utf8"), /https?:\/\/|['"`(]\/\//, path);
   }
 });

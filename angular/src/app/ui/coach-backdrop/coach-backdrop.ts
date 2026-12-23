@@ -1,11 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core';
-import { COACH_MOTIFS, type CoachMotif } from '../../core/motif/coach-motif';
+import { type CoachMotif, NEUTRAL_MOTIF } from '../../core/motif/coach-motif';
 
 /**
  * Dunkle Fläche mit Motiv aus dem Bildpool hinter dem Inhalt einer Termin- oder Kaderkarte (SCRUM-486). Die Höhe
  * steht schon vor dem Laden fest und das Bild liegt nur dahinter: Laden, Fehler und fehlendes Motiv verschieben
  * nichts. Ohne Bild bleibt die neutrale dunkle Fläche. Das Bild ist Schmuck (kein Vorlesetext).
- * Aufruf: `<tk-coach-backdrop [motif]="motif()">…Inhalt…</tk-coach-backdrop>` mit `motif` aus `coachMotif()`.
+ * Aufruf: `<tk-coach-backdrop [motif]="motif()">…Inhalt…</tk-coach-backdrop>` mit `motif` aus `CoachMotifService`.
+ * Der Inhalt steht in Weiß; nur dafür ist der Kontrast über jedem Bild gesichert (coach-backdrop.css).
  */
 @Component({
   selector: 'tk-coach-backdrop',
@@ -27,11 +28,11 @@ import { COACH_MOTIFS, type CoachMotif } from '../../core/motif/coach-motif';
   },
 })
 export class CoachBackdrop {
-  readonly motif = input<CoachMotif>(COACH_MOTIFS.neutral);
+  readonly motif = input<CoachMotif>(NEUTRAL_MOTIF);
   /** `hero` = Terminkarte (mindestens 210 px hoch), `compact` = Kaderkarte (mindestens 134 px). */
   readonly size = input<'hero' | 'compact'>('hero');
 
-  protected readonly sizes = '(min-width: 900px) 900px, 100vw';
+  protected readonly sizes = '(min-width: 56.25em) 900px, 100vw';
   private readonly source = computed(() => this.motif().image);
   /** Gilt nur für das Bild, das nicht geladen werden konnte; ein anderes Motiv wird neu versucht. */
   protected readonly failed = linkedSignal({ source: this.source, computation: () => false });

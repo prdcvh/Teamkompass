@@ -80,8 +80,14 @@
   <section data-testid="sg-motif">
     <h2>Karten mit Motiv</h2>
     <div class="stack">
-      @for (card of motifCards; track card.title) {
-        <tk-coach-backdrop [motif]="card.motif" [size]="card.size">
+      @for (card of motifCards; track card.title + card.label) {
+        <tk-coach-backdrop [motif]="card.motif">
+          <p class="motif-label">{{ card.label }}</p>
+          <h3>{{ card.title }}</h3>
+        </tk-coach-backdrop>
+      }
+      @for (card of motifStates; track card.title) {
+        <tk-coach-backdrop [motif]="card.motif" size="compact">
           <p class="motif-label">{{ card.label }}</p>
           <h3>{{ card.title }}</h3>
         </tk-coach-backdrop>

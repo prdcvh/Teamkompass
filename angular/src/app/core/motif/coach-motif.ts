@@ -1,11 +1,12 @@
 import type { EventType } from '../events/event';
 
 /**
- * Bildpool für sportliche Termin- und Kaderkarten (SCRUM-486, Quelle und Zuordnung: docs/bildpool.md). Reine Auswahl
- * ohne Zufall und ohne Netz-Dienste: gleicher Anlass, gleiches Motiv. Alle Bilder liegen in der App selbst
- * (`angular/public/assets/coach/`). Fehlt für einen Anlass ein Motiv (`image: null`), bleibt die Fläche neutral dunkel.
+ * Bildpool für sportliche Termin- und Kaderkarten (SCRUM-486, Quelle und Zuordnung: docs/bildpool.md). Reine Daten und
+ * Regeln ohne Netz-Dienste; alle Bilder liegen in der App selbst (`angular/public/assets/coach/`). Welches Bild eine
+ * Karte bekommt, wählt `CoachMotifService` zufällig aus dem Pool ihres Anlasses. Ist der Pool leer (`neutral`), bleibt
+ * die Fläche neutral dunkel.
  *
- * Neues Motiv: Dateien ablegen, ein `CoachImage` anlegen und unten in `COACH_MOTIFS` beim Anlass eintragen.
+ * Neues Motiv: Dateien ablegen und unten mit `coachImage('<name>')` in den Pool des Anlasses eintragen.
  */
 export type CoachMotifKind = 'training' | 'matchday' | 'break' | 'squad' | 'neutral';
 
@@ -28,16 +29,22 @@ const coachImage = (name: string): CoachImage => ({
   fallback: `assets/coach/${name}-720.webp`,
 });
 
-/** Fußballplatz am Abend aus dem Figma-Entwurf (Start „Nächster Termin“ und Kader „Verfügbarkeit“). */
-const PITCH = coachImage('training');
+/** Platz, Ball und Hütchen. Das erste Bild stammt aus dem Figma-Entwurf. */
+const TRAINING = [coachImage('training-pitch'), coachImage('training-cones'), coachImage('training-balls')];
+/** Spieltag unter Flutlicht: Tor, Anstoßpunkt, Eckfahne. */
+const MATCHDAY = [coachImage('matchday-goal'), coachImage('matchday-centre'), coachImage('matchday-corner')];
+/** Ruhe: leere Kabine, leerer Winterplatz. */
+const BREAK = [coachImage('break-locker'), coachImage('break-winter')];
 
-export const COACH_MOTIFS: Readonly<Record<CoachMotifKind, CoachMotif>> = {
-  training: { kind: 'training', image: PITCH },
-  squad: { kind: 'squad', image: PITCH },
-  matchday: { kind: 'matchday', image: null },
-  break: { kind: 'break', image: null },
-  neutral: { kind: 'neutral', image: null },
+export const COACH_IMAGES: Readonly<Record<CoachMotifKind, readonly CoachImage[]>> = {
+  training: TRAINING,
+  squad: TRAINING,
+  matchday: MATCHDAY,
+  break: BREAK,
+  neutral: [],
 };
+
+export const NEUTRAL_MOTIF: CoachMotif = { kind: 'neutral', image: null };
 
 /** Was die Karte gerade zeigt. Ohne Angabe: neutral. */
 export interface CoachMotifState {
@@ -50,9 +57,15 @@ export interface CoachMotifState {
 }
 
 /** Ein gezeigter Termin geht vor: Sein Motiv passt zum Text der Karte, auch wenn er in eine Pause fällt. */
-export function coachMotif({ squad, eventType, paused }: CoachMotifState): CoachMotif {
-  if (squad) return COACH_MOTIFS.squad;
-  if (eventType === 'Training') return COACH_MOTIFS.training;
-  if (eventType === 'Spiel') return COACH_MOTIFS.matchday;
-  return paused ? COACH_MOTIFS.break : COACH_MOTIFS.neutral;
+export function coachMotifKind({ squad, eventType, paused }: CoachMotifState): CoachMotifKind {
+  if (squad) return 'squad';
+  if (eventType === 'Training') return 'training';
+  if (eventType === 'Spiel') return 'matchday';
+  return paused ? 'break' : 'neutral';
+}
+
+/** Zufälliges Bild aus dem Pool, aber nicht noch einmal `previous`, solange es eine andere Wahl gibt. */
+export function pickCoachImage(pool: readonly CoachImage[], random: () => number, previous?: CoachImage): CoachImage | null {
+  const choices = pool.length > 1 ? pool.filter((image) => image !== previous) : pool;
+  return choices[Math.min(Math.floor(random() * choices.length), choices.length - 1)] ?? null;
 }
