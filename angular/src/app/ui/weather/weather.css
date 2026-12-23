@@ -2,9 +2,9 @@
 tk-weather {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--tk-space-2);
   flex-wrap: wrap;
-  font-size: 13px;
+  font-size: var(--tk-text-sm);
   color: var(--tk-ink);
 }
 
@@ -16,20 +16,20 @@ tk-weather[hidden] {
 tk-weather .line {
   display: inline;
   font-weight: 600;
-  line-height: 1.5;
+  line-height: var(--tk-leading);
 }
 
 tk-weather .line tk-icon {
   display: inline-block;
-  width: 18px;
-  height: 18px;
-  margin-right: 6px;
+  width: 1.125rem;
+  height: 1.125rem;
+  margin-right: var(--tk-space-2);
   vertical-align: -4px;
   color: var(--tk-blue);
 }
 
 tk-weather .home {
-  margin-left: 6px;
+  margin-left: var(--tk-space-2);
   color: var(--tk-muted);
   font-weight: 400;
   white-space: nowrap;
@@ -47,7 +47,7 @@ tk-weather .line.muted {
 
 tk-weather .source {
   color: var(--tk-muted);
-  font-size: 11px;
+  font-size: var(--tk-text-xs);
   text-decoration: underline;
 }
 

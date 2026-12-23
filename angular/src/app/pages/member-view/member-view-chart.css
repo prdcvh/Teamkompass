@@ -2,6 +2,7 @@
 /* Gemeinsamer Diagramm-Stil (SCRUM-94): ruhige Farben, weiche Flächen, gestrichelte Hilfslinien, Werte per Fokus/Hover.
    Wird von Profil, Spieleransicht, Teamanalyse und Messwerten eingebunden (Komponenten-CSS ist gekapselt). */
 app-member-view .chart:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
+  overflow: visible;
   width: 100%;
   height: auto;
 }
@@ -13,11 +14,11 @@ app-member-view .chart .grid:not(:where(tk-break-notice, tk-install-hint, tk-con
 
 app-member-view .chart .axis:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
   fill: var(--tk-muted);
-  font-size: 12px;
+  font-size: var(--tk-chart-text);
 }
 
 app-member-view .chart .axis.small:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
-  font-size: 11px;
+  font-size: var(--tk-chart-text);
 }
 
 app-member-view .chart .area:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
@@ -61,7 +62,7 @@ app-member-view .chart .dot:focus-visible:not(:where(tk-break-notice, tk-install
 
 app-member-view .chart .value:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
   fill: var(--tk-ink);
-  font-size: 12px;
+  font-size: var(--tk-chart-text);
   font-weight: 700;
 }
 
@@ -81,5 +82,5 @@ app-member-view .chart .marker:not(:where(tk-break-notice, tk-install-hint, tk-c
 
 app-member-view .chart .marker-label:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
   fill: var(--tk-muted);
-  font-size: 11px;
+  font-size: var(--tk-chart-text);
 }

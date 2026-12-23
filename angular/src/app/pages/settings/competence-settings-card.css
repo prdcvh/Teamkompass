@@ -34,8 +34,8 @@ tk-competence-settings-card .weight small {
 }
 tk-competence-settings-card .history {
   display: grid;
-  gap: 4px;
-  margin: 4px 0 0;
+  gap: var(--tk-space-1);
+  margin: var(--tk-space-1) 0 0;
   padding-left: var(--tk-space-4);
   font-size: var(--tk-text-sm);
 }

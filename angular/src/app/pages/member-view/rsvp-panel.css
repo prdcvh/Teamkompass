@@ -11,7 +11,7 @@ tk-rsvp-panel p {
   margin: 0;
 }
 tk-rsvp-panel h2 {
-  font-size: var(--tk-text-lg, 18px);
+  font-size: var(--tk-text-lg);
 }
 tk-rsvp-panel .rsvp-hint,
 tk-rsvp-panel .rsvp-info small,
@@ -41,7 +41,7 @@ tk-rsvp-panel .rsvp-head {
 }
 tk-rsvp-panel .rsvp-info {
   display: grid;
-  gap: 2px;
+  gap: 0;
   min-width: 0;
   overflow-wrap: anywhere;
 }
@@ -51,7 +51,7 @@ tk-rsvp-panel .rsvp-form {
 }
 tk-rsvp-panel .rsvp-form .tk-label {
   display: grid;
-  gap: 4px;
+  gap: var(--tk-space-1);
 }
 tk-rsvp-panel .rsvp-more {
   width: 100%;
@@ -62,7 +62,7 @@ tk-rsvp-panel .rsvp-actions {
   gap: var(--tk-space-2);
 }
 tk-rsvp-panel .rsvp-actions button {
-  flex: 1 1 140px;
+  flex: 1 1 8.75rem;
 }
 tk-rsvp-panel .rsvp-actions .danger {
   color: var(--tk-red);

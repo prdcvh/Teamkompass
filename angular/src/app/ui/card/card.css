@@ -1,17 +1,19 @@
 /* Globale Styles von <tk-card> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+/* Flächen-Ebene „Karte“ (SCRUM-313). Der Rand steckt im Schatten, damit er dem Inhalt keine Breite nimmt: Am Handy (390 px)
+   bleiben 326 px. Nur die Karte polstert; Inhalte darin bekommen keine zweite Polsterung und keinen zweiten Kasten,
+   sondern Abschnitte mit Trennlinie. */
 tk-card {
   display: block;
   padding: var(--tk-space-5);
   background: var(--tk-surface);
-  border: 1px solid var(--tk-line);
   border-radius: var(--tk-radius-lg);
+  box-shadow: var(--tk-shadow-card);
 }
 
-@media (max-width: 720px) {
+@media (max-width: 45em) {
   tk-card {
-    padding: var(--tk-space-4);
+    padding: var(--tk-space-4) var(--tk-gutter);
     border-radius: var(--tk-radius-xl);
-    box-shadow: var(--tk-shadow-card);
   }
 }
 
@@ -19,11 +21,17 @@ tk-card {
 tk-card.tk-compact {
   padding: var(--tk-space-2) var(--tk-space-4);
   border-radius: var(--tk-radius-lg);
-  box-shadow: none;
 }
 
 tk-card.tk-compact > :is(section, div) {
   align-content: center;
   min-height: 34px;
   padding: 0;
+}
+
+/* Hoher Kontrast (Windows): Schatten entfallen dort, die Karte bekommt einen echten Rand. */
+@media (forced-colors: active) {
+  tk-card {
+    outline: 1px solid;
+  }
 }

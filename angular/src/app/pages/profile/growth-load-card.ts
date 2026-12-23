@@ -23,6 +23,7 @@ import { SelfReportsService } from '../../core/self-report/self-reports.service'
 import { todayIso } from '../../core/shared/dates';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
+import { ChartLabels } from '../../ui/chart-labels/chart-labels';
 import { Disclosure } from '../../ui/disclosure/disclosure';
 import { EmptyState } from '../../ui/empty-state/empty-state';
 import { InfoButton } from '../../ui/info-button/info-button';
@@ -40,7 +41,7 @@ import { GrowthReviewDialog } from './growth-review-dialog';
  */
 @Component({
   selector: 'tk-growth-load-card',
-  imports: [Card, Button, Disclosure, EmptyState, GrowthReviewDialog, InfoButton, SectionHead],
+  imports: [Card, Button, Disclosure, EmptyState, GrowthReviewDialog, InfoButton, SectionHead, ChartLabels],
   templateUrl: './growth-load-card.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -24,9 +24,9 @@ tk-path-dialog fieldset {
   gap: var(--tk-space-3);
   min-width: 0;
   margin: 0;
-  padding: var(--tk-space-3);
-  border: 1px solid var(--tk-line);
-  border-radius: var(--tk-radius-md);
+  padding: var(--tk-space-3) 0 0;
+  border: 0;
+  border-top: 1px solid var(--tk-line);
 }
 
 tk-path-dialog legend {
@@ -50,7 +50,7 @@ tk-path-dialog .add {
   justify-self: start;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 45em) {
   tk-path-dialog .pair {
     grid-template-columns: 1fr;
   }

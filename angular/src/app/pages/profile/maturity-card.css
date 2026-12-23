@@ -47,7 +47,7 @@ tk-maturity-card tk-card[hidden] {
 
 :is(tk-maturity-card, tk-maturity-explanation) .maturity-form .tk-label {
   display: grid;
-  gap: 6px;
+  gap: var(--tk-space-2);
 }
 
 :is(tk-maturity-card, tk-maturity-explanation) .maturity-consent {
@@ -58,7 +58,7 @@ tk-maturity-card tk-card[hidden] {
 }
 
 :is(tk-maturity-card, tk-maturity-explanation) .maturity-consent input {
-  margin-top: 3px;
+  margin-top: var(--tk-space-1);
 }
 
 :is(tk-maturity-card, tk-maturity-explanation) .grid {
@@ -67,7 +67,7 @@ tk-maturity-card tk-card[hidden] {
   gap: var(--tk-space-3);
 }
 
-@media (max-width: 480px) {
+@media (max-width: 30em) {
   :is(tk-maturity-card, tk-maturity-explanation) .grid {
     grid-template-columns: 1fr;
   }
@@ -102,7 +102,7 @@ tk-maturity-card .growth-spurt-form {
 
 tk-maturity-card .growth-spurt-form .tk-label {
   display: grid;
-  gap: 6px;
+  gap: var(--tk-space-2);
 }
 
 tk-maturity-card .growth-spurt-form .error {
@@ -128,7 +128,7 @@ tk-maturity-card .growth-spurt-actions {
 
 :is(tk-maturity-card, tk-maturity-explanation) .maturity-causes ul {
   margin: var(--tk-space-1) 0;
-  padding-left: 1.2em;
+  padding-left: var(--tk-space-5);
 }
 
 :is(tk-maturity-card, tk-maturity-explanation) .maturity-causes p {
@@ -159,7 +159,7 @@ tk-maturity-card .growth-spurt-actions {
 
 :is(tk-maturity-card, tk-maturity-explanation) .maturity-help-list {
   margin: var(--tk-space-2) 0 0;
-  padding-left: 1.2em;
+  padding-left: var(--tk-space-5);
   font-size: var(--tk-text-sm);
 }
 
@@ -201,9 +201,9 @@ tk-maturity-card .growth-spurt-actions {
   margin-top: var(--tk-space-2);
 }
 
-@media (max-width: 480px) {
+@media (max-width: 30em) {
   :is(tk-maturity-card, tk-maturity-explanation) .maturity-facts div {
     grid-template-columns: 1fr;
-    gap: 2px;
+    gap: 0;
   }
 }

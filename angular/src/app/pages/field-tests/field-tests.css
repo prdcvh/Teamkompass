@@ -6,8 +6,7 @@ app-field-tests {
 app-field-tests .page {
   display: grid;
   gap: var(--tk-space-4);
-  max-width: 900px;
-  padding: var(--tk-space-5);
+  max-width: 56.25rem;
 }
 
 app-field-tests .head:not(:where(tk-name-list, tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
@@ -57,7 +56,6 @@ app-field-tests .panel:not(:where(tk-name-list, tk-info > .trigger, tk-dialog > 
   display: grid;
   gap: var(--tk-space-3);
   min-width: 0;
-  padding: var(--tk-space-4);
 }
 
 app-field-tests .grid {
@@ -68,7 +66,7 @@ app-field-tests .grid {
 
 app-field-tests .field {
   display: grid;
-  gap: 6px;
+  gap: var(--tk-space-2);
   align-content: start;
   min-width: 0;
 }
@@ -98,13 +96,13 @@ app-field-tests .facts {
   display: flex;
   flex-wrap: wrap;
   gap: var(--tk-space-2) var(--tk-space-4);
-  font-size: var(--tk-text-sm);
+  font-size: var(--tk-text-md);
 }
 
 app-field-tests details ul:not(:where(tk-name-list, tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   margin: var(--tk-space-2) 0 0;
-  padding-left: 1.2rem;
-  font-size: var(--tk-text-sm);
+  padding-left: var(--tk-space-5);
+  font-size: var(--tk-text-md);
 }
 
 app-field-tests .players {
@@ -118,9 +116,8 @@ app-field-tests .players {
 app-field-tests .player {
   display: grid;
   gap: var(--tk-space-2);
-  padding: var(--tk-space-3);
-  border: 1px solid var(--tk-line);
-  border-radius: var(--tk-radius-lg);
+  padding: var(--tk-space-3) 0 0;
+  border-top: 1px solid var(--tk-line);
 }
 
 app-field-tests .name {
@@ -129,13 +126,13 @@ app-field-tests .name {
 
 app-field-tests .attempts {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 6rem), 1fr));
   gap: var(--tk-space-2);
 }
 
 app-field-tests .attempt {
   display: grid;
-  gap: 4px;
+  gap: var(--tk-space-1);
   align-content: start;
   min-width: 0;
 }
@@ -148,7 +145,7 @@ app-field-tests .attempt .tk-input {
 app-field-tests .invalid {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--tk-space-2);
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
@@ -166,11 +163,7 @@ app-field-tests button:not(:where(tk-name-list, tk-info > .trigger, tk-dialog > 
   touch-action: manipulation;
 }
 
-@media (max-width: 640px) {
-  app-field-tests .page {
-    padding: var(--tk-space-4) 16px;
-  }
-
+@media (max-width: 40em) {
   app-field-tests .grid {
     grid-template-columns: 1fr;
   }

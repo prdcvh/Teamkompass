@@ -28,17 +28,17 @@
 
 :is(button, a).tk-button[data-variant='primary'] {
   color: var(--tk-on-red);
-  background: var(--tk-red);
+  background: var(--tk-red-fill);
 }
 
 :is(button, a).tk-button[data-variant='primary']:hover {
-  background: var(--tk-red-dark);
+  background: var(--tk-red-fill-hover);
 }
 
 :is(button, a).tk-button[data-variant='neutral'] {
   color: var(--tk-ink);
   background: var(--tk-surface);
-  border-color: var(--tk-line);
+  border-color: var(--tk-line-strong);
 }
 
 :is(button, a).tk-button[data-variant='ghost'] {

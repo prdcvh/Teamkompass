@@ -6,8 +6,8 @@ tk-school-holidays-hint {
 tk-school-holidays-hint .hint {
   padding: var(--tk-space-3) var(--tk-space-4);
   background: var(--tk-surface);
-  border: 1px solid var(--tk-line);
   border-radius: var(--tk-radius-lg);
+  box-shadow: var(--tk-shadow-card);
 }
 
 tk-school-holidays-hint summary {

@@ -38,9 +38,8 @@ tk-behavior-observations-card .unobserved {
   align-content: start;
   gap: var(--tk-space-1);
   min-width: 0;
-  padding: var(--tk-space-2) var(--tk-space-3);
-  border: 1px dashed var(--tk-line);
-  border-radius: var(--tk-radius-md);
+  padding: var(--tk-space-3) 0 0;
+  border-top: 1px solid var(--tk-line);
 }
 
 tk-behavior-observations-card .unobserved-list li {
@@ -91,7 +90,7 @@ tk-behavior-observations-card ul {
 
 tk-behavior-observations-card .criteria {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18.75rem), 1fr));
   min-width: 0;
   gap: var(--tk-space-3);
 }
@@ -101,10 +100,9 @@ tk-behavior-observations-card .criterion {
   align-content: start;
   gap: var(--tk-space-2);
   min-width: 0;
-  padding: var(--tk-space-3);
-  border: 1px solid var(--tk-line);
-  border-radius: var(--tk-radius-md);
   overflow-wrap: anywhere;
+  padding: var(--tk-space-3) 0 0;
+  border-top: 1px solid var(--tk-line);
 }
 
 tk-behavior-observations-card .criterion-head {
@@ -132,7 +130,7 @@ tk-behavior-observations-card .assessors {
 tk-behavior-observations-card .assessors li,
 tk-behavior-observations-card .history li > div {
   display: grid;
-  gap: 2px;
+  gap: 0;
   min-width: 0;
 }
 

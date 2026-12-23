@@ -2,7 +2,7 @@
 tk-complaint-signal { display: block; }
 tk-complaint-signal .complaint {
   display: grid;
-  gap: 4px;
+  gap: var(--tk-space-1);
   margin-top: var(--tk-space-4);
   padding: var(--tk-space-3);
   color: var(--tk-ink, inherit);

@@ -2,6 +2,7 @@
 /* Gemeinsamer Diagramm-Stil (SCRUM-94): ruhige Farben, weiche Flächen, gestrichelte Hilfslinien, Werte per Fokus/Hover.
    Wird von Profil, Spieleransicht, Teamanalyse und Messwerten eingebunden (Komponenten-CSS ist gekapselt). */
 :is(tk-grade-trend-card, tk-growth-load-card, tk-growth-velocity-card, tk-load-curve-card, tk-profile-extras, app-profile) .chart {
+  overflow: visible;
   width: 100%;
   height: auto;
 }
@@ -13,11 +14,11 @@
 
 :is(tk-grade-trend-card, tk-growth-load-card, tk-growth-velocity-card, tk-load-curve-card, tk-profile-extras, app-profile) .chart .axis {
   fill: var(--tk-muted);
-  font-size: 12px;
+  font-size: var(--tk-chart-text);
 }
 
 :is(tk-grade-trend-card, tk-growth-load-card, tk-growth-velocity-card, tk-load-curve-card, tk-profile-extras, app-profile) .chart .axis.small {
-  font-size: 11px;
+  font-size: var(--tk-chart-text);
 }
 
 :is(tk-grade-trend-card, tk-growth-load-card, tk-growth-velocity-card, tk-load-curve-card, tk-profile-extras, app-profile) .chart .area {
@@ -61,7 +62,7 @@
 
 :is(tk-grade-trend-card, tk-growth-load-card, tk-growth-velocity-card, tk-load-curve-card, tk-profile-extras, app-profile) .chart .value {
   fill: var(--tk-ink);
-  font-size: 12px;
+  font-size: var(--tk-chart-text);
   font-weight: 700;
 }
 
@@ -81,5 +82,5 @@
 
 :is(tk-grade-trend-card, tk-growth-load-card, tk-growth-velocity-card, tk-load-curve-card, tk-profile-extras, app-profile) .chart .marker-label {
   fill: var(--tk-muted);
-  font-size: 11px;
+  font-size: var(--tk-chart-text);
 }

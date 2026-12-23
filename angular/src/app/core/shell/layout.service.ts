@@ -4,13 +4,19 @@ import { DestroyRef, Injectable, Signal, inject, signal } from '@angular/core';
 export const MOBILE_MAX_WIDTH = 720;
 
 /**
+ * Media-Query in em statt px (SCRUM-313): Stellt jemand im Browser größere Schrift ein, rückt der Umbruch mit – bei 200 %
+ * zeigt schon ein 1440 px breites Fenster die Handy-Ansicht, statt Tabellen über den Rand zu schieben. 16 px = 1em.
+ */
+export const maxWidth = (px: number): string => `(max-width: ${px / 16}em)`;
+
+/**
  * Meldet, ob die Handy- oder die Desktop-Variante des Layouts gezeigt wird. Der Zustand
  * der Seiten liegt in Services, daher bleibt beim Drehen/Größenändern nichts auf der Strecke.
  */
 @Injectable({ providedIn: 'root' })
 export class LayoutService {
   private readonly query =
-    typeof matchMedia === 'function' ? matchMedia(`(max-width: ${MOBILE_MAX_WIDTH}px)`) : null;
+    typeof matchMedia === 'function' ? matchMedia(maxWidth(MOBILE_MAX_WIDTH)) : null;
 
   readonly isMobile = signal(this.query?.matches ?? false);
 
@@ -34,7 +40,7 @@ export const TABLE_MIN_WIDTH = 1280;
  * (Feld einer Komponente) aufgerufen werden; ohne matchMedia (Tests) bleibt es falsch. Eine Seite mit kompakterer
  * Tabelle kann eine eigene Media-Query mitgeben.
  */
-export function injectNarrowViewport(media = `(max-width: ${TABLE_MIN_WIDTH - 1}px)`): Signal<boolean> {
+export function injectNarrowViewport(media = maxWidth(TABLE_MIN_WIDTH - 1)): Signal<boolean> {
   const narrow = signal(false);
   if (typeof matchMedia !== 'function') return narrow;
   const query = matchMedia(media);

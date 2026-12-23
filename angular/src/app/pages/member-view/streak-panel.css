@@ -15,7 +15,7 @@ tk-streak-panel p {
   margin: 0;
 }
 tk-streak-panel h2:not(:where(tk-info) *) {
-  font-size: var(--tk-text-lg, 18px);
+  font-size: var(--tk-text-lg);
 }
 tk-streak-panel .title-row {
   display: flex;
@@ -31,7 +31,7 @@ tk-streak-panel .item {
   min-width: 0;
 }
 tk-streak-panel .count {
-  font-size: 2rem;
+  font-size: var(--tk-text-title);
   line-height: 1;
   min-width: 2.5rem;
   text-align: center;
@@ -46,7 +46,6 @@ tk-streak-panel .label {
   font-weight: 600;
 }
 tk-streak-panel .pause {
-  padding: var(--tk-space-2) var(--tk-space-3);
-  border-radius: 8px;
-  background: rgba(128, 128, 128, 0.12);
+  padding: var(--tk-space-2) 0 0;
+  border-top: 1px solid var(--tk-line);
 }

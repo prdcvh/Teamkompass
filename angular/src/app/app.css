@@ -13,20 +13,19 @@ app-root > .boot {
 app-root > .update {
   position: fixed;
   inset-inline: var(--tk-space-4);
-  bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(var(--tk-tabbar) + var(--tk-space-3) + env(safe-area-inset-bottom, 0px));
   z-index: 20;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--tk-space-3);
-  max-width: 420px;
+  max-width: 26.25rem;
   margin-inline: auto;
   padding: var(--tk-space-2) var(--tk-space-2) var(--tk-space-2) var(--tk-space-4);
-  border: 1px solid var(--tk-line);
   border-radius: var(--tk-radius-lg);
   background: var(--tk-surface);
   color: var(--tk-ink);
-  box-shadow: var(--tk-shadow-card);
+  box-shadow: var(--tk-shadow-float);
 }
 
 /* Seite nicht geladen (SCRUM-457): gleiche Karte, aber oben, schiebt den Inhalt nach unten und bleibt beim Scrollen
@@ -43,7 +42,7 @@ app-root > .update.load-error {
 
 /* Anmeldung (SCRUM-498): kein schwebender Hinweis über den Anmelde- und Registrierungslinks. Gilt auch für Handys im
    Querformat (breiter als 720px, aber niedrig). */
-@media (max-width: 720px), (max-height: 500px) {
+@media (max-width: 45em), (max-height: 500px) {
   app-root > .update.signed-out {
     position: static;
     box-sizing: border-box;

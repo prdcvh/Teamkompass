@@ -6,8 +6,7 @@
 :is(tk-club-admins, tk-club) .page {
   display: grid;
   gap: var(--tk-space-4);
-  max-width: 960px;
-  padding: var(--tk-space-5);
+  max-width: 60rem;
 }
 
 :is(tk-club-admins, tk-club) h1,
@@ -34,7 +33,7 @@
   margin-top: var(--tk-space-2);
   font-size: var(--tk-text-sm);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
+  letter-spacing: var(--tk-track-eyebrow);
   color: var(--tk-muted);
 }
 
@@ -60,13 +59,12 @@
 :is(tk-club-admins, tk-club) .teams {
   display: grid;
   gap: var(--tk-space-4);
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 380px), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 23.75rem), 1fr));
 }
 
 :is(tk-club-admins, tk-club) .panel:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *):not(:where(tk-dialog > dialog > .panel)) {
   display: grid;
   gap: var(--tk-space-3);
-  padding: var(--tk-space-4);
   min-width: 0;
 }
 
@@ -217,11 +215,11 @@
 }
 
 :is(tk-club-admins, tk-club) .events .event-title {
-  flex: 1 1 140px;
+  flex: 1 1 8.75rem;
   overflow-wrap: anywhere;
 }
 
-@media (max-width: 599px) {
+@media (max-width: 37.4375em) {
   :is(tk-club-admins, tk-club) .page {
     padding: var(--tk-space-4);
   }
@@ -230,12 +228,12 @@
 /* Vereinsvergleich (SCRUM-197) */
 :is(tk-club-admins, tk-club) .comparison .state {
   flex: none;
-  padding: 2px var(--tk-space-2);
+  padding: 0 var(--tk-space-2);
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
   font-weight: 700;
   border: 1px solid var(--tk-line);
-  border-radius: 999px;
+  border-radius: var(--tk-radius-pill);
 }
 
 :is(tk-club-admins, tk-club) .comparison .state.on {

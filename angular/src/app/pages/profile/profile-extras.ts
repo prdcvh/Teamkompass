@@ -16,6 +16,7 @@ import { SessionService } from '../../core/auth/session.service';
 import { SyncService } from '../../core/shell/sync.service';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
+import { ChartLabels } from '../../ui/chart-labels/chart-labels';
 import { Dialog } from '../../ui/dialog/dialog';
 import { SectionHead, type SectionStatusKind } from '../../ui/section-head/section-head';
 import { AbsenceDialog } from './absence-dialog';
@@ -35,7 +36,7 @@ interface Deleting {
 /** Zusatzdaten im Profil: Förderpläne, Abwesenheiten/Verletzungen, Messwerte (mit Verlaufsdiagramm) und Reife-Kompass. */
 @Component({
   selector: 'tk-profile-extras',
-  imports: [FormsModule, Button, Card, Dialog, PlanDialog, AbsenceDialog, MeasurementDialog, MaturityCard, GrowthVelocityCard, FieldTestCard, SectionHead],
+  imports: [FormsModule, Button, Card, Dialog, PlanDialog, AbsenceDialog, MeasurementDialog, MaturityCard, GrowthVelocityCard, FieldTestCard, SectionHead, ChartLabels],
   templateUrl: './profile-extras.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -7,7 +7,7 @@ import { type TeamEvent, formatDate, resultText } from '../../core/events/event'
 import { EventsService } from '../../core/events/events.service';
 import { LineupService } from '../../core/lineup/lineup.service';
 import { lineupIsEmpty, lineupSummary } from '../../core/lineup/lineup';
-import { LayoutService, TABLE_MIN_WIDTH, injectNarrowViewport } from '../../core/shell/layout.service';
+import { LayoutService, TABLE_MIN_WIDTH, injectNarrowViewport, maxWidth } from '../../core/shell/layout.service';
 import { checkMatchConsistency } from '../../core/ratings/match-consistency';
 import { type Player, consentRevokedMessage, isConsentRevoked } from '../../core/player/player';
 import { CurrentTeam } from '../../core/team/current-team.service';
@@ -58,7 +58,7 @@ import { TacticScenesPanel } from './tactic-scenes-panel';
  * Karten statt Tabelle (SCRUM-480): Die kompakte Tabelle passt schon ab 1024 px neben das Seitenmenü, auf Touch-Geräten
  * (größere Schrift und Felder) wie bisher erst ab 1280 px.
  */
-const CARDS_MEDIA = `(max-width: 1023px), (max-width: ${TABLE_MIN_WIDTH - 1}px) and (pointer: coarse)`;
+const CARDS_MEDIA = `${maxWidth(1023)}, ${maxWidth(TABLE_MIN_WIDTH - 1)} and (pointer: coarse)`;
 
 /**
  * Event bewerten (Figma: Bewertungsmatrix Desktop, Stepper Handy): je Spieler Anwesenheit, vier Teilnoten

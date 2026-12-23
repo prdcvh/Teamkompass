@@ -6,8 +6,7 @@ app-measurement-plan {
 app-measurement-plan .page {
   display: grid;
   gap: var(--tk-space-4);
-  max-width: 900px;
-  padding: var(--tk-space-5);
+  max-width: 56.25rem;
 }
 
 app-measurement-plan h1,
@@ -46,7 +45,6 @@ app-measurement-plan .round,
 app-measurement-plan .panel:not(:where(tk-measurement-dialog, tk-info > .trigger, tk-dialog > dialog > .panel > header, tk-disclosure > .toggle) *):not(:where(tk-dialog > dialog > .panel, tk-disclosure > .panel)) {
   display: grid;
   gap: var(--tk-space-3);
-  padding: var(--tk-space-4);
 }
 
 app-measurement-plan .summary:not(:where(tk-measurement-dialog, tk-info > .trigger, tk-dialog > dialog > .panel > header, tk-disclosure > .toggle) *),
@@ -75,9 +73,9 @@ app-measurement-plan .row {
   display: grid;
   gap: var(--tk-space-3);
   padding: var(--tk-space-4);
-  background: var(--tk-surface, #fff);
-  border: 1px solid var(--tk-border, rgb(0 0 0 / 12%));
   border-radius: var(--tk-radius-lg);
+  background: var(--tk-surface);
+  box-shadow: var(--tk-shadow-card);
 }
 
 app-measurement-plan .row[data-status='overdue'] {
@@ -110,8 +108,8 @@ app-measurement-plan .player-link > .name {
 
 app-measurement-plan .player-link > tk-icon {
   flex: none;
-  width: 18px;
-  height: 18px;
+  width: 1.125rem;
+  height: 1.125rem;
   color: var(--tk-muted);
 }
 
@@ -141,8 +139,8 @@ app-measurement-plan .player-row > .number {
   display: grid;
   flex: none;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 2.25rem;
+  height: 2.25rem;
   color: var(--tk-red);
   background: var(--tk-soft-red);
   border-radius: 50%;
@@ -169,11 +167,7 @@ app-measurement-plan .controls {
   align-items: flex-end;
 }
 
-@media (max-width: 640px) {
-  app-measurement-plan .page {
-    padding: var(--tk-space-4) 16px;
-  }
-
+@media (max-width: 40em) {
   app-measurement-plan .controls > *:not(:where(tk-measurement-dialog, tk-info > .trigger, tk-dialog > dialog > .panel > header, tk-disclosure > .toggle) *),
   app-measurement-plan .actions > button:not(:where(tk-measurement-dialog, tk-info > .trigger, tk-dialog > dialog > .panel > header, tk-disclosure > .toggle) *):not(:where(tk-info .done, tk-info > .trigger, tk-disclosure > .toggle)) {
     flex: 1 1 100%;

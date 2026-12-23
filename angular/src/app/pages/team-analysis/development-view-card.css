@@ -6,7 +6,6 @@ tk-development-view-card {
 tk-development-view-card .panel {
   display: grid;
   gap: var(--tk-space-3);
-  padding: var(--tk-space-4);
 }
 
 tk-development-view-card h2,
@@ -22,7 +21,7 @@ tk-development-view-card h2 {
 }
 
 tk-development-view-card h3 {
-  font-size: var(--tk-text-base, 1rem);
+  font-size: var(--tk-text-md);
 }
 
 tk-development-view-card .muted,
@@ -37,11 +36,9 @@ tk-development-view-card .error {
 }
 
 tk-development-view-card .note {
-  padding: var(--tk-space-3);
-  background: var(--tk-surface);
-  border: 1px solid var(--tk-line);
-  border-radius: var(--tk-radius-lg);
   font-size: var(--tk-text-sm);
+  padding: var(--tk-space-3) 0 0;
+  border-top: 1px solid var(--tk-line);
 }
 
 tk-development-view-card .filters,
@@ -54,7 +51,7 @@ tk-development-view-card .presets {
 
 tk-development-view-card .filters label {
   display: grid;
-  gap: 4px;
+  gap: var(--tk-space-1);
   font-size: var(--tk-text-sm);
   color: var(--tk-muted);
 }
@@ -66,23 +63,21 @@ tk-development-view-card .filters select {
   font: inherit;
   color: var(--tk-text, inherit);
   background: var(--tk-surface);
-  border: 1px solid var(--tk-line);
-  border-radius: var(--tk-radius-md, 8px);
+  border-radius: var(--tk-radius-md);
+  border: 1px solid var(--tk-line-strong);
 }
 
 tk-development-view-card .coverage {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11.25rem), 1fr));
   gap: var(--tk-space-3);
 }
 
 tk-development-view-card .coverage div {
   display: grid;
-  gap: 2px;
-  padding: var(--tk-space-3);
-  background: var(--tk-surface);
-  border: 1px solid var(--tk-line);
-  border-radius: var(--tk-radius-lg);
+  gap: 0;
+  padding: var(--tk-space-2) 0 0;
+  border-top: 1px solid var(--tk-line);
 }
 
 tk-development-view-card .coverage dt {
@@ -97,13 +92,12 @@ tk-development-view-card .coverage dd {
 /* Tabelle scrollt bei schmaler Breite im eigenen Rahmen, nicht die Seite. */
 tk-development-view-card .table-wrap {
   overflow-x: auto;
-  border: 1px solid var(--tk-line);
-  border-radius: var(--tk-radius-lg);
+  border-top: 1px solid var(--tk-line);
 }
 
 tk-development-view-card table {
   width: 100%;
-  min-width: 640px;
+  min-width: 40rem;
   border-collapse: collapse;
 }
 
@@ -159,5 +153,5 @@ tk-development-view-card .explain ul {
   display: grid;
   gap: var(--tk-space-2);
   margin: 0;
-  padding-left: 1.2em;
+  padding-left: var(--tk-space-5);
 }

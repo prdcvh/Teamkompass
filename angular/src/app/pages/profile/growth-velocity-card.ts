@@ -14,6 +14,7 @@ import {
 import { MeasurementsService } from '../../core/records/measurements.service';
 import { todayIso } from '../../core/shared/dates';
 import { Card } from '../../ui/card/card';
+import { ChartLabels } from '../../ui/chart-labels/chart-labels';
 import { InfoButton } from '../../ui/info-button/info-button';
 import { SectionHead } from '../../ui/section-head/section-head';
 
@@ -24,7 +25,7 @@ import { SectionHead } from '../../ui/section-head/section-head';
  */
 @Component({
   selector: 'tk-growth-velocity-card',
-  imports: [Card, InfoButton, SectionHead],
+  imports: [Card, InfoButton, SectionHead, ChartLabels],
   templateUrl: './growth-velocity-card.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

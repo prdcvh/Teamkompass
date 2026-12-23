@@ -5,6 +5,7 @@ import { AppUpdateService } from './core/device/app-update.service';
 import { InstallHintService } from './core/device/install-hint.service';
 import { PageLoadService } from './core/device/page-load.service';
 import { SplashService } from './core/device/splash.service';
+import { TextSizeService } from './core/device/text-size.service';
 import { LiveOutboxService } from './core/live/live-outbox.service';
 import { Button } from './ui/button/button';
 
@@ -24,6 +25,8 @@ export class App {
   // Früh erzeugen: schickt beim Öffnen der App noch offene Live-Punkte erneut (Funkloch, SCRUM-216).
   private readonly liveOutbox = inject(LiveOutboxService);
   private readonly splash = inject(SplashService);
+  // Vor der ersten Seite: große Schrift des Geräts erkennen (SCRUM-313).
+  private readonly textSize = inject(TextSizeService);
 
   constructor() {
     // Start-Animation (SCRUM-283) ausblenden, sobald der Anmeldezustand feststeht (auch bei „nicht erreichbar“,

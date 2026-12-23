@@ -7,8 +7,7 @@ app-event-rating .page {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--tk-space-4);
-  max-width: 1400px;
-  padding: var(--tk-space-5);
+  max-width: 87.5rem;
 }
 
 app-event-rating h1 {
@@ -72,14 +71,14 @@ app-event-rating .toolbar {
 
 app-event-rating .progress {
   display: grid;
-  flex: 1 1 240px;
-  gap: 6px;
+  flex: 1 1 15rem;
+  gap: var(--tk-space-2);
   min-width: 0;
 }
 
 app-event-rating .view {
-  flex: 1 1 180px;
-  max-width: 260px;
+  flex: 1 1 11.25rem;
+  max-width: 16.25rem;
   min-width: 0;
 }
 
@@ -99,11 +98,11 @@ app-event-rating .track {
 app-event-rating .track span {
   display: block;
   height: 100%;
-  background: var(--tk-amber);
+  background: var(--tk-amber-fill);
 }
 
 app-event-rating .progress[data-complete='true'] .track span {
-  background: var(--tk-green);
+  background: var(--tk-green-fill);
 }
 
 /*
@@ -116,15 +115,15 @@ app-event-rating table {
   table-layout: fixed;
 }
 
-app-event-rating .col-attendance { width: 128px; }
-app-event-rating .col-total { width: 56px; }
-app-event-rating .col-grade { width: clamp(94px, 8.8vw, 130px); }
-app-event-rating .col-count { width: clamp(72px, 7.5vw, 104px); }
-app-event-rating .col-note { width: 78px; }
+app-event-rating .col-attendance { width: 8rem; }
+app-event-rating .col-total { width: 3.5rem; }
+app-event-rating .col-grade { width: clamp(5.875rem, 8.8vw, 8.125rem); }
+app-event-rating .col-count { width: clamp(4.5rem, 7.5vw, 6.5rem); }
+app-event-rating .col-note { width: 4.875rem; }
 
 app-event-rating .scale-legend:not(:where(tk-scale *)) {
   margin: 0 0 var(--tk-space-2);
-  font-size: 0.85rem;
+  font-size: var(--tk-text-sm);
 }
 
 /* Oben eckig: in runden Ecken schimmerten beim Scrollen die Zeilen hinter den stehenden Spaltenüberschriften durch. */
@@ -135,7 +134,7 @@ app-event-rating .matrix {
 }
 
 app-event-rating th {
-  padding: var(--tk-space-2) 4px;
+  padding: var(--tk-space-2) var(--tk-space-1);
   color: var(--tk-muted);
   background: var(--tk-surface-2);
   position: sticky;
@@ -143,14 +142,14 @@ app-event-rating th {
   z-index: 3;
   font-size: var(--tk-text-xs);
   font-weight: 600;
-  letter-spacing: 0;
-  line-height: 1.25;
+  letter-spacing: normal;
+  line-height: var(--tk-leading-snug);
   text-align: left;
   overflow-wrap: break-word;
 }
 
 app-event-rating td {
-  padding: var(--tk-space-2) 4px;
+  padding: var(--tk-space-2) var(--tk-space-1);
   background: var(--tk-surface);
   border-top: 1px solid var(--tk-line);
   font-size: var(--tk-text-sm);
@@ -161,12 +160,12 @@ app-event-rating td {
 app-event-rating td .tk-input {
   min-width: 0;
   min-height: 34px;
-  padding: 4px 6px;
+  padding: var(--tk-space-1) var(--tk-space-2);
 }
 
 /* Eigener schmaler Pfeil: so passt „befriedigend“ bzw. „Nicht im Kader“ ohne Abschneiden in die Spalte. */
 app-event-rating td select.tk-input {
-  padding-right: 16px;
+  padding-right: var(--tk-space-4);
   appearance: none;
   background-image: linear-gradient(45deg, transparent 50%, var(--tk-muted) 50%), linear-gradient(-45deg, transparent 50%, var(--tk-muted) 50%);
   background-position: right 9px center, right 5px center;
@@ -176,11 +175,11 @@ app-event-rating td select.tk-input {
 }
 
 app-event-rating td .grade-select {
-  font-size: 12px;
+  font-size: var(--tk-text-xs);
 }
 
 app-event-rating td .number {
-  margin-right: 2px;
+  margin-right: var(--tk-space-1);
 }
 
 /* Dezente Zeilenfarbe nach Anwesenheit bei diesem Event; Text im Auswahlfeld bleibt der eigentliche Hinweis. */
@@ -212,8 +211,8 @@ app-event-rating .small {
 app-event-rating .number {
   display: inline-grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 2rem;
+  height: 2rem;
   color: var(--tk-red);
   background: var(--tk-soft-red);
   border-radius: 50%;
@@ -221,7 +220,7 @@ app-event-rating .number {
 }
 
 app-event-rating .grade-total {
-  font-size: var(--tk-text-lg);
+  font-size: var(--tk-text-md);
   font-weight: 700;
 }
 
@@ -261,8 +260,8 @@ app-event-rating .card-head {
 
 app-event-rating .card-head .number {
   flex: none;
-  width: 44px;
-  height: 44px;
+  width: 2.75rem;
+  height: 2.75rem;
 }
 
 app-event-rating .card-head strong,
@@ -281,7 +280,7 @@ app-event-rating .grade {
 
 app-event-rating .field:not(:where(tk-event-dialog *)) {
   display: grid;
-  gap: 6px;
+  gap: var(--tk-space-2);
   align-content: start;
 }
 
@@ -294,24 +293,24 @@ app-event-rating .label:not(:where(tk-event-details *)) {
 app-event-rating .chips:not(:where(tk-tactic-scenes-panel *)) {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  gap: 4px;
+  gap: var(--tk-space-1);
 }
 
 app-event-rating .chips.levels {
-  grid-template-columns: minmax(44px, 0.6fr) repeat(3, 1fr);
+  grid-template-columns: minmax(2.75rem, 0.6fr) repeat(3, 1fr);
 }
 
 app-event-rating .chips.levels .chip {
-  padding: 2px 4px;
-  font-size: 0.85rem;
-  line-height: 1.15;
+  padding: 0 var(--tk-space-1);
+  font-size: var(--tk-text-sm);
+  line-height: var(--tk-leading-tight);
 }
 
 app-event-rating .chip {
   min-height: var(--tk-touch);
   color: var(--tk-ink);
   background: var(--tk-surface);
-  border: 1px solid var(--tk-line);
+  border: 1px solid var(--tk-line-strong);
   border-radius: var(--tk-radius-md);
   font-weight: 600;
   cursor: pointer;
@@ -320,7 +319,7 @@ app-event-rating .chip {
 
 app-event-rating .chip[aria-pressed='true'] {
   color: var(--tk-on-red);
-  background: var(--tk-red);
+  background: var(--tk-red-fill);
   border-color: var(--tk-red);
 }
 
@@ -330,11 +329,7 @@ app-event-rating .numbers {
   gap: var(--tk-space-3);
 }
 
-@media (max-width: 720px) {
-  app-event-rating .page {
-    padding: var(--tk-space-4) var(--tk-space-4) 140px;
-  }
-
+@media (max-width: 45em) {
   app-event-rating .view {
     flex-basis: 100%;
     max-width: none;
@@ -347,7 +342,7 @@ app-event-rating .numbers {
 
 app-event-rating .consent-chip {
   display: inline-block;
-  padding: 2px var(--tk-space-2);
+  padding: 0 var(--tk-space-2);
   color: var(--tk-red);
   background: var(--tk-soft-red);
   border: 1px solid var(--tk-red);
@@ -359,7 +354,6 @@ app-event-rating .consent-chip {
 app-event-rating .lineup {
   display: grid;
   gap: var(--tk-space-2);
-  padding: var(--tk-space-4);
 }
 
 app-event-rating .lineup h2,
@@ -377,12 +371,12 @@ app-event-rating .lineup ul {
   gap: var(--tk-space-1);
   padding: 0;
   list-style: none;
-  font-size: var(--tk-text-sm);
+  font-size: var(--tk-text-md);
 }
 
 app-event-rating .lineup .bench {
   color: var(--tk-muted);
-  font-size: var(--tk-text-sm);
+  font-size: var(--tk-text-md);
 }
 
 app-event-rating .live-start {
@@ -404,7 +398,7 @@ app-event-rating .rsvp-badge {
   display: flex;
   width: fit-content;
   max-width: 100%;
-  margin-top: 4px;
+  margin-top: var(--tk-space-1);
   white-space: normal;
   overflow-wrap: anywhere;
 }
@@ -424,7 +418,7 @@ app-event-rating .rating-card {
 }
 
 app-event-rating .rating-card .field {
-  gap: 4px;
+  gap: var(--tk-space-1);
 }
 
 app-event-rating .rating-card .field.attendance {
@@ -436,7 +430,7 @@ app-event-rating .rating-card .field.attendance {
 app-event-rating .card-head .grade strong {
   display: inline;
   color: var(--tk-ink);
-  font-size: var(--tk-text-lg);
+  font-size: var(--tk-text-md);
 }
 
 /* Notenstufen (SCRUM-393/425): „–“ (nicht erfasst) als schmale Spalte links, daneben die sechs Wörter in 3 x 2 Feldern. */
@@ -447,16 +441,16 @@ app-event-rating .chips.steps {
 app-event-rating .chips.steps .chip {
   position: relative;
   min-width: 0;
-  padding: 2px 1px;
+  padding: 0;
   font-size: var(--tk-text-sm);
-  line-height: 1.15;
+  line-height: var(--tk-leading-tight);
   overflow-wrap: anywhere;
 }
 
 app-event-rating .chips.steps .chip.none {
   grid-column: 1;
   grid-row: 1 / span 2;
-  font-size: var(--tk-text-lg);
+  font-size: var(--tk-text-md);
 }
 
 /* Auswahl nicht nur an der Farbe erkennbar: Häkchen in der Ecke, ohne dem Wort Breite zu nehmen. */
@@ -476,14 +470,14 @@ app-event-rating .chip.none[aria-pressed='true'] {
 }
 
 /* Bis 319 px Kartenbreite (z. B. 390 px Bildschirm) etwas kleinere Schrift, damit „befriedigend“ ganz passt. */
-@container rating (max-width: 319px) {
+@container rating (max-width: 19.9375rem) {
   app-event-rating .chips.steps .chip:not(.none) {
-    font-size: 12px;
+    font-size: var(--tk-text-xs);
   }
 }
 
 /* Sehr schmal (320 px Bildschirm): zwei Wortspalten in drei Zeilen. */
-@container rating (max-width: 285px) {
+@container rating (max-width: 17.8125rem) {
   app-event-rating .chips.steps {
     grid-template-columns: var(--tk-touch) repeat(2, minmax(0, 1fr));
   }
@@ -498,8 +492,8 @@ app-event-rating .chip.none[aria-pressed='true'] {
 
   /* Stufen: kleinere Schrift, damit „lernt es noch“ in zwei statt drei Zeilen passt. */
   app-event-rating .chips.levels .chip:not(.none) {
-    padding-inline: 1px;
-    font-size: 12px;
+    padding-inline: 0;
+    font-size: var(--tk-text-xs);
   }
 }
 
@@ -530,13 +524,13 @@ app-event-rating .page[data-variant='desktop'] > .head {
 }
 
 app-event-rating .page[data-variant='desktop'] > .head > :first-child {
-  flex: 1 1 320px;
+  flex: 1 1 20rem;
   min-width: 0;
 }
 
 app-event-rating .page[data-variant='desktop'] h1 {
-  font-size: 22px;
-  line-height: 1.25;
+  font-size: var(--tk-text-xl);
+  line-height: var(--tk-leading-snug);
 }
 
 app-event-rating .page[data-variant='desktop'] tk-match-check .box,
@@ -555,8 +549,8 @@ app-event-rating .head-actions .live-start {
 }
 
 app-event-rating .details-toggle .chevron {
-  width: 16px;
-  height: 16px;
+  width: 1rem;
+  height: 1rem;
   transition: transform 0.15s ease;
 }
 
@@ -574,12 +568,12 @@ app-event-rating .page[data-variant='desktop'] > .toolbar {
 }
 
 app-event-rating .page[data-variant='desktop'] .progress {
-  flex: 1 1 150px;
-  max-width: 300px;
+  flex: 1 1 9.375rem;
+  max-width: 18.75rem;
 }
 
 app-event-rating .page[data-variant='desktop'] .view {
-  flex: 0 1 160px;
+  flex: 0 1 10rem;
 }
 
 app-event-rating .page[data-variant='desktop'] .sync {
@@ -601,21 +595,21 @@ app-event-rating .toolbar > tk-match-check:not(:has(.box)) {
 app-event-rating .page[data-variant='desktop'] tk-match-check .box {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px var(--tk-space-3);
-  padding: 4px var(--tk-space-3);
+  gap: 0 var(--tk-space-3);
+  padding: var(--tk-space-1) var(--tk-space-3);
 }
 
 app-event-rating .page[data-variant='desktop'] tk-match-check ul {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px var(--tk-space-5);
+  gap: 0 var(--tk-space-5);
   margin: 0;
 }
 
 app-event-rating .columns {
   display: flex;
-  gap: 2px;
-  padding: 2px;
+  gap: var(--tk-space-1);
+  padding: var(--tk-space-1);
   background: var(--tk-field);
   border-radius: var(--tk-radius-md);
 }
@@ -645,12 +639,12 @@ app-event-rating .matrix td:first-child {
 }
 
 app-event-rating .matrix td {
-  padding-block: 4px;
+  padding-block: var(--tk-space-1);
 }
 
 app-event-rating .matrix td .number {
-  width: 26px;
-  height: 26px;
+  width: 1.625rem;
+  height: 1.625rem;
 }
 
 app-event-rating .matrix .scale-legend {
@@ -678,7 +672,7 @@ app-event-rating .not-needed > span {
 }
 
 app-event-rating .not-needed .link {
-  padding: 4px 0;
+  padding: var(--tk-space-1) 0;
   color: var(--tk-ink);
   background: none;
   border: 0;
@@ -690,15 +684,15 @@ app-event-rating .not-needed .link {
 app-event-rating .note-toggle {
   min-height: 34px;
   width: 100%;
-  padding: 0 4px;
+  padding: 0 var(--tk-space-1);
   color: var(--tk-ink);
   background: var(--tk-surface);
-  border: 1px solid var(--tk-line);
   border-radius: var(--tk-radius-md);
-  font-size: 12px;
+  font-size: var(--tk-text-xs);
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
+  border: 1px solid var(--tk-line-strong);
 }
 
 app-event-rating .note-toggle.has-note {
@@ -718,30 +712,30 @@ app-event-rating .notes-fields {
   gap: var(--tk-space-3);
 }
 
-@media (min-width: 1200px) {
+@media (min-width: 75em) {
   app-event-rating .page[data-variant='desktop'] {
     padding: 0 var(--tk-space-5);
   }
 }
 
 /* Schmaler Desktop (ab 1024 px): etwas Seitenrand abgeben, damit Namen und Auswahlwerte ganz lesbar bleiben. */
-@media (max-width: 1199px) {
+@media (max-width: 74.9375em) {
   app-event-rating .page[data-variant='desktop'] {
-    margin-inline: -20px;
+    margin-inline: calc(-1 * var(--tk-space-5));
   }
 
-  app-event-rating .col-attendance { width: 112px; }
-  app-event-rating .col-total { width: 52px; }
-  app-event-rating .col-grade { width: 99px; }
-  app-event-rating .col-note { width: 64px; }
+  app-event-rating .col-attendance { width: 7rem; }
+  app-event-rating .col-total { width: 3.25rem; }
+  app-event-rating .col-grade { width: 6.1875rem; }
+  app-event-rating .col-note { width: 4rem; }
 
   app-event-rating .matrix :is(th, td) {
-    padding-inline: 2px;
+    padding-inline: var(--tk-space-1);
   }
 
   app-event-rating .matrix td select.tk-input {
-    padding: 4px 14px 4px 5px;
-    font-size: 12px;
+    padding: var(--tk-space-1) var(--tk-space-3) var(--tk-space-1) var(--tk-space-1);
+    font-size: var(--tk-text-xs);
   }
 }
 
@@ -754,6 +748,6 @@ app-event-rating .notes-fields {
     min-height: var(--tk-touch);
   }
 
-  app-event-rating .col-attendance { width: 148px; }
-  app-event-rating .col-grade { width: 132px; }
+  app-event-rating .col-attendance { width: 9.25rem; }
+  app-event-rating .col-grade { width: 8.25rem; }
 }

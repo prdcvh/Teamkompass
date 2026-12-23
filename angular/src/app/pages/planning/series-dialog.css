@@ -8,7 +8,7 @@ tk-series-dialog form {
 
 tk-series-dialog .field {
   display: grid;
-  gap: 6px;
+  gap: var(--tk-space-2);
   align-content: start;
 }
 
@@ -52,17 +52,17 @@ tk-series-dialog .places {
 
 tk-series-dialog .place-option {
   display: grid;
-  gap: 2px;
+  gap: 0;
   width: 100%;
   min-height: var(--tk-touch);
   padding: var(--tk-space-2) var(--tk-space-3);
-  border: 1px solid var(--tk-line);
   border-radius: var(--tk-radius-md);
   background: var(--tk-surface);
   color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
+  border: 1px solid var(--tk-line-strong);
 }
 
 tk-series-dialog .place-option:focus-visible {
@@ -100,7 +100,7 @@ tk-series-dialog select {
   touch-action: manipulation;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 45em) {
   tk-series-dialog .grid {
     grid-template-columns: 1fr;
   }
@@ -126,7 +126,7 @@ tk-series-dialog .preview {
   padding: var(--tk-space-3);
   color: var(--tk-ink);
   background: var(--tk-field);
-  border-radius: var(--tk-radius-md, 8px);
+  border-radius: var(--tk-radius-md);
   font-size: var(--tk-text-sm);
   font-weight: 600;
 }

@@ -1,0 +1,100 @@
+/* Globale Styles von <tk-styleguide-basics> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-styleguide-basics {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--tk-space-6);
+}
+
+tk-styleguide-basics .list {
+  display: grid;
+  gap: var(--tk-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+tk-styleguide-basics .sample {
+  display: block;
+  font-weight: 600;
+  line-height: var(--tk-leading-tight);
+}
+
+tk-styleguide-basics .note {
+  display: block;
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+}
+
+tk-styleguide-basics code {
+  font-size: var(--tk-text-sm);
+  overflow-wrap: anywhere;
+}
+
+tk-styleguide-basics .line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tk-space-1) var(--tk-space-3);
+  align-items: center;
+}
+
+tk-styleguide-basics .line > .text {
+  flex: 1;
+  min-width: 0;
+}
+
+tk-styleguide-basics .bar {
+  height: 1rem;
+  background: var(--tk-red-fill);
+}
+
+tk-styleguide-basics .swatch {
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--tk-radius-md);
+  font-weight: 700;
+}
+
+tk-styleguide-basics .edge {
+  width: 2rem;
+  height: 1.5rem;
+  border: 1px solid currentColor;
+  border-radius: var(--tk-radius-sm);
+}
+
+tk-styleguide-basics .surfaces {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--tk-space-4);
+}
+
+tk-styleguide-basics .surface {
+  padding: var(--tk-space-4);
+  background: var(--tk-bg);
+  border-radius: var(--tk-radius-lg);
+}
+
+tk-styleguide-basics .surface[data-level='card'] {
+  background: var(--tk-surface);
+  box-shadow: var(--tk-shadow-card);
+}
+
+tk-styleguide-basics .surface[data-level='float'] {
+  background: var(--tk-surface);
+  box-shadow: var(--tk-shadow-float);
+}
+
+tk-styleguide-basics .radii {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: var(--tk-space-4);
+}
+
+tk-styleguide-basics .radius {
+  display: grid;
+  place-items: center;
+  min-height: 4rem;
+  padding: var(--tk-space-3);
+  background: var(--tk-surface-2);
+}

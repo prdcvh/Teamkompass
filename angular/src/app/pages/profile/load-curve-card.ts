@@ -2,13 +2,14 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import type { LoadCurvePoint } from '../../core/analysis/load-curve';
 import { CURVE_CHART_DESKTOP, CURVE_CHART_MOBILE, loadCurveChart } from '../../core/analysis/load-curve-chart';
 import { Card } from '../../ui/card/card';
+import { ChartLabels } from '../../ui/chart-labels/chart-labels';
 import { InfoButton } from '../../ui/info-button/info-button';
 import { SectionHead } from '../../ui/section-head/section-head';
 
 /** Belastungskurve im Spielerprofil (SCRUM-176): Müdigkeit, Fitness und Form der letzten 12 Wochen. Nur Trainer (Profilseite). */
 @Component({
   selector: 'tk-load-curve-card',
-  imports: [Card, InfoButton, SectionHead],
+  imports: [Card, InfoButton, SectionHead, ChartLabels],
   template: `
     <tk-card [class.tk-compact]="!chart().current">
       <section class="load-curve" aria-labelledby="load-curve-title">

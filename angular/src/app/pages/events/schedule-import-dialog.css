@@ -47,7 +47,7 @@ tk-schedule-import-dialog .rows {
 tk-schedule-import-dialog .row {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 2px var(--tk-space-3);
+  gap: 0 var(--tk-space-3);
   padding: var(--tk-space-2) var(--tk-space-3);
   background: var(--tk-field);
   border-radius: var(--tk-radius-lg);
@@ -85,7 +85,7 @@ tk-schedule-import-dialog .status {
   font-weight: 600;
 }
 
-@media (min-width: 640px) {
+@media (min-width: 40em) {
   tk-schedule-import-dialog .row {
     grid-template-columns: 5.5rem 1fr auto;
     align-items: center;

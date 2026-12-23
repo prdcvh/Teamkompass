@@ -2,7 +2,7 @@
 tk-status {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--tk-space-1);
   color: var(--tk-muted);
   font-size: var(--tk-text-xs);
   font-weight: 600;

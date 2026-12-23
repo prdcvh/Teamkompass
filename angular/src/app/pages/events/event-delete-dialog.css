@@ -19,12 +19,12 @@ tk-event-delete-dialog .hint {
   padding: var(--tk-space-3);
   color: var(--tk-ink);
   background: var(--tk-field);
-  border-radius: var(--tk-radius-md, 8px);
+  border-radius: var(--tk-radius-md);
   font-size: var(--tk-text-sm);
   font-weight: 600;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 45em) {
   tk-event-delete-dialog .confirm-actions.stacked {
     flex-direction: column;
   }

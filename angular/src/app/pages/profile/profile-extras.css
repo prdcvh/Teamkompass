@@ -21,7 +21,7 @@
 }
 
 :is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .pad:not(:where(tk-field-test-card, tk-growth-velocity-card, tk-plan-dialog, tk-absence-dialog, tk-measurement-dialog, tk-dialog > dialog > .panel > header) *) {
-  padding: var(--tk-space-3) var(--tk-space-1);
+  padding: var(--tk-space-3) 0;
 }
 
 :is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .notice {
@@ -57,13 +57,13 @@
 }
 
 :is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .items p {
-  margin: 4px 0 0;
+  margin: var(--tk-space-1) 0 0;
 }
 
 :is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .pill {
   display: inline-block;
   margin-right: var(--tk-space-2);
-  padding: 2px var(--tk-space-3);
+  padding: 0 var(--tk-space-3);
   color: var(--tk-ink);
   background: var(--tk-field);
   border-radius: var(--tk-radius-pill);
@@ -132,7 +132,7 @@
 
 :is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .legend li:not(:where(tk-field-test-card, tk-growth-velocity-card, tk-plan-dialog, tk-absence-dialog, tk-measurement-dialog, tk-dialog > dialog > .panel > header) *) {
   display: inline-flex;
-  gap: 6px;
+  gap: var(--tk-space-2);
   align-items: center;
 }
 
@@ -168,7 +168,7 @@
   gap: var(--tk-space-2);
 }
 
-@media (max-width: 720px) {
+@media (max-width: 45em) {
   :is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .items li {
     flex-direction: column;
   }
@@ -212,9 +212,9 @@
   display: inline-block;
   width: 8px;
   height: 8px;
-  margin-right: 6px;
+  margin-right: var(--tk-space-2);
   border-radius: 50%;
-  background: var(--tk-amber);
+  background: var(--tk-amber-fill);
 }
 
 /* Messung bestätigen (SCRUM-387). */

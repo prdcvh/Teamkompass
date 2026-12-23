@@ -16,13 +16,13 @@
 
 :is(tk-competence-card, app-profile) .bars li {
   display: grid;
-  gap: 4px;
+  gap: var(--tk-space-1);
 }
 
 :is(tk-competence-card, app-profile) .bars li > div:first-child {
   display: flex;
   justify-content: space-between;
-  font-size: var(--tk-text-sm);
+  font-size: var(--tk-text-md);
 }
 
 :is(tk-competence-card, app-profile) .bar:not(:where(tk-dialog > dialog > .panel > header, tk-competence-observation-dialog, tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras, tk-extra-sessions-card, tk-load-explanation, tk-info > .trigger) *) {
@@ -35,7 +35,7 @@
 :is(tk-competence-card, app-profile) .bar span {
   display: block;
   height: 100%;
-  background: var(--tk-red);
+  background: var(--tk-red-fill);
 }
 
 :is(tk-competence-card, app-profile) .bar.muted-bar span {
@@ -44,17 +44,17 @@
 
 :is(tk-competence-card, app-profile) .cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.375rem), 1fr));
   gap: var(--tk-space-3);
 }
 
 :is(tk-competence-card, app-profile) .stat {
   display: grid;
-  gap: 4px;
+  gap: var(--tk-space-1);
   padding: var(--tk-space-4);
   background: var(--tk-surface);
-  border: 1px solid var(--tk-line);
   border-radius: var(--tk-radius-lg);
+  box-shadow: var(--tk-shadow-card);
 }
 
 :is(tk-competence-card, app-profile) .stat span {
@@ -95,15 +95,15 @@
 }
 
 :is(tk-competence-card, app-profile) .history p {
-  margin: 4px 0 0;
+  margin: var(--tk-space-1) 0 0;
 }
 
 :is(tk-competence-card, app-profile) .badge {
   align-self: start;
   display: grid;
   place-items: center;
-  min-width: 44px;
-  height: 44px;
+  min-width: 2.75rem;
+  height: 2.75rem;
   color: var(--tk-red);
   background: var(--tk-soft-red);
   border-radius: 50%;
@@ -115,5 +115,5 @@
 }
 
 :is(tk-competence-card, app-profile) .points-total strong {
-  font-size: 1.5rem;
+  font-size: var(--tk-text-xl);
 }
