@@ -35,7 +35,7 @@ describe('Messplan (Seite, SCRUM-255)', () => {
     expect(row(fixture, 'Ali Adler').textContent).toContain('Überfällig');
     expect(row(fixture, 'Ali Adler').textContent).toContain('01.08.2026');
     expect(row(fixture, 'Ali Adler').textContent).toContain('01.11.2026');
-    expect(row(fixture, 'Ben Bauer').textContent).toContain('Baseline fehlt');
+    expect(row(fixture, 'Ben Bauer').textContent).toContain('Erste Messung fehlt');
     const outside = [...root(fixture).querySelectorAll('tk-card')].find((card) => card.textContent?.includes('Nicht im Messplan'))!.textContent!;
     expect(outside).toContain('Cem Celik');
     expect(outside).toContain('Einwilligung offen');

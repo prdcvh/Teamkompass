@@ -71,7 +71,7 @@
         <div class="summary" role="status">
           <tk-chip tone="red">{{ plan.counts().overdue }} überfällig</tk-chip>
           <tk-chip tone="amber">{{ plan.counts().due }} fällig</tk-chip>
-          <tk-chip tone="blue">{{ plan.counts().baselineMissing }} ohne Baseline</tk-chip>
+          <tk-chip tone="blue">{{ plan.counts().baselineMissing }} ohne erste Messung</tk-chip>
           <button tkButton variant="primary" type="button" [disabled]="plan.queue().length === 0" (click)="startRound()">
             Messrunde starten ({{ plan.queue().length }})
           </button>

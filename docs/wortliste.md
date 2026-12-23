@@ -42,6 +42,7 @@ dürfen in keinem sichtbaren Text mehr vorkommen. Begründete Ausnahmen stehen i
 | Eintrag, den es schon gibt | schon vorhanden | „Dublette“, „Dubletten“ |
 | Notiz, die nur Trainer sehen | Interne Notiz | „Private Notiz“, „private Notizen“, „Trainer-Notizen“ |
 | Plan mit Zielen für einen Spieler | Förderplan | „Entwicklungsplan“, „Entwicklungsplänen“ |
+| Erste gültige Messung eines Spielers | Erste Messung | „Baseline“ |
 | Frühere automatische Hinweise | Verlauf | „schlägt die Regel an“ |
 | Einladung für Spieler und Eltern | Einladungscode, Zugang | „Token“, „Account“, „Login“ |
 | Team und Verein | Name des Teams, Name des Vereins | „ID“, „Team-ID“, „Vereins-ID“, „1. FC Königstein“ |
