@@ -360,7 +360,8 @@ app-events .seasons {
 }
 
 /* Zu-/Absagen kommender Termine (SCRUM-205). */
-app-events .deleting-mark {
+app-events .deleting-mark,
+app-events .what small.deleting-mark {
   display: block;
   color: var(--tk-red);
   font-size: var(--tk-text-xs);
