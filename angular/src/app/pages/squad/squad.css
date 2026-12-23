@@ -173,7 +173,7 @@ app-squad .cards li + li {
 app-squad .player-card {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: var(--tk-space-3);
+  gap: var(--tk-space-2);
   align-items: center;
   flex: 1;
   min-width: 0;
@@ -201,15 +201,29 @@ app-squad .name-link:hover strong {
   text-decoration: underline;
 }
 
-app-squad .number {
+/* Platzhalter mit Kürzel (SCRUM-488), die Rückennummer darunter: so bleibt dem Namen fast die ganze Breite. */
+app-squad .badge-col {
   display: grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  color: var(--tk-red);
-  background: var(--tk-soft-red);
-  border-radius: 50%;
+  justify-items: center;
+  gap: var(--tk-space-1);
+}
+
+app-squad .number {
+  color: var(--tk-ink);
+  font-size: var(--tk-text-sm);
   font-weight: 700;
+}
+
+app-squad .number::before {
+  content: 'Nr. ';
+  color: var(--tk-muted);
+  font-weight: 400;
+}
+
+app-squad .player-cell {
+  display: flex;
+  align-items: center;
+  gap: var(--tk-space-3);
 }
 
 app-squad .who,
