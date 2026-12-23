@@ -1,4 +1,4 @@
-import type { EventsApi } from '../firebase/events.api';
+import type { EventState, EventsApi } from '../firebase/events.api';
 import type { RawDoc, SnapshotMeta } from '../firebase/types';
 
 /** Ersatz für {@link EventsApi} in Tests (gleiches Muster wie bei den Spielern). */
@@ -10,12 +10,13 @@ export class FakeEventsApi implements Pick<EventsApi, keyof EventsApi> {
   watchEventsError: unknown = null;
   saveEventError: unknown = null;
   deleteEventError: unknown = null;
+  keepEventError: unknown = null;
   findRecordsError: unknown = null;
   readBetweenError: unknown = null;
   /** 1-basiert: der n-te Aufruf von deleteEvent schlägt fehl. */
   failDeleteNumber: number | null = null;
   private deleteCalls = 0;
-  /** 1-basiert: der n-te Aufruf von deleteEventsBatch schlägt fehl. */
+  /** 1-basiert: der n-te Aufruf von deleteUnratedEvents schlägt fehl. */
   failDeleteBatchNumber: number | null = null;
   private deleteBatchCalls = 0;
   /** Ob ein Event Bewertungen/Notizen hat; FakeFirebase verdrahtet das mit der Bewertungs-Attrappe. */
@@ -90,11 +91,37 @@ export class FakeEventsApi implements Pick<EventsApi, keyof EventsApi> {
     return [...this.events].filter(([, data]) => String(data['date'] ?? '') >= from && String(data['date'] ?? '') <= to).map(([id, data]) => ({ id, data }));
   }
 
-  async deleteEventsBatch(ids: readonly string[]): Promise<void> {
+  /** Events, die erst nach der Prüfung bewertet wurden (ein zweiter Trainer war schneller, SCRUM-513). */
+  ratedMeanwhile = new Set<string>();
+
+  async deleteUnratedEvents(ids: readonly string[]): Promise<readonly string[]> {
     this.deleteBatchCalls += 1;
-    this.calls.push(`deleteEventsBatch:${ids.length}`);
+    this.calls.push(`deleteUnratedEvents:${ids.length}`);
     if (this.failDeleteBatchNumber === this.deleteBatchCalls) throw { code: 'unavailable' };
-    for (const id of ids) this.events.delete(id);
+    for (const id of ids) if (!this.ratedMeanwhile.has(id)) this.events.delete(id);
+    this.emitEvents();
+    return ids.filter((id) => this.ratedMeanwhile.has(id));
+  }
+
+  /** Wie Firestore `updateDoc`: Ein inzwischen gelöschtes Event entsteht nicht neu. */
+  async updateEvent(id: string, data: Readonly<Record<string, unknown>>): Promise<void> {
+    if (!this.events.has(id)) {
+      this.calls.push(`saveEvent:${id}`);
+      throw { code: 'not-found' };
+    }
+    await this.saveEvent(id, data);
+  }
+
+  async readEventState(id: string): Promise<EventState> {
+    this.calls.push(`readEventState:${id}`);
+    const event = this.events.get(id);
+    return !event ? 'missing' : (event['deleting'] ?? null) === null ? 'active' : 'deleting';
+  }
+
+  async keepEvent(id: string): Promise<void> {
+    this.calls.push(`keepEvent:${id}`);
+    if (this.keepEventError) throw this.keepEventError;
+    this.events.set(id, { ...this.events.get(id), deleting: null });
     this.emitEvents();
   }
 

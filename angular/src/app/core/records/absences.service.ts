@@ -63,6 +63,7 @@ export class AbsencesService {
     }
     let changed = 0;
     for (const { event, rating } of this.profile.items()) {
+      if (event.deleting) continue; // nimmt keine Bewertungen mehr an (SCRUM-513)
       // Widerrufene Einwilligung: nur „Fehlt“ ohne Grund (SCRUM-248, siehe AbsenceSyncService.allowedReason).
       const reason = this.absenceSync.allowedReason(player, unavailabilityReason(player, absences, event.date));
       if (reason === 'skip') continue;

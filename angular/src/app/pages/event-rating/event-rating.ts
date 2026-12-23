@@ -46,6 +46,7 @@ import { Chip, type Tone } from '../../ui/chip/chip';
 import { Weather } from '../../ui/weather/weather';
 import { EventDeleteDialog, type EventDeleted } from '../events/event-delete-dialog';
 import { EventDialog } from '../events/event-dialog';
+import { DeletingNotice } from './deleting-notice';
 import { EventDetails } from './event-details';
 import { MatchCheck } from './match-check';
 import { TacticScenesPanel } from './tactic-scenes-panel';
@@ -65,7 +66,7 @@ const GRADE_HEADERS: Readonly<Record<GradeField, string>> = {
  */
 @Component({
   selector: 'app-event-rating',
-  imports: [RouterLink, Button, Card, Chip, Weather, EventDetails, EventDialog, EventDeleteDialog, MatchCheck, TacticScenesPanel],
+  imports: [RouterLink, Button, Card, Chip, Weather, EventDetails, DeletingNotice, EventDialog, EventDeleteDialog, MatchCheck, TacticScenesPanel],
   templateUrl: './event-rating.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
