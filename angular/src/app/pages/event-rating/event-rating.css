@@ -673,8 +673,11 @@ app-event-rating .not-needed {
   color: var(--tk-muted);
 }
 
+app-event-rating .not-needed > span {
+  margin-right: var(--tk-space-2);
+}
+
 app-event-rating .not-needed .link {
-  margin-left: var(--tk-space-2);
   padding: 4px 0;
   color: var(--tk-ink);
   background: none;
