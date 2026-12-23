@@ -708,7 +708,7 @@ test('Dialoge und Menüblatt: Schrift, Kontrast und ganze Texte, auch bei 200 % 
     ['/kader', (page) => page.locator('.cards .edit-btn').first()],
     ['/events', (page) => page.locator('.fab')],
     ['/start', (page) => page.locator('tk-tab-bar button')],
-    ['/wissen', (page) => page.getByRole('button', { name: '+ Lernpfad anlegen' })],
+    ['/wissen', (page) => page.getByRole('button', { name: 'Lernpfad anlegen' })],
     ['/start', (page) => page.locator('tk-alerts-panel tk-info .trigger').first()],
   ];
   await withCleanup(async (cleanup) => {
