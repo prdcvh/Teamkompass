@@ -39,12 +39,9 @@
       <h2>Willkommen zurück</h2>
       <p class="sub">Melde dich bei deiner Mannschaft an.</p>
 
-      <div class="tabs" role="tablist" aria-label="Anmeldeart">
-        <button type="button" role="tab" id="tab-email" [attr.aria-selected]="tab() === 'email'" [attr.tabindex]="tab() === 'email' ? 0 : -1" [class.on]="tab() === 'email'" (click)="select('email')" (keydown.arrowright)="selectByKey('code')" (keydown.arrowleft)="selectByKey('code')">Anmelden</button>
-        <button type="button" role="tab" id="tab-code" [attr.aria-selected]="tab() === 'code'" [attr.tabindex]="tab() === 'code' ? 0 : -1" [class.on]="tab() === 'code'" (click)="select('code')" (keydown.arrowleft)="selectByKey('email')" (keydown.arrowright)="selectByKey('email')">Einladungscode</button>
-      </div>
+      <tk-segmented class="tabs" label="Anmeldeart" idPrefix="tab" panel="login-panel" [options]="tabs" [value]="tab()" (valueChange)="select($event)" />
 
-      <div class="card" role="tabpanel" [attr.aria-labelledby]="tab() === 'email' ? 'tab-email' : 'tab-code'">
+      <div class="card" id="login-panel" role="tabpanel" [attr.aria-labelledby]="tab() === 'email' ? 'tab-email' : 'tab-code'">
         @if (tab() === 'email' && resetting()) {
           <form (ngSubmit)="submitReset()" #resetForm="ngForm">
             <h3 id="reset-heading" tabindex="-1">Passwort zurücksetzen</h3>

@@ -1,0 +1,80 @@
+/* Globale Styles von <tk-segmented> (SCRUM-314): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-segmented {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: var(--tk-space-1);
+  padding: var(--tk-space-1);
+  background: var(--tk-soft-neutral);
+  border-radius: var(--tk-radius-lg);
+}
+
+tk-segmented > button {
+  min-width: var(--tk-touch);
+  min-height: var(--tk-touch);
+  padding: var(--tk-space-1);
+  color: var(--tk-muted);
+  background: transparent;
+  border: 0;
+  border-radius: var(--tk-radius-md);
+  font-size: var(--tk-text-md);
+  font-weight: 600;
+  line-height: var(--tk-leading-tight);
+  overflow-wrap: break-word;
+  cursor: pointer;
+  transition:
+    background 0.18s,
+    color 0.18s,
+    box-shadow 0.18s;
+}
+
+/* Ab drei Möglichkeiten eine Stufe kleiner, damit die Wörter am Handy in eine Zeile passen. */
+tk-segmented:is([data-count='3'], [data-count='4'], [data-count='5']) > button {
+  font-size: var(--tk-text-sm);
+}
+
+tk-segmented > button:is(:active, [data-show='pressed']) {
+  color: var(--tk-ink);
+  background: var(--tk-surface-2);
+}
+
+tk-segmented > button:is([aria-checked='true'], [aria-selected='true']) {
+  color: var(--tk-ink);
+  background: var(--tk-surface);
+  box-shadow: var(--tk-shadow-card);
+}
+
+tk-segmented > button:is([aria-checked='true'], [aria-selected='true']):is(:active, [data-show='pressed']) {
+  background: var(--tk-surface-2);
+}
+
+/* Der Rand der gewählten Möglichkeit ist selbst ein Schatten: Der Fokusring muss ihn ersetzen. */
+tk-segmented > button:is(:focus-visible, [data-show='focus']) {
+  box-shadow: var(--tk-focus-ring);
+}
+
+tk-segmented > button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+tk-segmented[aria-invalid='true'] {
+  box-shadow: 0 0 0 2px var(--tk-red);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  tk-segmented > button {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  tk-segmented {
+    outline: 1px solid;
+  }
+
+  tk-segmented > button:is([aria-checked='true'], [aria-selected='true']) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

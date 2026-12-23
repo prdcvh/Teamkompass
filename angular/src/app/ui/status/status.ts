@@ -27,9 +27,11 @@ export function toneForStatus(label: string): Tone {
   selector: 'tk-status',
   template: '<span class="dot" aria-hidden="true"></span>{{ label() }}',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[attr.data-tone]': 'tone()' },
+  host: { '[attr.data-tone]': 'shownTone()' },
 })
 export class Status {
   readonly label = input.required<string>();
-  protected readonly tone = computed(() => toneForStatus(this.label()));
+  /** Farbe für Wörter außerhalb des gemeinsamen Vokabulars, z. B. „Gesperrt“ in Rot. */
+  readonly tone = input<Tone>();
+  protected readonly shownTone = computed(() => this.tone() ?? toneForStatus(this.label()));
 }

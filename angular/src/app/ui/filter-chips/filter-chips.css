@@ -1,0 +1,87 @@
+/* Globale Styles von <tk-filter-chips> (SCRUM-314): Regel in angular/README.md, „Styles: global statt in der Komponente“.
+   Der Knopf ist die Tippfläche (44 px), die sichtbare Pille darin ist flacher. */
+tk-filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--tk-space-2);
+}
+
+tk-filter-chips > button {
+  display: grid;
+  align-items: center;
+  max-width: 100%;
+  min-width: var(--tk-touch);
+  min-height: var(--tk-touch);
+  padding: var(--tk-space-1) 0;
+  color: var(--tk-ink);
+  background: none;
+  border: 0;
+  border-radius: var(--tk-radius-pill);
+  cursor: pointer;
+}
+
+tk-filter-chips > button > .pill {
+  display: flex;
+  gap: var(--tk-space-1);
+  align-items: center;
+  justify-content: center;
+  min-height: 2.125rem;
+  padding: var(--tk-space-1) var(--tk-space-3);
+  background: var(--tk-surface);
+  border: 1px solid var(--tk-line-strong);
+  border-radius: var(--tk-radius-pill);
+  font-size: var(--tk-text-sm);
+  font-weight: 600;
+  line-height: var(--tk-leading-tight);
+}
+
+tk-filter-chips > button > .pill > .name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+tk-filter-chips > button > .pill > tk-icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+tk-filter-chips > button > .pill > .count {
+  color: var(--tk-muted);
+}
+
+tk-filter-chips > button:is(:active, [data-show='pressed']) > .pill {
+  background: var(--tk-soft-neutral);
+}
+
+tk-filter-chips > button[aria-pressed='true'] > .pill {
+  color: var(--tk-surface);
+  background: var(--tk-ink);
+  border-color: var(--tk-ink);
+}
+
+tk-filter-chips > button[aria-pressed='true'] > .pill > .count {
+  color: inherit;
+}
+
+tk-filter-chips > button[aria-pressed='true']:is(:active, [data-show='pressed']) > .pill {
+  background: var(--tk-muted);
+}
+
+tk-filter-chips > button:is(:focus-visible, [data-show='focus']) {
+  box-shadow: none;
+}
+
+tk-filter-chips > button:is(:focus-visible, [data-show='focus']) > .pill {
+  box-shadow: var(--tk-focus-ring);
+}
+
+tk-filter-chips > button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (forced-colors: active) {
+  tk-filter-chips > button[aria-pressed='true'] > .pill {
+    border: 3px solid Highlight;
+  }
+}

@@ -5,34 +5,50 @@
    Knopf (sein <style> stand später). Das kleine Extra-Gewicht hält das so, ohne stärkere Seitenregeln zu schlagen. */
 .tk-button {
   display: inline-flex;
+  flex-shrink: 0;
   align-items: center;
   justify-content: center;
   gap: var(--tk-space-2);
+  max-width: 100%;
   min-height: 40px;
-  padding: 0 var(--tk-space-4);
+  padding: var(--tk-space-1) var(--tk-space-4);
   border: 1px solid transparent;
   border-radius: var(--tk-radius-md);
   font-weight: 600;
   font-size: var(--tk-text-md);
-  line-height: 1;
+  line-height: var(--tk-leading-tight);
+  text-align: center;
   text-decoration: none;
-  white-space: nowrap;
+  /* Einzeilig, solange der Platz reicht (flex-shrink oben); erst wenn der Knopf breiter als sein Bereich wäre, bricht der Text um. */
+  white-space: normal;
+  overflow-wrap: break-word;
   cursor: pointer;
+}
+
+.tk-button[data-truncate] {
+  display: inline-block;
+  flex-shrink: 1;
+  align-content: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 :is(button, a).tk-button[data-size='sm'] {
   min-height: 32px;
-  padding: 0 var(--tk-space-3);
+  padding: var(--tk-space-1) var(--tk-space-3);
   font-size: var(--tk-text-sm);
+}
+
+:is(button, a).tk-button[data-size='icon'] {
+  width: var(--tk-touch);
+  min-height: var(--tk-touch);
+  padding: 0;
 }
 
 :is(button, a).tk-button[data-variant='primary'] {
   color: var(--tk-on-red);
   background: var(--tk-red-fill);
-}
-
-:is(button, a).tk-button[data-variant='primary']:hover {
-  background: var(--tk-red-fill-hover);
 }
 
 :is(button, a).tk-button[data-variant='neutral'] {
@@ -46,11 +62,72 @@
   background: transparent;
 }
 
+/* Zerstörend: rote Schrift auf hellroter Fläche. Nicht kräftig rot gefüllt, das ist die Hauptaktion. */
+:is(button, a).tk-button[data-variant='danger'] {
+  color: var(--tk-red);
+  background: var(--tk-soft-red);
+  border-color: var(--tk-red);
+}
+
+/* Nur mit Maus: Am Handy bliebe der Hover-Ton nach dem Antippen stehen. */
+@media (hover: hover) {
+  :is(button, a).tk-button[data-variant='primary']:hover {
+    background: var(--tk-red-fill-hover);
+  }
+
+  :is(button, a).tk-button:is([data-variant='neutral'], [data-variant='ghost']):hover {
+    background: var(--tk-surface-2);
+  }
+}
+
+/* Gedrückt: sofort sichtbar, ohne Bewegung (die kommt mit SCRUM-315). `data-show` setzt nur der Styleguide. */
+:is(button, a).tk-button[data-variant='primary']:is(:active, [data-show='pressed']) {
+  background: var(--tk-red-fill-hover);
+  box-shadow: inset 0 0 0 2px var(--tk-ink);
+}
+
+:is(button, a).tk-button:is([data-variant='neutral'], [data-variant='ghost']):is(:active, [data-show='pressed']) {
+  background: var(--tk-soft-neutral);
+}
+
+:is(button, a).tk-button[data-variant='danger']:is(:active, [data-show='pressed']) {
+  color: var(--tk-on-red);
+  background: var(--tk-red-fill);
+}
+
 :is(button, a).tk-button[disabled],
-:is(button, a).tk-button[aria-disabled='true'] {
+:is(button, a).tk-button[aria-disabled='true']:not([aria-busy='true']) {
   opacity: 0.5;
   cursor: not-allowed;
   pointer-events: none;
+}
+
+.tk-button[aria-busy='true'] {
+  cursor: progress;
+}
+
+.tk-button > .tk-loading {
+  flex: none;
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  vertical-align: -0.125em;
+  border: 2px solid currentcolor;
+  border-top-color: transparent;
+  border-radius: 50%;
+  animation: tk-button--spin 0.7s linear infinite;
+}
+
+@keyframes tk-button--spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tk-button > .tk-loading {
+    animation: none;
+  }
 }
 
 /* Touch-Geräte: auch die kleine Größe (sm) braucht mindestens 44 px (SCRUM-158).
@@ -58,6 +135,7 @@
 @media (pointer: coarse) {
   .tk-button,
   :is(button, a).tk-button[data-size='sm'] {
+    min-width: var(--tk-touch);
     min-height: var(--tk-touch);
   }
 }

@@ -3,7 +3,7 @@ tk-complaint-consent { display: block; min-width: 0; max-width: 100%; }
 /* Auf 320 px (SCRUM-455): lange Texte umbrechen statt die Box über den Rand zu schieben. Die Knöpfe stehen im Einwilligungsbereich
    (tk-consent-panel) bewusst nicht unter dessen Umbruch-Regel; hier gilt deshalb eine eigene. */
 tk-complaint-consent p, tk-complaint-consent h3, tk-complaint-consent summary { overflow-wrap: anywhere; }
-tk-complaint-consent .actions .tk-button { max-width: 100%; white-space: normal; line-height: var(--tk-leading-snug); text-align: left; }
+tk-complaint-consent .actions .tk-button { flex-shrink: 1; max-width: 100%; white-space: normal; line-height: var(--tk-leading-snug); text-align: left; }
 tk-complaint-consent .addon { display: grid; gap: var(--tk-space-2); padding-top: var(--tk-space-3); border-top: 1px solid var(--tk-line); }
 tk-complaint-consent h3 { margin: 0; font-size: var(--tk-text-md); }
 tk-complaint-consent p { margin: 0; }

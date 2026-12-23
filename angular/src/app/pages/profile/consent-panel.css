@@ -12,8 +12,7 @@ tk-consent-panel .consent {
 /* Lange Beschriftungen umbrechen statt über den Rand zu ragen (Handy, 360 px). .tk-button: gewinnt wie bisher gegen
    die Knopf-Größe (SCRUM-459). */
 tk-consent-panel .consent button.tk-button:not(:where(tk-health-reasons-task, tk-complaint-consent, tk-dialog > dialog > .panel > header) *) {
-  max-width: 100%;
-  white-space: normal;
+  flex-shrink: 1;
   line-height: var(--tk-leading-snug);
   text-align: left;
   padding-block: var(--tk-space-2);

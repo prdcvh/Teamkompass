@@ -8,11 +8,12 @@ import { SessionService } from '../../core/auth/session.service';
 import { ThemeService } from '../../core/device/theme.service';
 import { seasonStartYear } from '../../core/shared/season';
 import { Icon } from '../../ui/icon/icon';
+import { Switch } from '../../ui/switch/switch';
 
 /** Desktop-Navigation (Figma „Sidebar“, 240 px). */
 @Component({
   selector: 'tk-sidebar',
-  imports: [RouterLink, RouterLinkActive, Icon],
+  imports: [RouterLink, RouterLinkActive, Icon, Switch],
   templateUrl: './sidebar.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
