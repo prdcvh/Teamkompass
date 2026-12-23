@@ -176,7 +176,7 @@
         </select>
       </label>
       <div class="grid">
-        @if (profiles().length > 0) {
+        @if (profiles().length > 0 && modules.isVisible('opponents')) {
           <div class="field">
             <label class="tk-label">
               Gegnerprofil

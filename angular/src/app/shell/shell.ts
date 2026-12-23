@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { LayoutService } from '../core/shell/layout.service';
-import { MORE_GROUPS, PRIVACY_ITEM } from '../core/shell/navigation';
+import { CUSTOMIZE_ITEM, MORE_GROUPS, PRIVACY_ITEM } from '../core/shell/navigation';
 import { showsNavigation } from '../core/auth/role';
 import { SessionService } from '../core/auth/session.service';
 import { RsvpService } from '../core/rsvp/rsvp.service';
@@ -62,7 +62,7 @@ export class Shell {
   /** Aktiv, wenn die aktuelle Seite nur über „Mehr“ erreichbar ist. */
   protected moreActive(): boolean {
     const url = this.router.url;
-    return [...MORE_GROUPS.flatMap((group) => group.items), PRIVACY_ITEM].some(
+    return [...MORE_GROUPS.flatMap((group) => group.items), PRIVACY_ITEM, CUSTOMIZE_ITEM].some(
       (item) => url === item.path || url.startsWith(`${item.path}/`),
     );
   }

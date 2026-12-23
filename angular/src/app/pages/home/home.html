@@ -35,6 +35,23 @@
       <!-- Wenn-dann-Regeln (SCRUM-195): automatische Hinweise mit Protokoll. -->
       <tk-alerts-panel />
 
+      @if (loadWatch().length > 0) {
+        <tk-card>
+          <div class="panel" data-testid="home-load-watch">
+            <h2>Belastung im Blick</h2>
+            <ul class="load-watch">
+              @for (entry of loadWatch(); track entry.player.id) {
+                <li>
+                  <a [routerLink]="['/profile', entry.player.id]">{{ entry.player.name }}</a>
+                  <span class="load-level" [attr.data-status]="entry.risk.status">{{ entry.risk.level }}</span>
+                  <small>{{ entry.line }}</small>
+                </li>
+              }
+            </ul>
+          </div>
+        </tk-card>
+      }
+
       <app-home-ranking [mobile]="mobile()" />
 
       <tk-card>
@@ -160,5 +177,11 @@
         </tk-card>
       </div>
     }
+
+    <a class="customize" routerLink="/anpassung">
+      <span class="customize-icon"><tk-icon name="edit" /></span>
+      App anpassen
+      <tk-icon name="chevron-right" />
+    </a>
   }
 </section>

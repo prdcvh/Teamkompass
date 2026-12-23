@@ -68,6 +68,7 @@ core/            fachliche Logik und Dienste, nur Fachordner (keine losen Dateie
   export/        Export und Datei-Ausgabe
   firebase/      Datenbankzugriff, eine Zugriffsklasse je Thema (+ types.ts)
   lineup/        Spielfeld/Formationen, automatische Aufstellung, Startelf
+  modules/       optionale App-Module: persönliche Auswahl je Trainer und Team (Seite „Anpassung“)
   opponents/     Gegnerprofile
   player/        Spieler-Modell, Kaderliste, Kader-Dienst
   profile/       Spielerprofil und Profilbericht

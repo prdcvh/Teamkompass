@@ -11,7 +11,7 @@
 
   <p class="group">Mannschaft</p>
   <ul class="main">
-    @for (item of items; track item.path) {
+    @for (item of items(); track item.path) {
       <li>
         <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page">
           <tk-icon [name]="item.icon" />
@@ -47,6 +47,12 @@
       <a [routerLink]="privacy.path" routerLinkActive="active" ariaCurrentWhenActive="page">
         <tk-icon [name]="privacy.icon" />
         {{ privacy.label }}
+      </a>
+    </li>
+    <li>
+      <a [routerLink]="customize.path" routerLinkActive="active" ariaCurrentWhenActive="page">
+        <tk-icon [name]="customize.icon" />
+        {{ customize.label }}
       </a>
     </li>
     <li>

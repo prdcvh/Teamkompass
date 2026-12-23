@@ -3,6 +3,7 @@ import { SessionService } from '../../core/auth/session.service';
 import { formatDate } from '../../core/events/event';
 import { type PathView, confirmedSummary, progressText } from '../../core/learning/learning-path';
 import { LearningService } from '../../core/learning/learning.service';
+import { AppModulesService } from '../../core/modules/app-modules.service';
 import type { Player } from '../../core/player/player';
 
 /**
@@ -44,12 +45,14 @@ import type { Player } from '../../core/player/player';
 export class LearningSummary {
   private readonly learning = inject(LearningService);
   private readonly role = inject(SessionService).role;
+  private readonly modules = inject(AppModulesService);
 
   readonly player = input.required<Player>();
 
   protected readonly formatDate = formatDate;
   protected readonly progressText = progressText;
-  private readonly allowed = computed(() => ['trainer', 'player', 'parent'].includes(this.role() ?? ''));
+  /** Lernpfade gehören zum Modul „Wissen“; der Trainer kann es für sich ausblenden (SCRUM-479). */
+  private readonly allowed = computed(() => ['trainer', 'player', 'parent'].includes(this.role() ?? '') && this.modules.isVisible('knowledge'));
   protected readonly visible = computed(() => this.allowed() && this.learning.load() === 'ready' && this.learning.paths().length > 0);
   protected readonly summary = computed(() => confirmedSummary(this.learning.paths(), this.learning.progressOf(this.player().id)));
 

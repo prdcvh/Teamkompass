@@ -6,7 +6,7 @@
     }
     <span class="text"><strong>{{ team.title() || team.name() }}</strong></span>
   </div>
-  @for (group of groups; track group.title) {
+  @for (group of groups(); track group.title) {
     <section>
       <h3>{{ group.title }}</h3>
       <ul>
@@ -51,6 +51,13 @@
         <a [routerLink]="privacy.path" (click)="closed.emit()">
           <span class="icon"><tk-icon [name]="privacy.icon" /></span>
           <span class="text"><strong>{{ privacy.label }}</strong></span>
+          <tk-icon name="chevron-right" />
+        </a>
+      </li>
+      <li>
+        <a [routerLink]="customize.path" (click)="closed.emit()">
+          <span class="icon"><tk-icon [name]="customize.icon" /></span>
+          <span class="text"><strong>{{ customize.label }}</strong></span>
           <tk-icon name="chevron-right" />
         </a>
       </li>
