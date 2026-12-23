@@ -1,7 +1,11 @@
 # Reife-Kompass: Methoden, Quellen, Grenzen (SCRUM-251)
 
-**Methodenversion 1.0** · Stand 10.11.2026 · gilt für `angular/src/app/core/records/maturity.ts`
-(`MATURITY_METHOD_VERSION`), `bio-banding.ts` und die Folgetickets des Epics SCRUM-250.
+**Methodenversion 1.1** · Stand 22.12.2026 · gilt für `angular/src/app/core/records/maturity.ts`
+(`MATURITY_METHOD_VERSION`), `maturity-comparison.ts`, `bio-banding.ts` und die Folgetickets des Epics SCRUM-250.
+
+Änderung 1.1 (SCRUM-386): Die Einordnung mit festen Grenzen 85/95 % entfällt; an ihre Stelle tritt der Vergleich
+innerhalb der Mannschaft (§4a). Die Rechnung des Anteils (%PAH) ist unverändert. Nach der Regel unten wäre eine
+neue Aussage eigentlich „2.0“; die Versionsnummer 1.1 ist die Vorgabe des Tickets.
 
 Dieses Dokument ist die fachliche Grundlage, gegen die der vorhandene Rechner (SCRUM-190) geprüft wurde.
 Es baut keinen zweiten Rechner. Jede Änderung an Formel, Tabelle, Grenzen oder Regeln unten erhöht die
@@ -15,7 +19,7 @@ Kurzfassung:
 | Khamis–Roche-Tabelle | alle 224 Koeffizienten = erratum-korrigierte Abschrift (UW MSK, 2007 nach Erratum 1995 korrigiert); Beispielrechnung Cumming 2017 exakt getroffen. Original und Erratum selbst **nicht geprüft** (Verlag gesperrt). |
 | Einheiten, Dezimalalter | korrekt (exakte Zoll-/Pfund-Definition, Tage/365,25, Schaltjahre richtig). |
 | Auswahl der Tabellenzeile | nächstes halbes Jahr wie UW-Rechner und matuR; Regel des Originals **nicht geprüft**; führt zu sichtbaren Stufen (bis ca. 2 cm) im Verlauf. Kein Sperrgrund. |
-| Kategorien „spät / im Schnitt / früh“ (< 85 / 85–95 / > 95 %) | **nicht belegt als Reifetempo.** %PAH ohne Altersbezug beschreibt den Reifestand, nicht früh/spät. Entscheidungsvorlage in Abschnitt 4. Bestehende PO-Entscheidung vom 02.11.2026 bleibt bis dahin unverändert in der App. |
+| Kategorien „spät / im Schnitt / früh“ (< 85 / 85–95 / > 95 %) | **entfallen** (PO 22.12.2026): nicht belegt als Reifetempo (§4). Stattdessen „im Vergleich zur Mannschaft früher / ähnlich / später“ (§4a), weil die Referenztabelle von Bayer & Bayley nicht belastbar zu beschaffen war. |
 | Moore 2015 | nicht umsetzen. Jungen-Sitzhöhe-Konstante widersprüchlich (−8,128741 / −8,125741), Original nicht frei zugänglich → **Sperrgrund**; außerdem fehlt die Sitzhöhe in der App. |
 | Mirwald 2002 | nicht umsetzen (kein Zusatznutzen, mehr Messaufwand, bekannte Verzerrung). |
 | Automatische PHV-Einordnung | bleibt **aus**. |
@@ -166,8 +170,104 @@ Reifestand** bilden, nicht Früh-/Spätreifende benennen. Für die Grenzen als R
 - **D – unverändert lassen.** Dann sollte die Karte mindestens sagen, dass „früh/spät“ hier nur heißt „mehr
   bzw. weniger als 85/95 % der erwarteten Größe“, unabhängig vom Alter.
 
-Bis zur Entscheidung bleibt die App unverändert (Option D ohne Zusatztext). Umsetzung von A, C oder D-Text:
-eigenes kleines Ticket, Methodenversion 1.1 (A, D) bzw. 2.0 (C).
+**Entscheidung:** PO 17.11.2026: Ziel ist C. PO 22.12.2026 (SCRUM-386): „Im Internet suchen; wenn nichts zu
+finden ist, innerhalb der Mannschaft vergleichen.“ Die Suche blieb ohne belastbare Tabelle → umgesetzt ist §4a.
+
+## 4a. Einordnung im Vergleich zur Mannschaft (SCRUM-386)
+
+Code: `angular/src/app/core/records/maturity-comparison.ts` (Rechnung) und `maturity-comparison.service.ts`
+(Laden). Nichts davon wird gespeichert.
+
+### Suche nach der Referenztabelle (22.12.2026)
+
+Gesucht wurden Mittelwert **und** Standardabweichung von %PAH je Alter (Bayer & Bayley 1959 bzw. Berkeley Growth
+Study), für Jungen und Mädchen, als gedruckte Zahlen: Websuche (Originaltabelle, Sekundärartikel, Dissertationen,
+R-/Programmcode, Premier-League-Unterlagen) und Volltexte.
+
+| Gelesen | Ergebnis |
+| --- | --- |
+| Sweeney, MacNamara, Taylor, Lundberg 2024, Int J Sports Sci Coaching, https://doi.org/10.1177/17479541241277661 | Berkeley-, britische und schwedische Werte nur als **Säulendiagramm**, nur Jungen, nur ganze Jahre. Nennt: Berkeley-Stichprobe klein (ab 12 J. 24 Jungen), Streuungen viel kleiner als in neueren Daten; je nach Referenz werden rund 39 % der Spieler anders eingeordnet. |
+| Hill et al. 2020 (Quelle in §8) | nutzt Berkeley-Werte, druckt **keine** Tabelle |
+| Sci Rep 2017, https://doi.org/10.1038/s41598-017-16996-w | Berkeley-Werte nur als Punktwolke |
+| matuR (CRAN-Handbuch) | keine z-Werte |
+| Bayer & Bayley 1959 (Originalbuch) | nicht zugänglich (nur Katalogeinträge) |
+
+Werte aus Diagrammen abzulesen wäre Schätzen; keine Zahl wurde übernommen.
+
+### Verfahren
+
+In einem Satz: **Der Anteil eines Spielers wird mit dem verglichen, was die anderen Spieler der Mannschaft in
+seinem Alter typischerweise haben.**
+
+1. **Vergleichsgruppe:** nur *andere* Spieler (nie er selbst), gleiches Geschlecht, Einwilligung „erteilt“, 12 bis
+   15 Jahre, Angaben vollständig, Wert belastbar nach §7a (nicht älter als 90 Tage, kein Widerspruch), höchstens
+   2 Jahre Altersabstand.
+2. **Mindestgröße: 8** andere Spieler. Darunter nur die Prozentzahl und „zu wenige Vergleichswerte: N von
+   mindestens 8“. Aus weniger Werten lassen sich Mitte und Streuung nicht brauchbar bestimmen.
+3. **Alter herausrechnen:** Zunahme je Lebensjahr = Median der Steigungen aller Paare von Vergleichsspielern
+   (Theil-Sen; Paare unter 0,25 Jahren Abstand zählen nicht), begrenzt auf 0 bis 5 Punkte; sind alle gleich alt,
+   2,5. Jeder Vergleichswert wird damit auf das Alter des Spielers umgerechnet.
+4. **Üblicher Wert** = Median der umgerechneten Werte. **Streuung** = 1,4826 × Median der Abweichungen davon (das
+   entspricht bei normal verteilten Werten der Standardabweichung), **mindestens 3 Prozentpunkte** – kleinere
+   Unterschiede liegen im Fehlerbereich der Khamis-Roche-Formel (±5,3 cm ≈ ±3 Punkte, §3.5).
+5. Abstand zum üblichen Wert (auf 0,1 gerundet) größer als die Streuung → „früher“, kleiner als minus Streuung →
+   „später“, sonst „ähnlich“. Das entspricht der vom PO genannten Grenze ±1.
+
+Median statt Mittelwert: Ein einzelner Ausreißer (z. B. Tippfehler bei einer Elterngröße) verschiebt die
+Grundlage kaum.
+
+### Rechenbeispiele
+
+Acht andere Spieler, alle 13,0 Jahre, Anteile 86 · 86,5 · 87 · 87,5 · 87,5 · 88 · 88,5 · 89:
+
+- üblich (Median) 87,5 %; Abweichungen 1,5 · 1 · 0,5 · 0 · 0 · 0,5 · 1 · 1,5, Median 0,75 → Streuung 1,1 → es gilt
+  die Untergrenze 3.
+- 90,5 % → „ähnlich“ (genau 3 darüber), 90,6 % → „früher“, 84,4 % → „später“.
+- Dieselbe Mannschaft, aber ein Wert 99,9 statt eines weiteren 87,5 (neun andere): üblicher Wert ändert sich um
+  höchstens 0,5 Punkte.
+
+Älterer Spieler: Legt die Mannschaft 3,5 Punkte je Jahr zu (84 % mit 12 J.), ist für einen 14-Jährigen 91 % üblich.
+91 % sind dann „ähnlich“, obwohl sie höher sind als bei jedem Jüngeren. Der erfundene Junge aus §4 bleibt von 12 bis
+15 „ähnlich“ (Test vorhanden).
+
+### Prüfung mit simulierten Kadern
+
+Je 3000 erfundene Kader. Angenommene Wirklichkeit (**nur für diese Prüfung, keine Referenzwerte**, nicht in der
+App): Anteil bei 12/13/14/15/16 J. im Mittel Jungen 84 / 87,3 / 91 / 94,6 / 97 % (Streuung 2,4–3,9), Mädchen
+92 / 95 / 97,5 / 98,8 / 99,5 % (Streuung 3,3–0,8), dazu 1,2 Punkte Messrauschen. „Durchschnittlich“ = höchstens
+0,5 Streuungen vom Mittel, „klar abweichend“ = mehr als 1,5.
+
+| Jungen: Spieler / Altersspanne | Durchschnittliche falsch „früher/später“ | bis 1 Streuung falsch | klar Abweichende erkannt |
+| --- | --- | --- | --- |
+| 9 / 1 J. | 14 % | 22 % | 88 % |
+| 10 / 2 J. | 16 % | 23 % | 88 % |
+| 15 / 1 J. | 9 % | 18 % | 91 % |
+| 15 / 2 J. | 11 % | 20 % | 91 % |
+| 20 / 2 J. | 9 % | 18 % | 91 % |
+
+Mädchen (15 Spielerinnen, 1–2 J.): 5–6 % der durchschnittlichen falsch, aber nur rund 59 % der klar abweichenden
+erkannt (nah an 100 % ist kaum Unterschied möglich). Ins Gegenteil verkehrt wurde eine klare Abweichung
+praktisch nie (höchstens 0,1 %).
+
+### Grenzen
+
+- **Relativ, nicht absolut:** „ähnlich“ heißt ähnlich wie diese Mannschaft. Sind viele Spieler früh entwickelt
+  (in Auswahlmannschaften häufig), gilt ein früher Spieler als „ähnlich“ und ein durchschnittlicher als „später“.
+- Die Einordnung kann sich ändern, ohne dass sich beim Spieler etwas ändert (Kader, neue Messungen der anderen).
+- Auch durchschnittliche Spieler werden gelegentlich „früher“ oder „später“ genannt (Tabelle oben) – bei kleinen
+  Gruppen öfter.
+- Die Elterngrößen und die Formel haben Fehler (§3.5, §7); die Karte zeigt die Fehlerbreite und weist darauf hin,
+  wenn die Einordnung darin auch anders ausfallen könnte.
+- Kein medizinischer Befund, keine Aussage über Leistung oder Talent.
+- Die 8, die 3 Punkte und die 2 Jahre sind **eigene Festlegungen** auf Grundlage der Simulation, nicht aus einer
+  Studie.
+
+### Wer sieht das, was wird geladen
+
+Nur Trainer und Medizin (dieselben, die die Angaben anderer Spieler lesen dürfen; `firestore.rules` unverändert).
+Spieler, Eltern und Scouts sehen weiterhin keine Reife-Angaben. Angezeigt wird die Anzahl der Vergleichsspieler,
+nie deren Werte oder Namen. Die Werte werden erst beim Öffnen eines Profils mit belastbarem Wert einmalig gelesen
+(kein Abo), höchstens 10 Minuten im Arbeitsspeicher behalten und bei Abmeldung oder Teamwechsel verworfen.
 
 ## 5. Moore 2015 und Mirwald 2002
 
@@ -227,7 +327,7 @@ Belastungsstufe, Hinweise oder Bio-Banding ein. Deshalb bleibt die Methodenversi
   keine Normalpopulation.
 - **Mädchen:** eigene Tabelle, aber früherer Wachstumsschub; im Bereich 12–15 J. sind viele Mädchen schon
   nach PHV, %PAH liegt hoch und unterscheidet wenig. Moore-Mädchen: kein brauchbares Fenster in der Validierung.
-  Grenzen von Jungen dürfen nicht auf Mädchen übertragen werden.
+  Jungen und Mädchen werden deshalb nie miteinander verglichen (§4a).
 - **Früh-/Spätreifende:** gerade für sie sind die Verfahren am ungenauesten (Offset-Formeln ziehen Richtung
   Durchschnitt; Khamis–Roche mit großem Fehler). Eine Einordnung am Rand ist am unsichersten.
 - **Elterngrößen:** Das Verfahren braucht die leiblichen Eltern. Selbst angegebene Größen sind oft zu groß;
@@ -245,7 +345,7 @@ Code: `angular/src/app/core/records/maturity-assessment.ts`.
 | kein Wert (Geschlecht, Einverständnis, Elterngrößen, Messung fehlen) | „nicht eingeordnet“ + konkreter Grund; Wachstumskurve unabhängig davon |
 | jüngster Wert älter als 90 Tage (§6) | Wert mit Datum, „nicht eingeordnet – Messung veraltet“ |
 | Widerspruch zum jüngsten Wert | Wert mit Datum, „Einordnung unsicher – prüfen“ + jede Ursache einzeln; keine Mehrheit, kein Mittelwert |
-| sonst | Einordnung nach §4 (PO-Entscheidung, bis SCRUM-386 Option D) |
+| sonst | Einordnung im Vergleich zur Mannschaft (§4a) – oder bei zu kleiner Vergleichsgruppe nur die Zahl mit Grund |
 
 Widersprüche: jüngste Messung zur Prüfung markiert (SCRUM-253); Größe gegenüber der Nachbarmessung um ≥ 0,4 cm
 gesunken oder > 20 cm/Jahr gestiegen (SCRUM-254); Reifestand gegenüber dem vorigen Wert um **≥ 1,5 Prozentpunkte**
@@ -281,7 +381,8 @@ Geprüft = Inhalt am 10.11.2026 selbst eingesehen; nicht geprüft = nicht zugän
 | Monasterio X et al. Estimating maturity status in elite youth soccer players: evaluation of methods. MSSE 2024;56(6):1124–1133, https://doi.org/10.1249/MSS.0000000000003405 | Zusammenfassung geprüft (Forschungsportal Bath); Volltext nicht abrufbar |
 | Hill M, Scott S, Malina RM, McGee D, Cumming SP. Relative age and maturation selection biases in academy football. J Sports Sci 2020;38(11–12):1359–1367, https://doi.org/10.1080/02640414.2019.1649524 | geprüft (Autorenmanuskript, Leeds Beckett, CC BY-NC) |
 | MacMaster C, Portas M et al. The effect of bio-banding on the anthropometric, physical fitness and functional movement characteristics of academy soccer players. PLoS ONE 2021, https://doi.org/10.1371/journal.pone.0260136 | geprüft (Messprotokoll, Messfehler) |
-| Bayer LM, Bayley N. Growth diagnosis. 1959 (Referenz für z-Werte) | **nicht geprüft** (nicht zugänglich) |
+| Bayer LM, Bayley N. Growth diagnosis. 1959 (Referenz für z-Werte) | **nicht geprüft** (nicht zugänglich, erneute Suche 22.12.2026, §4a) |
+| Sweeney L, MacNamara Á, Taylor J, Lundberg T. Int J Sports Sci Coaching 2024, https://doi.org/10.1177/17479541241277661 (Vergleich von Referenzwerten) | geprüft am 22.12.2026 (Autorenfassung, Maynooth University); Referenzwerte nur als Diagramm |
 | Mirwald RL et al. An assessment of maturity from anthropometric measurements. MSSE 2002;34(4):689–694 | nur über Kozieł & Malina 2018 |
 | Epstein LH et al. 1995 (Korrektur selbst angegebener Elterngrößen) | nur über Hill et al. 2020 |
 | J Sports Sci Med, Artikel 21-640, Tabelle 2 (−8,125741) | **nicht geprüft** (Verbindung abgebrochen), nur Suchergebnis |

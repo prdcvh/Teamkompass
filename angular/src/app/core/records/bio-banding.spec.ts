@@ -144,7 +144,7 @@ describe('Bio-Banding: veraltete oder unsichere Werte (SCRUM-389)', () => {
       const assessment = assessMaturity(data.measurements, birthdate, data.inputs, today);
       const result = suggestBioBanding([player('p', 'Pia')], new Map([['p', data]]), today);
       const entry = result.unclassified[0];
-      if (assessment.status === 'classified') {
+      if (assessment.status === 'usable') {
         expect(entry).toBeUndefined();
         expect(result.groups.flatMap((group) => group.players.map((member) => member.id))).toEqual(['p']);
       } else {

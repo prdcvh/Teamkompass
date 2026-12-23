@@ -1,12 +1,14 @@
 /**
  * Entwicklungsansicht der Teamanalyse (SCRUM-258): Spieler, Einsatzminuten und Verfügbarkeit je Geburtsquartal und
- * Reifegruppe nebeneinander. Reine Rechenfunktionen ohne Angular; es wird nichts gespeichert und nichts zurückgeschrieben.
+ * Reife im Team-Vergleich nebeneinander. Reine Rechenfunktionen ohne Angular; es wird nichts gespeichert und nichts zurückgeschrieben.
  *
  * Grundsätze (Ticket):
- * - Geburtsquartal und Reifegruppe sind zwei getrennte Achsen. Nichts hier leitet aus dem einen das andere ab.
- * - Die Reifegruppe kommt ausschließlich aus {@link assessMaturity} (SCRUM-256) mit den Angaben aus
- *   {@link maturityInputsForCalculation} (SCRUM-252, Widerruf). Nur `classified` ergibt eine Gruppe. Veraltete, unsichere,
- *   nicht berechenbare, widerrufene und nicht geladene Fälle landen in „nicht eingeordnet“ – mit Grund, nie in einer Gruppe.
+ * - Geburtsquartal und Reife sind zwei getrennte Achsen. Nichts hier leitet aus dem einen das andere ab.
+ * - Der Reifewert kommt ausschließlich aus {@link assessMaturity} (SCRUM-256) mit den Angaben aus
+ *   {@link maturityInputsForCalculation} (SCRUM-252, Widerruf). Nur `usable` wird mit der Mannschaft verglichen
+ *   ({@link compareWithTeam}, SCRUM-386; die Grundlage ist immer der ganze Kader, auch bei Jahrgangsfilter). Veraltete,
+ *   unsichere, nicht berechenbare, widerrufene und nicht geladene Fälle sowie zu kleine Vergleichsgruppen landen in
+ *   „nicht eingeordnet“ – mit Grund, nie in einer Gruppe.
  * - Historische Zeiträume: Der Reifestand wird nie gespeichert. Rekonstruierbar ist er nur, wenn die Angaben (Geschlecht,
  *   Elterngröße) nachweislich schon zum Ende des Zeitraums vorlagen (`updatedAt` des Dokuments, es kennt nur den
  *   LETZTEN Speicherstand) und keine verwendete Messung danach korrigiert wurde. Sonst heißt es ausdrücklich „keine
@@ -19,16 +21,17 @@ import { type Player, isConsentRevoked } from '../player/player';
 import type { Rating } from '../ratings/rating';
 import { isIsoDate } from '../shared/dates';
 import { type BioBandingData } from '../records/bio-banding';
-import { type MaturityBand, hasMaturityData, maturityInputsForCalculation } from '../records/maturity';
+import { decimalAge, hasMaturityData, inMaturityAgeRange, maturityInputsForCalculation } from '../records/maturity';
 import { assessMaturity } from '../records/maturity-assessment';
+import { type ComparisonValue, TEAM_STANDING_LABELS, type TeamStanding, compareWithTeam, tooFewText } from '../records/maturity-comparison';
 import type { Quarter } from './analysis';
 import { countedSchedule } from './counted-sessions';
 
 export type DevelopmentQuarter = Quarter | 'unknown';
-export type DevelopmentGroup = MaturityBand | 'unclassified';
+export type DevelopmentGroup = TeamStanding | 'unclassified';
 
 export const DEVELOPMENT_QUARTERS: readonly DevelopmentQuarter[] = ['Q1', 'Q2', 'Q3', 'Q4', 'unknown'];
-export const DEVELOPMENT_GROUPS: readonly DevelopmentGroup[] = ['late', 'average', 'early', 'unclassified'];
+export const DEVELOPMENT_GROUPS: readonly DevelopmentGroup[] = ['later', 'similar', 'earlier', 'unclassified'];
 
 export const QUARTER_LABELS: Readonly<Record<DevelopmentQuarter, string>> = {
   Q1: 'Q1 (Jan–Mär)',
@@ -39,9 +42,7 @@ export const QUARTER_LABELS: Readonly<Record<DevelopmentQuarter, string>> = {
 };
 
 export const GROUP_LABELS: Readonly<Record<DevelopmentGroup, string>> = {
-  late: 'spät entwickelt',
-  average: 'im Schnitt',
-  early: 'früh entwickelt',
+  ...TEAM_STANDING_LABELS,
   unclassified: 'nicht eingeordnet',
 };
 
@@ -51,7 +52,7 @@ export const GROUP_LABELS: Readonly<Record<DevelopmentGroup, string>> = {
  */
 export const SMALL_GROUP_BELOW = 5;
 
-export type UnclassifiedReason = 'revoked' | 'load-failed' | 'no-inputs' | 'no-history' | 'not-calculated' | 'stale' | 'uncertain';
+export type UnclassifiedReason = 'revoked' | 'load-failed' | 'no-inputs' | 'no-history' | 'not-calculated' | 'stale' | 'uncertain' | 'too-few';
 
 export const UNCLASSIFIED_REASON_TEXT: Readonly<Record<UnclassifiedReason, string>> = {
   revoked: 'Einwilligung widerrufen (wird nicht berechnet)',
@@ -61,6 +62,7 @@ export const UNCLASSIFIED_REASON_TEXT: Readonly<Record<UnclassifiedReason, strin
   'not-calculated': 'es fehlen Angaben oder eine passende Messung',
   stale: 'letzte Messung veraltet (älter als 90 Tage)',
   uncertain: 'Einordnung unsicher (Widerspruch in den Daten)',
+  'too-few': 'zu wenige Vergleichswerte in der Mannschaft',
 };
 
 /** Daten je Spieler: `null` = konnten nicht geladen werden. Angaben und Messungen wie im Bio-Banding. */
@@ -74,12 +76,15 @@ export interface DevelopmentFilter {
   readonly cohort: string;
 }
 
-export interface Classification {
-  readonly group: DevelopmentGroup;
-  readonly reason: UnclassifiedReason | null;
-  /** Genauer Hinweis zum Grund (z. B. Datum), sonst ''. */
-  readonly detail: string;
-}
+/** Belastbarer Reifewert eines Spielers zum Stichtag oder der Grund, warum es keinen gibt. */
+export type Classification =
+  | { readonly value: ComparisonValue; readonly reason: null; readonly detail: '' }
+  | {
+      readonly value: null;
+      readonly reason: UnclassifiedReason;
+      /** Genauer Hinweis zum Grund (z. B. Datum), sonst ''. */
+      readonly detail: string;
+    };
 
 export function birthQuarter(birthdate: string): DevelopmentQuarter {
   if (!isIsoDate(birthdate)) return 'unknown';
@@ -90,14 +95,14 @@ export function birthYear(birthdate: string): string | null {
   return isIsoDate(birthdate) ? birthdate.slice(0, 4) : null;
 }
 
-const unclassified = (reason: UnclassifiedReason, detail = ''): Classification => ({ group: 'unclassified', reason, detail });
+const unclassified = (reason: UnclassifiedReason, detail = ''): Classification => ({ value: null, reason, detail });
 
 /**
- * Reifegruppe eines Spielers zum Stichtag `min(Ende des Zeitraums, heute)`. Liegt das Ende in der Vergangenheit, gilt der
+ * Reifewert eines Spielers zum Stichtag `min(Ende des Zeitraums, heute)`. Liegt das Ende in der Vergangenheit, gilt der
  * damalige Stand (siehe Dateikopf), sonst der heutige.
  */
 export function classifyForPeriod(
-  player: Pick<Player, 'birthdate' | 'consentStatus'>,
+  player: Pick<Player, 'id' | 'birthdate' | 'consentStatus'>,
   data: DevelopmentPlayerData,
   periodEnd: string,
   today: string,
@@ -121,7 +126,9 @@ export function classifyForPeriod(
   }
 
   const assessment = assessMaturity(measurements, player.birthdate, inputs, reference);
-  if (assessment.status === 'classified' && assessment.band) return { group: assessment.band, reason: null, detail: '' };
+  if (assessment.status === 'usable' && assessment.latest && inputs.sex) {
+    return { value: { id: player.id, sex: inputs.sex, age: assessment.latest.age, percent: assessment.latest.percent }, reason: null, detail: '' };
+  }
   if (assessment.status === 'stale') return unclassified('stale');
   if (assessment.status === 'uncertain') return unclassified('uncertain');
   return unclassified('not-calculated', assessment.causes.join('; '));
@@ -205,8 +212,25 @@ export function developmentView(input: DevelopmentInput): DevelopmentResult {
   const reasons = new Map<UnclassifiedReason, { count: number; details: Set<string> }>();
   let classifiedCount = 0;
 
+  // Vergleichsgrundlage ist der ganze Kader (nicht nur der gewählte Jahrgang): nur mit erteilter Einwilligung und am
+  // Stichtag 12 bis 15 Jahre alt, wie im Profil.
+  const reference = filter.to < today ? filter.to : today;
+  const classifications = new Map(input.players.map((player) => [player.id, classifyForPeriod(player, input.data.get(player.id) ?? null, filter.to, today)]));
+  const members = input.players
+    .filter((player) => player.consentStatus === 'granted' && inMaturityAgeRange(decimalAge(player.birthdate, reference)))
+    .map((player) => classifications.get(player.id)!.value)
+    .filter((value): value is ComparisonValue => value !== null);
+
   for (const player of players) {
-    const classification = classifyForPeriod(player, input.data.get(player.id) ?? null, filter.to, today);
+    const classification = classifications.get(player.id)!;
+    let group: DevelopmentGroup = 'unclassified';
+    let reason = classification.reason;
+    let detail = classification.detail;
+    if (classification.value) {
+      const comparison = compareWithTeam(classification.value, members);
+      if (comparison.kind === 'compared') group = comparison.standing;
+      else [reason, detail] = ['too-few', tooFewText(comparison)];
+    }
     let minutes = 0;
     let hasMinutes = false;
     let missed = 0;
@@ -219,17 +243,17 @@ export function developmentView(input: DevelopmentInput): DevelopmentResult {
       }
       if (rating.attendance === 'absent' || rating.attendance === 'excluded') missed += 1;
     }
-    const acc = cell(birthQuarter(player.birthdate), classification.group);
+    const acc = cell(birthQuarter(player.birthdate), group);
     acc.players += 1;
     acc.minutes += minutes;
     if (hasMinutes) acc.playersWithMinutes += 1;
     acc.missedGames += missed;
     acc.gameSlots += games.length;
-    if (classification.group === 'unclassified') {
-      const entry = reasons.get(classification.reason!) ?? { count: 0, details: new Set<string>() };
+    if (group === 'unclassified') {
+      const entry = reasons.get(reason!) ?? { count: 0, details: new Set<string>() };
       entry.count += 1;
-      if (classification.reason === 'no-history' && classification.detail) entry.details.add(classification.detail);
-      reasons.set(classification.reason!, entry);
+      if ((reason === 'no-history' || reason === 'too-few') && detail) entry.details.add(detail);
+      reasons.set(reason!, entry);
     } else {
       classifiedCount += 1;
     }

@@ -1,10 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { Button } from '../../ui/button/button';
 import { Disclosure } from '../../ui/disclosure/disclosure';
 import { EmptyState } from '../../ui/empty-state/empty-state';
 import { InfoButton } from '../../ui/info-button/info-button';
 import { formatDate } from '../../core/shared/dates';
-import { MATURITY_BAND_NOTE } from '../../core/records/maturity-note';
-import { MATURITY_BAND_LABELS, type MaturityBand, percentText } from '../../core/records/maturity';
+import { percentText } from '../../core/records/maturity';
+import { COMPARISON_MIN_OTHERS, COMPARISON_MIN_SPREAD_POINTS, TEAM_COMPARISON_NOTE, standingFor, teamStandingText, tooFewText } from '../../core/records/maturity-comparison';
+import type { ComparisonResult } from '../../core/records/maturity-comparison.service';
 import { MATURITY_STALE_DAYS, type MaturityAssessment, pahSentence } from '../../core/records/maturity-assessment';
 
 /** Hinweis neben dem Wert: so sollen Trainer ihn lesen (keine Umrechnung der Noten). */
@@ -15,6 +17,7 @@ export const MATURITY_GRADES_HINT =
 export const MATURITY_HELP_LINES: readonly string[] = [
   'Anteil an der geschätzten Erwachsenengröße (Fachwort %PAH): heutige Größe geteilt durch die geschätzte Größe als Erwachsener. Beispiel: 166 cm von geschätzt 181 cm sind etwa 91,7 %.',
   'Wachstumsspitze (Fachwort PHV): die Zeit, in der ein Jugendlicher am stärksten in die Höhe wächst. Die App erkennt sie nicht automatisch.',
+  `Einordnung: im Vergleich zur Mannschaft früher, ähnlich oder später. Verglichen wird nur mit anderen Spielern mit gleichem Geschlecht, dokumentierter Einwilligung und aktuellem Wert, und nur ab ${COMPARISON_MIN_OTHERS} solchen Spielern. Feste Prozentgrenzen gibt es nicht mehr.`,
   'Der Wert ist kein Knochenalter und kein genaues biologisches Alter. Er ersetzt keine ärztliche Untersuchung.',
   'Die Formel (Khamis & Roche) braucht Geschlecht, Größe und Gewicht vom selben Tag und die Größe beider leiblichen Eltern – die nur mit deren Einverständnis gespeichert wird. Ohne sie gibt es keinen Wert, die Wachstumskurve bleibt trotzdem nutzbar.',
   'Fehlerbreite: Bei 9 von 10 Kindern der Studiengruppe lag die geschätzte Erwachsenengröße höchstens etwa 5 cm (Jungen) bzw. 4 cm (Mädchen) daneben. Eine Sicherheit in Prozent für einen einzelnen Spieler gibt es nicht. Stimmen mehrere ähnliche Formeln überein, ist das kein zusätzlicher Beweis.',
@@ -32,24 +35,45 @@ export const MATURITY_HELP_LINES: readonly string[] = [
  */
 @Component({
   selector: 'tk-maturity-explanation',
-  imports: [Disclosure, EmptyState, InfoButton],
+  imports: [Button, Disclosure, EmptyState, InfoButton],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (assessment().latest; as last) {
-      <div class="maturity-now" [attr.data-status]="assessment().status" [attr.data-band]="assessment().band">
+      <div class="maturity-now" [attr.data-status]="assessment().status">
         <strong class="maturity-percent">{{ percent(last.percent) }}</strong>
         <span>der geschätzten Erwachsenengröße</span>
-        @if (assessment().band; as band) {
-          <span class="pill maturity-band" [attr.data-band]="band">{{ bandLabel(band) }}</span>
-        } @else {
+        @if (assessment().status !== 'usable') {
           <span class="pill maturity-status" data-tone="warning" data-test="maturity-status">{{ assessment().statusText }}</span>
+        } @else if (compared(); as team) {
+          <span class="pill maturity-standing" [attr.data-standing]="team.standing" data-test="maturity-standing">{{ standingText(team.standing) }}</span>
+        } @else if (tooFew()) {
+          <span class="pill maturity-status" data-test="maturity-status">keine Einordnung</span>
         }
       </div>
-      @if (assessment().band) {
-        <p class="muted maturity-band-note" data-test="maturity-band-note">{{ bandNote }}</p>
+      @if (assessment().status === 'usable') {
+        @if (compared(); as team) {
+          <div class="muted maturity-comparison" data-test="maturity-comparison">
+            <span>Verglichen mit {{ team.others }} anderen Spielern der Mannschaft.</span>
+            <tk-info topic="Wie wird verglichen?">
+              <p>Aus den Werten der anderen Spieler (gleiches Geschlecht, höchstens zwei Jahre Altersabstand) berechnet die App, was in der Mannschaft für dieses Alter üblich ist.</p>
+              <p>„früher“ oder „später“ heißt: weiter darüber oder darunter, als die anderen untereinander streuen, mindestens aber {{ minSpread }} Prozentpunkte. Sonst „ähnlich“. Der Spieler selbst zählt nicht zur Grundlage.</p>
+            </tk-info>
+          </div>
+          <p class="muted maturity-comparison-note" data-test="maturity-comparison-note">{{ comparisonNote }}</p>
+        } @else if (tooFew(); as team) {
+          <p class="muted" role="status" data-test="maturity-too-few">Keine Einordnung – {{ tooFewText(team) }}. Gezählt werden andere Spieler mit gleichem Geschlecht und ähnlichem Alter, dokumentierter Einwilligung, Angaben zu den Eltern und einer Messung aus den letzten 90 Tagen.</p>
+        } @else {
+          <p class="muted" role="status" data-test="maturity-comparing">Vergleich mit der Mannschaft wird geladen …</p>
+        }
+        @if (comparison()?.failed) {
+          <div class="muted" role="alert" data-test="maturity-comparison-failed">
+            <span>Von {{ comparison()!.failed }} Spielern konnten die Werte nicht geladen werden.</span>
+            <button tkButton size="sm" type="button" (click)="retry.emit()">Erneut versuchen</button>
+          </div>
+        }
       }
       <p class="muted" data-test="maturity-sentence">Stand {{ formatDate(last.date) }} · {{ sentence(last.heightCm, last.predictedAdultCm) }}</p>
-      @if (assessment().status !== 'classified') {
+      @if (assessment().status !== 'usable') {
         <div class="maturity-causes" role="status" data-test="maturity-causes">
           <strong>{{ assessment().status === 'uncertain' ? 'Warum die Einordnung unsicher ist:' : 'Warum keine Einordnung:' }}</strong>
           <ul>
@@ -63,7 +87,7 @@ export const MATURITY_HELP_LINES: readonly string[] = [
       @if (assessment().range; as range) {
         <!-- Kurzfassung sichtbar, Herleitung hinter „?“ (SCRUM-451). -->
         <div class="muted maturity-range" data-test="maturity-range">
-          <span>Fehlerbreite: ungefähr {{ percent(range.lowPercent) }} bis {{ percent(range.highPercent) }} – keine Sicherheitsangabe für diesen Spieler.@if (range.boundaries.length) { Die Grenze {{ boundariesText(range.boundaries) }} liegt in diesem Bereich – die Einordnung könnte auch anders ausfallen.}</span>
+          <span>Fehlerbreite: ungefähr {{ percent(range.lowPercent) }} bis {{ percent(range.highPercent) }} – keine Sicherheitsangabe für diesen Spieler.@if (rangeCrosses()) { In diesem Bereich könnte die Einordnung auch anders ausfallen.}</span>
           <tk-info topic="Wie entsteht die Fehlerbreite?">
             <p>Bei 9 von 10 Kindern der Studiengruppe lag die geschätzte Erwachsenengröße höchstens etwa {{ decimal(range.errorCm) }} cm daneben. Für diesen Wert hieße das ungefähr {{ percent(range.lowPercent) }} bis {{ percent(range.highPercent) }}. Das ist keine Sicherheitsangabe für diesen Spieler.</p>
           </tk-info>
@@ -80,7 +104,7 @@ export const MATURITY_HELP_LINES: readonly string[] = [
             <li>
               <div>
                 <strong>{{ formatDate(entry.point.date) }}</strong>
-                <p>{{ percent(entry.point.percent) }} · {{ entry.quality === 'flagged' ? 'Messung prüfen' : bandLabel(entry.point.band) }} · {{ ageText(entry.point.age) }} Jahre</p>
+                <p>{{ percent(entry.point.percent) }}{{ entry.quality === 'flagged' ? ' · Messung prüfen' : '' }} · {{ ageText(entry.point.age) }} Jahre</p>
               </div>
             </li>
           }
@@ -151,7 +175,7 @@ export const MATURITY_HELP_LINES: readonly string[] = [
       <span><strong>Wachstumsspitze (vor / um / nach):</strong> ordnet die App nicht automatisch ein – Anhaltspunkt ist die Wachstumskurve oben.</span>
       <tk-info topic="Warum keine Einordnung zur Wachstumsspitze?">
         <p>Ob ein Spieler vor, um oder nach seiner Wachstumsspitze steht, ordnet die App nicht automatisch ein – dafür gibt es keine geprüfte Regel. Anhaltspunkt ist die Wachstumskurve oben.</p>
-        <p>Das ist eine andere Frage als die Einordnung oben, die nur den Anteil an der geschätzten Erwachsenengröße beschreibt. Ein Zusatzmodell mit Sitzhöhe (Moore) ist nicht freigegeben.</p>
+        <p>Das ist eine andere Frage als die Einordnung oben, die nur den Anteil an der geschätzten Erwachsenengröße mit der Mannschaft vergleicht. Ein Zusatzmodell mit Sitzhöhe (Moore) ist nicht freigegeben.</p>
       </tk-info>
     </div>
   `,
@@ -162,6 +186,28 @@ export class MaturityExplanation {
   readonly hasInputs = input(false);
   /** Herkunft der Elterngrößen (SCRUM-303), als Zeile der Datengrundlage; leer = keine Zeile. */
   readonly parentBasis = input('');
+  /** Vergleich mit der Mannschaft (SCRUM-386); null, solange gelesen wird oder der Wert nicht belastbar ist. */
+  readonly comparison = input<ComparisonResult | null>(null);
+  readonly retry = output<void>();
+
+  protected readonly comparisonNote = TEAM_COMPARISON_NOTE;
+  protected readonly minSpread = COMPARISON_MIN_SPREAD_POINTS;
+  protected readonly standingText = teamStandingText;
+  protected readonly tooFewText = tooFewText;
+  protected readonly compared = computed(() => {
+    const comparison = this.comparison()?.comparison;
+    return comparison?.kind === 'compared' ? comparison : null;
+  });
+  protected readonly tooFew = computed(() => {
+    const comparison = this.comparison()?.comparison;
+    return comparison?.kind === 'too-few' ? comparison : null;
+  });
+  /** Läge der Spieler am Rand der Fehlerbreite in einer anderen Gruppe? */
+  protected readonly rangeCrosses = computed(() => {
+    const team = this.compared();
+    const range = this.assessment().range;
+    return !!team && !!range && this.assessment().status === 'usable' && [range.lowPercent, range.highPercent].some((value) => standingFor(value, team) !== team.standing);
+  });
 
   protected readonly gradesHint = MATURITY_GRADES_HINT;
   protected readonly formatDate = formatDate;
@@ -217,17 +263,7 @@ export class MaturityExplanation {
     return String(value).replace('.', ',');
   }
 
-  protected boundariesText(boundaries: readonly number[]): string {
-    return boundaries.map((value) => `${value} %`).join(' und ');
-  }
-
   protected ageText(age: number): string {
     return String(Math.floor(age * 10) / 10).replace('.', ',');
-  }
-
-  protected readonly bandNote = MATURITY_BAND_NOTE;
-
-  protected bandLabel(band: MaturityBand): string {
-    return MATURITY_BAND_LABELS[band];
   }
 }

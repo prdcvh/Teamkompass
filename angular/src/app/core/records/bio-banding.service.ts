@@ -6,8 +6,7 @@ import { isConsentRevoked } from '../player/player';
 import { SquadService } from '../player/squad.service';
 import { todayIso } from '../shared/dates';
 import { type BioBandingData, type BioBandingSuggestion, suggestBioBanding } from './bio-banding';
-import { maturityInputsFromDoc } from './maturity';
-import { growthMeasurementsFromDocs } from './measurement';
+import { readMaturityData } from './maturity-data';
 
 /**
  * Bio-Banding-Vorschlag (SCRUM-191) für die Gruppeneinteilung eines Trainings. Liest einmalig (nicht in Echtzeit) je
@@ -43,8 +42,7 @@ export class BioBandingService {
         .filter((player) => !isConsentRevoked(player))
         .map(async (player): Promise<[string, BioBandingData | null]> => {
           try {
-            const [doc, records] = await Promise.all([this.maturityApi.readMaturity(player.id), this.recordsApi.readPlayerRecords(player.id, 'measurements')]);
-            return [player.id, { inputs: maturityInputsFromDoc(doc), measurements: growthMeasurementsFromDocs(records, today) }];
+            return [player.id, await readMaturityData(this.maturityApi, this.recordsApi, player.id, today)];
           } catch (error) {
             console.error(error);
             return [player.id, null];

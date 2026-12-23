@@ -17,6 +17,7 @@ import {
   parseParentHeight,
 } from '../../core/records/maturity';
 import { assessMaturity } from '../../core/records/maturity-assessment';
+import { MaturityComparisonService } from '../../core/records/maturity-comparison.service';
 import { MaturityService } from '../../core/records/maturity.service';
 import { MeasurementsService } from '../../core/records/measurements.service';
 import { RecordsStateService } from '../../core/records/records-state.service';
@@ -57,7 +58,7 @@ interface Draft {
           <!-- Methode und Lesehilfe auf Abruf (SCRUM-451); Altersgrenze, Widerruf und fehlende Angaben bleiben sichtbar. -->
           <tk-info topic="So liest du den Reife-Kompass" data-test="maturity-help">
             <p class="maturity-source">
-              Methode: Khamis &amp; Roche (1994) aus Größe, Gewicht und Größe beider Eltern. Einordnung: unter 85 % spät entwickelt, 85–95 % im Schnitt, über 95 % früh entwickelt.
+              Methode: Khamis &amp; Roche (1994) aus Größe, Gewicht und Größe beider Eltern. Die Einordnung vergleicht nur innerhalb der Mannschaft.
             </p>
             <ul class="maturity-help-list">
               @for (line of helpLines; track $index) {
@@ -82,7 +83,7 @@ interface Draft {
             @if (!ageInRange()) {
               <p class="muted pad" data-test="maturity-age">Der Reifestand wird nur für Spieler von 12 bis 15 Jahren angezeigt.</p>
             } @else {
-              <tk-maturity-explanation [assessment]="assessment()" [hasInputs]="hasInputs()" [parentBasis]="parentBasis()" />
+              <tk-maturity-explanation [assessment]="assessment()" [hasInputs]="hasInputs()" [parentBasis]="parentBasis()" [comparison]="comparison()" (retry)="comparisons.retry()" />
             }
             @if (!ageInRange() && parentBasis()) {
               <p class="muted" data-test="maturity-parent-basis">Größe der Eltern – {{ parentBasis() }}.</p>
@@ -163,6 +164,7 @@ export class MaturityCard {
   private readonly records = inject(RecordsStateService);
   private readonly squad = inject(SquadService);
   private readonly measurements = inject(MeasurementsService);
+  protected readonly comparisons = inject(MaturityComparisonService);
 
   /** Schaltflächen zum Ändern anzeigen (Trainer-Profil); in der Medizin-Ansicht nur lesen. */
   readonly editable = input(true);
@@ -180,6 +182,15 @@ export class MaturityCard {
   private readonly calculationInputs = computed(() => maturityInputsForCalculation(this.service.inputs(), this.player()));
   /** Einordnung mit Datengrundlage, Unsicherheit und Widersprüchen (SCRUM-256); rechnet nur mit `calculationInputs`. */
   protected readonly assessment = computed(() => assessMaturity(this.measurements.measurements(), this.birthdate(), this.calculationInputs(), todayIso()));
+  /** Vergleich mit der Mannschaft (SCRUM-386): nur für einen belastbaren Wert, sonst null. */
+  protected readonly comparison = computed(() => {
+    const { status, latest } = this.assessment();
+    const id = this.records.playerId();
+    const sex = this.calculationInputs().sex;
+    if (status !== 'usable' || !latest || !id || !sex || !this.ageInRange()) return null;
+    return this.comparisons.compare({ id, sex, age: latest.age, percent: latest.percent });
+  });
+  private readonly comparing = computed(() => this.service.visible() && this.ageInRange() && this.assessment().status === 'usable');
   protected readonly hasInputs = computed(() => hasMaturityData(this.calculationInputs()));
   /** Nur für Spieler, die heute 12 bis 15 Jahre alt sind (PO, 02.11.2026). */
   protected readonly ageInRange = computed(() => inMaturityAgeRange(decimalAge(this.birthdate(), todayIso())));
@@ -229,6 +240,21 @@ export class MaturityCard {
         });
         this.formError.set('');
       });
+    });
+    // Vergleichswerte erst lesen, wenn es etwas zu vergleichen gibt (SCRUM-386); Geladenes wird nicht erneut gelesen.
+    effect(() => {
+      const needed = this.comparing();
+      this.squad.players();
+      if (needed) untracked(() => void this.comparisons.ensure());
+    });
+    // Der live geladene Stand dieses Spielers ersetzt ein früheres Lesen für die Vergleiche der anderen.
+    effect(() => {
+      const id = this.records.playerId();
+      const inputs = this.service.inputs();
+      const measurements = this.measurements.measurements();
+      if (id && this.service.state() === 'ready' && this.service.playerId() === id && this.records.ready()) {
+        untracked(() => this.comparisons.put(id, { inputs, measurements }));
+      }
     });
   }
 
