@@ -255,6 +255,31 @@ describe('Profil: Einwilligung (SCRUM-245)', () => {
     expect(task(fixture)).not.toContain('Nicht geprüft');
   });
 
+  it('widerrufen: Reife-Angaben leer nur aus dem Zwischenspeicher sind nicht geprüft (SCRUM-509)', async () => {
+    let answer = (): void => undefined;
+    const { fixture } = await renderProfile({
+      id: 'p2',
+      consent: 'revoked',
+      withData: false,
+      setup: (fb) =>
+        vi.spyOn(fb.maturity, 'watchMaturity').mockImplementation(async (_id, onData) => {
+          onData(null, { fromCache: true, hasPendingWrites: false });
+          answer = () => onData(null, { fromCache: false, hasPendingWrites: false });
+          return () => undefined;
+        }),
+    });
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(task(fixture)).toContain('Nicht geprüft: Angaben für den Reife-Kompass.');
+    });
+    expect(task(fixture)).not.toContain(nothing);
+    answer();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(task(fixture)).toContain(nothing);
+    });
+  });
+
   it.each(['absences', 'measurements'])('widerrufen: lassen sich %s nicht laden, bleibt die Aufgabe nicht bei „Daten werden geladen“ (SCRUM-509)', async (broken) => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const { fixture } = await renderProfile({

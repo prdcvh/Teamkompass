@@ -38,7 +38,6 @@ const CHECKED: readonly (readonly [StoredHealthKind, string])[] = [
   ['absences', 'Abwesenheiten'],
   ['measurements', 'Messwerte'],
   ['wellness', 'Befinden'],
-  ['maturity', 'Angaben für den Reife-Kompass'],
   ['growthReviews', 'Prüfungen „Wachstum und Belastung“'],
   ['extraSessions', 'Einheiten außerhalb des Teams'],
 ];
@@ -222,7 +221,12 @@ export class ConsentPanel {
       CHECKED.some(([kind]) => this.stored.answer(this.player().id, kind) === undefined),
   );
   /** Nicht prüfbar (ohne Internet oder abgelehnt): weder „gespeichert“ noch „nichts gespeichert“. */
-  protected readonly unchecked = computed(() => CHECKED.filter(([kind]) => this.stored.answer(this.player().id, kind) === null).map(([, label]) => label));
+  protected readonly unchecked = computed(() => [
+    ...CHECKED.filter(([kind]) => this.stored.answer(this.player().id, kind) === null).map(([, label]) => label),
+    ...(this.maturityUnconfirmed() ? ['Angaben für den Reife-Kompass'] : []),
+  ]);
+  /** Die Reife-Angaben liest der {@link MaturityService}: leer nur aus dem Zwischenspeicher ist nicht „keine“. */
+  private readonly maturityUnconfirmed = computed(() => this.maturityLoaded() && this.maturity.state() === 'ready' && !this.maturityStored() && this.maturity.fromCache());
   protected readonly nothingLeft = computed(
     () =>
       CHECKED.every(([kind]) => this.stored.answer(this.player().id, kind) === false) &&
@@ -231,6 +235,7 @@ export class ConsentPanel {
       this.records.absences().length === 0 &&
       this.measurementCount() === 0 &&
       !this.maturityStored() &&
+      !this.maturityUnconfirmed() &&
       this.maturity.state() !== 'error' &&
       this.reviews.reviews().length === 0 &&
       this.reviews.state() !== 'error' &&

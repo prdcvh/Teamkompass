@@ -1,13 +1,11 @@
 import { Injectable, type OnDestroy, inject, signal } from '@angular/core';
 import { SessionService } from '../auth/session.service';
 import { ExtraSessionsApi } from '../firebase/extra-sessions.api';
-import { MaturityApi } from '../firebase/maturity.api';
 import { PlayerRecordsApi } from '../firebase/player-records.api';
 import { SelfReportsApi } from '../firebase/self-reports.api';
 import type { SnapshotMeta } from '../firebase/types';
-import { hasStoredMaturityData, maturityInputsFromDoc } from '../records/maturity';
 
-export type StoredHealthKind = 'absences' | 'measurements' | 'wellness' | 'growthReviews' | 'extraSessions' | 'maturity';
+export type StoredHealthKind = 'absences' | 'measurements' | 'wellness' | 'growthReviews' | 'extraSessions';
 /** `true` = gespeichert, `false` = vom Server bestätigt leer, `null` = nicht prüfbar. */
 export type StoredHealthAnswer = boolean | null;
 
@@ -22,7 +20,6 @@ export class RevokedStoredHealth implements OnDestroy {
   private readonly records = inject(PlayerRecordsApi);
   private readonly selfReports = inject(SelfReportsApi);
   private readonly extraSessions = inject(ExtraSessionsApi);
-  private readonly maturity = inject(MaturityApi);
 
   private readonly answers = signal<ReadonlyMap<string, StoredHealthAnswer>>(new Map());
   /** Laufende (oder gerade startende) Abos; `clears` erkennt Abmelden und Teamwechsel (SCRUM-520). */
@@ -81,9 +78,6 @@ export class RevokedStoredHealth implements OnDestroy {
         return this.selfReports.watchAnySelfReport(playerId, kind, any, fail);
       case 'extraSessions':
         return this.extraSessions.watchAnyExtraSession(playerId, any, fail);
-      case 'maturity':
-        // Ein leeres Dokument ist nichts Gespeichertes.
-        return this.maturity.watchMaturity(playerId, (data, meta) => report(hasStoredMaturityData(maturityInputsFromDoc(data)), meta), fail);
       default:
         return this.records.watchAnyRecord(playerId, kind, any, fail);
     }
