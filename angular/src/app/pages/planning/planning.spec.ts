@@ -201,12 +201,70 @@ describe('Planung: Pausen (Seite, SCRUM-148)', () => {
     type(field(fixture, 'startDate'), day(10));
     type(field(fixture, 'endDate'), day(30));
     await vi.waitFor(() => {
-      expect(root(fixture).querySelector('[data-testid="break-preview"]')?.textContent).toBe('In der Pause „Herbstferien“: 2 Trainings fallen weg.');
+      expect(root(fixture).querySelector('[data-testid="break-preview"]')?.textContent).toBe('In der Pause „Herbstferien“: 2 Trainings werden gelöscht (nichts davon ist bewertet).');
     });
     (root(fixture).querySelector('tk-break-dialog form') as HTMLFormElement).dispatchEvent(new Event('submit', { cancelable: true }));
     await vi.waitFor(() => expect([...firebase.events.events.keys()].sort()).toEqual([`serie-s1-${dates[0]}`, 'spiel']));
     await fixture.whenStable();
-    expect(root(fixture).querySelector('.run')?.textContent).toContain('2 Trainings sind weggefallen.');
+    expect(root(fixture).querySelector('.run')?.textContent).toContain('2 Trainings wurden gelöscht.');
+  });
+
+  describe('bewertete Trainings (SCRUM-474)', () => {
+    const text = (fixture: { nativeElement: unknown }, id: string) => root(fixture).querySelector(`[data-testid="${id}"]`)?.textContent ?? '';
+    const button = (fixture: { nativeElement: unknown }, label: string) => [...root(fixture).querySelectorAll('tk-break-dialog menu button')].find((b) => b.textContent?.includes(label)) as HTMLButtonElement;
+    const submit = (fixture: { nativeElement: unknown }) => (root(fixture).querySelector('tk-break-dialog form') as HTMLFormElement).dispatchEvent(new Event('submit', { cancelable: true }));
+
+    async function openWithRated() {
+      const fixture = await render();
+      firebase.events.events.set('t1', { type: 'Training', title: 'Training', date: day(-2) });
+      firebase.events.events.set('t2', { type: 'Training', title: 'Training', date: day(3) });
+      firebase.ratings.ratings.set('t1', new Map([['p1', { attendance: 'present' }]]));
+      firebase.events.emitEvents();
+      addBreakButton(fixture).click();
+      await fixture.whenStable();
+      type(field(fixture, 'name'), 'Winterpause');
+      type(field(fixture, 'startDate'), day(-5));
+      type(field(fixture, 'endDate'), day(10));
+      await vi.waitFor(() => expect(text(fixture, 'break-preview')).toContain('2 Trainings werden gelöscht (1 davon mit Bewertungen'));
+      submit(fixture);
+      await vi.waitFor(() => expect(text(fixture, 'break-confirm')).toContain('nicht rückgängig'));
+      return fixture;
+    }
+
+    it('fragt vor dem Speichern nach und löscht erst nach der Zustimmung', async () => {
+      const fixture = await openWithRated();
+      expect(text(fixture, 'break-confirm')).toContain('2 Trainings werden gelöscht (1 davon');
+      submit(fixture); // Enter allein stimmt nicht zu
+      await fixture.whenStable();
+      expect(firebase.calls).not.toContain('saveBreak');
+      button(fixture, 'Endgültig löschen').click();
+      await vi.waitFor(() => expect([...firebase.events.events.keys()]).toEqual([]));
+      expect(Object.values(firebase.planning.breaks)).toHaveLength(1);
+    });
+
+    it('Zurück und Abbrechen ändern nichts, auch nicht während der letzten Prüfung', async () => {
+      const fixture = await openWithRated();
+      button(fixture, 'Zurück').click();
+      await fixture.whenStable();
+      expect(field(fixture, 'name').value).toBe('Winterpause');
+      submit(fixture);
+      button(fixture, 'Abbrechen').click(); // Prüfung läuft noch
+      await fixture.whenStable();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(firebase.calls).not.toContain('saveBreak');
+      expect([...firebase.events.events.keys()]).toEqual(['t1', 't2']);
+    });
+
+    it('fragt erneut, wenn zwischen Rückfrage und Zustimmung eine Bewertung dazukommt', async () => {
+      const fixture = await openWithRated();
+      firebase.ratings.ratings.set('t2', new Map([['p1', { attendance: 'present' }]]));
+      button(fixture, 'Endgültig löschen').click();
+      await vi.waitFor(() => expect(text(fixture, 'break-confirm')).toContain('2 davon mit'));
+      expect(text(fixture, 'break-confirm')).toContain('hat sich etwas geändert');
+      expect(firebase.calls).not.toContain('saveBreak');
+      button(fixture, 'Endgültig löschen').click();
+      await vi.waitFor(() => expect([...firebase.events.events.keys()]).toEqual([]));
+    });
   });
 
   it('löscht eine Pause nach Rückfrage, und die Trainings entstehen wieder', async () => {
