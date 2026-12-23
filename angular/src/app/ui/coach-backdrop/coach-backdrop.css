@@ -23,14 +23,16 @@ tk-coach-backdrop > picture > img {
   height: 100%;
 }
 
+/* Die Motive sind Abendbilder; unter dem Verlauf brauchen sie etwas mehr Licht. Die Schrift schützt der Verlauf darüber. */
 tk-coach-backdrop > picture > img {
   object-fit: cover;
+  filter: brightness(1.4);
 }
 
-/* Breite Karten am Rechner: tiefer ausschneiden, damit der Ball im Bild bleibt (am Handy mittig wie in Figma). */
+/* Breite Karten am Rechner zeigen nur einen Streifen: je Motiv dort ausschneiden, wo es etwas zu sehen gibt. */
 @media (min-width: 56.25em) {
   tk-coach-backdrop > picture > img {
-    object-position: center 75%;
+    object-position: center var(--tk-coach-focus, 50%);
   }
 }
 

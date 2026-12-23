@@ -47,7 +47,7 @@ export class Styleguide {
     {
       label: 'Bild nicht ladbar',
       title: 'Neutral statt Bild',
-      motif: { kind: 'training', image: { avif: 'assets/coach/fehlt.avif', webp: 'assets/coach/fehlt.webp', fallback: 'assets/coach/fehlt.webp' } },
+      motif: { kind: 'training', image: { avif: 'assets/coach/fehlt.avif', webp: 'assets/coach/fehlt.webp', fallback: 'assets/coach/fehlt.webp', focus: '50%' } },
     },
   ];
 }

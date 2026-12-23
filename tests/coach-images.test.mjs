@@ -25,7 +25,7 @@ test("Die Bilder tragen keine Zusatzdaten (EXIF, XMP, IPTC, Herkunftsnachweis)",
   }
 });
 
-const names = [...motifs.matchAll(/coachImage\('([a-z0-9-]+)'\)/g)].map((match) => match[1]);
+const names = [...motifs.matchAll(/coachImage\('([a-z0-9-]+)',/g)].map((match) => match[1]);
 
 test("Jedes eingetragene Motiv liegt mit allen Größen und Formaten in der App", () => {
   assert.ok(names.length >= 8, `nur ${names.length} Motive eingetragen`);

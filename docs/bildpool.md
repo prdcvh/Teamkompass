@@ -76,11 +76,14 @@ Anzeige in `angular/src/app/ui/coach-backdrop/` (`tk-coach-backdrop`).
 - Ein gezeigter Termin geht vor: Fällt er in eine Pause, passt das Motiv trotzdem zum Termin.
 - Lässt sich eine Datei nicht laden, bleibt die neutrale dunkle Fläche.
 - Über jedem Bild liegt ein dunkler Verlauf, der weiße Schrift auch über hellen Stellen lesbar hält (mindestens
-  4,5 : 1, `tests/coach-images.test.mjs`).
+  4,5 : 1, `tests/coach-images.test.mjs`). Er ist rechts dunkler als im Figma-Entwurf; dafür hellt die Anzeige die
+  Bilder etwas auf (`brightness(1.4)`). Die Dateien selbst bleiben unverändert.
+- Breite Karten am Rechner zeigen nur einen Streifen des Bildes. Wo er liegt, steht je Motiv in `coach-motif.ts`
+  (Blickpunkt in Prozent).
 
 **Neues Motiv:** nur Bilder mit geklärtem Nutzungsrecht, ohne erkennbare Personen (sonst nur mit Freigabe), ohne
 Texte und Logos. Dateien als `<name>-{720,1200}.{avif,webp}` ablegen, in `coach-motif.ts` in den Pool eintragen und
-diese Seite ergänzen. `tests/coach-images.test.mjs` prüft Größe (höchstens 200 KB), Zusatzdaten, Vollständigkeit und
+diese Seite ergänzen (beim Eintragen den Blickpunkt für breite Karten mitgeben). `tests/coach-images.test.mjs` prüft Größe (höchstens 200 KB), Zusatzdaten, Vollständigkeit und
 Dokumentation.
 
 ## Exportweg

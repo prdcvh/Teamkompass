@@ -15,7 +15,7 @@ import { type CoachMotif, NEUTRAL_MOTIF } from '../../core/motif/coach-motif';
       <picture aria-hidden="true">
         <source type="image/avif" [attr.srcset]="img.avif" [attr.sizes]="sizes" />
         <source type="image/webp" [attr.srcset]="img.webp" [attr.sizes]="sizes" />
-        <img [attr.src]="img.fallback" alt="" decoding="async" (error)="failed.set(true)" />
+        <img [attr.src]="img.fallback" alt="" decoding="async" [style.--tk-coach-focus]="img.focus" (error)="failed.set(true)" />
       </picture>
     }
     <div class="content"><ng-content /></div>

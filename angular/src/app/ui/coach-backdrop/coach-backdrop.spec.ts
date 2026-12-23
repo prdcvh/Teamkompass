@@ -36,6 +36,7 @@ describe('CoachBackdrop (SCRUM-486)', () => {
     expect(element.querySelector('source')!.getAttribute('srcset')).toBe(COACH_IMAGES.training[0].avif);
     expect(img()!.getAttribute('src')).toBe('assets/coach/training-pitch-720.webp');
     expect(img()!.getAttribute('alt')).toBe('');
+    expect(img()!.style.getPropertyValue('--tk-coach-focus')).toBe(COACH_IMAGES.training[0].focus);
     expect(element.querySelector('picture')!.getAttribute('aria-hidden')).toBe('true');
   });
 
@@ -71,7 +72,7 @@ describe('CoachBackdrop (SCRUM-486)', () => {
   it('nach einem Ladefehler wird ein anderes Bild neu versucht', () => {
     const { fixture, element, img, fail, host } = render();
     fail();
-    host.motif.set({ kind: 'matchday', image: { avif: 'a.avif 720w', webp: 'a.webp 720w', fallback: 'a.webp' } });
+    host.motif.set({ kind: 'matchday', image: { avif: 'a.avif 720w', webp: 'a.webp 720w', fallback: 'a.webp', focus: '50%' } });
     fixture.detectChanges();
     expect(element.getAttribute('data-image')).toBe('yes');
     expect(img()!.getAttribute('src')).toBe('a.webp');

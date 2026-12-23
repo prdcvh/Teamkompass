@@ -6,7 +6,7 @@ import type { EventType } from '../events/event';
  * Karte bekommt, wählt `CoachMotifService` zufällig aus dem Pool ihres Anlasses. Ist der Pool leer (`neutral`), bleibt
  * die Fläche neutral dunkel.
  *
- * Neues Motiv: Dateien ablegen und unten mit `coachImage('<name>')` in den Pool des Anlasses eintragen.
+ * Neues Motiv: Dateien ablegen und unten mit `coachImage('<name>', <Blickpunkt>)` in den Pool des Anlasses eintragen.
  */
 export type CoachMotifKind = 'training' | 'matchday' | 'break' | 'squad' | 'neutral';
 
@@ -16,6 +16,8 @@ export interface CoachImage {
   readonly webp: string;
   /** Für Browser ohne `<source>`-Unterstützung. */
   readonly fallback: string;
+  /** Breite Karten am Rechner zeigen nur einen Streifen: Höhe des Motivs darin (`object-position`, senkrecht). */
+  readonly focus: string;
 }
 
 export interface CoachMotif {
@@ -23,18 +25,19 @@ export interface CoachMotif {
   readonly image: CoachImage | null;
 }
 
-const coachImage = (name: string): CoachImage => ({
+const coachImage = (name: string, focus: number): CoachImage => ({
   avif: `assets/coach/${name}-720.avif 720w, assets/coach/${name}-1200.avif 1200w`,
   webp: `assets/coach/${name}-720.webp 720w, assets/coach/${name}-1200.webp 1200w`,
   fallback: `assets/coach/${name}-720.webp`,
+  focus: `${focus}%`,
 });
 
 /** Platz, Ball und Hütchen. Das erste Bild stammt aus dem Figma-Entwurf. */
-const TRAINING = [coachImage('training-pitch'), coachImage('training-cones'), coachImage('training-balls')];
+const TRAINING = [coachImage('training-pitch', 75), coachImage('training-cones', 80), coachImage('training-balls', 75)];
 /** Spieltag unter Flutlicht: Tor, Anstoßpunkt, Eckfahne. */
-const MATCHDAY = [coachImage('matchday-goal'), coachImage('matchday-centre'), coachImage('matchday-corner')];
+const MATCHDAY = [coachImage('matchday-goal', 55), coachImage('matchday-centre', 45), coachImage('matchday-corner', 40)];
 /** Ruhe: leere Kabine, leerer Winterplatz. */
-const BREAK = [coachImage('break-locker'), coachImage('break-winter')];
+const BREAK = [coachImage('break-locker', 80), coachImage('break-winter', 45)];
 
 export const COACH_IMAGES: Readonly<Record<CoachMotifKind, readonly CoachImage[]>> = {
   training: TRAINING,
