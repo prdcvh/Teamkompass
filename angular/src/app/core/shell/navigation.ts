@@ -32,7 +32,7 @@ export const TAB_ITEMS: readonly NavItem[] = [
 
 /** Verwaltungsbereiche: Quelle für Handy-„Mehr“-Blatt und Desktop-Sidebar, damit beide nicht auseinanderlaufen. */
 export const ADMIN_ITEMS: readonly NavItem[] = [
-  { path: '/suche', label: 'Suche', icon: 'search', hint: 'Spieler, Events, Gegner' },
+  { path: '/suche', label: 'Suche', icon: 'search', hint: 'Spieler, Events, Bereiche' },
   { path: '/zugaenge', label: 'Spieler-Zugänge', icon: 'key', hint: 'Einladungscodes verwalten' },
   { path: '/trainer-konto', label: 'Trainer-Konto anlegen', icon: 'user-plus' },
   { path: '/scout-zugang', label: 'Scout-Zugang anlegen', icon: 'user-plus', hint: 'Leistungsdaten, keine Gesundheitsdaten' },
