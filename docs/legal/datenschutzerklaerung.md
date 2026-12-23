@@ -1,6 +1,6 @@
 # Datenschutzerklärung TeamKompass
 
-> **ENTWURF, keine Rechtsberatung, vor Nutzung anwaltlich prüfen.** Platzhalter in eckigen Klammern sind vom Betreiber auszufüllen. Stand des Entwurfs: 22.10.2026.
+> **ENTWURF, keine Rechtsberatung, vor Nutzung anwaltlich prüfen.** Platzhalter in eckigen Klammern sind vom Betreiber auszufüllen. Stand des Entwurfs: 22.12.2026.
 
 Diese Datenschutzerklärung erklärt, wie bei der Nutzung der App und Website **TeamKompass** (Verwaltung von Mannschaften im Jugendfußball) personenbezogene Daten verarbeitet werden.
 
@@ -24,12 +24,21 @@ E-Mail: [KONTAKT-E-MAIL]
 | Daten | Zweck |
 |---|---|
 | Spielerprofil: Name, Positionen, Rückennummer, Geburtsdatum, Status (Fit / Angeschlagen / Verletzt / Pause), "verletzt bis/seit", Vermerk über eine erteilte Einwilligung (Status und Datum) | Kaderverwaltung, Planung |
-| **Gesundheitsdaten:** Verletzungen (Verletzungsart als Freitext), Abwesenheiten mit Grund (z. B. Krankheit, Schule, Urlaub), Körpergröße und Gewicht, Belastungswerte je Termin | Verfügbarkeit, Belastungssteuerung, Entwicklung der Spieler |
+| **Gesundheitsdaten:** Verletzungen (Verletzungsart als Freitext), Abwesenheiten mit Grund (z. B. Krankheit, Schule, Urlaub), Körpergröße und Gewicht, Belastungswerte je Termin, Befinden und Beschwerden aus dem Check-in (siehe unten) | Verfügbarkeit, Belastungssteuerung, Entwicklung der Spieler |
 | Leistungsdaten: Bewertungen je Termin (Einsatz, Technik, Taktik, Auffassungsgabe, Spielminuten, Tore, Vorlagen, Notizen), Entwicklungspläne, Statistiken, interne Trainer-Notizen | Förderung, Auswertung |
 | Selbsteinschätzung (freiwillig, ab 12 Jahren, nur mit dokumentierter Einwilligung): letzte Antwort des Spielers zu vier Sätzen über das eigene Verhalten, mit Zeitpunkt und Konto; sichtbar für Trainer und den Spieler (wer dessen Zugang mitbenutzt, sieht sie auch) | Gespräch und Förderung, kein Einfluss auf Bewertungen |
 | Termine und Teamdaten: Trainings, Spiele, Ort, Ergebnis, Aufstellungen, Gegneranalysen | Organisation |
 
 Gesundheitsdaten sind besondere Kategorien personenbezogener Daten (Art. 9 DSGVO) und betreffen hier Minderjährige. Sie werden nur auf Grundlage der Einwilligung der Sorgeberechtigten (und, soweit rechtlich erforderlich, des Jugendlichen) verarbeitet, die der Verein einholt (siehe Vorlage `einwilligung-eltern.md`). [Rechtsgrundlagen im Detail vom Verein bzw. Anwalt zu prüfen.]
+
+**Befinden und Beschwerden (Check-in nach Training und Spiel)**
+
+- **Befinden:** Müdigkeit, Schlaf, Muskelkater und Stress, je ein Wert von 1 bis 7. Zweck: Belastung steuern und Verletzungen vorbeugen. Die App speichert diese Angaben nur, wenn die Einwilligung für Gesundheitsdaten im Spielerprofil als dokumentiert eingetragen ist.
+- **Beschwerden (nur mit gesonderter Zusatz-Einwilligung):** ob gerade Schmerzen (mehr als normaler Muskelkater) oder ein Krankheitsgefühl bestehen oder keines von beidem. Bei Schmerzen zusätzlich die grobe Körperstelle aus einer festen Liste (Knie, Ferse/Fuß, Sprunggelenk, Schienbein/Wade, Oberschenkel, Hüfte/Leiste, Rücken, andere Stelle) und die Stärke als Zahl von 0 bis 10. Kein Freitext, keine Diagnose. Zweck: Hinweis an das Trainerteam (und ggf. die medizinische Betreuung), den Spieler persönlich anzusprechen; über Training und Einsatz entscheiden Menschen.
+- **Wer trägt ein:** nur der Spieler selbst bzw. seine Eltern, freiwillig, nach einem Termin mit Teilnahme, bis zum Ende des Folgetags. Trainer können diese Angaben nicht eintragen.
+- **Wer sieht sie:** das Trainerteam, ein Medizin-Zugang (falls eingerichtet) sowie der Spieler selbst bzw. seine Eltern (nur die eigenen). Scout-Zugänge und Vereinsadmins sehen sie nicht. Nach Widerruf der Einwilligung für Gesundheitsdaten sieht sie in der App nur noch das Trainerteam, um sie zu prüfen und zu löschen.
+- **Löschung:** Es wird nichts automatisch gelöscht. Löschen kann in der App nur ein Trainer: beim Löschen des Spielers, nach Widerruf der Einwilligung (gesamtes Befinden samt Beschwerden) oder nach Widerruf der Zusatz-Einwilligung (alle Check-ins mit einer Beschwerden-Angabe, samt den übrigen Befindens-Antworten dieser Tage). Nach Widerruf nur der Zusatz-Einwilligung wird nicht mehr nach Beschwerden gefragt; bereits gespeicherte Angaben bleiben sichtbar, bis ein Trainer sie löscht.
+- **Datensicherung (Export):** Sie enthält die vier Befindensangaben, aber derzeit nicht die Beschwerden (einschließlich Körperstelle und Stärke). Bereits gespeicherte Sicherungsdateien werden durch das Löschen in der App nicht verändert. [Für Auskunftsanfragen (Art. 15/20) den Weg zu den Beschwerden-Angaben festlegen.]
 
 ### 2.2 Konto- und Zugangsdaten
 
@@ -81,7 +90,7 @@ Die Mannschaftsdaten werden in Google Cloud Firestore (Firebase-Projekt des Betr
 ## 6. Speicherdauer
 
 - Mannschaftsdaten: bis der Verein sie löscht bzw. bis zum Ende des Vertrags mit dem Betreiber, danach Löschung nach [FRIST, z. B. 30 Tage] (siehe AVV).
-- Gesundheitsdaten: [FRIST – so kurz wie möglich, vom Verein festzulegen, z. B. Löschung bei Ausscheiden des Spielers].
+- Gesundheitsdaten: [FRIST – so kurz wie möglich, vom Verein festzulegen, z. B. Löschung bei Ausscheiden des Spielers]. Die App löscht Gesundheitsdaten nicht automatisch; der Verein muss sie selbst löschen.
 - Einwilligungsvermerke: bis zum Widerruf bzw. Ausscheiden des Spielers [FRIST].
 - Lokaler Zwischenspeicher: gemäß eingestellter Aufbewahrungsdauer, bis zum Löschen durch den Nutzer.
 - Server-Logs: [FRIST].
