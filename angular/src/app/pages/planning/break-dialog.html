@@ -1,71 +1,95 @@
 <tk-dialog [open]="open()" [title]="heading()" (closed)="closed.emit()">
   <form (submit)="submit($event)" novalidate>
-    <div class="field">
-      <label class="tk-label">
-        Name
-        <input
-          class="tk-input"
-          name="name"
-          autocomplete="off"
-          placeholder="z. B. Herbstferien"
-          [attr.maxlength]="maxName"
-          [value]="draft().name"
-          [attr.aria-invalid]="errors().name ? 'true' : null"
-          [attr.aria-describedby]="errors().name ? 'err-name' : null"
-          (input)="patch({ name: value($event) })"
-        />
-      </label>
-      @if (errors().name) {
-        <span class="error" id="err-name" role="alert">{{ errors().name }}</span>
+    @if (confirming(); as impact) {
+      <!-- Zweiter Schritt: ausdrückliche Rückfrage, bevor etwas endgültig gelöscht wird (SCRUM-474). -->
+      <div class="warning" role="alert" tabindex="-1" #warning data-testid="break-confirm">
+        @if (changed()) {
+          <p>Seit der letzten Anzeige hat sich etwas geändert. Bitte noch einmal prüfen.</p>
+        }
+        <p><strong>{{ confirmText(impact) }}</strong></p>
+        <p>Betroffene Tage: {{ periodText(impact) }}.</p>
+        @if (impact.rated.size > 0) {
+          <p>Mitgelöscht werden Bewertungen, Anwesenheit, Notizen, Zu- und Absagen sowie die Angaben der Spieler zu Anstrengung und Befinden. In den Auswertungen zählen diese Trainings dann nicht mehr.</p>
+        }
+        <p>Das lässt sich nicht rückgängig machen.</p>
+      </div>
+      <menu>
+        <button tkButton type="button" variant="neutral" [disabled]="busy()" (click)="back()">Zurück</button>
+        <button tkButton type="button" variant="primary" class="confirm" [disabled]="busy()" (click)="confirm(impact)">{{ busy() ? 'Wird geprüft …' : 'Endgültig löschen und speichern' }}</button>
+      </menu>
+    } @else {
+      <div class="field">
+        <label class="tk-label">
+          Name
+          <input
+            class="tk-input"
+            name="name"
+            autocomplete="off"
+            placeholder="z. B. Herbstferien"
+            [attr.maxlength]="maxName"
+            [value]="draft().name"
+            [attr.aria-invalid]="errors().name ? 'true' : null"
+            [attr.aria-describedby]="errors().name ? 'err-name' : null"
+            (input)="patch({ name: value($event) })"
+          />
+        </label>
+        @if (errors().name) {
+          <span class="error" id="err-name" role="alert">{{ errors().name }}</span>
+        }
+      </div>
+      <div class="grid">
+        <div class="field">
+          <label class="tk-label">
+            Von
+            <input
+              class="tk-input"
+              name="startDate"
+              type="date"
+              [value]="draft().startDate"
+              [attr.aria-invalid]="errors().startDate ? 'true' : null"
+              [attr.aria-describedby]="errors().startDate ? 'err-break-from' : null"
+              (input)="patch({ startDate: value($event) })"
+            />
+          </label>
+          @if (errors().startDate) {
+            <span class="error" id="err-break-from" role="alert">{{ errors().startDate }}</span>
+          }
+        </div>
+        <div class="field">
+          <label class="tk-label">
+            Bis
+            <input
+              class="tk-input"
+              name="endDate"
+              type="date"
+              [value]="draft().endDate"
+              [attr.aria-invalid]="errors().endDate ? 'true' : null"
+              [attr.aria-describedby]="errors().endDate ? 'err-break-to' : null"
+              (input)="patch({ endDate: value($event) })"
+            />
+          </label>
+          @if (errors().endDate) {
+            <span class="error" id="err-break-to" role="alert">{{ errors().endDate }}</span>
+          }
+        </div>
+      </div>
+      <p class="hint">
+        Beide Tage zählen zur Pause. Alle Trainings in der Pause werden gelöscht, auch einzeln angelegte, vergangene und bewertete. Spiele bleiben immer bestehen.
+        @if (editing()) {
+          Beim Ändern betrifft das nur die neu dazugekommenen Tage.
+        }
+      </p>
+      @if (preview(); as text) {
+        <p class="preview" role="status" data-testid="break-preview">{{ text }}</p>
       }
-    </div>
-    <div class="grid">
-      <div class="field">
-        <label class="tk-label">
-          Von
-          <input
-            class="tk-input"
-            name="startDate"
-            type="date"
-            [value]="draft().startDate"
-            [attr.aria-invalid]="errors().startDate ? 'true' : null"
-            [attr.aria-describedby]="errors().startDate ? 'err-break-from' : null"
-            (input)="patch({ startDate: value($event) })"
-          />
-        </label>
-        @if (errors().startDate) {
-          <span class="error" id="err-break-from" role="alert">{{ errors().startDate }}</span>
-        }
-      </div>
-      <div class="field">
-        <label class="tk-label">
-          Bis
-          <input
-            class="tk-input"
-            name="endDate"
-            type="date"
-            [value]="draft().endDate"
-            [attr.aria-invalid]="errors().endDate ? 'true' : null"
-            [attr.aria-describedby]="errors().endDate ? 'err-break-to' : null"
-            (input)="patch({ endDate: value($event) })"
-          />
-        </label>
-        @if (errors().endDate) {
-          <span class="error" id="err-break-to" role="alert">{{ errors().endDate }}</span>
-        }
-      </div>
-    </div>
-    <p class="hint">Beide Tage zählen zur Pause. Überlappende Pausen sind erlaubt. Einzelne Events (z. B. ein Spiel) bleiben immer bestehen.</p>
-    @if (preview(); as text) {
-      <p class="preview" role="status" data-testid="break-preview">{{ text }}</p>
-    }
 
-    <menu>
-      @if (editing()) {
-        <button tkButton type="button" variant="neutral" class="delete" (click)="askDelete()">Pause löschen</button>
-      }
-      <button tkButton type="button" variant="neutral" (click)="closed.emit()">Abbrechen</button>
-      <button tkButton type="submit" variant="primary">Speichern</button>
-    </menu>
+      <menu>
+        @if (editing()) {
+          <button tkButton type="button" variant="neutral" class="delete" (click)="askDelete()">Pause löschen</button>
+        }
+        <button tkButton type="button" variant="neutral" (click)="closed.emit()">Abbrechen</button>
+        <button tkButton type="submit" variant="primary" [disabled]="busy()">{{ busy() ? 'Wird geprüft …' : 'Speichern' }}</button>
+      </menu>
+    }
   </form>
 </tk-dialog>

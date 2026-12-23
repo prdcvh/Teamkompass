@@ -66,6 +66,20 @@ tk-break-dialog .preview {
   font-weight: 600;
 }
 
+tk-break-dialog .warning {
+  display: grid;
+  gap: var(--tk-space-2);
+  padding: var(--tk-space-3);
+  color: var(--tk-ink);
+  background: var(--tk-soft-red);
+  border-left: 4px solid var(--tk-red);
+  border-radius: var(--tk-radius-md, 8px);
+}
+
+tk-break-dialog .warning:focus {
+  outline: none;
+}
+
 @media (max-width: 720px) {
   tk-break-dialog .grid {
     grid-template-columns: 1fr;

@@ -94,6 +94,29 @@ describe('SelfReportsService', () => {
     expect(firebase.calls.slice(before).filter((call) => call.startsWith('saveSelfReport'))).toHaveLength(1);
   });
 
+  it('kennen die Regeln die Schmerzstärke noch nicht, geht nur sie verloren, nicht das Konto (SCRUM-296 mit SCRUM-494)', async () => {
+    const service = setup('player', 'p1');
+    TestBed.inject(SessionService).uid.set('u1');
+    service.start('p1');
+    const api = firebase.selfReports;
+    const write = api.saveSelfReport.bind(api);
+    let rejectLevel = true;
+    vi.spyOn(api, 'saveSelfReport').mockImplementation((playerId, kind, eventId, data) =>
+      rejectLevel && 'painLevel' in data ? Promise.reject({ code: 'permission-denied' }) : write(playerId, kind, eventId, data),
+    );
+    const answers = { fatigue: 2, sleep: null, soreness: null, stress: null, complaint: 'pain', painArea: 'knee', painLevel: 7 } as const;
+    const saved = () => api.docs.get('p1/wellness')?.get('e1');
+    expect(await service.save(event, 3, answers)).toBe(true);
+    expect(saved()).toMatchObject({ complaint: 'pain', painArea: 'knee', byUid: 'u1' });
+    expect(saved()).not.toHaveProperty('painLevel');
+    expect(service.painLevelMissing().has('e1')).toBe(true);
+    // Neue Regeln: beides wird gespeichert, der Hinweis verschwindet.
+    rejectLevel = false;
+    expect(await service.save(event, 3, answers)).toBe(true);
+    expect(saved()).toMatchObject({ painLevel: 7, byUid: 'u1' });
+    expect(service.painLevelMissing().has('e1')).toBe(false);
+  });
+
   it('Speicherfehler: Meldung, kein Erfolg', async () => {
     const service = setup('player', 'p1');
     service.start('p1');
