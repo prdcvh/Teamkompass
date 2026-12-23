@@ -44,8 +44,8 @@ tk-dialog > dialog > .panel > header > .tools {
 }
 
 tk-dialog > dialog > .panel > header > .tools > .close {
-  width: var(--tk-touch);
-  height: var(--tk-touch);
+  width: max(var(--tk-touch), 2.25rem);
+  height: max(var(--tk-touch), 2.25rem);
   margin: calc(-1 * var(--tk-space-1));
   color: var(--tk-muted);
   background: transparent;
@@ -141,6 +141,9 @@ tk-dialog > dialog > .panel > header > .tools > .close {
     display: flex;
     flex: 1 0 auto;
     flex-direction: column;
+    /* Bis an die Ränder des Blatts, damit die Aktionsleiste im Formular über die ganze Breite reicht. */
+    margin-inline: calc(-1 * var(--tk-space-5));
+    padding-inline: var(--tk-space-5);
     max-height: none;
     overflow: visible;
   }
