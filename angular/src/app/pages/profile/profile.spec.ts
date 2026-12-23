@@ -1,10 +1,12 @@
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 import { LayoutService } from '../../core/shell/layout.service';
 import { SessionService } from '../../core/auth/session.service';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
 import { visibleText } from '../../core/testing/visible-text';
+import { LoadExplanationCard } from './load-explanation';
 import { Profile } from './profile';
 import { isMobile, q, qa, root, text, renderProfile } from './testing/profile-fixture';
 
@@ -98,6 +100,17 @@ describe('Profile (Spielerprofil)', () => {
     expect(text(details)).toContain('Datengrundlage (letzte 4 Wochen)');
     expect(text(details)).toContain('Regelwerk Version');
     expect(text(details)).toContain('Müdigkeit (7 Tage)');
+  });
+
+  it('Belastung: „Anwesenheit nachtragen“ führt zum jüngsten Termin ohne Anwesenheit (SCRUM-512)', async () => {
+    const today = new Date().toLocaleDateString('sv-SE');
+    const fixture = await render({ setup: (fb) => fb.events.events.set('offen', { type: 'Training', title: 'Offen', date: today }) });
+    // Die Adresse selbst prüft load-explanation.spec.ts; hier ist der Router eine Attrappe ohne Adressbildung.
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(text(q(fixture, '[data-test="risk-backfill"]'))).toBe('Anwesenheit nachtragen');
+    });
+    expect(fixture.debugElement.query(By.directive(LoadExplanationCard)).componentInstance.openEventId()).toBe('offen');
   });
 
   it('zeigt Statistik-Karten mit den berechneten Werten', async () => {

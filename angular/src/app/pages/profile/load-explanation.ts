@@ -129,6 +129,8 @@ export class LoadExplanationCard {
   readonly risk = input.required<InjuryRisk>();
   /** Nur der Trainer trägt Anwesenheit nach; sonst dieselben Prüfschritte, ohne den Leser als Trainer anzusprechen. */
   readonly trainer = input(true);
+  /** Jüngster Termin ohne eingetragene Anwesenheit (`latestUnrecorded`), Ziel des Knopfs zum Nachtragen. */
+  readonly openEventId = input<string | null>(null);
   private readonly document = inject(DOCUMENT);
 
   protected readonly view = computed(() => {
@@ -143,7 +145,7 @@ export class LoadExplanationCard {
     // Ohne andere Gründe bliebe sonst „nichts aufgefallen“ neben „Messung prüfen“ stehen.
     const onlyMeasurement = repeated !== null && risk.signals.length === 1 && !insufficient;
     const reasons = onlyMeasurement ? [] : short.noticed.filter((text) => text !== repeated);
-    const backfillId = this.trainer() && !risk.coverage.sufficient ? risk.coverage.latestUnrecordedId : null;
+    const backfillId = this.trainer() && !risk.coverage.sufficient ? this.openEventId() : null;
     // Bei fehlenden Angaben ersetzt der Knopf den Satz „Angaben ergänzen: …“; gibt es nichts nachzutragen, sagt die Lücke, was hilft.
     const steps = insufficient
       ? [backfillId ? '' : (gap?.todo ?? ''), short.checks.find((check) => check !== risk.action) ?? '']

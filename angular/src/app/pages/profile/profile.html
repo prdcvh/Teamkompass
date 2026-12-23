@@ -56,7 +56,7 @@
         <tk-complaint-signal [player]="p" [absences]="records.absences()" />
         @if (risk(); as r) {
           <!-- Belastungsübersicht (SCRUM-512): Status, Grund, nächste Aktion; alles Weitere hinter „?“. -->
-          <tk-load-explanation [risk]="r" [trainer]="trainer()" />
+          <tk-load-explanation [risk]="r" [trainer]="trainer()" [openEventId]="openEventId()" />
         }
         @if (reportAllowed()) {
           <div class="report-actions">

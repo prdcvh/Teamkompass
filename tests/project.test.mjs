@@ -570,7 +570,9 @@ test("Angular zeigt das Vereinslogo statt des „TK“-Zeichens (SCRUM-76)", asy
 });
 
 test("Belastungsanzeige im Profil trennt 7-Tage-Wert und Wochenschnitt (SCRUM-135)", async () => {
-  const html = await read("angular/src/app/pages/profile/profile.html");
+  // Seit SCRUM-512 steht die Belastungsanzeige samt Werten in <tk-load-explanation> (Werte hinter „?“).
+  assert.match(await read("angular/src/app/pages/profile/profile.html"), /<tk-load-explanation \[risk\]="r"/);
+  const html = await read("angular/src/app/pages/profile/load-explanation.ts");
   // Die Beschriftung kommt seit SCRUM-463 aus einer Funktion, die Profil, Berichte und Hinweise teilen: Sie muss am
   // 7-Tage-Wert hängen und in jedem Fall „Belastung letzte 7 Tage“ sagen.
   assert.match(html, /<span>\{\{ loadWeekLabel\(r\.loadScope\) \}\}<\/span><strong>\{\{ numberLabel\(r\.load\) \}\} AU<\/strong>/);

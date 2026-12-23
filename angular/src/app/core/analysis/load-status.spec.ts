@@ -4,7 +4,8 @@ import { type EventRating } from '../profile/profile';
 import { BLANK_RATING, type Attendance } from '../ratings/rating';
 import type { Absence } from '../records/absence';
 import type { Measurement } from '../records/measurement';
-import { injuryRisk } from './risk';
+import { latestUnrecorded } from './load-status';
+import { countedSessions, injuryRisk } from './risk';
 
 /**
  * Belastung: drei Handlungsstufen plus eigenständiger Datenstatus „Noch nicht beurteilbar“ (SCRUM-269, load-status.ts).
@@ -46,9 +47,12 @@ describe('Handlungsstufen und Datenstatus (SCRUM-269)', () => {
     expect(JSON.stringify(result)).not.toMatch(/%/);
   });
 
+  const openId = (items: EventRating[]) => latestUnrecorded(countedSessions(items), dayAgo(0))?.event.id ?? null;
+
   it('nennt den jüngsten Termin ohne Anwesenheit im 4-Wochen-Fenster (Ziel zum Nachtragen, SCRUM-512)', () => {
-    expect(risk([...normalWeeks, open(30), open(9), open(2)]).coverage.latestUnrecordedId).toBe('e2-5');
-    expect(risk([...normalWeeks, open(30)]).coverage.latestUnrecordedId).toBeNull();
+    expect(openId([...normalWeeks, open(30), open(9), open(2)])).toBe('e2-5');
+    // Älter als 4 Wochen oder in der Zukunft zählt nicht – wie in der Datendeckung.
+    expect(openId([...normalWeeks, open(30), open(-3)])).toBeNull();
   });
 
   it('nur Termine ohne eingetragene Anwesenheit: nicht beurteilbar', () => {

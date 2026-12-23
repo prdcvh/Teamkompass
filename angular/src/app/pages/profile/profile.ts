@@ -27,7 +27,8 @@ import { SelfReportsService } from '../../core/self-report/self-reports.service'
 import { ComplaintSignal } from './complaint-signal';
 import { LoadExplanationCard } from './load-explanation';
 import { duplicateItemsHint } from '../../core/analysis/counted-sessions';
-import { extraLoads, injuryRisk, playerLoadCurve } from '../../core/analysis/risk';
+import { latestUnrecorded } from '../../core/analysis/load-status';
+import { countedSessions, extraLoads, injuryRisk, playerLoadCurve } from '../../core/analysis/risk';
 import { ExtraSessionsService } from '../../core/analysis/extra-sessions.service';
 import { ExtraSessionsCard } from './extra-sessions-card';
 import { canCreateLoadReport } from '../../core/analysis/load-report';
@@ -139,6 +140,9 @@ export class Profile implements OnInit {
     const wellness = this.selfReports.playerId() === player.id && this.selfReports.wellnessReadable() ? [...this.selfReports.wellness().values()] : null;
     return injuryRisk(player, this.profile.items(), this.records.absences(), this.measurements.measurements(), new Date(), wellness, this.extraSessions.sessionsFor(player.id));
   });
+
+  /** Ziel von „Anwesenheit nachtragen“ in der Belastungsübersicht (SCRUM-512). */
+  protected readonly openEventId = computed(() => latestUnrecorded(countedSessions(this.profile.items()), todayIso())?.event.id ?? null);
 
   /** Belastungskurve (SCRUM-176): Müdigkeit, Fitness und Form bis heute, mit zusätzlichen Einheiten (SCRUM-274). */
   protected readonly loadCurve = computed(() => {

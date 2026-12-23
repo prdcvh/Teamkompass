@@ -4,7 +4,8 @@ import type { TeamEvent } from '../../core/events/event';
 import type { Player } from '../../core/player/player';
 import type { EventRating } from '../../core/profile/profile';
 import { BLANK_RATING } from '../../core/ratings/rating';
-import { type InjuryRisk, injuryRisk } from '../../core/analysis/risk';
+import { latestUnrecorded } from '../../core/analysis/load-status';
+import { type InjuryRisk, countedSessions, injuryRisk } from '../../core/analysis/risk';
 import { infoText } from '../../core/testing/info-text';
 import { visibleText } from '../../core/testing/visible-text';
 import { LoadExplanationCard } from './load-explanation';
@@ -32,14 +33,17 @@ describe('LoadExplanationCard', () => {
   const riskOf = (items: EventRating[]) => injuryRisk(player, items, [], [], NOW);
   const normalWeeks = [8, 10, 15, 17, 22, 24].map((ago) => entry(ago));
   /** Beispiel des PO: bei 4 von 7 Terminen der letzten 4 Wochen fehlt die Anwesenheit. */
-  const gaps = () => riskOf([entry(8), entry(15), entry(22), open(2), open(4), open(10), open(17)]);
+  const gapItems = [entry(8), entry(15), entry(22), open(2), open(4), open(10), open(17)];
+  const gaps = () => riskOf(gapItems);
+  const openId = (items: EventRating[]) => latestUnrecorded(countedSessions(items), dayAgo(0))?.event.id ?? null;
 
-  function render(risk: InjuryRisk, trainer = true) {
+  function render(risk: InjuryRisk, trainer = true, openEventId: string | null = null) {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const fixture = TestBed.createComponent(LoadExplanationCard);
     fixture.componentRef.setInput('risk', risk);
     fixture.componentRef.setInput('trainer', trainer);
+    fixture.componentRef.setInput('openEventId', openEventId);
     fixture.detectChanges();
     const element = fixture.nativeElement as HTMLElement;
     const all = (selector: string) => [...element.querySelectorAll(selector)].map((node) => (node.textContent ?? '').replace(/\s+/g, ' ').trim());
@@ -56,8 +60,8 @@ describe('LoadExplanationCard', () => {
 
   it('fehlende Anwesenheit: Status, ein Grund, Knopf zum jüngsten offenen Termin – nichts doppelt', () => {
     const risk = gaps();
-    expect(risk).toMatchObject({ status: 'insufficient', coverage: { observed: 3, unrecorded: 4, latestUnrecordedId: 'e2' } });
-    const view = render(risk);
+    expect(risk).toMatchObject({ status: 'insufficient', coverage: { observed: 3, unrecorded: 4 } });
+    const view = render(risk, true, openId(gapItems));
     expect(view.reasons).toEqual(['Bei 4 von 7 Terminen fehlt die Anwesenheit.']);
     expect(view.steps).toEqual([]);
     expect(view.backfill?.textContent?.trim()).toBe('Anwesenheit nachtragen');
@@ -102,7 +106,7 @@ describe('LoadExplanationCard', () => {
   });
 
   it('unauffällig: kein Grund heißt „keine Garantie“, ein nächster Schritt, kein Nachtragen bei einer einzelnen Lücke', () => {
-    const view = render(riskOf([...normalWeeks, entry(1), entry(4), open(3)]));
+    const view = render(riskOf([...normalWeeks, entry(1), entry(4), open(3)]), true, 'e3');
     expect(view.element.querySelector('.risk')?.getAttribute('data-status')).toBe('continue');
     expect(view.reasons).toEqual(['In den erfassten Daten ist nichts aufgefallen – das ist keine Garantie.']);
     expect(view.steps).toEqual(['Als Nächstes: Training wie geplant fortsetzen und Anwesenheit weiter eintragen.']);
@@ -121,9 +125,10 @@ describe('LoadExplanationCard', () => {
   });
 
   it('Hinweis trotz Lücken: die Datenlage bleibt sichtbar und lässt sich nachtragen', () => {
-    const risk = riskOf([entry(1, 10), entry(2, 10), open(4), open(9), open(16), open(23)]);
+    const items = [entry(1, 10), entry(2, 10), open(4), open(9), open(16), open(23)];
+    const risk = riskOf(items);
     expect(risk.status).not.toBe('insufficient');
-    const view = render(risk);
+    const view = render(risk, true, openId(items));
     expect(view.visible).toContain('Datenlage lückenhaft: Bei 4 von 6 Terminen fehlt die Anwesenheit.');
     expect(view.backfill?.getAttribute('href')).toBe('/events/e4');
   });
@@ -136,7 +141,7 @@ describe('LoadExplanationCard', () => {
   });
 
   it('Spieler/Eltern: kein Knopf zum Nachtragen und keine Ansprache als Trainer', () => {
-    const view = render(gaps(), false);
+    const view = render(gaps(), false, 'e2');
     expect(view.backfill).toBeNull();
     expect(view.steps).toEqual(['Der Trainer kann prüfen: Fehlende Anwesenheit nachtragen']);
     expect(view.element.querySelector('[data-test="lx-checks-heading"]')?.textContent).toBe('Was der Trainer prüfen kann');
