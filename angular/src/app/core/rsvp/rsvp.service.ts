@@ -235,14 +235,16 @@ export class RsvpService {
       do {
         this.again = false;
         const generation = this.generation;
+        const startedAt = this.absences.stamp();
         const players = this.squad.players();
         const events = this.events.events();
         for (const [eventId, responses] of this.responses()) {
           const event = events.find((entry) => entry.id === eventId);
           if (!event || event.deleting) continue;
           for (const player of players) {
-            if (generation !== this.generation) return changed;
-            changed += await this.reconcilePlayer(event, player, responses.get(player.id) ?? null);
+            // `generation` zählt erst im Effektlauf, `isCurrent` sofort beim Abmelden oder Teamwechsel (SCRUM-520).
+            if (generation !== this.generation || !this.absences.isCurrent(startedAt)) return changed;
+            changed += await this.reconcilePlayer(event, player, responses.get(player.id) ?? null, startedAt);
           }
         }
       } while (this.again);
@@ -252,7 +254,7 @@ export class RsvpService {
     return changed;
   }
 
-  private async reconcilePlayer(event: TeamEvent, player: Player, response: RsvpResponse | null): Promise<number> {
+  private async reconcilePlayer(event: TeamEvent, player: Player, response: RsvpResponse | null, startedAt: string): Promise<number> {
     const id = `${event.id}/${player.id}`;
     // Widerrufene Einwilligung (SCRUM-248): der Absagegrund kommt nicht in die Rückmeldung, die Spieler/Eltern lesen.
     const hideReason = hidesHealthReason(player);
@@ -260,20 +262,24 @@ export class RsvpService {
     const before = this.processed.get(id);
     // Unverändert, oder es gab nie eine Rückmeldung: nichts zu lesen.
     if (before === key || (before === undefined && key === 'open')) return 0;
+    const current = () => this.absences.isCurrent(startedAt);
     try {
       const doc = await this.ratingsApi.readRatingDoc(event.id, player.id);
+      if (!current()) return 0;
       const next = rsvpAbsenceRating(doc ? ratingFromDoc(doc) : null, response, { hideReason });
       if (next) {
-        await this.ratingsApi.saveRating(event.id, player.id, docFromRating(next, { clearAuto: true }), doc);
+        await this.ratingsApi.saveRating(event.id, player.id, docFromRating(next, { clearAuto: true }), doc, current);
         // Nach einer Zusage greift die normale Abwesenheits-Automatik wieder (z. B. inzwischen verletzt gemeldet).
-        if (next.attendance === 'open') await this.absences.reconcilePlayer(player, [event]);
+        if (next.attendance === 'open') await this.absences.reconcilePlayer(player, [event], { startedAt });
       }
+      if (!current()) return 0; // `processed` gehört inzwischen zum neuen Stand
       this.processed.set(id, key);
       return next ? 1 : 0;
     } catch (error) {
-      if (await this.writeErrors.isGone(event.id, error)) return 0; // Termin inzwischen gelöscht (SCRUM-513): nichts zu tun
+      if (current() && (await this.writeErrors.isGone(event.id, error))) return 0; // Termin inzwischen gelöscht (SCRUM-513): nichts zu tun
       // Beim nächsten Abgleich erneut versuchen (der Eintrag in `processed` bleibt alt).
       console.error(error);
+      if (!current()) return 0; // keine Meldung beim neuen Team oder nach dem Abmelden
       this.sync.fail(`Rückmeldung konnte nicht in die Bewertung übernommen werden. ${authErrorMessage(errorCode(error), this.session.role())}`);
       return 0;
     }

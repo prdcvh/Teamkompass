@@ -110,9 +110,10 @@ export class RatingsApi {
 
   /** Einmaliges Lesen der Bewertung eines Spielers in einem Event (null = es gibt keine). */
   async readRatingDoc(eventId: string, playerId: string): Promise<Readonly<Record<string, unknown>> | null> {
+    const teamId = this.team.id(); // beim Aufruf, nicht erst nach dem Warten (SCRUM-520)
     const { db } = await this.connection.get();
     const { doc, getDoc } = await import('firebase/firestore');
-    const snapshot = await getDoc(doc(db, 'teams', this.team.id(), 'events', eventId, 'ratings', playerId));
+    const snapshot = await getDoc(doc(db, 'teams', teamId, 'events', eventId, 'ratings', playerId));
     return snapshot.exists() ? snapshot.data() : null;
   }
 
@@ -126,16 +127,20 @@ export class RatingsApi {
    * So kann keine Kopie von der Bewertung abweichen. `data` muss alle Felder einer Bewertung enthalten (siehe
    * `docFromRating`). Kennen die Regeln Zusammenfassung oder Kopien noch nicht, entfällt der jeweilige Teil, damit das
    * Speichern nicht scheitert.
+   * Geschrieben wird immer unter dem Team, das beim Aufruf offen war. Automatische Einträge geben `current` mit: Sagt es
+   * unmittelbar vor dem Schreiben false (Abmelden, Teamwechsel), wird nichts geschrieben (SCRUM-520).
    */
-  async saveRating(eventId: string, playerId: string, data: Readonly<Record<string, unknown>>, previous?: Readonly<Record<string, unknown>> | null): Promise<void> {
+  async saveRating(eventId: string, playerId: string, data: Readonly<Record<string, unknown>>, previous?: Readonly<Record<string, unknown>> | null, current?: () => boolean): Promise<void> {
     if (!hasStatsSource(data)) throw new Error('saveRating: unvollständige Bewertung, Zusammenfassung kann nicht gebildet werden.');
+    const teamId = this.team.id();
     const [withSummary, withCopies] = await Promise.all([this.statsMode.writesSummary(), this.viewMode.writesCopies()]);
     const { db } = await this.connection.get();
     const { doc, serverTimestamp, writeBatch } = await import('firebase/firestore');
+    if (current && !current()) return;
     const batch = writeBatch(db);
-    const base = ['teams', this.team.id(), 'events', eventId] as const;
+    const base = ['teams', teamId, 'events', eventId] as const;
     batch.set(doc(db, ...base, 'ratings', playerId), { ...data, playerId }, { merge: true });
-    if (withSummary) batch.set(doc(db, 'teams', this.team.id(), 'playerStats', playerId), statsUpdate(playerId, eventId, data), { merge: true });
+    if (withSummary) batch.set(doc(db, 'teams', teamId, 'playerStats', playerId), statsUpdate(playerId, eventId, data), { merge: true });
     if (withCopies) {
       batch.set(doc(db, ...base, 'ratingValues', playerId), valuesDoc(playerId, data));
       if (gradesChanged(previous, data)) batch.set(doc(db, ...base, 'ratingGrades', playerId), { ...gradesDoc(playerId, data), ratedAt: serverTimestamp() });

@@ -5,6 +5,7 @@ import { SessionService } from '../../core/auth/session.service';
 import { playerFromDoc } from '../../core/player/player';
 import { CurrentTeam } from '../../core/team/current-team.service';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
+import { visibleText } from '../../core/testing/visible-text';
 import { LearningSummary } from '../profile/learning-summary';
 import { LearningPanel } from './learning-panel';
 
@@ -64,6 +65,16 @@ describe('Lernpfad in der Ansicht von Spieler und Eltern (SCRUM-192)', () => {
     await vi.waitFor(() => expect(root.textContent).toContain('Lernpfad von Tom Tor'));
     expect(root.textContent).toContain('Nächster Schritt');
     expect(root.textContent).not.toMatch(/Note|Ø/);
+  });
+
+  // SCRUM-468: der Ablauf steht einmal hinter dem Info-Knopf statt in jedem „Nächster Schritt“-Kasten.
+  it('wie eine Stufe bestätigt wird, steht hinter dem Info-Knopf am Titel', async () => {
+    const root = await render(LearningPanel, 'player', 'p1');
+    await vi.waitFor(() => expect(root.querySelector('[data-testid="next-step"]')).not.toBeNull());
+    expect(visibleText(root)).not.toContain('Der Trainer bestätigt im Training');
+    expect(root.querySelectorAll('tk-info')).toHaveLength(1);
+    expect(root.querySelector('tk-info .body')!.textContent).toContain('Der Trainer bestätigt im Training, wenn die Stufe sitzt.');
+    expect(root.querySelector('tk-info .trigger')!.getAttribute('aria-label')).toBe('Erklärung: Wann ist eine Stufe geschafft?');
   });
 
   it('kein unsicherer Link: javascript: wird nie angezeigt', async () => {

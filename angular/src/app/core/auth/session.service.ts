@@ -18,6 +18,12 @@ export class SessionService {
   /** E-Mail-Adresse des Kontos (nur bei E-Mail-Konten, sonst null). Nur zur Anzeige; wird nirgends kopiert. */
   readonly email = signal<string | null>(null);
 
+  /** Zählt jedes Leeren (Abmelden, Teamwechsel). Laufende Abläufe erkennen daran auch den Wechsel hin und zurück (SCRUM-520). */
+  private clears = 0;
+  get clearCount(): number {
+    return this.clears;
+  }
+
   /** Kürzel für das runde Namensschild, z. B. „Pascal von Hinueber“ → „PH“. */
   initials(): string {
     const parts = this.displayName().trim().split(/\s+/).filter(Boolean);
@@ -28,6 +34,7 @@ export class SessionService {
   }
 
   clear(): void {
+    this.clears += 1;
     this.role.set(null);
     this.displayName.set('');
     this.playerId.set(null);

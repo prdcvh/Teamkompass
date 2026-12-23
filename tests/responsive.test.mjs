@@ -511,3 +511,54 @@ test('Entwicklungsraster: kein seitliches Scrollen bei 200 % Schrift (390 px, SC
     assert.deepEqual(result, { page: 390, window: 390, outside: [] });
   });
 });
+
+// SCRUM-498: „Neue Version verfügbar“ lag am Handy auf der Anmeldeseite auf „Mit Einladungscode registrieren“. Jeder Link
+// und Knopf muss sich antippen lassen, auch ganz unten (dort kann man nicht weiterscrollen), auch im Querformat.
+/** Läuft im Browser: Links und Knöpfe, deren Mitte vom Versionshinweis verdeckt ist. */
+function measureCoveredByNotice() {
+  const notice = document.querySelector('app-root > .update');
+  const covered = [];
+  for (const position of [0, document.documentElement.scrollHeight]) {
+    scrollTo(0, position);
+    for (const el of document.querySelectorAll('a[href], button')) {
+      if (notice.contains(el)) continue;
+      const r = el.getBoundingClientRect();
+      const y = r.y + r.height / 2;
+      if (r.width === 0 || y < 0 || y > innerHeight) continue;
+      if (notice.contains(document.elementFromPoint(r.x + r.width / 2, y))) covered.push(el.textContent.trim());
+    }
+  }
+  return covered;
+}
+
+test('Anmeldung und Registrierung am Handy: der Versionshinweis verdeckt keinen Link und Knopf (SCRUM-498)', { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
+  buildOnce();
+  const views = [
+    ['/anmelden?as=none'],
+    ['/anmelden?as=none', '#reset-open'],
+    ['/anmelden?as=none', '#tab-code'],
+    ['/registrieren?as=none&code=ABCDEFGHJKLMNPQR'],
+  ];
+  const failures = [];
+  await withCleanup(async (cleanup) => {
+    const { base, browser } = await startServerAndBrowser(cleanup);
+    for (const [width, height] of [[390, 844], [320, 844], [844, 390]]) {
+      const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+      cleanup.add(`Context ${width}×${height}`, () => context.close());
+      const page = await openPage(context);
+      for (const [route, click] of views) {
+        await page.goto(`${base}${route}&update=ready`);
+        await page.waitForSelector('app-root > .update');
+        await page.waitForSelector('form');
+        if (click) await page.locator(click).click();
+        // Start-Animation (liegt über allem) und Einblend-Animationen der Anmeldung abwarten, sonst misst der Test nichts.
+        await page.waitForSelector('#tk-splash', { state: 'detached' });
+        await page.waitForTimeout(900);
+        const covered = await page.evaluate(measureCoveredByNotice);
+        if (covered.length) failures.push(`${width}×${height} ${route}${click ?? ''}: ${covered.join(', ')}`);
+      }
+      await context.close();
+    }
+  });
+  assert.deepEqual(failures, [], `Vom Versionshinweis verdeckt:\n${failures.join('\n')}`);
+});

@@ -58,7 +58,8 @@ export class FakeRatingsApi implements Pick<RatingsApi, keyof RatingsApi> {
     this.subListeners.get(`${name}:${eventId}`)?.onError(error);
   }
 
-  async saveRating(eventId: string, playerId: string, data: Readonly<Record<string, unknown>>, previous?: Doc | null): Promise<void> {
+  async saveRating(eventId: string, playerId: string, data: Readonly<Record<string, unknown>>, previous?: Doc | null, current?: () => boolean): Promise<void> {
+    if (current && !current()) return; // wie RatingsApi.saveRating (SCRUM-520)
     this.calls.push(`saveRating:${eventId}:${playerId}`);
     if (this.saveRatingError) throw this.saveRatingError;
     const store = this.ratings.get(eventId) ?? new Map<string, Record<string, unknown>>();
