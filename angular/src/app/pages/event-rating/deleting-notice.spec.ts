@@ -1,11 +1,14 @@
-import { signal } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { SessionService } from '../../core/auth/session.service';
 import { LayoutService } from '../../core/shell/layout.service';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
 import { EventRating } from './event-rating';
+
+@Component({ template: '' })
+class EventList {}
 
 describe('Hinweis bei unterbrochenem Löschen (SCRUM-513)', () => {
   let firebase: FakeFirebase;
@@ -16,7 +19,7 @@ describe('Hinweis bei unterbrochenem Löschen (SCRUM-513)', () => {
     firebase.players.players.set('p1', { name: 'Jonas Keller', positions: ['TW'], number: 1, birthdate: '2012-05-05', status: 'Fit' });
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([]),
+        provideRouter([{ path: 'events', component: EventList }]),
         ...provideFakeFirebase(firebase),
         { provide: LayoutService, useValue: { isMobile: signal(false) } },
         { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: 'e1' })) } },
@@ -53,6 +56,8 @@ describe('Hinweis bei unterbrochenem Löschen (SCRUM-513)', () => {
     await settle(() => expect(button('Endgültig löschen')).toBeDefined());
     button('Endgültig löschen')!.click();
     await settle(() => expect(firebase.events.events.has('e1')).toBe(false));
+    // Danach geht es zurück zur Eventliste.
+    await settle(() => expect(TestBed.inject(Router).url).toBe('/events'));
   });
 
   it('zeigt anderen Rollen nur den Hinweis', async () => {
