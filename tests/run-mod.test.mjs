@@ -64,3 +64,12 @@ test("SCRUM-240: Run-Status-Panel liegt im Mod, der Skill beschreibt den Plan-We
   const claude = await readFile(new URL("../CLAUDE.md", import.meta.url), "utf8");
   assert.match(claude, /mcp__jira-run-mod__run_plan/);
 });
+
+test("Ein Run merged keine PRs (PO, 2026-12-23): CLAUDE.md und Skill sagen dasselbe", async () => {
+  const skill = await readFile(new URL("../.claude/skills/jira-run/SKILL.md", import.meta.url), "utf8");
+  assert.match(skill, /## Kein Mergen im Run/);
+  assert.doesNotMatch(skill, /Genehmigte Tickets zuerst mergen|sofort bei „Genehmigt“/);
+  const claude = await readFile(new URL("../CLAUDE.md", import.meta.url), "utf8");
+  assert.match(claude, /\*\*Runs never merge/);
+  assert.doesNotMatch(claude, /means: merge immediately \(PO/);
+});
