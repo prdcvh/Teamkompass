@@ -76,7 +76,7 @@ describe('KnowledgeService (SCRUM-106)', () => {
     firebase.knowledge.saveError = Object.assign(new Error('x'), { code: 'permission-denied' });
     service.saveEntry(link);
     await vi.waitFor(() => expect(TestBed.inject(SyncService).state()).toBe('error'));
-    expect(TestBed.inject(SyncService).detail()).toContain('firestore.rules');
+    expect(TestBed.inject(SyncService).detail()).toContain('Fehlercode: permission-denied');
     expect(TestBed.inject(SyncService).detail()).not.toContain('Bitte melde dich bei deinem Trainer');
   });
 

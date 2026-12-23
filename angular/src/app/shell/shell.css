@@ -1,5 +1,6 @@
 /* Globale Styles von <tk-shell> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“.
-   Kindkombinator „>“: In <main> stecken alle Seiten (router-outlet); deren eigene <main> darf hier nicht getroffen werden. */
+   Kindkombinator „>“: In <main> stecken alle Seiten (router-outlet); deren eigene <main> darf hier nicht getroffen werden.
+   Hier steht der eine Seitenrand der App (SCRUM-313); die Seiten setzen keinen eigenen. */
 tk-shell > .shell {
   display: flex;
   min-height: 100vh;
@@ -8,15 +9,15 @@ tk-shell > .shell {
 tk-shell > .shell > main {
   flex: 1;
   min-width: 0;
-  padding: var(--tk-space-6);
+  padding: var(--tk-gutter);
 }
 
 tk-shell > .shell[data-variant='mobile'] > main {
-  padding: var(--tk-space-4) var(--tk-space-4) 124px;
+  padding: var(--tk-gutter) var(--tk-gutter) calc(var(--tk-tabbar) + var(--tk-space-5) + env(safe-area-inset-bottom));
 }
 
 tk-shell > .shell[data-variant='focused'] > main {
-  max-width: 480px;
+  max-width: 30rem;
   margin: 0 auto;
-  padding: var(--tk-space-4);
+  padding: var(--tk-gutter);
 }

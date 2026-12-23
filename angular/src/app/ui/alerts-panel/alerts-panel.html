@@ -52,9 +52,9 @@
           </p>
         }
 
-        <tk-disclosure class="log" data-testid="alerts-log" [summary]="'Protokoll (' + logDays + ' Tage)'" [count]="log().length">
+        <tk-disclosure class="log" data-testid="alerts-log" [summary]="'Verlauf (' + logDays + ' Tage)'" [count]="log().length">
           @if (log().length === 0) {
-            <p class="muted">In den letzten {{ logDays }} Tagen hat keine Regel angeschlagen.</p>
+            <p class="muted">In den letzten {{ logDays }} Tagen gab es keinen Hinweis.</p>
           } @else {
             <ul class="log-list">
               @for (entry of log(); track entry.key + entry.date) {
@@ -71,7 +71,7 @@
   </tk-card>
 
   <ng-template #explain>
-    <p>Regeln prüfen die gespeicherten Daten: Oben steht, was heute anschlägt, darunter das Protokoll der letzten {{ logDays }} Tage.</p>
-    <p>Das Protokoll wird aus den gespeicherten Daten berechnet. Werden Daten nachträglich geändert (z. B. eine Bewertung nachgetragen), passt es sich an.</p>
+    <p>Regeln prüfen die gespeicherten Daten: Oben stehen die Hinweise von heute, darunter der Verlauf der letzten {{ logDays }} Tage.</p>
+    <p>Der Verlauf wird aus den gespeicherten Daten berechnet. Änderst du Daten nachträglich (z. B. eine Bewertung), passt sich der Verlauf an.</p>
   </ng-template>
 }

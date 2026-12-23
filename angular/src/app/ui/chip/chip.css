@@ -2,11 +2,11 @@
 tk-chip {
   display: inline-flex;
   align-items: center;
-  padding: 4px 10px;
+  padding: var(--tk-space-1) var(--tk-space-3);
   border-radius: var(--tk-radius-pill);
   color: var(--tk-ink);
   background: var(--tk-soft-neutral);
-  font-size: 12px;
+  font-size: var(--tk-text-xs);
   font-weight: 600;
   white-space: nowrap;
 }

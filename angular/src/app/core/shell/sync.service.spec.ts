@@ -6,14 +6,14 @@ describe('SyncService Fehlertext', () => {
     const sync = TestBed.inject(SyncService);
     sync.fail('Das Profil konnte nicht geladen werden.', 'load');
     expect(sync.state()).toBe('error');
-    expect(sync.label()).toBe('Laden fehlgeschlagen – erneut versuchen');
+    expect(sync.label()).toBe('Laden fehlgeschlagen – bitte erneut versuchen');
     expect(sync.label()).not.toContain('Speichern');
   });
 
   it('behält bei einem Speicherfehler den bisherigen Text', () => {
     const sync = TestBed.inject(SyncService);
     sync.fail('Termin konnte nicht gespeichert werden.');
-    expect(sync.label()).toBe('Speichern fehlgeschlagen – erneut versuchen');
+    expect(sync.label()).toBe('Nicht gespeichert – bitte erneut versuchen');
   });
 
   it('setzt die Fehlerart mit reset zurück', () => {
@@ -21,6 +21,6 @@ describe('SyncService Fehlertext', () => {
     sync.fail('x', 'load');
     sync.reset();
     sync.fail('y');
-    expect(sync.label()).toBe('Speichern fehlgeschlagen – erneut versuchen');
+    expect(sync.label()).toBe('Nicht gespeichert – bitte erneut versuchen');
   });
 });

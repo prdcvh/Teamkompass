@@ -10,6 +10,19 @@ html {
   text-size-adjust: 100%;
 }
 
+/*
+ * Schriftgröße des Geräts (SCRUM-313): Alle Schriften und Abstände stehen in rem und folgen der Schriftgröße am <html>.
+ * iPhone und iPad geben ihre Einstellung nur über diese Schriftart weiter; `pointer: coarse` nimmt den Mac aus (dort 13 px).
+ * Android/Chrome: <meta name="text-scale"> in index.html. Die Schriftfamilie setzt body.
+ */
+@supports (font: -apple-system-body) {
+  @media (pointer: coarse) {
+    html {
+      font: -apple-system-body;
+    }
+  }
+}
+
 body {
   margin: 0;
   min-height: 100vh;
@@ -17,6 +30,69 @@ body {
   background: var(--tk-bg);
   font-family: var(--tk-font);
   font-size: var(--tk-text-md);
+  line-height: var(--tk-leading);
+  /* Gleich breite Ziffern: Zahlen in Kennzahlen, Listen und Tabellen stehen untereinander. */
+}
+
+h1,
+h2,
+h3,
+h4 {
+  letter-spacing: var(--tk-track-heading);
+  line-height: var(--tk-leading-tight);
+}
+
+h1 {
+  font-size: var(--tk-text-title);
+  letter-spacing: var(--tk-track-display);
+}
+
+h2 {
+  font-size: var(--tk-text-lg);
+}
+
+h3 {
+  font-size: var(--tk-text-md);
+}
+
+h4 {
+  font-size: var(--tk-text-sm);
+}
+
+small {
+  font-size: var(--tk-text-xs);
+}
+
+/* Gleich breite Ziffern stehen in Listen und Kennzahlen untereinander (SCRUM-313). Nicht für alle Texte: Inter macht damit auch den
+   Bindestrich breiter („E - Mail“). Welche reinen Zahlen fehlen, misst tests/responsive.test.mjs. */
+table,
+dd,
+input,
+.badge,
+.chart,
+.count,
+.date-tile,
+.delta,
+.dot,
+.figure,
+.figure-row,
+.formation,
+.grade,
+.legend strong,
+.mark,
+.num,
+.number,
+.pad,
+.points-total,
+.scale-box,
+.scale-legend strong,
+.stat strong,
+.step,
+.value,
+.value-badge,
+.xs-entry b,
+.bars li > div > span {
+  font-variant-numeric: tabular-nums;
 }
 
 button,
@@ -24,6 +100,16 @@ input,
 select,
 textarea {
   font: inherit;
+}
+
+select {
+  text-overflow: ellipsis;
+}
+
+/* Beschriftungen in Diagrammen: mindestens 12 px auf dem Schirm, egal wie stark die Zeichnung verkleinert ist. `--tk-chart-unit` setzt
+   die Direktive ui/chart-labels. Die Obergrenze (Diagrammeinheiten) hält die Beschriftung auch bei 200 % Schrift im Bild. */
+svg.chart {
+  --tk-chart-text: max(calc(12px * var(--tk-chart-unit, 1)), min(calc(var(--tk-text-xs) * var(--tk-chart-unit, 1)), 36px));
 }
 
 :focus-visible {
@@ -35,10 +121,10 @@ textarea {
 .tk-input {
   width: 100%;
   min-height: 40px;
-  padding: 10px var(--tk-space-3);
+  padding: var(--tk-space-2) var(--tk-space-3);
   color: var(--tk-ink);
   background: var(--tk-surface);
-  border: 1px solid var(--tk-line);
+  border: 1px solid var(--tk-line-strong);
   border-radius: var(--tk-radius-md);
   font-weight: 400;
 }
@@ -49,7 +135,7 @@ textarea {
 
 .tk-label {
   display: grid;
-  gap: 6px;
+  gap: var(--tk-space-1);
   font-weight: 600;
   font-size: var(--tk-text-sm);
 }
@@ -57,7 +143,7 @@ textarea {
 .tk-eyebrow {
   margin: 0;
   color: var(--tk-red);
-  font-size: 10px;
+  font-size: var(--tk-text-xs);
   font-weight: 600;
   letter-spacing: var(--tk-track-eyebrow);
   text-transform: uppercase;
@@ -91,7 +177,7 @@ textarea {
   input,
   select,
   textarea {
-    font-size: 16px !important;
+    font-size: max(16px, 1rem) !important;
   }
 }
 

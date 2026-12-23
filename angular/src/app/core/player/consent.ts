@@ -6,6 +6,7 @@
  * - Fremde Vereine (jedes Team außer den eigenen): Gesundheitsdaten nur mit dokumentierter Einwilligung.
  * Die Regeln (firestore.rules, `isOwnTeam`) entscheiden; die App zeigt dieselbe Grenze vorher an.
  */
+import { formatDate } from '../shared/dates';
 import type { Player } from './player';
 
 /** Die eigenen Teams (1. FC Königstein). Gleiche Liste wie `isOwnTeam()` in firestore.rules (tests/consent.test.mjs). */
@@ -19,6 +20,16 @@ export function requiresDocumentedConsent(teamId: string): boolean {
 /** Dürfen für diesen Spieler Gesundheitsdaten gespeichert werden (Status außer „Fit“, Abwesenheiten, Messwerte, Absagegrund)? */
 export function mayStoreHealth(player: Pick<Player, 'consentStatus'> | null | undefined, teamId: string): boolean {
   return !requiresDocumentedConsent(teamId) || player?.consentStatus === 'granted';
+}
+
+/** Stand der Einwilligung für den Trainer: „widerrufen“, „offen“ (fremder Verein: gesperrt) oder „dokumentiert am … von …“. */
+export function consentStateLabel(player: Pick<Player, 'consentStatus' | 'consentDate' | 'consentBy'>, teamId: string): string {
+  if (player.consentStatus === 'revoked') return 'widerrufen';
+  if (player.consentStatus === 'pending') return requiresDocumentedConsent(teamId) ? 'offen – Gesundheitsdaten gesperrt' : 'offen';
+  const parts = ['dokumentiert'];
+  if (player.consentDate) parts.push(`am ${formatDate(player.consentDate)}`);
+  if (player.consentBy) parts.push(`von ${player.consentBy}`);
+  return parts.join(' ');
 }
 
 /** Darf der Spieler bzw. dürfen die Eltern bei einer Absage einen Grund angeben? */

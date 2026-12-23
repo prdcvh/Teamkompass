@@ -1,12 +1,12 @@
 <section class="page" [attr.data-variant]="mobile() ? 'mobile' : 'desktop'">
   <header class="head">
     <div>
-      <p class="tk-eyebrow">{{ mobile() ? 'Mannschaft' : '1. FC Königstein / Trainerbereich' }}</p>
+      <p class="tk-eyebrow">{{ mobile() ? 'Mannschaft' : trainerArea() }}</p>
       <h1>Gegneranalyse</h1>
       <p class="meta">{{ opponents.opponents().length }} Gegner</p>
     </div>
     @if (opponents.canEdit() && !mobile()) {
-      <button tkButton variant="primary" type="button" (click)="openNew()">+ Gegner erfassen</button>
+      <button tkButton variant="primary" type="button" (click)="openNew()">Gegner anlegen</button>
     }
   </header>
 
@@ -38,7 +38,7 @@
           <div class="empty">
             @if (opponents.opponents().length === 0) {
               <p>Noch keine Gegneranalyse angelegt.</p>
-              <button tkButton variant="primary" type="button" (click)="openNew()">+ Gegner erfassen</button>
+              <button tkButton variant="primary" type="button" (click)="openNew()">Gegner anlegen</button>
             } @else {
               <p>Kein Gegner gefunden.</p>
               <button tkButton type="button" (click)="query.set('')">Suche zurücksetzen</button>
@@ -100,7 +100,7 @@
   }
 
   @if (opponents.canEdit() && mobile()) {
-    <button type="button" class="fab" aria-label="Gegner erfassen" (click)="openNew()"><tk-icon name="plus" /></button>
+    <button type="button" class="fab" aria-label="Gegner anlegen" (click)="openNew()"><tk-icon name="plus" /></button>
   }
 </section>
 

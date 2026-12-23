@@ -4,16 +4,16 @@ tk-measurement-dialog .series {
   display: grid;
   gap: var(--tk-space-2);
   margin: 0;
-  padding: var(--tk-space-3);
-  border: 1px solid var(--tk-line);
-  border-radius: var(--tk-radius-md);
   min-width: 0;
+  padding: var(--tk-space-3) 0 0;
+  border: 0;
+  border-top: 1px solid var(--tk-line);
 }
 
 tk-measurement-dialog legend,
 tk-measurement-dialog summary {
   font-weight: 600;
-  padding: 0 4px;
+  padding: 0 var(--tk-space-1);
 }
 
 tk-measurement-dialog summary {
@@ -25,7 +25,7 @@ tk-measurement-dialog summary {
 
 tk-measurement-dialog .readings {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(88px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 5.5rem), 1fr));
   gap: var(--tk-space-2);
 }
 
@@ -46,9 +46,9 @@ tk-measurement-dialog .guide {
 tk-measurement-dialog .guide ul,
 tk-measurement-dialog .flags ul {
   margin: var(--tk-space-2) 0 0;
-  padding-left: 1.2em;
+  padding-left: var(--tk-space-5);
   display: grid;
-  gap: 4px;
+  gap: var(--tk-space-1);
 }
 
 tk-measurement-dialog .modes {
@@ -85,8 +85,8 @@ tk-measurement-dialog .legacy {
   border-left: 4px solid var(--tk-line);
 }
 
-@media (max-width: 720px) {
+@media (max-width: 45em) {
   tk-measurement-dialog .readings {
-    grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 5rem), 1fr));
   }
 }

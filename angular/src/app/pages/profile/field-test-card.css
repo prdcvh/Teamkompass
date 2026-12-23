@@ -28,12 +28,12 @@ tk-field-test-card .muted {
 }
 
 tk-field-test-card .pad {
-  padding: var(--tk-space-3) var(--tk-space-1);
+  padding: var(--tk-space-3) 0;
 }
 
 tk-field-test-card .group {
   display: grid;
-  gap: 2px;
+  gap: 0;
   padding: var(--tk-space-3) 0 0;
 }
 
@@ -66,7 +66,7 @@ tk-field-test-card .ft-list li > div:first-child {
 }
 
 tk-field-test-card .ft-list p {
-  margin: 4px 0 0;
+  margin: var(--tk-space-1) 0 0;
 }
 
 tk-field-test-card .small {
@@ -78,7 +78,7 @@ tk-field-test-card .method {
 }
 
 tk-field-test-card .warning {
-  padding: 2px var(--tk-space-2);
+  padding: 0 var(--tk-space-2);
   color: var(--tk-ink);
   background: var(--tk-soft-amber);
   border-left: 3px solid var(--tk-amber);
@@ -106,7 +106,7 @@ tk-field-test-card .confirm-actions {
   gap: var(--tk-space-2);
 }
 
-@media (max-width: 720px) {
+@media (max-width: 45em) {
   tk-field-test-card .ft-list li {
     flex-direction: column;
   }
@@ -118,7 +118,7 @@ tk-field-test-card .confirm-actions {
 
 tk-field-test-card .ref {
   display: grid;
-  gap: 2px;
+  gap: 0;
   margin: var(--tk-space-2) 0;
   padding: var(--tk-space-2) var(--tk-space-3);
   border-left: 3px solid var(--tk-line);
@@ -148,9 +148,9 @@ tk-field-test-card .ref-facts dt {
 
 tk-field-test-card .ref-facts dd {
   margin: 0;
-  font-size: var(--tk-text-sm);
+  font-size: var(--tk-text-md);
 }
 
 tk-field-test-card .ref-title span {
-  margin-left: 0.35em;
+  margin-left: var(--tk-space-2);
 }

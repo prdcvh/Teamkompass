@@ -1,0 +1,101 @@
+/* Globale Styles von <app-customize> (SCRUM-479): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+app-customize {
+  display: block;
+}
+
+app-customize .page {
+  display: grid;
+  gap: var(--tk-space-4);
+  max-width: 35rem;
+}
+
+app-customize h1,
+app-customize .page > p,
+app-customize .notice > p {
+  margin: 0;
+}
+
+app-customize h1 {
+  font-size: var(--tk-text-title);
+}
+
+app-customize .title-row {
+  display: flex;
+  gap: var(--tk-space-2);
+  align-items: center;
+}
+
+app-customize fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+app-customize fieldset label {
+  display: flex;
+  gap: var(--tk-space-3);
+  align-items: center;
+  justify-content: space-between;
+  min-height: 54px;
+  padding: var(--tk-space-2) 0;
+  font-size: var(--tk-text-md);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+app-customize fieldset label + label {
+  border-top: 1px solid var(--tk-line);
+}
+
+app-customize fieldset input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--tk-red);
+}
+
+app-customize fieldset:disabled label {
+  color: var(--tk-muted);
+  cursor: default;
+}
+
+app-customize .requested {
+  padding: var(--tk-space-3);
+  background: var(--tk-soft-amber);
+  border-radius: var(--tk-radius-md);
+  font-weight: 600;
+}
+
+app-customize .requested a {
+  color: var(--tk-red-dark);
+}
+
+app-customize .notice {
+  display: grid;
+  gap: var(--tk-space-3);
+  justify-items: start;
+  padding: var(--tk-space-4);
+  color: var(--tk-red);
+  background: var(--tk-soft-red);
+  border-radius: var(--tk-radius-lg);
+}
+
+/* Feste Höhe: „Speichert …“ und „Gespeichert“ verschieben die Knöpfe nicht. */
+app-customize .state {
+  min-height: 20px;
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+}
+
+app-customize .state .error {
+  color: var(--tk-red);
+  font-weight: 600;
+}
+
+app-customize .actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tk-space-3);
+}

@@ -11,13 +11,13 @@ export class WorkspaceService {
 
   setRetention(days: number): void {
     if (days === this.state().retentionDays) return;
-    this.update({ ...this.state(), retentionDays: days }, `Lokale Aufbewahrung auf ${retentionLabel(days)} gesetzt`);
+    this.update({ ...this.state(), retentionDays: days }, `Aufbewahrung auf diesem Gerät auf ${retentionLabel(days)} gesetzt`);
   }
 
   /** Löscht lokal gespeicherte Teamdaten dieses Geräts; Daten in der Cloud bleiben unberührt. */
   clearLocalData(): void {
     clearLocalTeamData();
-    this.update(this.state(), 'Lokalen Zwischenspeicher gelöscht');
+    this.update(this.state(), 'Daten auf diesem Gerät gelöscht');
   }
 
   /** Vermerkt eine Aktion im lokalen Aktivitätsverlauf (z. B. einen Export). */

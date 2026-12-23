@@ -40,7 +40,6 @@ app-home-ranking [data-variant='mobile'] .lists {
 app-home-ranking .panel {
   display: grid;
   gap: var(--tk-space-3);
-  padding: var(--tk-space-4);
 }
 
 app-home-ranking .panel-head {
@@ -52,7 +51,7 @@ app-home-ranking .panel-head {
 
 app-home-ranking .board {
   display: grid;
-  gap: 2px;
+  gap: var(--tk-space-1);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -60,10 +59,10 @@ app-home-ranking .board {
 
 app-home-ranking .board li {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr) auto;
+  grid-template-columns: 1.75rem minmax(0, 1fr) auto;
   gap: var(--tk-space-3);
   align-items: center;
-  padding: 8px;
+  padding: var(--tk-space-2);
   border-radius: var(--tk-radius-md);
 }
 
@@ -92,12 +91,12 @@ app-home-ranking .name {
 }
 
 app-home-ranking .mvp {
-  margin-left: 6px;
-  padding: 1px 8px;
+  margin-left: var(--tk-space-2);
+  padding: 0 var(--tk-space-2);
   color: var(--tk-red);
   background: var(--tk-surface);
   border: 1px solid var(--tk-red);
-  border-radius: 999px;
+  border-radius: var(--tk-radius-pill);
   font-size: var(--tk-text-sm);
   font-weight: 700;
 }

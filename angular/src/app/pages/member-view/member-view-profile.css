@@ -6,8 +6,7 @@ app-member-view {
 app-member-view .page {
   display: grid;
   gap: var(--tk-space-4);
-  max-width: 1100px;
-  padding: var(--tk-space-5);
+  max-width: 68.75rem;
 }
 
 app-member-view .head:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
@@ -76,7 +75,7 @@ app-member-view .sync[data-state='error'] {
 }
 
 app-member-view .picker {
-  min-width: 220px;
+  min-width: 13.75rem;
 }
 
 app-member-view .notice:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
@@ -110,18 +109,18 @@ app-member-view .header {
 app-member-view .number {
   display: grid;
   place-items: center;
-  width: 56px;
-  height: 56px;
+  width: 3.5rem;
+  height: 3.5rem;
   color: var(--tk-red);
   background: var(--tk-soft-red);
   border-radius: 50%;
-  font-size: var(--tk-text-lg);
+  font-size: var(--tk-text-md);
   font-weight: 700;
 }
 
 app-member-view .who {
   display: grid;
-  gap: 4px;
+  gap: var(--tk-space-1);
   min-width: 0;
 }
 
@@ -150,7 +149,7 @@ app-member-view .grade {
 
 app-member-view .grade strong:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
   color: var(--tk-ink);
-  font-size: 32px;
+  font-size: var(--tk-text-title);
 }
 
 /* SCRUM-139: Belastungsprotokoll (PDF) im Kopfbereich. */

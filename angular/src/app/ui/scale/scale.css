@@ -7,7 +7,7 @@ tk-scale {
 }
 tk-scale .scale {
   display: grid;
-  gap: 6px;
+  gap: var(--tk-space-2);
   min-width: 0;
 }
 tk-scale .scale-label {
@@ -24,11 +24,11 @@ tk-scale .scale-legend {
 tk-scale .scale-options {
   display: grid;
   grid-template-columns: repeat(11, minmax(0, 1fr));
-  gap: 3px;
+  gap: var(--tk-space-1);
 }
 tk-scale[data-kind='wellness'] .scale-options {
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 4px;
+  gap: var(--tk-space-1);
 }
 tk-scale .scale-option,
 tk-scale .scale-none {
@@ -50,16 +50,16 @@ tk-scale .scale-box {
   display: grid;
   align-content: center;
   justify-items: center;
-  gap: 2px;
+  gap: 0;
   min-height: var(--tk-touch, 44px);
-  padding: 4px 2px;
-  border: 1px solid var(--tk-line);
-  border-top: 4px solid var(--scale-tone, var(--tk-line));
+  padding: var(--tk-space-1) 0;
+  border: 1px solid var(--tk-line-strong);
+  border-top: 4px solid var(--scale-tone, var(--tk-line-strong));
   border-radius: var(--tk-radius-sm);
   background: var(--tk-surface);
   color: var(--tk-ink);
   font-size: var(--tk-text-md);
-  line-height: 1.15;
+  line-height: var(--tk-leading-tight);
   text-align: center;
   pointer-events: none;
 }
@@ -105,7 +105,7 @@ tk-scale .scale-legend {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 2px var(--tk-space-2);
+  gap: 0 var(--tk-space-2);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -129,12 +129,12 @@ tk-scale .scale-none .scale-input:checked + .scale-box {
 }
 tk-scale .scale-none .scale-box {
   min-height: 36px;
-  padding: 4px 12px;
+  padding: var(--tk-space-1) var(--tk-space-3);
   border-top-width: 1px;
   border-radius: var(--tk-radius-pill);
   font-size: var(--tk-text-sm);
 }
-@container scale (min-width: 640px) {
+@container scale (min-width: 40rem) {
   tk-scale[data-kind='exertion'] .scale-word {
     display: block;
   }
@@ -146,7 +146,7 @@ tk-scale .scale-none .scale-box {
   }
 }
 /* Sehr schmal: zwei Reihen, damit jedes Kästchen gut zu treffen bleibt. */
-@container scale (max-width: 279px) {
+@container scale (max-width: 17.4375rem) {
   tk-scale .scale-options {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }

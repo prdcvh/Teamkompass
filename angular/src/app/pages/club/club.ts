@@ -48,7 +48,7 @@ export class Club {
   }
 
   protected title(team: Pick<ClubTeamSummary, 'name' | 'label' | 'teamId'>): string {
-    return team.name || team.label || team.teamId;
+    return team.name || team.label || 'Team ohne Namen';
   }
 
   protected date(iso: string | null | undefined): string {

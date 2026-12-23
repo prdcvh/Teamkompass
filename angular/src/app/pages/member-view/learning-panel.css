@@ -45,7 +45,7 @@ tk-learning-panel .chips {
 }
 
 tk-learning-panel .path-title {
-  font-size: var(--tk-text-lg);
+  font-size: var(--tk-text-md);
 }
 
 tk-learning-panel .muted {
@@ -96,7 +96,7 @@ tk-learning-panel .steps {
 
 tk-learning-panel .steps li {
   display: grid;
-  grid-template-columns: 28px minmax(0, 1fr);
+  grid-template-columns: 1.75rem minmax(0, 1fr);
   gap: var(--tk-space-2);
   align-items: start;
 }
@@ -104,8 +104,8 @@ tk-learning-panel .steps li {
 tk-learning-panel .mark {
   display: inline-grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: 1.625rem;
+  height: 1.625rem;
   font-size: var(--tk-text-sm);
   font-weight: 700;
   color: var(--tk-muted);
@@ -115,16 +115,16 @@ tk-learning-panel .mark {
 
 tk-learning-panel [data-state='done'] .mark {
   color: var(--tk-on-red);
-  background: var(--tk-green);
+  background: var(--tk-green-fill);
 }
 
 tk-learning-panel [data-state='next'] .mark {
   color: var(--tk-on-red);
-  background: var(--tk-blue);
+  background: var(--tk-blue-fill);
 }
 
 tk-learning-panel .text {
   display: grid;
-  gap: 2px;
+  gap: 0;
   min-width: 0;
 }

@@ -8,7 +8,7 @@ tk-opponent-dialog form {
 
 tk-opponent-dialog .field {
   display: grid;
-  gap: 6px;
+  gap: var(--tk-space-2);
   align-content: start;
 }
 
@@ -54,7 +54,7 @@ tk-opponent-dialog textarea {
   touch-action: manipulation;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 45em) {
   tk-opponent-dialog .grid {
     grid-template-columns: 1fr;
   }

@@ -1,7 +1,6 @@
 /* Globale Styles von <app-sign-out> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
 app-sign-out .page {
-  max-width: 560px;
-  padding: var(--tk-space-5);
+  max-width: 35rem;
 }
 app-sign-out .panel {
   display: grid;

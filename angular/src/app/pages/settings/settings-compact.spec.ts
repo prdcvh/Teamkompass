@@ -33,10 +33,10 @@ describe('Settings: kompakte Darstellung (SCRUM-453)', () => {
       expect(infoText(rule)).toContain('Wenn:');
     }
     const visible = visibleText(section(page, 'hinweise'));
-    expect(visible).toContain('erscheint auf der Startseite ein Hinweis mit Protokoll');
-    expect(visible).not.toContain('Erinnerungsdienst');
-    expect(infoText(section(page, 'hinweise'))).toContain('Erinnerungsdienst');
-    expect(infoText(section(page, 'hinweise'))).toContain('Die Medizin-Rolle bekommt');
+    expect(visible).toContain('erscheint auf der Startseite ein Hinweis');
+    expect(visible).not.toContain('E-Mails dazu');
+    expect(infoText(section(page, 'hinweise'))).toContain('E-Mails dazu gibt es noch nicht. Später stehen darin keine Gesundheitsdaten');
+    expect(infoText(section(page, 'hinweise'))).toContain('Wer einen Medizin-Zugang hat, sieht');
   });
 
   it('der Schalter einer Regel gehört weiter zu ihrem Titel (Beschriftung per for/id)', async () => {
@@ -50,10 +50,10 @@ describe('Settings: kompakte Darstellung (SCRUM-453)', () => {
 
   it('Spielform und Bundesland: Standardwert bleibt sichtbar, Zusatzwissen steht hinter dem Info-Knopf', async () => {
     const page = await render();
-    expect(visibleText(section(page, 'spielform'))).toContain('Solange nichts gewählt ist, gilt 11:11');
+    expect(visibleText(section(page, 'spielform'))).toContain('Ohne Auswahl gilt 11:11');
     expect(visibleText(section(page, 'spielform'))).not.toContain('ohne Torwart');
     expect(infoText(section(page, 'spielform'))).toContain('3:3 wird ohne Torwart gespielt');
-    expect(visibleText(section(page, 'bundesland'))).toContain('Solange nichts gewählt ist, gilt Hessen');
+    expect(visibleText(section(page, 'bundesland'))).toContain('Ohne Auswahl gilt Hessen');
   });
 
   it('Bewertungsskala und Entwicklungsraster: Grenze der Aussagekraft bleibt sichtbar', async () => {

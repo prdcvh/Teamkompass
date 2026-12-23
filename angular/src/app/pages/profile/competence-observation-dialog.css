@@ -3,12 +3,12 @@ tk-competence-observation-dialog fieldset {
   display: grid;
   gap: var(--tk-space-3);
   margin: 0;
-  padding: var(--tk-space-3);
-  border: 1px solid var(--tk-line);
-  border-radius: var(--tk-radius-md);
+  padding: var(--tk-space-3) 0 0;
+  border: 0;
+  border-top: 1px solid var(--tk-line);
 }
 tk-competence-observation-dialog legend {
-  padding: 0 4px;
+  padding: 0 var(--tk-space-1);
   font-weight: 700;
 }
 tk-competence-observation-dialog .anchor {
@@ -17,7 +17,7 @@ tk-competence-observation-dialog .anchor {
   font-size: var(--tk-text-sm);
   font-weight: 400;
 }
-@media (max-width: 600px) {
+@media (max-width: 37.5em) {
   tk-competence-observation-dialog .grid {
     grid-template-columns: 1fr;
   }

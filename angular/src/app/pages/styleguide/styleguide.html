@@ -2,10 +2,12 @@
   <p class="tk-eyebrow">Entwicklung</p>
   <h1>Styleguide</h1>
 
+  <tk-styleguide-basics />
+
   <section>
     <h2>Buttons</h2>
     <div class="row">
-      <button tkButton variant="primary">+ Spieler anlegen</button>
+      <button tkButton variant="primary">Spieler anlegen</button>
       <button tkButton variant="neutral">Zugänge verwalten</button>
       <button tkButton variant="ghost">Abbrechen</button>
       <button tkButton variant="primary" size="sm">Klein</button>
@@ -59,9 +61,6 @@
         </tk-disclosure>
         <tk-empty text="Noch nicht beobachtet" actionLabel="Erfassen" [allowAction]="true" (action)="captured.set(captured() + 1)" />
         <tk-empty text="Keine Daten" />
-        <tk-section-head heading="Förderpläne" framed status="Noch kein Förderplan angelegt"><button tkButton size="sm" type="button">+ Förderplan</button></tk-section-head>
-        <tk-section-head heading="Teamziel" framed kind="setup" status="kein Ziel für diesen Monat" />
-        <tk-section-head heading="Beobachtungen" framed kind="blocked" status="Einwilligung widerrufen" />
         <tk-empty text="Daten fehlen – letzte Angabe älter als 14 Tage" tone="missing">
           <tk-info topic="Warum fehlen Daten?"><p>Beispieltext: Hintergründe zur fehlenden Datengrundlage.</p></tk-info>
         </tk-empty>
@@ -69,6 +68,12 @@
         <tk-name-list label="Spieler knapp besetzt" tone="plain" [names]="fewNames" />
       </div>
     </tk-card>
+    <!-- Mit Rahmen stehen sie für sich, nicht in einer Karte (Regel „keine Karte in einer Karte“). -->
+    <div class="stack framed">
+      <tk-section-head heading="Förderpläne" framed status="Noch kein Förderplan angelegt"><button tkButton size="sm" type="button">Förderplan anlegen</button></tk-section-head>
+      <tk-section-head heading="Teamziel" framed kind="setup" status="kein Ziel für diesen Monat" />
+      <tk-section-head heading="Beobachtungen" framed kind="blocked" status="Einwilligung widerrufen" />
+    </div>
   </section>
 
   <!-- Bildpool hinter Termin- und Kaderkarten (SCRUM-486): alle Anlässe und der Ladefehler. -->

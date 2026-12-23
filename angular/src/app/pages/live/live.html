@@ -65,7 +65,7 @@
     @if (customOpen()) {
       <form class="custom" (submit)="$event.preventDefault(); applyCustom(num)">
         <input #num type="text" inputmode="numeric" autocomplete="off" aria-label="Eigene Schrittweite" [placeholder]="minCustom + '–' + maxCustom" (input)="customError.set('')" />
-        <button type="submit" class="action">OK</button>
+        <button type="submit" class="action">Übernehmen</button>
       </form>
     }
     @if (customError()) {

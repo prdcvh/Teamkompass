@@ -18,7 +18,7 @@ tk-self-report-panel legend {
   margin: 0;
 }
 tk-self-report-panel h2:not(:where(tk-info) *) {
-  font-size: var(--tk-text-lg, 18px);
+  font-size: var(--tk-text-lg);
 }
 tk-self-report-panel .sr-title {
   display: flex;
@@ -43,14 +43,14 @@ tk-self-report-panel .sr-optional {
 tk-self-report-panel .sr-head > div:not(:where(tk-scale) *),
 tk-self-report-panel .sr-info {
   display: grid;
-  gap: 2px;
+  gap: 0;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 tk-self-report-panel .sr-done {
   flex: none;
-  padding: 2px 10px;
-  border-radius: 999px;
+  padding: 0 var(--tk-space-3);
+  border-radius: var(--tk-radius-pill);
   background: var(--tk-soft-green);
   color: var(--tk-ink);
   font-size: var(--tk-text-sm);
@@ -63,18 +63,18 @@ tk-self-report-panel .sr-wellness {
 }
 tk-self-report-panel .sr-wellness {
   margin: 0;
-  padding: var(--tk-space-3);
-  border: 1px solid var(--tk-line);
-  border-radius: var(--tk-radius-md);
   gap: var(--tk-space-3);
+  padding: var(--tk-space-3) 0 0;
+  border: 0;
+  border-top: 1px solid var(--tk-line);
 }
 tk-self-report-panel .sr-wellness legend {
-  padding: 0 4px;
+  padding: 0 var(--tk-space-1);
   font-weight: 600;
 }
 tk-self-report-panel .sr-form .tk-label {
   display: grid;
-  gap: 4px;
+  gap: var(--tk-space-1);
   min-width: 0;
 }
 tk-self-report-panel .sr-form select {
@@ -88,7 +88,7 @@ tk-self-report-panel .sr-actions {
   gap: var(--tk-space-2);
 }
 tk-self-report-panel .sr-actions button {
-  flex: 0 1 180px;
+  flex: 0 1 11.25rem;
   min-height: 44px;
 }
 tk-self-report-panel .sr-week {
@@ -98,17 +98,17 @@ tk-self-report-panel .sr-week {
 }
 tk-self-report-panel .stat {
   display: grid;
-  gap: 4px;
-  padding: var(--tk-space-3);
-  border-radius: var(--tk-radius-md);
-  background: var(--tk-surface-2);
+  align-content: start;
+  gap: var(--tk-space-1);
+  padding: var(--tk-space-2) 0 0;
+  border-top: 1px solid var(--tk-line);
 }
 tk-self-report-panel .stat span:not(:where(tk-scale) *) {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 tk-self-report-panel .stat strong:not(:where(tk-scale) *) {
-  font-size: 22px;
+  font-size: var(--tk-text-xl);
 }
 tk-self-report-panel .sr-alert {
   padding: var(--tk-space-2) var(--tk-space-3);
@@ -121,17 +121,17 @@ tk-self-report-panel .sr-alert {
 tk-self-report-panel .sr-trend {
   display: flex;
   align-items: flex-end;
-  gap: 4px;
-  height: 56px;
-  padding: 4px 0;
+  gap: var(--tk-space-1);
+  height: 3.5rem;
+  padding: var(--tk-space-1) 0;
   border-bottom: 1px solid var(--tk-line);
 }
 tk-self-report-panel .sr-bar {
   flex: 1 1 0;
-  max-width: 24px;
+  max-width: 1.5rem;
   min-height: 4px;
   border-radius: 4px 4px 0 0;
-  background: var(--tk-green);
+  background: var(--tk-green-fill);
 }
 tk-self-report-panel .sr-list {
   display: grid;
@@ -157,11 +157,11 @@ tk-self-report-panel .sr-values {
 }
 tk-self-report-panel .sr-values dt {
   color: var(--tk-muted);
-  font-size: 12px;
+  font-size: var(--tk-text-xs);
 }
 tk-self-report-panel .sr-values dd {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--tk-text-lg);
   font-weight: 700;
 }
 tk-self-report-panel .sr-diff dd {
@@ -178,10 +178,10 @@ tk-self-report-panel .sr-more {
   text-decoration: underline;
   cursor: pointer;
 }
-@media (max-width: 480px) {
+@media (max-width: 30em) {
   tk-self-report-panel .sr-list li:not(:where(tk-scale) *) {
     align-items: flex-start;
     flex-direction: column;
-    gap: var(--tk-space-1, 4px);
+    gap: var(--tk-space-1);
   }
 }

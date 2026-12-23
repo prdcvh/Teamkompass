@@ -71,7 +71,7 @@ describe('AuthService', () => {
     firebase.auth.emailError = { code: 'auth/invalid-credential' };
     auth.start(0);
     await auth.signInTrainer('a@b.de', 'x');
-    expect(auth.error()).toBe('E-Mail oder Passwort ist falsch.');
+    expect(auth.error()).toBe('E-Mail oder Passwort ist falsch. Bitte prüfe beides und versuche es erneut.');
     expect(auth.status()).toBe('loading');
     expect(auth.busy()).toBe(false);
   });
@@ -102,7 +102,7 @@ describe('AuthService', () => {
 
     it('lehnt unbekannte Codes ab und räumt das anonyme Konto weg', async () => {
       await auth.signInWithCode('falsch');
-      expect(auth.error()).toBe('Dieser Code ist ungültig.');
+      expect(auth.error()).toBe('Dieser Code ist ungültig. Bitte prüfe ihn oder frag nach einem neuen.');
       expect(firebase.calls).toContain('signOut');
       expect(auth.status()).not.toBe('ready');
     });

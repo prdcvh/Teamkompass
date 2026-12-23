@@ -83,7 +83,7 @@ describe('PlanningService: Pausen – Prüfungen und Teilfehler (SCRUM-148, SCRU
     await saveBreak(svc, herbst);
     await finished(planning);
     expect(planning.run().state).toBe('error');
-    expect(planning.run().text).toContain('firestore.rules');
+    expect(planning.run().text).toContain('Fehlercode: permission-denied');
     expect(planning.run().text).not.toContain('Bitte melde dich bei deinem Trainer');
   });
 

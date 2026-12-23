@@ -13,9 +13,11 @@ import { MeasurementsService } from '../../core/records/measurements.service';
 import { PlansService } from '../../core/records/plans.service';
 import { RecordsStateService } from '../../core/records/records-state.service';
 import { SessionService } from '../../core/auth/session.service';
+import { AppModulesService } from '../../core/modules/app-modules.service';
 import { SyncService } from '../../core/shell/sync.service';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
+import { ChartLabels } from '../../ui/chart-labels/chart-labels';
 import { Dialog } from '../../ui/dialog/dialog';
 import { SectionHead, type SectionStatusKind } from '../../ui/section-head/section-head';
 import { AbsenceDialog } from './absence-dialog';
@@ -35,7 +37,7 @@ interface Deleting {
 /** Zusatzdaten im Profil: Förderpläne, Abwesenheiten/Verletzungen, Messwerte (mit Verlaufsdiagramm) und Reife-Kompass. */
 @Component({
   selector: 'tk-profile-extras',
-  imports: [FormsModule, Button, Card, Dialog, PlanDialog, AbsenceDialog, MeasurementDialog, MaturityCard, GrowthVelocityCard, FieldTestCard, SectionHead],
+  imports: [FormsModule, Button, Card, Dialog, PlanDialog, AbsenceDialog, MeasurementDialog, MaturityCard, GrowthVelocityCard, FieldTestCard, SectionHead, ChartLabels],
   templateUrl: './profile-extras.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -46,6 +48,8 @@ export class ProfileExtras {
   private readonly measurementsService = inject(MeasurementsService);
   private readonly sync = inject(SyncService);
   private readonly session = inject(SessionService);
+  /** Feldtests und Reife-Kompass kann der Trainer für sich ausblenden (SCRUM-479); andere Rollen sehen immer alles. */
+  protected readonly modules = inject(AppModulesService);
 
   /** Anzeigeseitig: nur Trainer sehen Schaltflächen zum Ändern. */
   readonly editable = input(true);

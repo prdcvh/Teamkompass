@@ -10,6 +10,8 @@
           {{ outlierRate }} cm/Jahr gelten als ungeprüfter Ausreißer (eigener Vorschlagswert). Der Verlauf bleibt immer sichtbar.
           Grundlage: Methodenversion 1.0, Methodendokument §6.
       </p>
+      <p>Die Balken liegen auf einer Zeitachse. Zeiträume ohne Messung bleiben leer.
+      </p>
     </tk-info>
   </tk-section-head>
   @if (analysis().stage !== 'none') {
@@ -19,12 +21,12 @@
         <p class="pad" role="status">
           <span class="pill">Ausgangswert</span>
           {{ num(analysis().points[0].height) }} cm am {{ formatDate(analysis().points[0].date) }}.
-          <span class="muted">Eine einzelne Messung ergibt noch keine Rate; ab der zweiten Messung wird das Intervall berechnet.</span>
+          <span class="muted">Das Wachstum pro Jahr siehst du ab der zweiten Messung.</span>
         </p>
       }
       @default {
         @if (analysis().stage === 'single-interval') {
-          <p class="muted pad">Zwei Messungen ergeben genau eine Intervallrate. Daraus lässt sich keine Wachstumsspitze ableiten.</p>
+          <p class="muted pad">Zwei Messungen reichen nicht, um eine Wachstumsspitze zu erkennen.</p>
         }
         <dl class="facts">
           <div><dt>Letzte Größenmessung</dt><dd>{{ formatDate(analysis().lastMeasurementDate ?? '') }} (vor {{ analysis().dataAgeDays }} Tagen)</dd></div>
@@ -45,7 +47,7 @@
         }
 
         @if (chart().bars.length > 0) {
-          <svg class="chart" [attr.viewBox]="'0 0 ' + chart().width + ' ' + chart().height" role="img" [attr.aria-label]="'Wachstumsgeschwindigkeit je Messintervall in cm pro Jahr: ' + chart().summary">
+          <svg appChartLabels class="chart" [attr.viewBox]="'0 0 ' + chart().width + ' ' + chart().height" role="img" [attr.aria-label]="'Wachstumsgeschwindigkeit je Messintervall in cm pro Jahr: ' + chart().summary">
             <line class="grid" x1="0" [attr.x2]="chart().width" [attr.y1]="chart().zeroY" [attr.y2]="chart().zeroY" />
             @for (bar of chart().bars; track $index) {
               <rect class="bar" [attr.data-status]="bar.status" [attr.data-gap]="bar.gap" [attr.x]="bar.x" [attr.y]="bar.y" [attr.width]="bar.width" [attr.height]="bar.height" tabindex="0" [attr.aria-label]="bar.title"><title>{{ bar.title }}</title></rect>
@@ -59,7 +61,7 @@
             <li data-kind="excluded"><span class="swatch"></span>zählt nicht für Hinweise (Ausreißer, über 365 Tage)</li>
             <li data-kind="gap"><span class="swatch"></span>Messlücke (gestrichelt)</li>
           </ul>
-          <p class="muted pad">Die Balken liegen auf einer Zeitachse: Zwischen zwei Messungen wird nichts erfunden, datenlose Zeiträume bleiben leer.</p>
+          <p class="muted pad" data-testid="growth-gaps">Wo kein Balken steht, gibt es keinen Wert.</p>
         }
 
         <div class="table-wrap">

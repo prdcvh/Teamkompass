@@ -8,7 +8,7 @@ tk-match-check .box {
   padding: var(--tk-space-2) var(--tk-space-3);
   border: 1px solid var(--tk-border, currentColor);
   border-radius: var(--tk-radius-md);
-  font-size: var(--tk-text-sm, 14px);
+  font-size: var(--tk-text-sm);
   overflow-wrap: anywhere;
 }
 

@@ -5,6 +5,7 @@ import { AccessService } from '../../core/access/access.service';
 import { LayoutService } from '../../core/shell/layout.service';
 import { SessionService } from '../../core/auth/session.service';
 import { SquadService } from '../../core/player/squad.service';
+import { CurrentTeam } from '../../core/team/current-team.service';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { Dialog } from '../../ui/dialog/dialog';
@@ -37,6 +38,7 @@ export function tabOf(entry: AccessEntry): AccessTab {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Access implements OnInit {
+  protected readonly trainerArea = inject(CurrentTeam).trainerArea;
   protected readonly access = inject(AccessService);
   protected readonly squad = inject(SquadService);
   protected readonly mobile = inject(LayoutService).isMobile;

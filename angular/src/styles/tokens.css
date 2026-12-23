@@ -1,27 +1,30 @@
-/* TeamKompass Design-Tokens. Quelle: Figma "TeamKompass – Desktop-/Mobile-Prototyp";
-   die Werte entsprechen den Tokens der bisherigen App (Alt-App base.css),
-   damit alte und neue Oberfläche gleich aussehen. Dunkles Design wie bisher über
-   data-theme="dark" oder die Systemeinstellung. */
+/* TeamKompass Design-Grundwerte (SCRUM-313): die einzige Stelle für Schrift, Abstände, Farben und Flächen. Seiten und
+   Bausteine nutzen nur diese Werte (tests/design-tokens.test.mjs prüft das), lebende Referenz: /styleguide.
+   Farbwelt aus Figma „TeamKompass“; wo ein Paar den Kontrast (Text 4,5 : 1, Rahmen/Bedienelemente 3 : 1) verfehlte, ist
+   der Ton etwas dunkler bzw. im Dunkelmodus heller. Dunkles Design über data-theme="dark" oder die Systemeinstellung;
+   beide dunklen Blöcke müssen gleich sein. */
 
 :root {
-  /* Flächen */
+  /* Ebene 1 „Hintergrund“: bg · Ebene 2 „Karte“: surface + shadow-card · Ebene 3 „schwebend“: surface + shadow-float */
   --tk-bg: #f7f7f5;
   --tk-surface: #ffffff;
   --tk-surface-2: #f6f4f3;
   --tk-field: #e9e7ec;
   --tk-row-alt: #fcfbfb;
+  /* line: Trennlinien und Kartenrand (Zierde) · line-strong: Rahmen von Feldern und Bedienelementen (3 : 1) */
   --tk-line: #e4dcde;
+  --tk-line-strong: #857d80;
 
   /* Text */
   --tk-ink: #241d1f;
-  --tk-muted: #70686b;
-  --tk-placeholder: #8a8285;
+  --tk-muted: #6a6265;
+  --tk-placeholder: #736b6e;
 
-  /* Marke und Status */
+  /* Marke und Status als Schrift, Symbol oder Linie */
   --tk-red: #d8072e;
   --tk-red-dark: #a90624;
   --tk-green: #08714f;
-  --tk-amber: #c9862f;
+  --tk-amber: #855600;
   --tk-blue: #1f4f72;
   --tk-soft-red: #ffe9ee;
   --tk-soft-red-nav: #fff0f3;
@@ -29,12 +32,18 @@
   --tk-soft-amber: #fff3cf;
   --tk-soft-blue: #e5eef5;
   --tk-soft-neutral: #e9e7ec;
+  /* Kräftige Flächen, auf denen weiße Schrift (on-red) steht; amber-fill nur für Balken und Punkte ohne Schrift */
   --tk-on-red: #ffffff;
+  --tk-red-fill: #d8072e;
+  --tk-red-fill-hover: #a90624;
+  --tk-green-fill: #08714f;
+  --tk-blue-fill: #1f4f72;
+  --tk-amber-fill: #b0741a;
 
-  /* Diagrammfarben (SCRUM-94): ruhig, gleiche Werte wie --chart-* der Live-Apps */
+  /* Diagrammfarben (SCRUM-94) */
   --tk-chart-1: #3f6c99;
   --tk-chart-2: #2c8579;
-  --tk-chart-3: #b9812a;
+  --tk-chart-3: #a86f18;
   --tk-chart-4: #b5505f;
 
   /* Form */
@@ -44,27 +53,41 @@
   --tk-radius-xl: 18px;
   --tk-radius-pill: 999px;
 
-  /* Abstände (8er-Raster wie in Figma: space-200 = 8, space-300 = 12) */
-  --tk-space-1: 4px;
-  --tk-space-2: 8px;
-  --tk-space-3: 12px;
-  --tk-space-4: 16px;
-  --tk-space-5: 22px;
-  --tk-space-6: 32px;
+  /* Abstände 4 · 8 · 12 · 16 · 24 · 32 px, in rem: sie wachsen mit der eingestellten Schriftgröße */
+  --tk-space-1: 0.25rem;
+  --tk-space-2: 0.5rem;
+  --tk-space-3: 0.75rem;
+  --tk-space-4: 1rem;
+  --tk-space-5: 1.5rem;
+  --tk-space-6: 2rem;
+  /* Der eine Seitenrand aller Seiten (Handy 16 px, sonst 32 px); bleibt bei großer Schrift gleich, damit der Text Platz hat */
+  --tk-gutter: 32px;
+  /* Höhe der unteren Tab-Leiste (ohne Safe Area) und Platz für den schwebenden Knopf darüber */
+  --tk-tabbar: clamp(66px, 4.125rem, 84px);
+  --tk-fab-space: 4rem;
 
-  /* Schrift */
+  /* Schriftfamilie: nur hier. Systemschrift statt Inter wäre `system-ui, -apple-system, 'Segoe UI', sans-serif`. */
   --tk-font: 'Inter Variable', Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --tk-text-xs: 11px;
-  --tk-text-sm: 13px;
-  --tk-text-md: 14px;
-  --tk-text-lg: 16px;
-  --tk-text-title: 28px;
+  /* Schriftstufen in rem: 12 Beschriftung · 14 Nebentext · 16 Fließtext · 18 Überschrift · 22 Titel · 32 Großtitel */
+  --tk-text-xs: 0.75rem;
+  --tk-text-sm: 0.875rem;
+  --tk-text-md: 1rem;
+  --tk-text-lg: 1.125rem;
+  --tk-text-xl: 1.375rem;
+  --tk-text-title: 2rem;
+  /* Je größer die Schrift, desto enger Zeilen und Zeichen; Fließtext normal */
+  --tk-leading: 1.45;
+  --tk-leading-snug: 1.3;
+  --tk-leading-tight: 1.2;
+  --tk-track-display: -0.02em;
+  --tk-track-heading: -0.01em;
   --tk-track-eyebrow: 0.06em;
 
-  /* Schatten und Fokus */
-  --tk-shadow-card: 0 6px 18px rgba(36, 28, 31, 0.07);
+  /* Schatten (mit festem Rand) und Fokus */
+  --tk-shadow-card: 0 0 0 1px var(--tk-line), 0 3px 14px rgba(28, 15, 20, 0.06);
+  --tk-shadow-float: 0 0 0 1px var(--tk-line), 0 16px 48px rgba(28, 15, 20, 0.22);
   --tk-shadow-fab: 0 8px 20px rgba(168, 5, 36, 0.35);
-  --tk-focus-ring: 0 0 0 3px rgba(216, 7, 46, 0.18);
+  --tk-focus-ring: 0 0 0 2px var(--tk-surface), 0 0 0 4px var(--tk-red);
 
   /* Mindestgröße für Touch-Ziele (Mobile) */
   --tk-touch: 44px;
@@ -79,10 +102,11 @@
   --tk-field: #262931;
   --tk-row-alt: #1b2422;
   --tk-line: #34413d;
+  --tk-line-strong: #7a8a85;
   --tk-ink: #f4f2ef;
   --tk-muted: #b6abae;
-  --tk-placeholder: #8f8588;
-  --tk-red: #f04462;
+  --tk-placeholder: #a89da0;
+  --tk-red: #ff6b84;
   --tk-red-dark: #ff8da0;
   --tk-green: #22a775;
   --tk-amber: #e0a64f;
@@ -93,8 +117,13 @@
   --tk-soft-amber: #352918;
   --tk-soft-blue: #1c2b36;
   --tk-soft-neutral: #262931;
-  --tk-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 26px rgba(0, 0, 0, 0.34);
-  --tk-focus-ring: 0 0 0 3px rgba(240, 68, 98, 0.24);
+  --tk-red-fill: #dc1f42;
+  --tk-red-fill-hover: #b81836;
+  --tk-green-fill: #1a7f58;
+  --tk-blue-fill: #2f6f9e;
+  --tk-amber-fill: #e0a64f;
+  --tk-shadow-card: 0 0 0 1px var(--tk-line), 0 3px 14px rgba(0, 0, 0, 0.3);
+  --tk-shadow-float: 0 0 0 1px var(--tk-line), 0 16px 48px rgba(0, 0, 0, 0.6);
   --tk-chart-1: #86b4dd;
   --tk-chart-2: #5cc2b1;
   --tk-chart-3: #e3b25c;
@@ -110,10 +139,11 @@
     --tk-field: #262931;
     --tk-row-alt: #1b2422;
     --tk-line: #34413d;
+    --tk-line-strong: #7a8a85;
     --tk-ink: #f4f2ef;
     --tk-muted: #b6abae;
-    --tk-placeholder: #8f8588;
-    --tk-red: #f04462;
+    --tk-placeholder: #a89da0;
+    --tk-red: #ff6b84;
     --tk-red-dark: #ff8da0;
     --tk-green: #22a775;
     --tk-amber: #e0a64f;
@@ -124,12 +154,24 @@
     --tk-soft-amber: #352918;
     --tk-soft-blue: #1c2b36;
     --tk-soft-neutral: #262931;
-    --tk-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 10px 26px rgba(0, 0, 0, 0.34);
-    --tk-focus-ring: 0 0 0 3px rgba(240, 68, 98, 0.24);
+    --tk-red-fill: #dc1f42;
+    --tk-red-fill-hover: #b81836;
+    --tk-green-fill: #1a7f58;
+    --tk-blue-fill: #2f6f9e;
+    --tk-amber-fill: #e0a64f;
+    --tk-shadow-card: 0 0 0 1px var(--tk-line), 0 3px 14px rgba(0, 0, 0, 0.3);
+    --tk-shadow-float: 0 0 0 1px var(--tk-line), 0 16px 48px rgba(0, 0, 0, 0.6);
     --tk-chart-1: #86b4dd;
     --tk-chart-2: #5cc2b1;
     --tk-chart-3: #e3b25c;
     --tk-chart-4: #ec8fa0;
     color-scheme: dark;
+  }
+}
+
+/* 45em = 720 px bei normaler Schrift, wie MOBILE_MAX_WIDTH; em wächst mit der im Browser eingestellten Schriftgröße. */
+@media (max-width: 45em) {
+  :root {
+    --tk-gutter: 16px;
   }
 }

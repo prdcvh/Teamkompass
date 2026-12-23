@@ -14,10 +14,10 @@ tk-extra-sessions-card p {
   margin: 0;
 }
 tk-extra-sessions-card h2 {
-  font-size: var(--tk-text-lg, 18px);
+  font-size: var(--tk-text-lg);
 }
 tk-extra-sessions-card h3 {
-  font-size: var(--tk-text-md, 16px);
+  font-size: var(--tk-text-md);
 }
 tk-extra-sessions-card .xs-hint,
 tk-extra-sessions-card .xs-label,
@@ -48,10 +48,9 @@ tk-extra-sessions-card .xs-form,
 tk-extra-sessions-card .xs-import {
   display: grid;
   gap: var(--tk-space-2);
-  padding: var(--tk-space-3);
-  border: 1px solid var(--tk-line);
-  border-radius: var(--tk-radius-md);
   min-width: 0;
+  padding: var(--tk-space-3) 0 0;
+  border-top: 1px solid var(--tk-line);
 }
 tk-extra-sessions-card .xs-form,
 tk-extra-sessions-card .xs-import,
@@ -61,7 +60,7 @@ tk-extra-sessions-card .xs {
 tk-extra-sessions-card .xs button:not(:where(tk-info > .trigger)) {
   max-width: 100%;
   white-space: normal;
-  line-height: 1.25;
+  line-height: var(--tk-leading-snug);
   text-align: center;
 }
 tk-extra-sessions-card .xs-import > button {
@@ -74,7 +73,7 @@ tk-extra-sessions-card .xs-row {
 }
 tk-extra-sessions-card .xs-form .tk-label {
   display: grid;
-  gap: 4px;
+  gap: var(--tk-space-1);
   min-width: 0;
 }
 tk-extra-sessions-card .xs-form input,
@@ -83,7 +82,7 @@ tk-extra-sessions-card .xs-form select {
   min-height: 44px;
 }
 tk-extra-sessions-card .xs-minutes {
-  max-width: 260px;
+  max-width: 16.25rem;
 }
 tk-extra-sessions-card .xs-actions,
 tk-extra-sessions-card .xs-entry-actions {
@@ -110,23 +109,22 @@ tk-extra-sessions-card .xs-candidates li {
   align-items: center;
   justify-content: space-between;
   gap: var(--tk-space-2);
-  padding: var(--tk-space-2) var(--tk-space-3);
-  border-radius: var(--tk-radius-md);
-  background: var(--tk-surface-2);
   min-width: 0;
+  padding: var(--tk-space-2) 0 0;
+  border-top: 1px solid var(--tk-line);
 }
 tk-extra-sessions-card .xs-list li[data-counted='false'] {
-  opacity: 0.75;
+  color: var(--tk-muted);
 }
 tk-extra-sessions-card .xs-entry {
   display: grid;
-  gap: 2px;
+  gap: 0;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 tk-extra-sessions-card .xs-candidates span {
   min-width: 0;
-  flex: 1 1 240px;
+  flex: 1 1 15rem;
   overflow-wrap: anywhere;
   font-size: var(--tk-text-sm);
 }
@@ -141,7 +139,7 @@ tk-extra-sessions-card .xs-done {
 tk-extra-sessions-card .xs-more {
   justify-self: start;
 }
-@media (max-width: 640px) {
+@media (max-width: 40em) {
   tk-extra-sessions-card .xs-row {
     grid-template-columns: minmax(0, 1fr);
   }

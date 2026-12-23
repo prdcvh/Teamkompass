@@ -14,9 +14,9 @@ tk-consent-panel .consent {
 tk-consent-panel .consent button.tk-button:not(:where(tk-health-reasons-task, tk-complaint-consent, tk-dialog > dialog > .panel > header) *) {
   max-width: 100%;
   white-space: normal;
-  line-height: 1.25;
+  line-height: var(--tk-leading-snug);
   text-align: left;
-  padding-block: 8px;
+  padding-block: var(--tk-space-2);
 }
 tk-consent-panel .consent > *,
 tk-consent-panel .task li > span {
@@ -35,14 +35,14 @@ tk-consent-panel p:not(:where(tk-health-reasons-task, tk-complaint-consent, tk-d
   margin: 0;
 }
 tk-consent-panel h2:not(:where(tk-health-reasons-task, tk-complaint-consent, tk-dialog > dialog > .panel > header) *) {
-  font-size: var(--tk-text-lg, 18px);
+  font-size: var(--tk-text-lg);
 }
 tk-consent-panel h3:not(:where(tk-health-reasons-task, tk-complaint-consent, tk-dialog > dialog > .panel > header) *) {
-  font-size: var(--tk-text-md, 16px);
+  font-size: var(--tk-text-md);
 }
 tk-consent-panel .pill {
-  padding: 2px 10px;
-  border-radius: 999px;
+  padding: 0 var(--tk-space-3);
+  border-radius: var(--tk-radius-pill);
   font-size: var(--tk-text-sm);
   font-weight: 600;
   background: var(--tk-soft-amber, #fff4d6);
@@ -61,7 +61,7 @@ tk-consent-panel .task {
   border-radius: var(--tk-radius-md);
   background: var(--tk-soft-red);
   color: var(--tk-red-dark);
-  font-size: var(--tk-text-sm);
+  font-size: var(--tk-text-md);
 }
 tk-consent-panel .task {
   display: grid;

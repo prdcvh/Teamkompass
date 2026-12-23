@@ -15,11 +15,9 @@ tk-more-sheet h3 {
 
 tk-more-sheet ul {
   margin: 0;
-  padding: 0 var(--tk-space-4);
   list-style: none;
-  background: var(--tk-surface);
-  border: 1px solid var(--tk-line);
-  border-radius: var(--tk-radius-xl);
+  padding: 0;
+  border-block: 1px solid var(--tk-line);
 }
 
 tk-more-sheet li + li {
@@ -32,6 +30,7 @@ tk-more-sheet .row {
   gap: var(--tk-space-3);
   align-items: center;
   min-height: 52px;
+  padding: var(--tk-space-2) 0;
   color: var(--tk-ink);
   text-decoration: none;
 }
@@ -39,8 +38,8 @@ tk-more-sheet .row {
 tk-more-sheet .icon {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 2.25rem;
+  height: 2.25rem;
   color: var(--tk-ink);
   background: var(--tk-soft-neutral);
   border-radius: 11px;
@@ -52,7 +51,7 @@ tk-more-sheet .text {
 }
 
 tk-more-sheet strong {
-  font-size: var(--tk-text-lg);
+  font-size: var(--tk-text-md);
 }
 
 tk-more-sheet small {
@@ -72,23 +71,23 @@ tk-more-sheet .danger .icon {
 tk-more-sheet input[role='switch'] {
   position: relative;
   flex: none;
-  width: 51px;
-  height: 31px;
+  width: 3.1875rem;
+  height: 1.9375rem;
   margin: 0;
   background: var(--tk-soft-neutral);
-  border: 1px solid var(--tk-line);
   border-radius: var(--tk-radius-pill);
   appearance: none;
   cursor: pointer;
   transition: background 0.15s;
+  border: 1px solid var(--tk-line-strong);
 }
 
 tk-more-sheet input[role='switch']::after {
   position: absolute;
   top: 2px;
   left: 2px;
-  width: 25px;
-  height: 25px;
+  width: 1.5625rem;
+  height: 1.5625rem;
   content: '';
   background: #fff;
   border-radius: 50%;
@@ -97,7 +96,7 @@ tk-more-sheet input[role='switch']::after {
 }
 
 tk-more-sheet input[role='switch']:checked {
-  background: var(--tk-green);
+  background: var(--tk-green-fill);
   border-color: var(--tk-green);
 }
 
@@ -114,7 +113,7 @@ tk-more-sheet .team {
 
 tk-more-sheet .team .logo {
   flex: none;
-  width: 40px;
-  height: 40px;
+  width: 2.5rem;
+  height: 2.5rem;
   object-fit: contain;
 }

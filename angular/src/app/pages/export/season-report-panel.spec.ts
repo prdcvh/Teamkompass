@@ -55,14 +55,14 @@ describe('Saisonbericht (SCRUM-196)', () => {
     const fixture = await render();
     await openSeason(fixture);
     const form = () => root(fixture).querySelector('tk-season-report-panel form')!;
-    const commentHint = 'Der Kommentar wird nicht gespeichert; private Notizen und Rückmeldungen kommen nie in den Bericht.';
+    const commentHint = 'Der Kommentar wird nicht gespeichert; interne Notizen und Rückmeldungen kommen nie in den Bericht.';
     const healthHint = 'Nur ankreuzen, wenn die Empfänger diese Gesundheitsdaten ausdrücklich erhalten sollen.';
     const describedBy = (name: string) => form().querySelector(`#${field(fixture, name).getAttribute('aria-describedby')}`)?.textContent;
     expect(visibleText(form())).toContain(commentHint);
     expect(visibleText(form())).toContain(healthHint);
     expect(describedBy('comment')).toBe(commentHint);
     expect(describedBy('health')).toBe(healthHint);
-    for (const detail of ['Beim nächsten Öffnen ist das Feld wieder leer', 'Private Trainer-Notizen und die Rückmeldungen zu einzelnen Terminen stehen nie im Bericht', 'Ohne Häkchen (Standard) enthält der Bericht keine Gesundheitsdaten', 'Verletzungen und Abwesenheitsgründe aus dem gewählten Zeitraum']) {
+    for (const detail of ['Beim nächsten Öffnen ist das Feld wieder leer', 'Interne Notizen und die Rückmeldungen zu einzelnen Terminen stehen nie im Bericht', 'Ohne Häkchen (Standard) enthält der Bericht keine Gesundheitsdaten', 'Verletzungen und Abwesenheitsgründe aus dem gewählten Zeitraum']) {
       expect(infoText(form())).toContain(detail);
       expect(visibleText(form())).not.toContain(detail);
     }

@@ -192,7 +192,7 @@ export function validateDraft(draft: EventDraft): EventErrors {
   if (!Number.isInteger(draft.exertion) || draft.exertion < 0 || draft.exertion > 10) errors.exertion = 'Bitte eine Anstrengung von 0 bis 10 wählen.';
   if (draft.location.trim().length > MAX_TEXT_LENGTH) errors.location = `Der Ort darf höchstens ${MAX_TEXT_LENGTH} Zeichen lang sein.`;
   if (draft.startTime.trim() !== '' && !isTime(draft.startTime.trim())) errors.startTime = 'Bitte eine Uhrzeit im Format HH:MM eingeben.';
-  if (draft.locationCoords !== null && !isLocationCoords(draft.locationCoords)) errors.locationCoords = 'Die Koordinaten des Orts sind ungültig.';
+  if (draft.locationCoords !== null && !isLocationCoords(draft.locationCoords)) errors.locationCoords = 'Der gewählte Ort ist ungültig. Bitte suche ihn neu.';
   if (draft.notes.trim().length > MAX_NOTES_LENGTH) errors.notes = `Die Notiz darf höchstens ${MAX_NOTES_LENGTH} Zeichen lang sein.`;
 
   if (draft.type === 'Training' && Number.isNaN(wholeNumber(draft.durationMinutes, 1, MAX_TRAINING_DURATION))) {

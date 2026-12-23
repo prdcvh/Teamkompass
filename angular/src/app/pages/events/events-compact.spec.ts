@@ -41,12 +41,12 @@ describe('Termin-Dialoge: kompakte Darstellung (SCRUM-470)', () => {
     const { host, set } = await setup(ScheduleImportDialog);
     await set('open', true);
     const visible = visibleText(host);
-    expect(visible).toContain('Sie wird nur in deinem Browser gelesen und nicht hochgeladen. Erst nach der Vorschau werden die Spiele angelegt.');
+    expect(visible).toContain('Sie bleibt auf deinem Gerät; die Spiele werden erst nach der Vorschau angelegt.');
     for (const detail of ['TT.MM.JJJJ', 'Pflicht', 'fussball.de', 'als Fehler markiert']) {
       expect(visible).not.toContain(detail);
       expect(infoText(host)).toContain(detail);
     }
-    expect(visible).toContain('Name deiner Mannschaft (nur .ics, wie im Termintitel)');
+    expect(visible).toContain('Name deiner Mannschaft (nur bei Kalenderdatei, wie im Termintitel)');
   });
 
   it('Termin-Dialog: Gesundheitsdaten-Hinweis bleibt sichtbar und beschreibt das Notizfeld, der Rest steht hinter „?“', async () => {

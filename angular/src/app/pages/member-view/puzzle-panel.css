@@ -45,7 +45,7 @@ tk-puzzle-panel .rating {
 }
 
 tk-puzzle-panel .rating .value {
-  font-size: 2rem;
+  font-size: var(--tk-text-title);
   line-height: 1;
 }
 
@@ -78,11 +78,11 @@ tk-puzzle-panel .scene-link {
   align-items: center;
   min-height: var(--tk-touch);
   padding: var(--tk-space-2) var(--tk-space-3);
-  border: 1px solid var(--tk-line);
   border-radius: var(--tk-radius-md);
   color: inherit;
   font-weight: 600;
   text-decoration: none;
+  border: 1px solid var(--tk-line-strong);
 }
 
 tk-puzzle-panel .question {
@@ -104,7 +104,6 @@ tk-puzzle-panel .answer {
   width: 100%;
   min-height: var(--tk-touch);
   padding: var(--tk-space-2) var(--tk-space-3);
-  border: 1px solid var(--tk-line);
   border-radius: var(--tk-radius-md);
   background: var(--tk-surface);
   color: inherit;
@@ -112,6 +111,7 @@ tk-puzzle-panel .answer {
   text-align: left;
   cursor: pointer;
   touch-action: manipulation;
+  border: 1px solid var(--tk-line-strong);
 }
 
 tk-puzzle-panel .answer:hover:not(:disabled) {
@@ -218,5 +218,5 @@ tk-puzzle-panel .mark[data-solved='false'] {
 
 tk-puzzle-panel .done-detail {
   gap: var(--tk-space-2);
-  padding: 0 0 var(--tk-space-2) 2rem;
+  padding: 0 0 var(--tk-space-2) var(--tk-space-6);
 }

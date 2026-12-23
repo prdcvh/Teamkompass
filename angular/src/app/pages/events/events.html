@@ -1,14 +1,14 @@
 <section class="page" [attr.data-variant]="mobile() ? 'mobile' : 'desktop'">
   <header class="head">
     <div>
-      <p class="tk-eyebrow">{{ mobile() ? 'Mannschaft' : '1. FC Königstein / Trainerbereich' }}</p>
+      <p class="tk-eyebrow">{{ mobile() ? 'Mannschaft' : trainerArea() }}</p>
       <h1>Events</h1>
       <p class="meta">{{ events.events().length }} Events</p>
     </div>
     @if (events.canEdit() && !mobile()) {
       <div class="head-actions">
         <button tkButton type="button" (click)="importOpen.set(true)">Spielplan importieren</button>
-        <button tkButton variant="primary" type="button" (click)="openNew()">+ Event anlegen</button>
+        <button tkButton variant="primary" type="button" (click)="openNew()">Event anlegen</button>
       </div>
     }
   </header>
@@ -35,11 +35,12 @@
     <p class="muted" role="status">Events werden geladen …</p>
   } @else {
     <div class="calendar" data-testid="calendar-export">
-      <button tkButton type="button" [disabled]="calendarCount() === 0" (click)="downloadCalendar()">In Kalender übernehmen (.ics)</button>
-      <p class="muted">
-        Lädt alle kommenden Termine (Titel, Datum, Uhrzeit, Ort) als Kalenderdatei. Einmal in den Handykalender importieren; die Datei
-        aktualisiert sich nicht von selbst – nach Änderungen bitte erneut herunterladen.
-      </p>
+      <button tkButton type="button" [disabled]="calendarCount() === 0" (click)="downloadCalendar()">In den Kalender übernehmen</button>
+      <tk-info topic="In den Kalender übernehmen">
+        <p>Du bekommst eine Datei mit allen kommenden Terminen: Titel, Datum, Uhrzeit und Ort. Öffne sie auf dem Handy, dann stehen die Termine in deinem Kalender.</p>
+        <p>Der Kalender ändert sich danach nicht von selbst. Lade die Datei nach Änderungen noch einmal herunter.</p>
+      </tk-info>
+      <p class="muted" data-testid="calendar-limit">Spätere Änderungen kommen nicht von selbst in deinen Kalender.</p>
     </div>
 
     <div class="filters">
@@ -78,7 +79,7 @@
           @if (events.events().length === 0) {
             <p>Noch keine Events angelegt.</p>
             @if (events.canWrite()) {
-              <button tkButton variant="primary" type="button" (click)="openNew()">+ Event anlegen</button>
+              <button tkButton variant="primary" type="button" (click)="openNew()">Event anlegen</button>
             }
           } @else {
             <p>Kein Event passt zu den Filtern.</p>
@@ -131,10 +132,10 @@
 
     <p class="seasons muted">
       @if (events.scope() === 'all') {
-        Alle Saisons werden angezeigt.
+        Alle Saisons
         <button tkButton type="button" (click)="events.showCurrentSeason()">Nur aktuelle Saison</button>
       } @else {
-        Angezeigt: Saison ab {{ formatDate(events.seasonStart()) }}.
+        Saison ab {{ formatDate(events.seasonStart()) }}
         <button tkButton type="button" (click)="events.showAllSeasons()">Ältere Saisons laden</button>
       }
     </p>

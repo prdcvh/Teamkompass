@@ -4,9 +4,9 @@ tk-puzzle-dialog fieldset {
   gap: var(--tk-space-3);
   min-width: 0;
   margin: 0;
-  padding: var(--tk-space-3);
-  border: 1px solid var(--tk-line);
-  border-radius: var(--tk-radius-md);
+  padding: var(--tk-space-3) 0 0;
+  border: 0;
+  border-top: 1px solid var(--tk-line);
 }
 
 tk-puzzle-dialog legend {
@@ -73,7 +73,7 @@ tk-puzzle-dialog .add {
   justify-self: start;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 45em) {
   tk-puzzle-dialog .answer {
     flex-wrap: wrap;
   }

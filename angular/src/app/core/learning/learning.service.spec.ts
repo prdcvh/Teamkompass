@@ -103,7 +103,7 @@ describe('LearningService (SCRUM-192)', () => {
     firebase.learning.saveError = { code: 'permission-denied' };
     expect(service.confirmNext('p1', 'lp1')).toBe(true);
     await vi.waitFor(() => expect(TestBed.inject(SyncService).state()).toBe('error'));
-    expect(TestBed.inject(SyncService).detail()).toContain('firestore.rules');
+    expect(TestBed.inject(SyncService).detail()).toContain('Fehlercode: permission-denied');
     expect(TestBed.inject(SyncService).detail()).not.toContain('Bitte melde dich bei deinem Trainer');
   });
 
@@ -116,7 +116,7 @@ describe('LearningService (SCRUM-192)', () => {
     run(Promise.reject({ code: 'permission-denied' }), 'Test.');
     await vi.waitFor(() => expect(TestBed.inject(SyncService).state()).toBe('error'));
     expect(TestBed.inject(SyncService).detail()).toContain('Bitte melde dich bei deinem Trainer');
-    expect(TestBed.inject(SyncService).detail()).not.toContain('firestore.rules');
+    expect(TestBed.inject(SyncService).detail()).not.toContain('Fehlercode: permission-denied');
   });
 
   it('Regeln kennen die Lernpfade noch nicht: Zustand „denied“ statt Fehler', async () => {

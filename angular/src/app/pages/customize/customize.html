@@ -1,0 +1,60 @@
+<section class="page">
+  <header class="head">
+    <p class="tk-eyebrow">{{ team.title() || team.name() }}</p>
+    <div class="title-row">
+      <h1>Anpassung</h1>
+      <tk-info topic="Anpassung">
+        <p>Die Auswahl gilt nur für dich und dieses Team. Ausgeblendete Module behalten ihre Daten.</p>
+        <p>
+          Immer sichtbar bleiben Start, Kader, Events und Bewertung, Planung, Spielerprofile, Aufstellung, Messplan, alle
+          Hinweise zu Belastung und Gesundheit, Einwilligungen, Verwaltung und Einstellungen.
+        </p>
+      </tk-info>
+    </div>
+  </header>
+
+  @if (requested(); as module) {
+    <p class="requested" role="status" data-testid="module-requested">
+      @if (modules.isVisible(module.id)) {
+        <a [routerLink]="module.path">{{ module.label }} öffnen</a>
+      } @else {
+        „{{ module.label }}“ ist ausgeblendet.
+      }
+    </p>
+  }
+
+  @if (modules.load() === 'error') {
+    <div class="notice" role="alert">
+      <p>Die Auswahl ist gerade nicht verfügbar. Bis dahin sind alle Module sichtbar.</p>
+      <button tkButton type="button" (click)="modules.retry()">Erneut versuchen</button>
+    </div>
+  }
+
+  <tk-card>
+    <fieldset [disabled]="!ready()">
+      <legend class="tk-sr-only">Sichtbare Module</legend>
+      @for (module of list; track module.id) {
+        <label>
+          <span>{{ module.label }}</span>
+          <input type="checkbox" [name]="module.id" [checked]="modules.isVisible(module.id)" (change)="toggle(module.id, $event)" />
+        </label>
+      }
+    </fieldset>
+  </tk-card>
+
+  <p class="state" role="status">
+    @switch (modules.saveState()) {
+      @case ('saving') { Speichert … }
+      @case ('saved') { Gespeichert }
+      @case ('failed') { <span class="error">Speichern fehlgeschlagen. Bitte Verbindung prüfen und erneut versuchen.</span> }
+      @default {
+        @if (modules.load() === 'loading') { Auswahl wird geladen … }
+      }
+    }
+  </p>
+
+  <div class="actions">
+    <a tkButton variant="primary" routerLink="/start">Zur Startseite</a>
+    <button tkButton type="button" [disabled]="!ready() || allVisible()" (click)="modules.reset()">Auf Standard zurücksetzen</button>
+  </div>
+</section>
