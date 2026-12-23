@@ -70,6 +70,7 @@ tk-hero .hero-meta {
   padding: var(--tk-space-1) var(--tk-space-3);
   background: var(--tk-photo-panel);
   border-radius: var(--tk-radius-pill);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 20%);
   font-size: var(--tk-text-xs);
   font-weight: 600;
 }
@@ -103,10 +104,12 @@ tk-hero .hero-error {
   font-weight: 600;
 }
 
+/* Dunkles Band von Rand zu Rand statt eines Kastens (keine Karte in der Karte). Es läuft nur im oberen und unteren
+   Innenabstand aus; hinter Balken und Schrift ist es voll deckend. */
 tk-hero .hero-panel {
-  padding: var(--tk-space-3);
-  background: var(--tk-photo-panel);
-  border-radius: var(--tk-radius-md);
+  margin-inline: calc(var(--tk-space-4) * -1);
+  padding: var(--tk-space-3) var(--tk-space-4);
+  background: linear-gradient(transparent, var(--tk-photo-panel) var(--tk-space-3) calc(100% - var(--tk-space-3)), transparent);
 
   /* Die Bausteine darin nehmen ihre Statusfarben von hier: helle Töne statt der Töne für Karten. */
   --tk-muted: var(--tk-photo-neutral);

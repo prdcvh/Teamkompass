@@ -1,18 +1,20 @@
 <tk-coach-backdrop [motif]="motif()" [size]="size()">
   @if (loading()) {
-    @if (eyebrow()) {
-      <p class="hero-eyebrow">{{ eyebrow() }}</p>
-    }
-    <p class="tk-sr-only" role="status">Wird geladen …</p>
     <div class="hero-main">
+      <p class="tk-sr-only" role="status">Wird geladen …</p>
+      @if (eyebrow()) {
+        <p class="hero-eyebrow">{{ eyebrow() }}</p>
+      }
       <p class="hero-title"><tk-skeleton width="70%" /></p>
       <p class="hero-note"><tk-skeleton width="45%" /></p>
     </div>
   } @else if (error()) {
-    @if (eyebrow()) {
-      <p class="hero-eyebrow">{{ eyebrow() }}</p>
-    }
-    <p class="hero-error" role="status">{{ error() }}</p>
+    <div class="hero-main">
+      @if (eyebrow()) {
+        <p class="hero-eyebrow">{{ eyebrow() }}</p>
+      }
+      <p class="hero-error" role="status">{{ error() }}</p>
+    </div>
     <button tkButton class="hero-retry" (click)="retry.emit()">Erneut versuchen</button>
   } @else {
     <div class="hero-head">
