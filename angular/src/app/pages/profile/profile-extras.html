@@ -1,6 +1,3 @@
-@if (consentWarning()) {
-  <p class="consent-warning" role="alert">{{ consentWarning() }}</p>
-}
 @if (records.error()) {
   <!-- Teilansicht „health“ (SCRUM-403): Fehler meldet bereits die Teilansicht „plans“ darüber. -->
   @if (part() !== 'health') {
@@ -20,7 +17,9 @@
         <button tkButton size="sm" type="button" (click)="openPlan(null)">Förderplan anlegen</button>
       }
     </tk-section-head>
-    @if (plans().length > 0) {
+    @if (canEdit()) {
+      @if (plans().length > 0) { <tk-record-rows [rows]="planRows()" (edit)="editPlan($event)" /> }
+    } @else if (plans().length > 0) {
     <tk-card>
         <ul class="items">
           @for (plan of plans(); track plan.id) {
@@ -48,12 +47,6 @@
                   <p><strong>Trainerreview:</strong> {{ plan.coachReview }}</p>
                 }
               </div>
-              @if (canEdit()) {
-                <div class="row-actions">
-                  <button tkButton size="sm" type="button" (click)="openPlan(plan)" [attr.aria-label]="'Förderplan bearbeiten: ' + plan.focus">Bearbeiten</button>
-                  <button tkButton size="sm" type="button" class="danger" (click)="askDelete('plan', plan.id, '„' + plan.focus + '“ (Förderplan)')" [attr.aria-label]="'Förderplan löschen: ' + plan.focus">Löschen</button>
-                </div>
-              }
             </li>
           }
         </ul>
@@ -69,16 +62,19 @@
   @if (healthLocked() && canEdit()) {
     <p class="consent-warning health-lock" role="status">
       {{ healthLocked() }}
-      <button tkButton size="sm" type="button" (click)="showConsent()">Zur Einwilligung</button>
+      <button tkButton size="sm" type="button" (click)="consentRequested.emit()">Zur Einwilligung</button>
     </p>
   }
+  @if (shows('absences')) {
   <section class="block" aria-labelledby="absences-title">
     <tk-section-head class="block-head" heading="Abwesenheiten und Verletzungen" headingId="absences-title" framed [kind]="healthKind()" [status]="absences().length === 0 ? healthStatus('Noch nichts eingetragen') : ''">
       @if (canEditHealth()) {
         <button tkButton size="sm" type="button" (click)="openAbsence(null)">Abwesenheit eintragen</button>
       }
     </tk-section-head>
-    @if (absences().length > 0) {
+    @if (canEdit()) {
+      @if (absences().length > 0) { <tk-record-rows [rows]="absenceRows()" [editable]="canEditHealth()" (edit)="editAbsence($event)" /> }
+    } @else if (absences().length > 0) {
     <tk-card>
         <ul class="items">
           @for (absence of absences(); track absence.id) {
@@ -88,21 +84,15 @@
                 <strong>{{ absenceTitle(absence) }}</strong>
                 <p>{{ absencePeriodText(absence) }}</p>
               </div>
-              @if (canEdit()) {
-                <div class="row-actions">
-                  @if (canEditHealth()) {
-                  <button tkButton size="sm" type="button" (click)="openAbsence(absence)" [attr.aria-label]="'Eintrag bearbeiten: ' + absenceTitle(absence)">Bearbeiten</button>
-                  }
-                  <button tkButton size="sm" type="button" class="danger" (click)="askDelete('absence', absence.id, '„' + absenceTitle(absence) + '“')" [attr.aria-label]="'Eintrag löschen: ' + absenceTitle(absence)">Löschen</button>
-                </div>
-              }
             </li>
           }
         </ul>
     </tk-card>
     }
   </section>
+  }
 
+  @if (shows('measurements')) {
   <section class="block" aria-labelledby="measurements-title">
     <tk-section-head class="block-head" heading="Messwerte" headingId="measurements-title" framed [kind]="healthKind()" [status]="measurementsNewestFirst().length === 0 ? healthStatus('Noch keine Messung von Größe und Gewicht') : ''">
       @if (canEditHealth()) {
@@ -141,6 +131,7 @@
       } @else {
         <p class="muted pad">Für einen Verlauf fehlen noch Messwerte: mindestens 2 mit Größe und Gewicht aus den letzten 12 Monaten.</p>
       }
+        @if (!canEdit()) {
         <ul class="items">
           @for (measurement of measurementsNewestFirst(); track measurement.id) {
             <li>
@@ -158,37 +149,47 @@
                   @for (change of measurement.changes ?? []; track $index) { <p class="measurement-detail measurement-change">{{ changeText(change) }}</p> }
                 }
               </div>
-              @if (canEdit() || (canReview() && (isFlagged(measurement) || measurement.review))) {
+              @if (canReview() && (isFlagged(measurement) || measurement.review)) {
                 <div class="row-actions">
-                  @if (canReview() && isFlagged(measurement)) {
+                  @if (isFlagged(measurement)) {
                   <button tkButton size="sm" type="button" (click)="askReview(measurement)" [attr.aria-label]="'Messung stimmt: ' + formatDate(measurement.date)">Messung stimmt</button>
                   }
-                  @if (canReview() && measurement.review && measurement.quality === 'flagged') {
+                  @if (measurement.review && measurement.quality === 'flagged') {
                   <button tkButton size="sm" type="button" [disabled]="reviewBusy()" (click)="withdrawReview(measurement)" [attr.aria-label]="'Bestätigung zurücknehmen: ' + formatDate(measurement.date)">Bestätigung zurücknehmen</button>
-                  }
-                  @if (canEdit()) {
-                  @if (canEditHealth()) {
-                  <button tkButton size="sm" type="button" (click)="openMeasurement(measurement)" [attr.aria-label]="'Messung bearbeiten: ' + formatDate(measurement.date)">Bearbeiten</button>
-                  }
-                  <button tkButton size="sm" type="button" class="danger" (click)="askDelete('measurement', measurement.id, 'die Messung vom ' + formatDate(measurement.date))" [attr.aria-label]="'Messung löschen: ' + formatDate(measurement.date)">Löschen</button>
                   }
                 </div>
               }
             </li>
           }
         </ul>
+        }
     </tk-card>
+    @if (canEdit()) {
+      <tk-record-rows [rows]="measurementRows()" [editable]="canEditHealth()" (edit)="editMeasurement($event)" />
+      @if (measurementExtras().length > 0) {
+        <tk-card>
+          <tk-disclosure summary="Einzelwerte und Änderungen" [count]="measurementExtras().length" data-testid="measurement-extras">
+            <ul class="items">
+              @for (entry of measurementExtras(); track entry.id) {
+                <li><div><strong>{{ entry.date }}</strong>@for (line of entry.lines; track $index) { <p class="measurement-detail">{{ line }}</p> }</div></li>
+              }
+            </ul>
+          </tk-disclosure>
+        </tk-card>
+      }
+    }
     }
   </section>
+  }
 
   <!-- Feldtests (SCRUM-263): gleiche Sammlung und Sichtbarkeit wie die Messwerte; löschen nur Trainer. -->
-  @if (modules.isVisible('fieldTests')) { <tk-field-test-card [canEdit]="canEdit()" [showDetails]="showDetails()" /> }
+  @if (shows('fieldTests') && modules.isVisible('fieldTests')) { <tk-field-test-card [canEdit]="canEdit()" [showDetails]="showDetails()" /> }
 
   <!-- Wachstumsgeschwindigkeit (SCRUM-254): gleiche Sichtbarkeit wie das Messwertdiagramm. -->
-  <tk-growth-velocity-card />
+  @if (shows('velocity')) { <tk-growth-velocity-card /> }
 
   <!-- Reife-Kompass (SCRUM-190): nur Trainer und Medizin; die Karte blendet sich für andere Rollen selbst aus. -->
-  @if (modules.isVisible('reifekompass')) { <tk-maturity-card [editable]="canEdit()" [healthLocked]="healthLocked()" /> }
+  @if (shows('maturity') && modules.isVisible('reifekompass')) { <tk-maturity-card [editable]="canEdit()" [healthLocked]="healthLocked()" /> }
   }
   }
 }

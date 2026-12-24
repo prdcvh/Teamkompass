@@ -6,7 +6,7 @@
     </a>
   }
   <!-- Wiederholt nur die Überschrift darunter, deshalb nicht für Vorleseprogramme. -->
-  <span class="head-small" aria-hidden="true">{{ heading() }}</span>
+  <span class="head-small" aria-hidden="true">{{ small() || heading() }}</span>
   <div class="head-tools">
     @if (sync()) {
       <tk-sync-status />

@@ -1,0 +1,17 @@
+/* Globale Styles von <tk-profile-overview> (SCRUM-326): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-profile-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--tk-space-4);
+}
+
+/* Am Computer liegen die beiden Karten nebeneinander. */
+@media (min-width: 64em) {
+  tk-profile-overview {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  tk-profile-overview > :is(tk-stat-group, tk-list-group) {
+    grid-column: 1 / -1;
+  }
+}

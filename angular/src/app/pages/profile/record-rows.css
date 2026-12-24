@@ -1,0 +1,39 @@
+/* Globale Styles von <tk-record-rows> (SCRUM-326): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-record-rows {
+  display: block;
+  overflow: hidden;
+  background: var(--tk-surface);
+  border-radius: var(--tk-radius-lg);
+  box-shadow: var(--tk-shadow-card);
+}
+
+tk-record-rows > tk-swipe-row + tk-swipe-row {
+  border-top: 1px solid var(--tk-line);
+}
+
+tk-record-rows .tk-row > .text > .label {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+tk-record-rows .lines {
+  display: grid;
+  gap: var(--tk-space-1);
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+  overflow-wrap: anywhere;
+}
+
+tk-record-rows .lines > [data-kind] {
+  color: var(--tk-ink);
+}
+
+tk-record-rows .lines > [data-kind='warn']::before {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-inline-end: var(--tk-space-2);
+  content: '';
+  background: var(--tk-amber-fill);
+  border-radius: 50%;
+}

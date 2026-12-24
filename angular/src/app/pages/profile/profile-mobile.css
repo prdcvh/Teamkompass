@@ -1,23 +1,6 @@
 /* Globale Styles von <app-profile> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
-/* ---------- Handy und Tablet neben dem Menü: Note unter dem Namen, Diagramm über die volle Breite ---------- */
-@media (max-width: 64em) {
-  app-profile .header {
-    grid-template-columns: auto 1fr;
-  }
-
-  app-profile .grade {
-    grid-column: 1 / -1;
-    justify-items: start;
-  }
-
-  app-profile .columns {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* ---------- Handy ---------- */
 @media (max-width: 45em) {
-  app-profile .tk-input:not(:where(tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-competence-card, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras, tk-extra-sessions-card, tk-load-explanation, tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
+  app-profile .picker > .tk-input {
     min-height: var(--tk-touch);
   }
 }

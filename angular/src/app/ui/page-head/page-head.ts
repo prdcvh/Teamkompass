@@ -11,6 +11,8 @@ import { SyncStatus, syncSentence } from '../sync-status/sync-status';
  * - `heading`: Seitentitel. `eyebrow`: Rubrik darüber, nur am Computer.
  * - `parent`: übergeordnete Seite. Gesetzt = Unterseite mit „‹ Herkunft“; das Ziel ist nur der Ersatz, wenn man nicht aus der
  *   App kam. Am Computer gibt es dafür die Seitenleiste; `backOnDesktop` zeigt den Weg zurück auch dort (Event, Verein).
+ * - `small`: Text in der Leiste statt `heading`. `titleInBar`: Am Handy steht der Titel nur in der Leiste, weil gleich darunter
+ *   eine Hero-Karte sagt, worum es geht (Spielerprofil).
  * - `sync`: Speicher-Anzeige; aus, wenn die Seite sie woanders zeigt (Eventbewertung am Computer).
  *
  * Inhalt: ohne Kennzeichen unter dem Titel (Zähler, Einleitung). `headEyebrow` = Rubrik, die auch am Handy bleibt,
@@ -27,6 +29,7 @@ import { SyncStatus, syncSentence } from '../sync-status/sync-status';
     '[attr.data-back]': "back() ? (backOnDesktop() ? 'always' : 'mobile') : null",
     '[class.stuck]': 'stuck()',
     '[class.compact]': 'compact()',
+    '[class.title-in-bar]': 'titleInBar()',
     '(window:scroll)': 'follow()',
   },
 })
@@ -35,6 +38,8 @@ export class PageHead {
   readonly eyebrow = input('');
   readonly parent = input('');
   readonly backOnDesktop = input(false, { transform: booleanAttribute });
+  readonly small = input('');
+  readonly titleInBar = input(false, { transform: booleanAttribute });
   readonly sync = input(true);
 
   private readonly origin = inject(PageOrigin);
@@ -54,6 +59,7 @@ export class PageHead {
   protected follow(): void {
     const bar = this.bar().nativeElement.getBoundingClientRect();
     if (bar.height === 0) return; // Computer: keine feste Leiste
+    if (this.titleInBar()) return this.stuck.set(window.scrollY > 4);
     const title = this.title().nativeElement.getBoundingClientRect();
     const gone = title.bottom <= bar.bottom - 8;
     // Ohne „Zurück“ steht der große Titel selbst in der Zeile der Leiste; dann erst mit Fläche, wenn er weg ist.

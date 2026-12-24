@@ -1,0 +1,35 @@
+/* Globale Styles von <tk-profile-hero> (SCRUM-326): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-profile-hero {
+  display: block;
+}
+
+tk-profile-hero .aside {
+  display: grid;
+  gap: var(--tk-space-2);
+  justify-items: center;
+}
+
+tk-profile-hero .steps {
+  display: flex;
+  gap: var(--tk-space-1);
+}
+
+tk-profile-hero .steps > .tk-button,
+tk-profile-hero .steps > .tk-button:hover {
+  width: var(--tk-touch);
+  height: var(--tk-touch);
+  color: var(--tk-on-red);
+  background: var(--tk-photo-panel);
+}
+
+tk-profile-hero .steps > .previous > tk-icon {
+  transform: rotate(180deg);
+}
+
+tk-profile-hero .steps > [aria-disabled='true'] {
+  cursor: default;
+}
+
+tk-profile-hero .steps > [aria-disabled='true'] > tk-icon {
+  opacity: 0.35;
+}

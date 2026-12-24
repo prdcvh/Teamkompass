@@ -236,8 +236,24 @@ tk-page-head .create > tk-icon {
     grid-column: 1;
   }
 
-  tk-page-head.compact > .head-bar > .head-small {
+  tk-page-head:is(.compact, .title-in-bar) > .head-bar > .head-small {
     opacity: 1;
+  }
+
+  tk-page-head.head.title-in-bar {
+    gap: 0;
+    padding-top: var(--tk-head-room);
+  }
+
+  /* Der Titel steht schon in der Leiste; für Vorleseprogramme bleibt er die Hauptüberschrift. */
+  tk-page-head.title-in-bar > .head-titles > .head-line > h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    min-height: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   tk-page-head > .head-bar > .head-tools {

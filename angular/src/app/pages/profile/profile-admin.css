@@ -1,0 +1,6 @@
+/* Globale Styles von <tk-profile-admin> (SCRUM-326): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-profile-admin {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--tk-space-4);
+}
