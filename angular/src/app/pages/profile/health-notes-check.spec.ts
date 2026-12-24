@@ -1,4 +1,6 @@
+import { TestBed } from '@angular/core/testing';
 import type { FakeFirebase } from '../../core/testing/fake-firebase';
+import { HEALTH_CHECK_WAIT_MS } from './health-reasons-task';
 import { clickByText, q, qa, renderProfile, settle, text, typeInto } from './testing/profile-fixture';
 
 describe('Profil: interne Notizen prüfen (SCRUM-542)', () => {
@@ -10,6 +12,7 @@ describe('Profil: interne Notizen prüfen (SCRUM-542)', () => {
   const NONE = 'Keine Gründe in Bewertungen oder Absagen gespeichert.';
 
   async function revoked(setup: (fb: FakeFirebase) => void = (fb) => void fb.ratings.privateNotes.set('e1', new Map([['p2', { ...noteDoc }]]))) {
+    TestBed.overrideProvider(HEALTH_CHECK_WAIT_MS, { useValue: 0 });
     const context = await renderProfile({ view: 'verwaltung', id: 'p2', consent: 'revoked', setup });
     await vi.waitFor(() => {
       context.fixture.detectChanges();
@@ -111,14 +114,14 @@ describe('Profil: interne Notizen prüfen (SCRUM-542)', () => {
 
   it('ohne Antwort des Servers heißt es nicht „keine Gründe“; „Erneut versuchen“ liest neu', async () => {
     const { fixture, firebase } = await revoked((fb) => (fb.ratings.privateDocFromCache = true));
-    expect(text(q(fixture, `${CHECK} [role=alert]`))).toBe('Interne Notizen nicht vollständig geprüft. Bitte Verbindung prüfen.');
+    await until(fixture, () => expect(text(q(fixture, `${TASK} [role=alert]`))).toBe('Nicht vollständig geprüft – es können Einträge fehlen. Bitte Verbindung prüfen.'));
     expect(text(q(fixture, TASK))).not.toContain('Keine Gründe');
 
     firebase.ratings.privateDocFromCache = false;
     firebase.ratings.privateNotes.set('e1', new Map([['p2', { ...noteDoc }]]));
-    clickByText(fixture, `${CHECK} button`, 'Erneut versuchen');
+    clickByText(fixture, `${TASK} button`, 'Erneut versuchen');
     await until(fixture, () => expect(text(q(fixture, NOTES))).toContain(noteDoc.note));
-    expect(q(fixture, `${CHECK} [role=alert]`)).toBeNull();
+    expect(q(fixture, `${TASK} [role=alert]`)).toBeNull();
   });
 
   it('abgelehntes Lesen: Fehlermeldung mit „Erneut versuchen“, nie „keine Gründe“', async () => {

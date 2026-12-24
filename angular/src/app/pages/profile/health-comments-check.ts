@@ -46,10 +46,6 @@ const TEXTS = {
         </section>
       }
     }
-    @if (service.ready() && !service.privateNotesConfirmed()) {
-      <p class="error" role="alert">Interne Notizen nicht vollständig geprüft. Bitte Verbindung prüfen.</p>
-      <button tkButton size="sm" type="button" (click)="service.retryPrivateNotes()">Erneut versuchen</button>
-    }
 
     <tk-dialog [open]="selected() !== null" [title]="texts().title" (closed)="cancel()">
       <p>{{ dialogText() }}</p>

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, InjectionToken, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { formatDate } from '../../core/events/event';
 import type { Player } from '../../core/player/player';
 import { HealthReasonsService } from '../../core/records/health-reasons.service';
@@ -8,6 +8,9 @@ import { HealthCommentsCheck } from './health-comments-check';
 
 /** So viele Einträge zeigt die Liste; der Rest steht als Zahl darunter. */
 const SHOWN = 8;
+
+/** So lange darf die Antwort des Servers ausstehen, bevor statt „werden geprüft“ die Warnung steht (SCRUM-525). */
+export const HEALTH_CHECK_WAIT_MS = new InjectionToken<number>('HEALTH_CHECK_WAIT_MS', { providedIn: 'root', factory: () => 4000 });
 
 /**
  * Teil der Aufgabe „Gesundheitsdaten prüfen und löschen“ (SCRUM-248): Gründe, die die App früher in den Kommentar
@@ -24,11 +27,8 @@ const SHOWN = 8;
       <h4>Gründe in Bewertungen, Absagen und Notizen</h4>
       @if (!service.ready()) {
         <p role="status">Bewertungen und Absagen werden geprüft …</p>
-      } @else if (service.responseState() === 'error') {
-        <p role="alert">Absagen konnten nicht gelesen werden.</p>
-        <button tkButton size="sm" type="button" (click)="reload()">Erneut versuchen</button>
       } @else if (total() === 0) {
-        @if (service.comments().length === 0 && service.privateNotes().length === 0 && service.privateNotesConfirmed()) {
+        @if (service.confirmed() && service.comments().length === 0 && service.privateNotes().length === 0) {
           <p class="done">Keine Gründe in Bewertungen oder Absagen gespeichert.</p>
         }
       } @else {
@@ -44,6 +44,14 @@ const SHOWN = 8;
         <button tkButton size="sm" type="button" class="danger" (click)="open.set(true)">Nur die Gründe entfernen</button>
       }
       <tk-health-comments-check [player]="player()" />
+      @if (service.ready() && !service.confirmed()) {
+        @if (showWarning()) {
+          <p class="error" role="alert">Nicht vollständig geprüft – es können Einträge fehlen. Bitte Verbindung prüfen.</p>
+          <button tkButton size="sm" type="button" (click)="retry()">Erneut versuchen</button>
+        } @else {
+          <p role="status">Bewertungen und Absagen werden geprüft …</p>
+        }
+      }
       <p class="hint">Kommentare zu Terminen ohne „Fehlt“ stehen hier nicht – bitte bei Bedarf in der Bewertung prüfen.</p>
     </div>
 
@@ -67,6 +75,14 @@ export class HealthReasonsTask {
   protected readonly open = signal(false);
   protected readonly busy = signal(false);
   protected readonly failed = signal(false);
+  /** Ist die Wartezeit auf den Server um? */
+  protected readonly waited = signal(false);
+  private readonly playerId = computed(() => this.player().id);
+  /**
+   * Nach der Wartezeit; beim ersten Mal auch sofort, wenn eine Absage nicht lesbar war. Nach „Erneut versuchen“ immer erst
+   * nach der Wartezeit: Ohne Internet scheitert das Lesen sofort, und es sähe aus, als wäre nichts passiert.
+   */
+  protected readonly showWarning = computed(() => this.waited() || (this.service.retries() === 0 && this.service.responsesFailed()));
 
   private readonly entries = computed(() => [
     ...this.service.ratings().map(({ event, note }) => ({ key: `r${event.id}`, when: when(event), text: `Bewertung: „${note}“` })),
@@ -88,14 +104,21 @@ export class HealthReasonsTask {
   );
 
   constructor() {
-    effect(() => {
-      const id = this.player().id;
-      untracked(() => void this.service.load(id));
+    const wait = inject(HEALTH_CHECK_WAIT_MS);
+    effect((onCleanup) => {
+      const id = this.playerId();
+      this.service.retries(); // „Erneut versuchen“: Die Wartezeit beginnt von vorn.
+      untracked(() => {
+        this.waited.set(false);
+        void this.service.load(id);
+      });
+      const timer = setTimeout(() => this.waited.set(true), wait);
+      onCleanup(() => clearTimeout(timer));
     });
   }
 
-  protected reload(): void {
-    void this.service.load(this.player().id, true);
+  protected retry(): void {
+    this.service.retry(this.playerId());
   }
 
   protected cancel(): void {

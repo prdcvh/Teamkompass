@@ -40,6 +40,8 @@ export class ProfileService {
   readonly playerId = signal<string | null>(null);
   /** Bewertung (Trainer) bzw. Werte-Kopie (Spieler/Eltern) je Event-ID; `null` = gibt es (noch) nicht. */
   private readonly docs = signal<ReadonlyMap<string, Readonly<Record<string, unknown>> | null>>(new Map());
+  /** Events, deren Antwort in {@link docs} vom Server stammt (SCRUM-525). */
+  private readonly confirmedDocs = signal<ReadonlySet<string>>(new Set());
   /** Noten-Kopie je Event-ID (nur Spieler/Eltern mit gültiger Freigabe); fehlt/null = keine sichtbaren Noten. */
   private readonly gradeDocs = signal<ReadonlyMap<string, Readonly<Record<string, unknown>> | null>>(new Map());
   /** Freigabe der Noten (nur Spieler/Eltern, SCRUM-115); null = keine. */
@@ -97,6 +99,8 @@ export class ProfileService {
       return typeof note === 'string' && note.trim() ? [{ event, note }] : [];
     }),
   );
+  /** Hat der Server die Bewertung zu jedem Event beantwortet? Sonst kann ein Kommentar fehlen (SCRUM-525). */
+  readonly ratingsConfirmed = computed(() => this.events.load() === 'ready' && this.events.events().every((event) => this.confirmedDocs().has(event.id)));
   /** Hat der Server zu jedem Event geantwortet? Sonst kann eine Notiz fehlen. */
   readonly privateNotesConfirmed = computed(() => this.events.load() === 'ready' && this.events.events().every((event) => this.trainerDocs().get(event.id)?.confirmed === true));
 
@@ -145,6 +149,7 @@ export class ProfileService {
     this.gradeDocs.set(new Map());
     this.playerId.set(null);
     this.docs.set(new Map());
+    this.confirmedDocs.set(new Set());
     this.trainerDocs.set(new Map());
     this.waiting.set(0);
     this.error.set('');
@@ -166,7 +171,10 @@ export class ProfileService {
       };
       if (key.startsWith('p:')) this.trainerDocs.update((map) => drop(map) as Map<string, TrainerDoc>);
       else if (key.startsWith('g:')) this.gradeDocs.update((map) => drop(map) as Map<string, Readonly<Record<string, unknown>> | null>);
-      else this.docs.update((map) => drop(map) as Map<string, Readonly<Record<string, unknown>> | null>);
+      else {
+        this.docs.update((map) => drop(map) as Map<string, Readonly<Record<string, unknown>> | null>);
+        this.confirmedDocs.update((set) => new Set([...set].filter((id) => id !== eventId)));
+      }
     }
     const trainer = this.session.role() === 'trainer';
     for (const eventId of ids) {
@@ -193,6 +201,12 @@ export class ProfileService {
     const onData = (data: Readonly<Record<string, unknown>> | null, meta: SnapshotMeta) => {
       if (generation !== this.generation) return;
       this.docs.update((map) => new Map(map).set(eventId, data));
+      this.confirmedDocs.update((set) => {
+        const next = new Set(set);
+        if (meta.fromCache) next.delete(eventId);
+        else next.add(eventId);
+        return next;
+      });
       answered();
       this.sync.applySnapshot(meta);
     };
