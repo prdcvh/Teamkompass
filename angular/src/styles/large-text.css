@@ -336,6 +336,23 @@ html[data-large-text] app-profile .area-bar {
   position: static;
 }
 
+/* Spielerprofil (SCRUM-541): Ein Knopf wird nie schmaler als sein längstes Wort (sonst „Kor-ri-gie-ren“); er rutscht
+   dann in die nächste Zeile. Getrennt wird nur an Stellen, die im Text stehen (`&shy;`). */
+html[data-large-text] app-profile .tk-button:not([data-truncate]) {
+  min-width: min-content;
+  hyphens: manual;
+}
+
+/* Dann müssen die Knöpfe eines Dialogs umbrechen dürfen, sonst schiebt „Abbrechen“ aus dem Bild. */
+html[data-large-text] app-profile dialog .confirm-actions {
+  flex-wrap: wrap;
+}
+
+/* Sonst müsste sich die Bezeichnung neben „Eintragen“ auf einen schmalen Rest quetschen. */
+html[data-large-text] tk-behavior-observations-card .unobserved-list li {
+  flex-wrap: wrap;
+}
+
 html[data-large-text] tk-profile-hero .aside {
   display: flex;
   flex: 1 1 100%;
