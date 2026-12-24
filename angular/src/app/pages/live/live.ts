@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, effect
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
+import { HapticsService } from '../../core/device/haptics.service';
 import { WakeLockService } from '../../core/device/wake-lock.service';
 import { EventsService } from '../../core/events/events.service';
 import {
@@ -29,6 +30,7 @@ import {
 } from '../../core/live/live';
 import { LiveOutboxService } from '../../core/live/live-outbox.service';
 import { liveSaveStatus } from '../../core/live/live-outbox';
+import { reducedMotion } from '../../core/motion/reduced-motion';
 import { SquadService } from '../../core/player/squad.service';
 import { RatingsService } from '../../core/ratings/ratings.service';
 import { SyncService } from '../../core/shell/sync.service';
@@ -52,6 +54,7 @@ export class Live implements OnInit, OnDestroy {
   private readonly eventsService = inject(EventsService);
   protected readonly sync = inject(SyncService);
   private readonly wakeLock = inject(WakeLockService);
+  private readonly haptics = inject(HapticsService);
   private readonly outbox = inject(LiveOutboxService);
 
   protected readonly eventId = toSignal(this.route.paramMap.pipe(map((params) => params.get('id') ?? '')), { initialValue: '' });
@@ -218,17 +221,13 @@ export class Live implements OnInit, OnDestroy {
     this.feedback.set({ text, direction });
     clearTimeout(this.feedbackTimer);
     this.feedbackTimer = setTimeout(() => this.feedback.set(null), UNDO_VISIBLE_MS);
-    try {
-      navigator.vibrate?.(30);
-    } catch {
-      // Vibration nicht verfügbar oder gesperrt: nur die optische Rückmeldung.
-    }
+    this.haptics.play('tap');
   }
 
   /** Zeile blinkt kurz auf (Web Animations; ohne Unterstützung oder bei „weniger Bewegung“ bleibt nur der Text). */
   private flash(event: Event | undefined, direction: 1 | -1): void {
     const row = (event?.currentTarget as HTMLElement | null)?.closest('li');
-    if (!row?.animate || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+    if (!row?.animate || reducedMotion()) return;
     row.animate([{ backgroundColor: direction > 0 ? '#9be3ae' : '#ffb3b3' }, { backgroundColor: 'transparent' }], { duration: 600, easing: 'ease-out' });
   }
 

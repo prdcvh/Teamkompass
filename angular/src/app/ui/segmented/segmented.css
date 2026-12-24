@@ -33,7 +33,7 @@ tk-segmented:is([data-count='3'], [data-count='4'], [data-count='5']) > button {
   font-size: var(--tk-text-sm);
 }
 
-tk-segmented > button:is(:active, [data-show='pressed']) {
+tk-segmented > button:is([data-pressed], [data-show='pressed']) {
   color: var(--tk-ink);
   background: var(--tk-surface-2);
 }
@@ -44,7 +44,7 @@ tk-segmented > button:is([aria-checked='true'], [aria-selected='true']) {
   box-shadow: var(--tk-shadow-card);
 }
 
-tk-segmented > button:is([aria-checked='true'], [aria-selected='true']):is(:active, [data-show='pressed']) {
+tk-segmented > button:is([aria-checked='true'], [aria-selected='true']):is([data-pressed], [data-show='pressed']) {
   background: var(--tk-surface-2);
 }
 

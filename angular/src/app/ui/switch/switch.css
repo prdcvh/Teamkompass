@@ -52,7 +52,7 @@
   border: 2px solid var(--tk-red);
 }
 
-.tk-switch:is(:active, [data-show='pressed']):not(:disabled)::after {
+.tk-switch:is([data-pressed], [data-show='pressed']):not(:disabled)::after {
   background: #d9d6da;
 }
 

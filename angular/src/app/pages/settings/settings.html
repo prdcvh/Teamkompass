@@ -12,6 +12,13 @@
         <span>Dunkelmodus</span>
         <input tkSwitch [checked]="theme.dark()" (change)="theme.toggle()" />
       </label>
+      <label class="row">
+        <span>Vibration</span>
+        <input tkSwitch aria-describedby="vibration-note" [checked]="haptics.enabled()" [disabled]="!haptics.supported" (change)="haptics.set(!haptics.enabled())" />
+      </label>
+      <p class="muted" id="vibration-note">
+        {{ haptics.supported ? 'Kurz beim Speichern, bei Fehlern, beim Aufstellen und im Live-Modus.' : 'Dieses Gerät kann im Browser nicht vibrieren. Das geht nur auf Android-Handys.' }}
+      </p>
     </div>
   </tk-card>
 

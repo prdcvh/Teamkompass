@@ -52,7 +52,7 @@ tk-toast > .box > .tk-button.action[data-variant] {
   text-underline-offset: 0.2em;
 }
 
-tk-toast > .box > .tk-button.action:is(:active, [data-show='pressed']) {
+tk-toast > .box > .tk-button.action:is([data-pressed], [data-show='pressed']) {
   text-decoration-thickness: 3px;
 }
 
