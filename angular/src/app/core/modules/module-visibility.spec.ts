@@ -4,7 +4,8 @@ import { provideRouter } from '@angular/router';
 import { EventDetails } from '../../pages/event-rating/event-details';
 import { EventDialog } from '../../pages/events/event-dialog';
 import { Home } from '../../pages/home/home';
-import { clickByText, q, qa, renderProfile, renderProfileExtras, settle, text } from '../../pages/profile/testing/profile-fixture';
+import { clickByText, q, qa, renderProfile, renderProfileExtras, settle, showView, text } from '../../pages/profile/testing/profile-fixture';
+import { PROFILE_VIEWS, type ProfileView } from '../../pages/profile/profile-areas';
 import { Search } from '../../pages/search/search';
 import { TeamAnalysis } from '../../pages/team-analysis/team-analysis';
 import { SessionService } from '../auth/session.service';
@@ -58,26 +59,39 @@ describe('Ausgeblendete Module auf den Seiten (SCRUM-479)', () => {
 
   it('Profil: Reife-Kompass und Feldtests verschwinden; alle anderen Karten und die Daten bleiben', async () => {
     const { fixture, firebase } = await renderProfileExtras();
-    const cards = () => [...new Set(qa(fixture, '*').map((element) => element.tagName.toLowerCase()).filter((tag) => /^tk-.*(card|panel|signal|explanation)$/.test(tag)))];
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(cards()).toContain('tk-maturity-card');
-      expect(cards()).toContain('tk-field-test-card');
-      expect(cards()).toContain('tk-consent-panel');
-    });
-    const before = cards();
+    const found = () => qa(fixture, '*').map((element) => element.tagName.toLowerCase()).filter((tag) => /^tk-.*(card|panel|signal|explanation)$/.test(tag));
+    /** Karten aller Ansichten des Profils; auch die der Module wird geöffnet, sonst wäre „weg“ nichts wert. */
+    const cards = async () => {
+      const all = new Set<string>();
+      for (const view of Object.keys(PROFILE_VIEWS) as ProfileView[]) {
+        await showView(fixture, view);
+        await settle(fixture);
+        found().forEach((tag) => all.add(tag));
+      }
+      return [...all];
+    };
+    const before = await cards();
+    expect(before).toContain('tk-maturity-card');
+    expect(before).toContain('tk-field-test-card');
+    expect(before).toContain('tk-consent-panel');
     const stored = () => JSON.stringify([[...firebase.maturity.docs], [...firebase.records.playerRecords].map(([key, docs]) => [key, [...docs]])]);
     const data = stored();
     // maturity-explanation gehört zur Karte selbst.
     const ofMaturity = ['tk-maturity-card', 'tk-maturity-explanation'];
     await show(fixture, 'reifekompass', false);
-    expect(cards()).toEqual(before.filter((tag) => !ofMaturity.includes(tag)));
+    expect(await cards()).toEqual(before.filter((tag) => !ofMaturity.includes(tag)));
     await show(fixture, 'fieldTests', false);
-    expect(cards()).toEqual(before.filter((tag) => !ofMaturity.includes(tag) && tag !== 'tk-field-test-card'));
+    expect(await cards()).toEqual(before.filter((tag) => !ofMaturity.includes(tag) && tag !== 'tk-field-test-card'));
+    // Auch die Zeilen dorthin sind weg, sonst führten sie ins Leere.
+    await showView(fixture, 'belastung');
+    expect(q(fixture, '#open-messwerte')).not.toBeNull();
+    expect(q(fixture, '#open-reife')).toBeNull();
+    expect(q(fixture, '#open-feldtests')).toBeNull();
     await show(fixture, 'reifekompass', true);
     await show(fixture, 'fieldTests', true);
-    expect(cards()).toContain('tk-maturity-card');
-    expect(cards()).toContain('tk-field-test-card');
+    expect(q(fixture, '#open-reife')).not.toBeNull();
+    expect(q(fixture, '#open-feldtests')).not.toBeNull();
+    expect(await cards()).toEqual(before);
     expect(stored()).toBe(data);
   });
 
@@ -98,11 +112,14 @@ describe('Ausgeblendete Module auf den Seiten (SCRUM-479)', () => {
         result.fixture.detectChanges();
         check();
       });
-    await until(() => {
-      expect(q(result.fixture, 'tk-growth-velocity-card')).not.toBeNull();
-      expect(q(result.fixture, 'tk-maturity-card')).toBeNull();
-      expect(q(result.fixture, 'tk-field-test-card')).toBeNull();
-    });
+    for (const [view, card] of [['reife', 'tk-maturity-card'], ['feldtests', 'tk-field-test-card']] as const) {
+      await showView(result.fixture, view);
+      await until(() => expect(q(result.fixture, 'tk-load-explanation')).not.toBeNull()); // stattdessen der Bereich „Belastung“
+      expect(q(result.fixture, card)).toBeNull();
+    }
+    await showView(result.fixture, 'wachstumstempo');
+    await until(() => expect(q(result.fixture, 'tk-growth-velocity-card')).not.toBeNull());
+    await showView(result.fixture, 'verwaltung');
     return { ...result, task, until };
   }
 
@@ -118,7 +135,7 @@ describe('Ausgeblendete Module auf den Seiten (SCRUM-479)', () => {
       expect(task()).toContain('1 Messwert(e) und 1 Feldtest-Ergebnis(se)');
       expect(task()).toContain('Angaben für den Reife-Kompass');
     });
-    expect(q(fixture, 'tk-profile-extras .consent-warning')).not.toBeNull();
+    expect(text(q(fixture, '.consent-warning'))).toContain('wurde widerrufen');
     expect(q(fixture, 'tk-health-reasons-task')).not.toBeNull();
 
     clickByText(fixture, '[data-test="consent-task-maturity"] button', 'Angaben löschen');
@@ -154,6 +171,7 @@ describe('Ausgeblendete Module auf den Seiten (SCRUM-479)', () => {
 
   it('Profil: Lernpfade gehören zu „Wissen“', async () => {
     const { fixture } = await renderProfile({
+      view: 'lernpfade',
       id: 'p1',
       setup: (firebase) => firebase.learning.paths.set('l1', { title: 'Passspiel', position: '', ageGroup: '', levels: [{ id: 's1', title: 'Kurzpass', unit: '', link: '', homework: '' }] }),
     });
@@ -280,7 +298,9 @@ describe('Ausgeblendete Module auf den Seiten (SCRUM-479)', () => {
     TestBed.inject(SessionService).uid.set('u1');
     await fixture.whenStable();
     fixture.detectChanges();
+    await showView(fixture, 'reife');
     expect(q(fixture, 'tk-maturity-card')).not.toBeNull();
+    await showView(fixture, 'feldtests');
     expect(q(fixture, 'tk-field-test-card')).not.toBeNull();
     expect(firebase.modules.calls).toEqual([]);
   });

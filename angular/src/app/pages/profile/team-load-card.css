@@ -1,0 +1,10 @@
+/* Globale Styles von <tk-team-load-card> (SCRUM-326): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-team-load-card .unit,
+tk-team-load-card .split {
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+}
+
+tk-team-load-card .split {
+  margin: var(--tk-space-3) 0 0;
+}

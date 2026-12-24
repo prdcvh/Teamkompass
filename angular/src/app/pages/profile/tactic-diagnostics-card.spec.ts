@@ -40,7 +40,7 @@ describe('Profil: Taktikdiagnostik (SCRUM-267)', () => {
   const rows = (host: Element | null) => [...(host?.querySelectorAll('tbody tr') ?? [])].map((row) => parts(row, 'td').join(' | '));
 
   async function render(setup?: (firebase: FakeFirebase) => void) {
-    const result = await renderProfile({ id: 'p1', setup });
+    const result = await renderProfile({ view: 'taktik', id: 'p1', setup });
     await vi.waitFor(() => {
       TestBed.tick();
       result.fixture.detectChanges();

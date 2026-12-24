@@ -1,5 +1,5 @@
 import type { FakeFirebase } from '../../core/testing/fake-firebase';
-import { q, qa, renderProfile, text } from './testing/profile-fixture';
+import { q, qa, renderProfile, showView, text } from './testing/profile-fixture';
 
 /** Reife-Kompass: Datengrundlage und Unsicherheit (SCRUM-256). Jonas (p1) ist am 05.05.2012 geboren. */
 describe('Profil: Reife-Kompass – Datengrundlage und Unsicherheit (SCRUM-256)', () => {
@@ -17,7 +17,7 @@ describe('Profil: Reife-Kompass – Datengrundlage und Unsicherheit (SCRUM-256)'
   const parents = { playerId: 'p1', sex: 'm', parentsConsent: true, motherHeight: 168, fatherHeight: 182, updatedAt: '2026-11-01T10:00:00.000Z' };
 
   it('keine Elternhöhen: Wachstumskurve bleibt, kein Wert, „nicht eingeordnet“ mit konkretem Grund', async () => {
-    const { fixture } = await renderProfile({
+    const { fixture } = await renderProfile({ view: 'reife',
       setup: (firebase) => {
         measurements(firebase);
         firebase.maturity.docs.set('p1', { ...parents, motherHeight: null, fatherHeight: null });
@@ -31,13 +31,14 @@ describe('Profil: Reife-Kompass – Datengrundlage und Unsicherheit (SCRUM-256)'
     expect(q(fixture, '.maturity-band')).toBeNull();
     expect(text(q(fixture, '[data-test="maturity-status"]'))).toBe('nicht eingeordnet');
     expect(text(q(fixture, '[data-test="maturity-missing"]'))).toContain('Größe beider Eltern');
-    expect(text(q(fixture, '[data-test="maturity-missing"]'))).toContain('Wachstumskurve oben ist davon unabhängig nutzbar');
+    expect(text(q(fixture, '[data-test="maturity-missing"]'))).toContain('Wachstumsgeschwindigkeit ist davon unabhängig nutzbar');
+    await showView(fixture, 'wachstumstempo');
     expect(qa(fixture, 'tk-growth-velocity-card tbody tr').length).toBeGreaterThan(0);
   });
 
   it('veraltete Messung: Wert mit Datum, aber keine Einordnung', async () => {
     vi.setSystemTime(new Date('2027-02-01T12:00:00'));
-    const { fixture } = await renderProfile({
+    const { fixture } = await renderProfile({ view: 'reife',
       setup: (firebase) => {
         measurements(firebase);
         firebase.maturity.docs.set('p1', parents);
@@ -53,7 +54,7 @@ describe('Profil: Reife-Kompass – Datengrundlage und Unsicherheit (SCRUM-256)'
   });
 
   it('zur Prüfung markierte Messung: „Einordnung unsicher – prüfen“ mit Ursache, keine Einordnung', async () => {
-    const { fixture } = await renderProfile({
+    const { fixture } = await renderProfile({ view: 'reife',
       setup: (firebase) => {
         firebase.records.playerRecords.set(
           'p1/measurements',
@@ -77,7 +78,7 @@ describe('Profil: Reife-Kompass – Datengrundlage und Unsicherheit (SCRUM-256)'
   });
 
   it('widerrufene Einwilligung: keine Erklärung, keine Datengrundlage (SCRUM-252 bleibt respektiert)', async () => {
-    const { fixture } = await renderProfile({
+    const { fixture } = await renderProfile({ view: 'reife',
       setup: (firebase) => {
         measurements(firebase);
         firebase.maturity.docs.set('p1', parents);

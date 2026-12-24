@@ -1,79 +1,80 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
-import { map, of } from 'rxjs';
-import { formatDate } from '../../core/events/event';
-import { LayoutService } from '../../core/shell/layout.service';
-import { ageFromBirthdate, todayIso } from '../../core/shared/dates';
-import { type Player, consentRevokedMessage, isConsentRevoked, positionText } from '../../core/player/player';
-import {
-  type GradedEvent,
-  availability,
-  gradeToPercent,
-  gradedEvents,
-  gradedHistory,
-  noteWord,
-  numberLabel,
-  profileFigures,
-  skillAverages,
-} from '../../core/profile/profile';
-import { lastStepLabel } from '../../core/profile/development';
-import { pointsHistory, totalPoints } from '../../core/points/points';
-import { ProfileService } from '../../core/profile/profile.service';
-import { effectiveStatus } from '../../core/records/availability';
-import { MeasurementsService } from '../../core/records/measurements.service';
-import { RecordsStateService } from '../../core/records/records-state.service';
-import { SelfReportsService } from '../../core/self-report/self-reports.service';
-import { ComplaintSignal } from './complaint-signal';
-import { LoadExplanationCard } from './load-explanation';
-import { duplicateItemsHint } from '../../core/analysis/counted-sessions';
+import { ChangeDetectionStrategy, Component, ElementRef, OnInit, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
+import { ExtraSessionsService } from '../../core/analysis/extra-sessions.service';
+import { canCreateLoadReport } from '../../core/analysis/load-report';
 import { latestUnrecorded } from '../../core/analysis/load-status';
 import { countedSessions, extraLoads, injuryRisk, playerLoadCurve } from '../../core/analysis/risk';
-import { ExtraSessionsService } from '../../core/analysis/extra-sessions.service';
-import { ExtraSessionsCard } from './extra-sessions-card';
-import { canCreateLoadReport } from '../../core/analysis/load-report';
 import { SessionService } from '../../core/auth/session.service';
-import { LEGACY_GRADE_HINT, isLegacyGrade, ratingScaleOf } from '../../core/ratings/rating';
-import { scoreLabel, scoreWithWord } from '../../core/ratings/rating-scale';
-import { RatingScaleService } from '../../core/ratings/rating-scale.service';
+import { healthLockedMessage, mayStoreHealth } from '../../core/player/consent';
+import { type Player, consentRevokedMessage, isConsentRevoked } from '../../core/player/player';
+import { sortPlayers } from '../../core/player/squad-list';
 import { SquadService } from '../../core/player/squad.service';
+import { gradedEvents, profileFigures } from '../../core/profile/profile';
+import { ProfileService } from '../../core/profile/profile.service';
+import { RatingScaleService } from '../../core/ratings/rating-scale.service';
+import { effectiveStatus } from '../../core/records/availability';
+import { GrowthReviewsService } from '../../core/records/growth-reviews.service';
+import { MeasurementsService } from '../../core/records/measurements.service';
+import { RecordsStateService } from '../../core/records/records-state.service';
+import { SquadAbsencesService } from '../../core/records/squad-absences.service';
+import { SelfReportsService } from '../../core/self-report/self-reports.service';
+import { formatDate, todayIso } from '../../core/shared/dates';
+import { LayoutService } from '../../core/shell/layout.service';
+import { ListFilters } from '../../core/shell/list-filters';
+import { CurrentTeam } from '../../core/team/current-team.service';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
-import { InfoButton } from '../../ui/info-button/info-button';
-import { SectionHead } from '../../ui/section-head/section-head';
-import { Status } from '../../ui/status/status';
-import { GrowthLoadCard } from './growth-load-card';
-import { GrowthReviewsService } from '../../core/records/growth-reviews.service';
-import { LoadCurveCard } from './load-curve-card';
-import { LoadReportAction } from './load-report-action';
-import { ProfileExtras } from './profile-extras';
-import { SelfReportHistory } from './self-report-history';
-import { LearningSummary } from './learning-summary';
-import { CohortCard } from './cohort-card';
-import { ConsentPanel } from './consent-panel';
-import { GradeReleasePanel } from './grade-release-panel';
-import { GradeTrendCard } from './grade-trend-card';
-import { BehaviorObservationsCard } from './behavior-observations-card';
-import { SelfAssessmentCard } from './self-assessment-card';
-import { TacticDiagnosticsCard } from './tactic-diagnostics-card';
-import { CompetenceCard } from './competence-card';
-import { LEGACY_MODEL_LABEL } from '../../core/competence/competence-catalog';
-import { CurrentTeam } from '../../core/team/current-team.service';
-import { healthLockedMessage, mayStoreHealth } from '../../core/player/consent';
-import { PlayerActions } from '../squad/player-actions';
+import { Icon } from '../../ui/icon/icon';
 import { PageHead } from '../../ui/page-head/page-head';
-import { PlayerInitials } from '../../ui/player-initials/player-initials';
+import { Segmented } from '../../ui/segmented/segmented';
+import { Status } from '../../ui/status/status';
+import { PlayerActions } from '../squad/player-actions';
+import { BehaviorObservationsCard } from './behavior-observations-card';
+import { CompetenceCard } from './competence-card';
+import { ComplaintSignal } from './complaint-signal';
+import { EventGradesCard } from './event-grades-card';
+import { EventHistoryCard } from './event-history-card';
+import { ExtraSessionsCard } from './extra-sessions-card';
+import { GrowthLoadCard } from './growth-load-card';
+import { LearningSummary } from './learning-summary';
+import { LoadCurveCard } from './load-curve-card';
+import { LoadExplanationCard } from './load-explanation';
+import { ProfileAdmin } from './profile-admin';
+import { PROFILE_TABS, PROFILE_VIEWS, type ProfileView } from './profile-areas';
+import { ProfileExtras } from './profile-extras';
+import { ProfileHero } from './profile-hero';
+import { ProfileNavigation } from './profile-navigation';
+import { ProfileOverview } from './profile-overview';
+import { ProfilePerformance } from './profile-performance';
+import { SelfAssessmentCard } from './self-assessment-card';
+import { SelfReportHistory } from './self-report-history';
+import { TacticDiagnosticsCard } from './tactic-diagnostics-card';
+import { TeamLoadCard } from './team-load-card';
+import { TrainingPointsCard } from './training-points-card';
+import { type ViewRow, ViewRows } from './view-rows';
 
-/** Spielerprofil (Figma: Profil Desktop/Handy): Kopfbereich, Notenverlauf, Kompetenzprofil, Verfügbarkeit, Statistik, Eventhistorie. */
+const EXTRAS_VIEWS: ReadonlySet<ProfileView> = new Set(['entwicklung', 'abwesenheiten', 'messwerte', 'wachstumstempo', 'reife', 'feldtests']);
+
+/**
+ * Spielerprofil des Trainers (SCRUM-326): dunkler Kopf, drei Reiter, Unteransichten. Die Ansicht steht in der Adresse
+ * (`?bereich=`), bleibt beim Spielerwechsel und ist mit „‹“ und der Zurück-Geste zu verlassen (profile-areas.ts).
+ */
 @Component({
   selector: 'app-profile',
-  imports: [PlayerInitials, Button, Card, InfoButton, Status, ProfileExtras, LoadReportAction, LoadCurveCard, GrowthLoadCard, ConsentPanel, GradeReleasePanel, SelfReportHistory, LearningSummary, CohortCard, GradeTrendCard, CompetenceCard, TacticDiagnosticsCard, BehaviorObservationsCard, ComplaintSignal, LoadExplanationCard, ExtraSessionsCard, SelfAssessmentCard, SectionHead, PageHead, PlayerActions],
+  imports: [
+    BehaviorObservationsCard, Button, Card, CompetenceCard, ComplaintSignal, EventGradesCard, EventHistoryCard, ExtraSessionsCard, GrowthLoadCard, Icon,
+    LearningSummary, LoadCurveCard, LoadExplanationCard, PageHead, PlayerActions, ProfileAdmin, ProfileExtras, ProfileHero, ProfileOverview, ProfilePerformance,
+    RouterLink, Segmented, SelfAssessmentCard, SelfReportHistory, Status, TacticDiagnosticsCard, TeamLoadCard, TrainingPointsCard, ViewRows,
+  ],
   templateUrl: './profile.html',
+  providers: [ProfileNavigation],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(window:scroll)': 'follow()' },
 })
 export class Profile implements OnInit {
-  private readonly route = inject(ActivatedRoute);
+  protected readonly today = todayIso();
   private readonly router = inject(Router);
+  private readonly nav = inject(ProfileNavigation);
   protected readonly squad = inject(SquadService);
   protected readonly profile = inject(ProfileService);
   protected readonly records = inject(RecordsStateService);
@@ -84,50 +85,47 @@ export class Profile implements OnInit {
   private readonly growthReviews = inject(GrowthReviewsService);
   private readonly session = inject(SessionService);
   private readonly team = inject(CurrentTeam);
+  private readonly filters = inject(ListFilters);
+  private readonly squadAbsences = inject(SquadAbsencesService);
   protected readonly trainerArea = this.team.trainerArea;
+  protected readonly teamName = computed(() => [this.team.clubName(), this.team.label() || this.team.name()].filter(Boolean).join(' · '));
   /** Bewertungsskala des Teams (SCRUM-188): Schnitte und Verlauf in dieser Skala, jede Bewertung in ihrer eigenen. */
   protected readonly scale = inject(RatingScaleService).scale;
   protected readonly mobile = inject(LayoutService).isMobile;
 
   /** Einwilligung (SCRUM-245): Abschnitt nur für Trainer; Links mit #einwilligung springen dorthin. */
   protected readonly trainer = computed(() => this.session.role() === 'trainer');
-  private readonly fragment = toSignal(this.route.fragment ?? of(null), { initialValue: null });
-  private scrolledToConsent = false;
   /** Fremder Verein ohne dokumentierte Einwilligung: Hinweis statt „+ Eintrag“/„+ Messung“. */
   protected readonly healthLocked = computed(() => {
     const player = this.player();
     return player && !mayStoreHealth(player, this.team.id()) ? healthLockedMessage(player.name) : '';
   });
 
-  protected readonly routeId = toSignal(this.route.paramMap.pipe(map((params) => params.get('id') ?? '')), { initialValue: '' });
-  /** Gewählter Spieler: aus der Adresse, sonst der erste im Kader (nach Rückennummer). */
-  private readonly chosen = signal('');
-
-  protected readonly players = computed(() => [...this.squad.players()].sort((a, b) => a.number - b.number));
+  protected readonly routeId = this.nav.routeId;
+  /** Reihenfolge wie in der Kaderliste, ohne deren Filter: So führen die Pfeile durch den ganzen Kader. */
+  protected readonly players = computed(() => {
+    const absences = this.squadAbsences.byPlayer();
+    return sortPlayers(this.squad.players(), this.filters.squadSort(), (player) => effectiveStatus(player, absences.get(player.id) ?? [], this.today));
+  });
   protected readonly player = computed<Player | null>(() => {
-    const id = this.chosen() || this.routeId();
-    return this.players().find((entry) => entry.id === id) ?? this.players().at(0) ?? null;
+    const id = this.nav.playerId();
+    return this.players().find((entry) => entry.id === id) ?? sortPlayers(this.squad.players(), 'number').at(0) ?? null;
   });
 
-  protected readonly today = todayIso();
+  protected readonly neighbours = computed(() => {
+    const players = this.players();
+    const index = players.findIndex((entry) => entry.id === this.player()?.id);
+    return { previous: players[index - 1] ?? null, next: players[index + 1] ?? null };
+  });
+  protected readonly shortName = computed(() => {
+    const player = this.player();
+    return player ? `${player.number} · ${player.name}` : '';
+  });
+
   protected readonly graded = computed(() => gradedEvents(this.profile.items(), this.today));
-  protected readonly history = computed(() => gradedHistory(this.profile.items(), this.today).reverse());
   protected readonly figures = computed(() => profileFigures(this.profile.items(), this.today));
-  /** Doppelt eingetragene Termine zählen in der Statistik einmal (SCRUM-497); nur der Trainer kann sie bereinigen. */
-  protected readonly duplicateHint = computed(() => (this.trainer() ? duplicateItemsHint(this.profile.items(), this.today) : ''));
-  protected readonly skills = computed(() => skillAverages(this.graded()));
   /** Termine für den Dialog „Beobachtung eintragen“ (SCRUM-266). */
   protected readonly events = computed(() => this.profile.items().map((item) => item.event));
-  protected readonly legacyLabel = LEGACY_MODEL_LABEL;
-  protected readonly attendance = computed(() => availability(this.profile.items(), this.today));
-  /** Mindestens ein gewerteter Termin mit Anwesenheitsangabe; sonst stünde dort „0/1“, obwohl nichts erfasst ist (SCRUM-482). */
-  protected readonly attendanceRecorded = computed(() => this.attendance().some((row) => row.percent > 0));
-  protected readonly statsRecorded = computed(() => this.attendanceRecorded() || this.figures().ratedEvents > 0);
-  /** Trainingspunkte (SCRUM-104) sieht nur der Trainer. Verlauf neueste zuerst, wie die Eventhistorie. */
-  protected readonly pointsVisible = computed(() => this.session.role() === 'trainer');
-  private readonly pointsAll = computed(() => pointsHistory(this.profile.pointItems()));
-  protected readonly pointsTotal = computed(() => totalPoints(this.profile.pointItems()));
-  protected readonly pointsRows = computed(() => [...this.pointsAll()].reverse());
   protected readonly ready = computed(() => this.squad.load() === 'ready' && !this.profile.loading());
   protected readonly failed = computed(() => this.squad.load() === 'error' || this.profile.error() !== '');
   protected readonly errorText = computed(() => this.profile.error() || this.squad.error());
@@ -173,27 +171,6 @@ export class Profile implements OnInit {
     return !!player && this.records.ready() && canCreateLoadReport(this.session.role(), this.session.playerId(), player.id);
   });
 
-  protected readonly cards = computed(() => {
-    const f = this.figures();
-    const g = f.games;
-    return [
-      { label: this.scale() === 'levels' ? 'Stufe im Schnitt' : 'Notenschnitt', value: this.gradeLabel(f.average) },
-      { label: 'Spiel-Schnitt', value: this.gradeLabel(f.gameAverage) },
-      { label: 'Training-Schnitt', value: this.gradeLabel(f.trainingAverage) },
-      { label: 'Bewertete Events', value: String(f.ratedEvents) },
-      { label: 'Teilnahmen', value: String(f.attendances) },
-      { label: 'Letzte Änderung', value: lastStepLabel(f.lastStep, this.scale()) },
-      { label: 'Ø Anstrengung zuletzt', value: numberLabel(f.recentIntensity) },
-      { label: 'Entwicklung Saison', value: f.development.label },
-      { label: 'Bestes Event', value: f.best ? `${this.gradeLabel(f.best.grade)} · ${f.best.event.type}` : '–' },
-      { label: 'Einsatzquote', value: g.games ? `${g.appearanceRate}%` : '–' },
-      { label: 'Scorer/Spiel', value: numberLabel(g.scorersPerGame) },
-      { label: 'Tore + Vorlagen', value: g.games ? `${g.goals} + ${g.assists}` : '–' },
-      { label: 'Min./Spiel', value: g.minutesPerGame ? String(g.minutesPerGame) : '–' },
-      { label: 'Min./Scorerpunkt', value: g.minutesPerScorer === null ? '–' : String(g.minutesPerScorer) },
-    ];
-  });
-
   constructor() {
     // Das Profil folgt dem gewählten Spieler.
     effect(() => {
@@ -216,43 +193,76 @@ export class Profile implements OnInit {
     });
   }
 
-  ngOnInit(): void {
-    this.squad.start();
-  }
-
-  /** Einmal zum Abschnitt „Einwilligung“ springen, wenn die Adresse #einwilligung trägt und das Profil steht. */
-  private readonly consentJump = effect(() => {
-    if (this.fragment() !== 'einwilligung' || !this.ready() || !this.trainer() || this.scrolledToConsent) return;
-    this.scrolledToConsent = true;
-    setTimeout(() => {
-      const target = document.getElementById('einwilligung');
-      target?.scrollIntoView?.({ block: 'start' });
-      target?.focus?.({ preventScroll: true });
-    });
+  private readonly jump = effect(() => {
+    if (this.ready() && this.player()) this.nav.jumpToFragment();
   });
 
-  protected formatDate = formatDate;
-  protected positionText = positionText;
-  protected readonly noteWord = noteWord;
-  /** Schnitt (Gesamt, Kompetenzprofil) in der Skala des Teams. */
-  protected gradeLabel = (value: number | null): string => scoreWithWord(value, this.scale());
-
-  /** Eine einzelne Bewertung in der Skala, mit der sie vergeben wurde (alte Schulnoten bleiben Schulnoten). */
-  protected entryScale(entry: GradedEvent) {
-    return ratingScaleOf(entry.rating, this.scale());
+  ngOnInit(): void {
+    this.squad.start();
+    // Nur nach Status sortiert hängt die Reihenfolge der Pfeile von den Abwesenheiten aller Spieler ab.
+    if (this.filters.squadSort() === 'status') this.squadAbsences.start();
   }
 
-  protected readonly isLegacyGrade = isLegacyGrade;
-  protected readonly legacyGradeHint = LEGACY_GRADE_HINT;
+  // ---------- Bereiche ----------
+  protected readonly tabs = PROFILE_TABS;
+  protected readonly views = PROFILE_VIEWS;
+  protected readonly view = this.nav.view;
+  protected readonly tab = this.nav.tab;
+  protected readonly parent = this.nav.parent;
+  protected readonly actions = viewChild(PlayerActions);
+  private readonly head = viewChild<unknown, ElementRef<HTMLElement>>(PageHead, { read: ElementRef });
+  private readonly hero = viewChild<unknown, ElementRef<HTMLElement>>('hero', { read: ElementRef });
+  /** Der Name im großen Kopf ist weggescrollt: Er steht dann in der schmalen Leiste. */
+  protected readonly heroGone = signal(false);
 
-  protected entryLabel(entry: GradedEvent): string {
-    return scoreLabel(entry.grade, this.entryScale(entry));
+  /** Zusatzdaten nicht lesbar: Ansichten mit `tk-profile-extras` melden das selbst an ihrer Stelle. */
+  protected readonly recordsError = computed(() => (EXTRAS_VIEWS.has(this.view()) ? null : this.records.error()));
+
+  protected readonly developmentRows = computed(() =>
+    this.open([
+      { view: 'lernpfade' },
+      { view: 'raster' },
+      { view: 'taktik' },
+      { view: 'beobachtungen' },
+      { view: 'selbsteinschaetzung' },
+      { view: 'punkte', note: 'Nur für Trainer sichtbar' },
+    ]),
+  );
+  protected readonly loadRows = computed(() => {
+    const absences = this.records.absences().length;
+    const measured = this.measurements.measurements().at(-1)?.date;
+    return this.open([
+      { view: 'abwesenheiten', note: absences ? `${absences} ${absences === 1 ? 'Eintrag' : 'Einträge'}` : '' },
+      { view: 'befinden' },
+      { view: 'messwerte', note: measured ? `Zuletzt am ${formatDate(measured)}` : '' },
+      { view: 'wachstumstempo' },
+      { view: 'reife' },
+      { view: 'feldtests' },
+      { view: 'einheiten' },
+      { view: 'kurve' },
+      { view: 'wachstum' },
+    ]);
+  });
+  private open(rows: ViewRow[]): ViewRow[] {
+    return rows.filter((row) => this.nav.isOpen(row.view));
   }
-  protected gradeToPercent = gradeToPercent;
 
-  protected age(birthdate: string): string {
-    const age = ageFromBirthdate(birthdate);
-    return age === null ? '–' : String(age);
+  protected show(view: ProfileView, target = ''): void {
+    this.nav.show(view, target);
+  }
+
+  protected goUp(view: ProfileView): void {
+    this.nav.goUp(view);
+  }
+
+  protected choose(id: string): void {
+    this.nav.choosePlayer(id);
+  }
+
+  protected follow(): void {
+    const bottomOf = (host: ElementRef<HTMLElement> | undefined, selector: string) => host?.nativeElement.querySelector(selector)?.getBoundingClientRect().bottom ?? 0;
+    // Am Handy verdeckt schon die Kopfzeile den Namen; am Computer gibt es sie nicht (Höhe 0).
+    this.heroGone.set(!!this.hero() && bottomOf(this.hero(), '.hero-title') <= bottomOf(this.head(), '.head-bar'));
   }
 
   protected consentWarning(): string {
@@ -265,16 +275,6 @@ export class Profile implements OnInit {
     if (!player) return '';
     if (player.consentStatus === 'granted') return player.consentDate ? `dokumentiert am ${formatDate(player.consentDate)}` : 'dokumentiert';
     return player.consentStatus === 'revoked' ? 'widerrufen' : 'noch offen';
-  }
-
-  protected injury(): string {
-    const player = this.player();
-    return this.status() === 'Verletzt' && player?.injuryUntil ? ` (ca. bis ${formatDate(player.injuryUntil)})` : '';
-  }
-
-  protected choose(id: string): void {
-    this.chosen.set(id);
-    void this.router.navigate(['/profile', id], { replaceUrl: true });
   }
 
   /** Der Spieler wurde gelöscht: Sein Profil gibt es nicht mehr. */

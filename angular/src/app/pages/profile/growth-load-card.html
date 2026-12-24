@@ -38,11 +38,11 @@
             </p>
           } @else if (status.state === 'check-measurement') {
             <p class="check" data-testid="growth-load-check" role="status">{{ growthLoadText() }}</p>
-            <p class="muted">Erst wenn beide Messungen mit geprüfter Messqualität vorliegen (Messassistent unten bei den Messwerten), lässt sich die Prüfung dokumentieren.</p>
+            <p class="muted">Erst wenn beide Messungen mit geprüfter Messqualität vorliegen (Messassistent bei den Messwerten), lässt sich die Prüfung dokumentieren.</p>
           } @else {
             <p class="open" data-testid="growth-load-open" role="status">{{ growthLoadText() }}</p>
             @if (plans().length === 0) {
-              <p class="muted">Lege zuerst unten einen Förderplan an; die Prüfung wird als Notiz an einem Förderplan gespeichert.</p>
+              <p class="muted">Lege zuerst im Bereich „Entwicklung“ einen Förderplan an; die Prüfung wird als Notiz an einem Förderplan gespeichert.</p>
             } @else {
               <button tkButton size="sm" type="button" (click)="dialogOpen.set(true)">Prüfung dokumentieren</button>
               <tk-growth-review-dialog [open]="dialogOpen()" [hintKey]="status.key" [plans]="plans()" (closed)="dialogOpen.set(false)" />

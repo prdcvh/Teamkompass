@@ -1,0 +1,66 @@
+/* Globale Styles von <tk-profile-performance> (SCRUM-326): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-profile-performance {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--tk-space-4);
+}
+
+/* Die vier wichtigsten Werte groß und ohne eigene Fläche: keine Karte in der Karte. Am Handy zwei je Zeile. */
+tk-profile-performance tk-stat-group {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(7rem, 100%), 1fr));
+  gap: var(--tk-space-4) var(--tk-space-3);
+  padding: var(--tk-space-2) 0 var(--tk-space-3);
+}
+
+tk-profile-performance tk-stat {
+  padding: 0;
+  background: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+tk-profile-performance .more {
+  display: grid;
+  gap: 0 var(--tk-space-5);
+  margin: var(--tk-space-3) 0 0;
+}
+
+tk-profile-performance .more > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--tk-space-3);
+  justify-content: space-between;
+  padding: var(--tk-space-1) 0;
+  border-top: 1px solid var(--tk-line);
+  font-size: var(--tk-text-sm);
+}
+
+tk-profile-performance .more dt {
+  color: var(--tk-muted);
+}
+
+tk-profile-performance .more dd {
+  margin: 0;
+  margin-inline-start: auto;
+  font-weight: 600;
+  text-align: end;
+}
+
+tk-profile-performance .hint {
+  margin: var(--tk-space-3) 0 0;
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+}
+
+@media (min-width: 45em) {
+  tk-profile-performance .more {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Zwei nebeneinander, bei großer Schrift untereinander. */
+tk-profile-performance .bars.attendance {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: var(--tk-space-3) var(--tk-space-4);
+}

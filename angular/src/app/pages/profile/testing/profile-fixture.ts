@@ -1,5 +1,5 @@
 import { signal } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
 import { BehaviorSubject, EMPTY } from 'rxjs';
 import { LayoutService } from '../../../core/shell/layout.service';
@@ -7,6 +7,7 @@ import { SessionService } from '../../../core/auth/session.service';
 import { CurrentTeam } from '../../../core/team/current-team.service';
 import { FakeFirebase, provideFakeFirebase } from '../../../core/testing/fake-firebase';
 import { Profile } from '../profile';
+import type { ProfileView } from '../profile-areas';
 
 /** Test-Aufbau der Profilseite: Kader mit zwei Spielern, Events und Bewertungen bzw. Zusatzdaten. */
 
@@ -19,7 +20,7 @@ export const qa = <T extends Element>(fixture: { nativeElement: unknown }, selec
 export const text = (element: Element | null | undefined) => element?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
 
 export async function renderProfile(
-  options: { mobile?: boolean; id?: string; withData?: boolean; consent?: string; team?: string; fragment?: string; setup?: (firebase: FakeFirebase) => void } = {},
+  options: { mobile?: boolean; id?: string; withData?: boolean; consent?: string; team?: string; fragment?: string; view?: ProfileView; setup?: (firebase: FakeFirebase) => void } = {},
 ) {
   const { mobile = false, id = '', withData = true, consent } = options;
   isMobile.set(mobile);
@@ -40,7 +41,7 @@ export async function renderProfile(
     providers: [
       ...provideFakeFirebase(firebase),
       { provide: LayoutService, useValue: { isMobile } },
-      { provide: ActivatedRoute, useValue: { paramMap: new BehaviorSubject(convertToParamMap(id ? { id } : {})), fragment: new BehaviorSubject(options.fragment ?? null) } },
+      { provide: ActivatedRoute, useValue: { paramMap: new BehaviorSubject(convertToParamMap(id ? { id } : {})), queryParamMap: areaParams(options.view), fragment: new BehaviorSubject(options.fragment ?? null) } },
       { provide: Router, useValue: { navigate, events: EMPTY } },
     ],
   });
@@ -52,12 +53,22 @@ export async function renderProfile(
   await fixture.whenStable();
   await vi.waitFor(() => {
     fixture.detectChanges();
-    expect(root(fixture).querySelector('.header, .notice, .empty')).not.toBeNull();
+    expect(root(fixture).querySelector('tk-profile-hero, .notice, .empty')).not.toBeNull();
   });
   return { fixture, firebase, navigate };
 }
 
-export async function renderProfileExtras(role: 'trainer' | 'physio' = 'trainer', setup?: (firebase: FakeFirebase) => void) {
+/** Adresse `?bereich=…` (SCRUM-326); ohne Angabe die Übersicht. */
+export const areaParams = (view?: ProfileView) => new BehaviorSubject(convertToParamMap(view ? { bereich: view } : {}));
+
+/** Öffnet eine andere Ansicht des schon gezeigten Profils, so wie ein Tipp auf Reiter oder Zeile. */
+export async function showView(fixture: ComponentFixture<Profile>, view: ProfileView) {
+  (fixture.componentInstance as unknown as { show(view: ProfileView): void }).show(view);
+  await settle(fixture);
+}
+
+/** Profil mit Zusatzdaten; `view` = die Ansicht, um die es im Test geht. */
+export async function renderProfileExtras(role: 'trainer' | 'physio' = 'trainer', setup?: (firebase: FakeFirebase) => void, view: ProfileView = 'messwerte') {
   isMobile.set(false);
   const firebase = new FakeFirebase();
   firebase.players.players.set('p1', { name: 'Jonas Keller', positions: ['TW'], number: 1, birthdate: '2012-05-05', status: 'Fit', consentStatus: 'granted' });
@@ -77,7 +88,7 @@ export async function renderProfileExtras(role: 'trainer' | 'physio' = 'trainer'
     providers: [
       ...provideFakeFirebase(firebase),
       { provide: LayoutService, useValue: { isMobile } },
-      { provide: ActivatedRoute, useValue: { paramMap: new BehaviorSubject(convertToParamMap({})) } },
+      { provide: ActivatedRoute, useValue: { paramMap: new BehaviorSubject(convertToParamMap({})), queryParamMap: areaParams(view) } },
       { provide: Router, useValue: { navigate, events: EMPTY } },
     ],
   });
@@ -85,7 +96,8 @@ export async function renderProfileExtras(role: 'trainer' | 'physio' = 'trainer'
   const fixture = TestBed.createComponent(Profile);
   await vi.waitFor(() => {
     fixture.detectChanges();
-    expect(root(fixture).querySelector('.block')).not.toBeNull();
+    expect(root(fixture).querySelector('.area-panel')).not.toBeNull();
+    expect(root(fixture).textContent).not.toMatch(/werden geladen …/);
   });
   return { fixture, firebase, navigate };
 }
@@ -104,3 +116,22 @@ export const typeInto = (element: HTMLInputElement | HTMLSelectElement | HTMLTex
   element.value = value;
   element.dispatchEvent(new Event(event));
 };
+/** Aktion aus dem Menü „…“ einer Zeile (`<tk-swipe-row>`); dieselbe Aktion liegt am Handy hinter dem Wischen. */
+export async function rowAction(fixture: ComponentFixture<unknown>, row: string, label: string) {
+  const menu = () => qa<HTMLElement>(fixture, 'tk-swipe-row tk-menu').find((entry) => entry.querySelector('button')?.getAttribute('aria-label') === `Aktionen für ${row}`);
+  menu()!.querySelector<HTMLButtonElement>('button.trigger')!.click();
+  await settle(fixture);
+  const item = [...menu()!.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')].find((entry) => text(entry) === label);
+  expect(item, `„${label}“ bei ${row}`).toBeDefined();
+  item!.click();
+  await settle(fixture);
+}
+/** Namen der Aktionen einer Zeile. */
+export const rowActions = (fixture: { nativeElement: unknown }, row: string) =>
+  [...(qa(fixture, 'tk-swipe-row').find((entry) => entry.querySelector('tk-menu > button')?.getAttribute('aria-label') === `Aktionen für ${row}`)?.querySelectorAll('.swipe-actions > button') ?? [])].map(text);
+/** Kennzahlen der Statistik: große Werte und Liste, je „Bezeichnung: Wert“. */
+export const statValues = (fixture: { nativeElement: unknown }) =>
+  Object.fromEntries([
+    ...qa(fixture, 'tk-profile-performance tk-stat').map((entry) => [text(entry.querySelector('.stat-label')), text(entry.querySelector('.stat-value'))]),
+    ...qa(fixture, '[data-testid="stats-more"] > div').map((entry) => [text(entry.querySelector('dt')), text(entry.querySelector('dd'))]),
+  ]) as Record<string, string>;

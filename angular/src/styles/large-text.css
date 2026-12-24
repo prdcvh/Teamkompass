@@ -311,3 +311,36 @@ html[data-large-text] tk-hero .tk-button {
   gap: var(--tk-space-1);
   padding-inline: var(--tk-space-2);
 }
+
+/* Belastungskurve im Spielerprofil (SCRUM-326): Vierstellige Werte an der Achse liefen links aus dem Bildschirm. */
+html[data-large-text] tk-load-curve-card .chart .axis:not(.small) {
+  font-size: min(var(--tk-chart-text), 25px);
+}
+
+/* Spielerprofil (SCRUM-326): Umschaltleiste scrollt mit; Kürzel und Pfeile in einer Zeile; „›“ bleibt neben dem Zeilentitel. */
+html[data-large-text] app-profile .area-bar {
+  position: static;
+}
+
+html[data-large-text] tk-profile-hero .aside {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+
+html[data-large-text] :is(tk-view-rows, tk-record-rows) .tk-row {
+  flex-wrap: nowrap;
+}
+
+html[data-large-text] :is(tk-view-rows, tk-record-rows) .tk-row > .text {
+  flex: 1 1 0;
+}
+
+/* Zahlen brechen nicht mitten in der Zahl um („123 / 3“). */
+html[data-large-text] tk-load-curve-card .legend strong {
+  flex: none;
+  overflow-wrap: normal;
+  white-space: nowrap;
+}

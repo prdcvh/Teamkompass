@@ -2,7 +2,7 @@ import { clickByText, q, qa, renderProfile, settle, text } from './testing/profi
 
 describe('Profil: Gründe in Bewertungen und Absagen entfernen (SCRUM-248)', () => {
   async function revoked() {
-    const context = await renderProfile({
+    const context = await renderProfile({ view: 'verwaltung',
       id: 'p2',
       consent: 'revoked',
       setup: (fb) => {
@@ -67,7 +67,7 @@ describe('Profil: Gründe in Bewertungen und Absagen entfernen (SCRUM-248)', () 
   });
 
   it('nur bei widerrufener Einwilligung: sonst keine Prüfung und keine Lesezugriffe auf Absagen', async () => {
-    const { fixture, firebase } = await renderProfile({ id: 'p2' });
+    const { fixture, firebase } = await renderProfile({ view: 'verwaltung', id: 'p2' });
     await settle(fixture);
     expect(qa(fixture, 'tk-health-reasons-task')).toHaveLength(0);
     expect(firebase.calls.some((call) => call.startsWith('readResponse'))).toBe(false);

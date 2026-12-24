@@ -1,0 +1,26 @@
+/* Globale Styles von <tk-load-summary-card> (SCRUM-326): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-load-summary-card section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--tk-space-2);
+}
+
+tk-load-summary-card p {
+  margin: 0;
+}
+
+tk-load-summary-card .line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tk-space-2);
+}
+
+tk-load-summary-card small {
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+}
+
+tk-load-summary-card .availability {
+  padding-top: var(--tk-space-2);
+  border-top: 1px solid var(--tk-line);
+}

@@ -1,0 +1,60 @@
+/* Globale Styles von <tk-recent-grades-card> (SCRUM-326): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-recent-grades-card .scale {
+  color: var(--tk-muted);
+  font-size: var(--tk-text-xs);
+}
+
+tk-recent-grades-card ol {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: var(--tk-space-3);
+  margin: var(--tk-space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+tk-recent-grades-card li {
+  display: grid;
+  gap: var(--tk-space-1);
+  justify-items: center;
+  max-width: 5rem;
+  font-variant-numeric: tabular-nums;
+}
+
+tk-recent-grades-card .value {
+  font-size: var(--tk-text-md);
+  font-weight: 700;
+}
+
+tk-recent-grades-card .track {
+  display: grid;
+  align-items: end;
+  width: 100%;
+  max-width: 3rem;
+  height: 5rem;
+}
+
+tk-recent-grades-card .track > span {
+  background: color-mix(in srgb, var(--tk-red-fill) 35%, var(--tk-surface));
+  border-radius: var(--tk-radius-sm);
+}
+
+tk-recent-grades-card .latest .track > span {
+  background: var(--tk-red-fill);
+}
+
+tk-recent-grades-card .latest .value {
+  color: var(--tk-red);
+}
+
+tk-recent-grades-card .day {
+  color: var(--tk-muted);
+  font-size: var(--tk-text-xs);
+}
+
+@media (forced-colors: active) {
+  tk-recent-grades-card .track > span {
+    background: CanvasText;
+  }
+}

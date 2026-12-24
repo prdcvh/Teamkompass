@@ -1,6 +1,7 @@
 <section class="page" [attr.data-variant]="mobile() ? 'mobile' : 'desktop'">
-  <tk-page-head heading="Spielerprofil" [eyebrow]="trainerArea()" parent="/kader">
-    @if (players().length > 0) {
+  <tk-page-head heading="Spielerprofil" [titleInBar]="mobile()" [small]="heroGone() ? shortName() : 'Profil'" [eyebrow]="trainerArea()" parent="/kader">
+    <!-- Am Handy wechseln die Pfeile im Kopf; die Auswahl steht dort nur, wenn die Seite ohne bestimmten Spieler geöffnet ist. -->
+    @if (players().length > 0 && !(mobile() && routeId())) {
       <label headExtra class="picker">
         <span class="tk-sr-only">Spieler wählen</span>
         <select class="tk-input" [value]="player()?.id ?? ''" (change)="choose(valueOf($event))">
@@ -29,172 +30,132 @@
     <p class="muted" role="status">Bewertungen werden geladen …</p>
   } @else {
     @if (player(); as p) {
-      <tk-card>
-        <div class="header">
-          <div class="badge-col">
-            <tk-player-initials [name]="p.name" size="lg" />
-            <span class="number">{{ p.number }}</span>
-          </div>
-          <div class="who">
-            <strong>{{ p.name }}</strong>
-            <span>{{ positionText(p) }} · {{ formatDate(p.birthdate) }} · {{ age(p.birthdate) }} Jahre</span>
-            <span class="status-line"><tk-status [label]="status()" />{{ injury() }}</span>
-            <small class="muted">Datennutzung: {{ consent() }}</small>
-            @if (consentWarning(); as warning) {
-              <p class="consent-warning" role="alert">{{ warning }}</p>
-            }
-          </div>
-          <div class="grade">
-            <span>{{ scale() === 'levels' ? 'Ø Stufe' : 'Ø Note' }}</span>
-            <strong>{{ gradeLabel(figures().average) }}</strong>
-          </div>
+      <tk-profile-hero #hero [player]="p" [status]="status()" [team]="teamName()" [previous]="neighbours().previous" [next]="neighbours().next" (choose)="choose($event)" />
+
+      <!-- Warnungen stehen über allen Bereichen, nie nur in einem. -->
+      @if (consentWarning(); as warning) {
+        <p class="consent-warning" role="alert">{{ warning }}</p>
+      }
+      <tk-complaint-signal [player]="p" [absences]="records.absences()" />
+
+      @if (recordsError(); as message) {
+        <div class="notice" role="alert">
+          <p>{{ message }}</p>
+          <button tkButton type="button" (click)="records.retry()">Erneut versuchen</button>
         </div>
-        <tk-complaint-signal [player]="p" [absences]="records.absences()" />
-        @if (risk(); as r) {
-          <!-- Belastungsübersicht (SCRUM-512): Status, Grund, nächste Aktion; alles Weitere hinter „?“. -->
-          <tk-load-explanation [risk]="r" [trainer]="trainer()" [openEventId]="openEventId()" />
-        }
-        @if (reportAllowed()) {
-          <div class="report-actions">
-            <tk-load-report-action [player]="p" [items]="profile.items()" [absences]="records.absences()" [measurements]="records.measurementList()" [extraSessions]="extraSessionList()" />
-          </div>
-        }
-      </tk-card>
-
-      @if (trainer()) {
-        <tk-consent-panel [player]="p" />
-        <!-- Noten für Spieler/Eltern veröffentlichen (SCRUM-115). -->
-        <tk-grade-release-panel [player]="p" />
       }
 
-      <section class="columns">
-        <tk-grade-trend-card [graded]="graded()" [scale]="scale()" [today]="today" />
+      <!-- Bleibt beim Scrollen stehen; am Computer dann mit dem Namen, am Handy steht er in der Kopfzeile. -->
+      <div class="area-bar">
+        <tk-segmented label="Bereich" idPrefix="profile-area" panel="profile-area-panel" [options]="tabs" [value]="tab()" (valueChange)="show($event)" />
+        @if (heroGone() && !mobile()) {
+          <p class="slim" data-testid="slim-head"><strong>{{ shortName() }}</strong><tk-status [label]="status()" /></p>
+        }
+      </div>
 
-        <tk-card>
-          <!-- Bisheriges Modell (SCRUM-266): Schnitt der vier Eventnoten, nicht das Entwicklungsraster. -->
-          <tk-section-head heading="Eventnoten im Schnitt" [status]="graded().length === 0 ? 'Noch kein benoteter Termin' : ''">
-            <tk-info topic="Eventnoten im Schnitt">
-              <!-- SCRUM-268: Eventnoten haben keinen Verhaltensanker und keine Beobachtungszahl. Kurz steht das sichtbar über den Balken. -->
-              <p data-testid="grades-uncalibrated">{{ legacyLabel }} sind historisch/unkalibriert: Es gibt keine festen Beschreibungen je Note, und die Zahl der Beobachtungen fehlt.</p>
-            </tk-info>
-          </tk-section-head>
-          @if (graded().length > 0) {
-          <p class="muted model-note" data-testid="legacy-model-note">Schnitt der Noten je Termin, kein Entwicklungsprofil. Bisherige Bewertungsart: Es ist nicht festgelegt, wofür jede Note steht, und nicht bekannt, auf wie vielen Beobachtungen sie beruht.</p>
-          <ul class="bars">
-            @for (skill of skills(); track skill.field) {
-              <li>
-                <div><strong>{{ skill.label }}</strong><span>{{ gradeLabel(skill.value) }}</span></div>
-                <div class="bar" role="img" [attr.aria-label]="skill.label + ' ' + gradeLabel(skill.value)"><span [style.width.%]="gradeToPercent(skill.value)"></span></div>
-              </li>
-            }
-          </ul>
+      <div id="profile-area-panel" class="area-panel" role="tabpanel" tabindex="-1" [attr.aria-labelledby]="'profile-area-' + tab()" [attr.data-view]="view()">
+        @if (parent(); as up) {
+          <button type="button" class="up" data-testid="view-up" [attr.aria-label]="'Zurück: ' + views[up].label" (click)="goUp(up)">
+            <tk-icon name="chevron-right" /><span>{{ views[up].label }}</span>
+          </button>
+        }
+        @switch (view()) {
+          @case ('uebersicht') {
+            <tk-profile-overview [figures]="figures()" [graded]="graded()" [scale]="scale()" [risk]="risk()" [consent]="trainer() ? consent() : ''" (opened)="show($event)" />
           }
-          <!-- Bestätigte Lernpfad-Stufen (SCRUM-192). -->
-          <tk-learning-summary [player]="p" />
-          <!-- Ohne gewerteten Termin keine Balken mit „0“ (SCRUM-482). -->
-          <tk-section-head heading="Verfügbarkeit" [status]="attendanceRecorded() ? '' : 'Noch keine Anwesenheit eingetragen'" />
-          @if (attendanceRecorded()) {
-          <ul class="bars">
-            @for (row of attendance(); track row.label) {
-              <li>
-                <div><strong>{{ row.label }}</strong><span>{{ row.display }}</span></div>
-                <div class="bar muted-bar" role="img" [attr.aria-label]="row.label + ' ' + row.display"><span [style.width.%]="row.percent"></span></div>
-              </li>
-            }
-          </ul>
+          @case ('leistung') {
+            <h2 class="view-title">{{ views.leistung.label }}</h2>
+            <tk-profile-performance [player]="p" [items]="profile.items()" [graded]="graded()" [figures]="figures()" [scale]="scale()" [today]="today" [trainer]="trainer()" (opened)="show($event)" />
           }
-        </tk-card>
-      </section>
+          @case ('historie') {
+            <tk-event-history-card [items]="profile.items()" [scale]="scale()" [today]="today" />
+          }
+          @case ('verwaltung') {
+            <h2 class="view-title">{{ views.verwaltung.label }}</h2>
+            <tk-profile-admin [player]="p" [reportAllowed]="reportAllowed()" [extraSessions]="extraSessionList()" (edit)="actions()?.edit(p)" (changeStatus)="actions()?.changeStatus(p, status())" />
+          }
 
-      <!-- Entwicklungsraster (SCRUM-266): Profil aus Beobachtungen, nur Trainer, getrennt von den Eventnoten. -->
-      <tk-competence-card [player]="p" [events]="events()" />
+          @case ('entwicklung') {
+            <tk-event-grades-card [graded]="graded()" [scale]="scale()" />
+            <tk-profile-extras part="plans" />
+            <tk-view-rows heading="Weiter" [rows]="developmentRows()" (opened)="show($event)" />
+          }
+          @case ('lernpfade') {
+            <!-- Bestätigte Lernpfad-Stufen (SCRUM-192). -->
+            <tk-card>
+              <tk-learning-summary [player]="p" />
+              <p class="muted">Lernpfade und bestätigte Stufen pflegst du unter „Wissen“.</p>
+              <a tkButton size="sm" routerLink="/wissen">Zu den Lernpfaden</a>
+            </tk-card>
+          }
+          @case ('raster') {
+            <!-- Entwicklungsraster (SCRUM-266): Profil aus Beobachtungen, nur Trainer, getrennt von den Eventnoten. -->
+            <tk-competence-card [player]="p" [events]="events()" />
+          }
+          @case ('taktik') {
+            <!-- Taktikdiagnostik (SCRUM-267): Entscheidung und Ausführung getrennt, mit Nenner und Mindestfallzahl; nur Trainer. -->
+            <tk-tactic-diagnostics-card [player]="p" />
+          }
+          @case ('beobachtungen') {
+            <!-- Beobachtungen mit Verhaltensankern (SCRUM-268): nur Trainer, je Trainer getrennt, kein Mittelwert. -->
+            <tk-behavior-observations-card [player]="p" [items]="profile.items()" />
+          }
+          @case ('selbsteinschaetzung') {
+            <!-- Selbsteinschätzung des Spielers (SCRUM-406): eigene Karte, nie mit den Beobachtungen verrechnet. -->
+            <tk-self-assessment-card [player]="p" />
+          }
+          @case ('punkte') {
+            <tk-training-points-card [items]="profile.pointItems()" />
+          }
 
-      @if (trainer()) {
-        <!-- Taktikdiagnostik (SCRUM-267): Entscheidung und Ausführung getrennt, mit Nenner und Mindestfallzahl; nur Trainer. -->
-        <tk-tactic-diagnostics-card [player]="p" />
-      }
-
-      <!-- Jahrgang im Verein (SCRUM-197): nur Trainer, nur wenn der Vereinsadmin den Vergleich eingeschaltet hat. -->
-      <tk-cohort-card [player]="p" />
-
-      <!-- Beobachtungen mit Verhaltensankern (SCRUM-268): nur Trainer, je Trainer getrennt, kein Mittelwert. -->
-      <tk-behavior-observations-card [player]="p" [items]="profile.items()" />
-
-      <!-- Selbsteinschätzung des Spielers (SCRUM-406): eigene Karte, nie mit den Beobachtungen verrechnet. -->
-      <tk-self-assessment-card [player]="p" />
-
-      <!-- Einheiten außerhalb des Teams (SCRUM-274): zählen zur Belastung; Trainer und Spieler/Eltern tragen ein. -->
-      <tk-extra-sessions-card [player]="p" />
-
-      <tk-load-curve-card [curve]="loadCurve()" [compact]="mobile()" [pending]="curvePending()" />
-
-      <!-- Wachstum, Belastung und Befinden auf einer Zeitachse (SCRUM-257): nur Trainer-Profil, keine Bewertung; Hinweis und Trainerprüfung. -->
-      <tk-growth-load-card [curve]="loadCurve()" [curvePending]="curvePending()" [compact]="mobile()" [player]="p" [items]="profile.items()" [extraSessions]="extraSessionList()" />
-
-      <tk-section-head heading="Statistik" framed [status]="statsRecorded() ? '' : 'Noch kein gewerteter Termin'" />
-      @if (statsRecorded()) {
-      <section class="cards" aria-label="Statistik">
-        @for (card of cards(); track card.label) {
-          <article class="stat"><span>{{ card.label }}</span><strong>{{ card.value }}</strong></article>
-        }
-      </section>
-      }
-      @if (duplicateHint(); as hint) {
-        <p class="muted" data-testid="stats-duplicate-hint">{{ hint }}</p>
-      }
-
-      @if (pointsVisible() && pointsRows().length === 0) {
-        <tk-section-head heading="Trainingspunkte" framed status="Noch kein Termin mit Punkten · nur für Trainer sichtbar" />
-      } @else if (pointsVisible()) {
-        <details class="fold points-fold">
-        <summary><h2 class="section-title">Trainingspunkte · {{ pointsRows().length }}</h2></summary>
-        <tk-card>
-          <section class="points" aria-label="Trainingspunkte (nur für Trainer sichtbar)">
-            <p class="points-total"><strong>{{ pointsTotal() }}</strong> Punkte gesamt <small class="muted">· nur für Trainer sichtbar</small></p>
-              <ul class="points-history">
-                @for (row of pointsRows(); track row.event.id) {
-                  <li>
-                    <div>
-                      <strong>{{ row.event.title }}</strong>
-                      <small>{{ formatDate(row.event.date) }} · {{ row.event.type }} · Summe {{ row.total }}</small>
-                    </div>
-                    <span class="badge" [attr.aria-label]="row.points + ' Punkte'">{{ row.points }}</span>
-                  </li>
-                }
-              </ul>
-          </section>
-        </tk-card>
-        </details>
-      }
-
-      <!-- Anstrengung (Trainer/Spieler je Termin) und Befinden des Spielers (SCRUM-138). -->
-      <tk-self-report-history [compare]="true" heading="Anstrengung und Befinden" />
-
-      @if (history().length === 0) {
-        <tk-section-head heading="Eventhistorie" framed status="Noch keine Bewertung" />
-      } @else {
-      <details class="fold history-fold">
-      <summary><h2 class="section-title">Eventhistorie · {{ history().length }}</h2></summary>
-      <tk-card>
-          <ul class="history">
-            @for (entry of history(); track entry.event.id) {
-              <li>
-                <div>
-                  <strong>{{ entry.event.title }}</strong>
-                  <small>
-                    {{ formatDate(entry.event.date) }} · {{ entry.event.type }}@if (entry.event.goalsFor !== null && entry.event.goalsAgainst !== null) { · {{ entry.event.goalsFor }}:{{ entry.event.goalsAgainst }}} · {{ noteWord(entryScale(entry)) }} {{ entryLabel(entry) }}@if (isLegacyGrade(entry.rating)) { · {{ legacyGradeHint }}}
-                  </small>
-                  <p class="muted">{{ entry.rating.note || entry.event.notes || 'Keine Notiz' }}</p>
-                </div>
-                <span class="badge">{{ entryLabel(entry) }}</span>
-              </li>
+          @case ('belastung') {
+            @if (healthLocked() && trainer()) {
+              <p class="consent-warning" role="status">
+                {{ healthLocked() }}
+                <button tkButton size="sm" type="button" (click)="show('verwaltung', 'einwilligung')">Zur Einwilligung</button>
+              </p>
             }
-          </ul>
-      </tk-card>
-      </details>
-      }
-
-      <tk-profile-extras [editable]="true" [consentWarning]="consentWarning()" [healthLocked]="healthLocked()" />
+            @if (risk(); as r) {
+              <!-- Belastungsübersicht (SCRUM-512): Status, Grund, nächste Aktion; alles Weitere hinter „?“. -->
+              <tk-card><tk-load-explanation [risk]="r" [trainer]="trainer()" [openEventId]="openEventId()" (growthRequested)="show('wachstum', 'gl-title')" /></tk-card>
+              <tk-team-load-card [risk]="r" />
+            } @else if (!records.error()) {
+              <p class="muted" role="status">Belastung wird geladen …</p>
+            }
+            <tk-view-rows heading="Weiter" [rows]="loadRows()" (opened)="show($event)" />
+          }
+          @case ('abwesenheiten') {
+            <tk-profile-extras part="absences" [healthLocked]="healthLocked()" (consentRequested)="show('verwaltung', 'einwilligung')" />
+          }
+          @case ('messwerte') {
+            <tk-profile-extras part="measurements" [healthLocked]="healthLocked()" (consentRequested)="show('verwaltung', 'einwilligung')" />
+          }
+          @case ('wachstumstempo') {
+            <tk-profile-extras part="velocity" [healthLocked]="healthLocked()" (consentRequested)="show('verwaltung', 'einwilligung')" />
+          }
+          @case ('reife') {
+            <tk-profile-extras part="reife" [healthLocked]="healthLocked()" (consentRequested)="show('verwaltung', 'einwilligung')" />
+          }
+          @case ('feldtests') {
+            <tk-profile-extras part="fieldTests" [healthLocked]="healthLocked()" (consentRequested)="show('verwaltung', 'einwilligung')" />
+          }
+          @case ('befinden') {
+            <!-- Anstrengung (Trainer/Spieler je Termin) und Befinden des Spielers (SCRUM-138). -->
+            <tk-self-report-history [compare]="true" heading="Anstrengung und Befinden" />
+          }
+          @case ('einheiten') {
+            <!-- Einheiten außerhalb des Teams (SCRUM-274): zählen zur Belastung; Trainer und Spieler/Eltern tragen ein. -->
+            <tk-extra-sessions-card [player]="p" />
+          }
+          @case ('kurve') {
+            <tk-load-curve-card [curve]="loadCurve()" [compact]="mobile()" [pending]="curvePending()" />
+          }
+          @case ('wachstum') {
+            <!-- Auf einer Zeitachse (SCRUM-257): nur Trainer-Profil, keine Bewertung; Hinweis und Trainerprüfung. -->
+            <tk-growth-load-card [curve]="loadCurve()" [curvePending]="curvePending()" [compact]="mobile()" [player]="p" [items]="profile.items()" [extraSessions]="extraSessionList()" />
+          }
+        }
+      </div>
     }
   }
 </section>
