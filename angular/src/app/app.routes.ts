@@ -56,6 +56,7 @@ export const routes: Routes = [
         children: [
           { path: '', pathMatch: 'full', redirectTo: 'start' },
           { path: 'start', loadComponent: () => import('./pages/home/home').then((m) => m.Home) },
+          { path: 'aufgaben', loadComponent: () => import('./pages/tasks/tasks').then((m) => m.Tasks) },
           { path: 'willkommen', loadComponent: () => import('./pages/welcome/welcome').then((m) => m.Welcome) },
           { path: 'kader', loadComponent: () => import('./pages/squad/squad').then((m) => m.Squad) },
           { path: 'events', loadComponent: () => import('./pages/events/events').then((m) => m.Events) },

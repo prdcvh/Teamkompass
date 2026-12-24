@@ -80,6 +80,15 @@ html[data-large-text] :is(app-lineup .bench button, app-lineup .pick button) {
   column-gap: var(--tk-space-2);
 }
 
+/* „Heute“ (SCRUM-319): Schnellzugriff untereinander; Links neben Überschriften rücken darunter und brauchen dort ihren Platz. */
+html[data-large-text] app-home .quick {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+html[data-large-text] :is(app-home .section-head > .more, app-home-tasks .all) {
+  margin-block: 0;
+}
+
 html[data-large-text] app-home-board .board li {
   display: flex;
   flex-wrap: wrap;
@@ -234,6 +243,11 @@ html[data-large-text] .tk-row > .text > .label {
 
 html[data-large-text] .tk-row > .value {
   max-width: 100%;
+}
+
+/* Zeilen ohne Symbol auf „Heute“ und „Zu erledigen“: Der Pfeil bleibt daneben, sonst bekäme er eine eigene Zeile. */
+html[data-large-text] :is(app-home, app-tasks) .tk-row {
+  flex-wrap: nowrap;
 }
 
 /* „Mehr“: Symbol neben dem Namen statt darüber, ohne Pfeil; so bleibt die Liste kurz und jedes Wort ganz. */

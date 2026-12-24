@@ -1,0 +1,20 @@
+<section aria-labelledby="tasks-title" data-testid="home-tasks">
+  <div class="tasks-head">
+    <h2 id="tasks-title">Zu erledigen</h2>
+    <a class="all" routerLink="/aufgaben">Alle@if (alerts.ready() && count()) { {{ count() }}}<span class="tk-sr-only"> Aufgaben anzeigen</span></a>
+  </div>
+  <div class="tasks-card">
+    @if (!alerts.ready()) {
+      <p class="tasks-text" role="status"><span class="tk-sr-only">Aufgaben werden geladen …</span><tk-skeleton width="60%" /></p>
+    } @else {
+      @for (row of rows(); track row.key) {
+        <a tkRow class="task" [routerLink]="row.link" [fragment]="row.fragment" [note]="row.note">{{ row.title }}</a>
+      } @empty {
+        <p class="tasks-text">{{ unchecked() ? 'Keine Aufgaben gefunden' : count() ? 'Sonst keine Aufgaben' : 'Gerade keine Aufgaben' }}</p>
+      }
+      @if (unchecked()) {
+        <a class="tasks-text partial" routerLink="/aufgaben">Nicht alles konnte geprüft werden</a>
+      }
+    }
+  </div>
+</section>

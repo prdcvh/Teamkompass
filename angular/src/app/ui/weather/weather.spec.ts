@@ -42,6 +42,11 @@ class ClothingHost {
   event = makeEvent();
 }
 
+@Component({ imports: [Weather], template: '<tk-weather [event]="event" [showSource]="true" [showClothing]="true" collapsible />' })
+class FoldHost {
+  event = makeEvent({ locationCoords: null });
+}
+
 class FakeProvider extends WeatherProvider {
   mode: 'ok' | 'fail' | 'pending' = 'ok';
   calls = 0;
@@ -77,6 +82,22 @@ describe('tk-weather', () => {
     }
   }
   const host = (f: { nativeElement: HTMLElement }) => f.nativeElement.querySelector('tk-weather') as HTMLElement;
+
+  it('aufklappbar: eine Zeile, Kleidung und Quelle erst auf Tipp (SCRUM-319)', async () => {
+    await render(makeEvent());
+    const f = TestBed.createComponent(FoldHost);
+    await settle(f);
+    const toggle = host(f).querySelector<HTMLButtonElement>('button.fold')!;
+    const panel = host(f).querySelector<HTMLElement>('.fold-panel')!;
+    expect(toggle.textContent).toContain('14 °C · 60 % Regen');
+    expect([toggle.getAttribute('aria-expanded'), panel.hidden]).toEqual(['false', true]);
+    toggle.click();
+    f.detectChanges();
+    expect([toggle.getAttribute('aria-expanded'), panel.hidden]).toEqual(['true', false]);
+    expect(panel.querySelector('tk-clothing')).not.toBeNull();
+    expect(panel.textContent).toContain('Open-Meteo');
+    expect(panel.textContent).toContain('Wetter für');
+  });
 
   it('zeigt Temperatur, Regenwahrscheinlichkeit, Symbol, Textalternative und Quelle', async () => {
     const f = await render(makeEvent());

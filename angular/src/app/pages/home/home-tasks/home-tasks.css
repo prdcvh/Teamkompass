@@ -1,0 +1,80 @@
+/* Globale Styles von <app-home-tasks> (SCRUM-319): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+app-home-tasks {
+  display: block;
+  min-width: 0;
+}
+
+app-home-tasks .tasks-head {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--tk-space-3);
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--tk-space-2);
+}
+
+app-home-tasks h2 {
+  margin: 0;
+  font-size: var(--tk-text-lg);
+}
+
+app-home-tasks .all {
+  display: inline-flex;
+  gap: var(--tk-space-1);
+  align-items: center;
+  justify-content: flex-end;
+  min-width: var(--tk-touch);
+  min-height: var(--tk-touch);
+  /* Tippfläche 44 px, ohne die Überschrift daneben höher zu machen. */
+  margin-block: calc(-1 * var(--tk-space-3));
+  color: var(--tk-red);
+  font-size: var(--tk-text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-decoration: none;
+}
+
+app-home-tasks .all:hover {
+  text-decoration: underline;
+}
+
+app-home-tasks .tasks-card {
+  overflow: hidden;
+  background: var(--tk-surface);
+  border-radius: var(--tk-radius-lg);
+  box-shadow: var(--tk-shadow-card);
+}
+
+app-home-tasks .tasks-card > * + * {
+  border-top: 1px solid var(--tk-line);
+}
+
+app-home-tasks .task {
+  padding-block: var(--tk-space-1);
+}
+
+/* Titel ganz statt mit „…“, auch bei großer Schrift. */
+app-home-tasks .task > .text > .label {
+  white-space: normal;
+}
+
+app-home-tasks .tasks-text {
+  display: flex;
+  align-items: center;
+  min-height: var(--tk-touch);
+  margin: 0;
+  padding: var(--tk-space-2) var(--tk-space-4);
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+}
+
+app-home-tasks .tasks-text.partial {
+  color: var(--tk-amber);
+  text-decoration: none;
+}
+
+@media (forced-colors: active) {
+  app-home-tasks .tasks-card {
+    outline: 1px solid;
+  }
+}
