@@ -1,18 +1,104 @@
 /* Globale Styles von <tk-attendance-area> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
 tk-attendance-area:not([hidden]) {
+  display: block;
+  max-width: 45rem;
+}
+
+tk-attendance-area .attendance-body {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--tk-space-3);
-  max-width: 45rem;
+  gap: var(--tk-space-2);
+  container: attendance / inline-size;
 }
 
 tk-attendance-area .rsvp-summary {
   margin: 0;
 }
 
+tk-attendance-area .all-present {
+  justify-self: start;
+}
+
+/* Zähler, Filter und Spaltenüberschriften bleiben unter der Bereichsleiste stehen (SCRUM-322). */
+tk-attendance-area .attendance-head {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: var(--tk-space-1) var(--tk-space-2);
+  justify-content: space-between;
+  align-items: center;
+  position: sticky;
+  top: var(--area-bar-offset, 0px);
+  z-index: 4;
+  padding: var(--tk-space-1) var(--tk-space-2);
+  background: var(--tk-bg);
+  box-shadow: -0.5rem 0 0 var(--tk-bg), 0.5rem 0 0 var(--tk-bg);
+}
+
+@media (max-width: 45em) {
+  tk-attendance-area .attendance-head {
+    top: calc(var(--area-bar-offset, 0px) + var(--tk-headbar) + var(--tk-safe-top));
+  }
+}
+
+/* Niedrige Bildschirme: wie die Bereichsleiste mitscrollen. */
+@media (max-height: 40em) {
+  tk-attendance-area .attendance-head {
+    position: static;
+  }
+}
+
+tk-attendance-area .counts {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--tk-space-3);
+  margin: 0;
+  font-size: var(--tk-text-sm);
+}
+
+tk-attendance-area .only-open[aria-pressed='true'] {
+  color: var(--tk-surface);
+  background: var(--tk-ink);
+}
+
+tk-attendance-area .only-open {
+  white-space: nowrap;
+}
+
+tk-attendance-area .only-open tk-icon {
+  width: 1em;
+  height: 1em;
+}
+
+tk-attendance-area .choices-hint {
+  margin: 0;
+  color: var(--tk-muted);
+  font-size: var(--tk-text-xs);
+}
+
+/* Spalten so breit wie die Knöpfe darunter. */
+tk-attendance-area .choice-labels {
+  display: flex;
+  align-self: end;
+}
+
+tk-attendance-area .choice-labels span {
+  width: var(--tk-touch);
+  color: var(--tk-muted);
+  font-size: var(--tk-text-xs);
+  line-height: var(--tk-leading-tight);
+  text-align: center;
+  hyphens: manual;
+}
+
+/* Zeichen neben dem Wort nur bei großer Schrift (large-text.css): Sonst stehen die Wörter über ihren Spalten. */
+tk-attendance-area .choice-labels tk-icon {
+  display: none;
+}
+
 tk-attendance-area .attendance-card {
   padding: 0;
-  overflow: hidden;
+  overflow: clip;
 }
 
 tk-attendance-area .attendance-list {
@@ -23,11 +109,10 @@ tk-attendance-area .attendance-list {
 
 tk-attendance-area li {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) minmax(0, 8.75rem);
-  gap: var(--tk-space-2);
+  grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+  gap: 0 var(--tk-space-2);
   align-items: center;
-  min-height: var(--tk-touch);
-  padding: var(--tk-space-2);
+  padding: var(--tk-space-1) var(--tk-space-2);
   border-top: 1px solid var(--tk-line);
 }
 
@@ -40,38 +125,204 @@ tk-attendance-area li[data-tone='amber'] { background: var(--tk-soft-amber); }
 tk-attendance-area li[data-tone='red'] { background: var(--tk-soft-red); }
 tk-attendance-area li[data-tone='grey'] { background: var(--tk-soft-neutral); }
 
+tk-attendance-area li .number {
+  width: 1.75rem;
+  height: 1.75rem;
+  font-size: var(--tk-text-sm);
+}
+
 tk-attendance-area .who {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  justify-items: start;
   min-width: 0;
+  min-height: var(--tk-touch);
   overflow-wrap: anywhere;
+  hyphens: auto;
+}
+
+tk-attendance-area button.who {
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: var(--tk-radius-sm);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
 }
 
 tk-attendance-area .who strong {
-  display: block;
+  line-height: var(--tk-leading-tight);
 }
 
-tk-attendance-area select {
-  width: 100%;
-  min-width: 0;
-  min-height: var(--tk-touch);
+/* Rückmeldung und Grund: je eine Zeile; der volle Text steht im Blatt (antippen). */
+tk-attendance-area .who > span {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--tk-text-xs);
+  line-height: var(--tk-leading-tight);
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
-/* Schmale Handys (bis 360 px): Die Auswahl rückt unter den Namen, sonst bricht er mitten im Wort um. */
-@media (max-width: 22.5em) {
-  tk-attendance-area li {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
+tk-attendance-area .reply[data-status='yes'] { color: var(--tk-green); }
+tk-attendance-area .reply[data-status='no'] { color: var(--tk-red); }
 
-  tk-attendance-area select {
-    grid-column: 2;
-  }
+tk-attendance-area button.who .reason {
+  text-decoration: underline;
 }
 
+/* Ein Umschalter aus Knöpfen in Tippgröße. Gewählt = gefüllt (nicht nur eine andere Farbe des Zeichens). */
+tk-attendance-area .choices {
+  display: flex;
+  overflow: hidden;
+  background: var(--tk-surface);
+  /* Rahmen ohne Platzbedarf: Jede Zeile bleibt so hoch wie ihre Knöpfe. */
+  box-shadow: 0 0 0 1px var(--tk-line-strong);
+  border-radius: var(--tk-radius-md);
+}
+
+tk-attendance-area .choices button {
+  display: grid;
+  place-items: center;
+  width: var(--tk-touch);
+  height: var(--tk-touch);
+  padding: 0;
+  color: var(--tk-muted);
+  background: transparent;
+  border: 0;
+  border-left: 1px solid var(--tk-line);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+tk-attendance-area .choices button:first-child {
+  border-left: 0;
+}
+
+tk-attendance-area .choices tk-icon {
+  width: 1.375rem;
+  height: 1.375rem;
+}
+
+tk-attendance-area .choices button[aria-pressed='true'] {
+  color: var(--tk-surface);
+  background: var(--tk-ink);
+}
+
+tk-attendance-area .choices button[data-value='present'][aria-pressed='true'] { background: var(--tk-green); }
+tk-attendance-area .choices button[data-value='limited'][aria-pressed='true'] { background: var(--tk-amber); }
+tk-attendance-area .choices button[data-value='absent'][aria-pressed='true'] { background: var(--tk-red); }
+
+tk-attendance-area .choices button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+tk-attendance-area .choices button:focus-visible,
+tk-attendance-area button.who:focus-visible {
+  outline: 2px solid var(--tk-ink);
+  outline-offset: -4px;
+}
+
+tk-attendance-area .choices button[aria-pressed='true']:focus-visible {
+  outline-color: var(--tk-surface);
+}
+
+/* Per Tastatur angesprungene Zeilen nicht unter den stehenden Leisten verstecken. */
+tk-attendance-area li button {
+  scroll-margin-block: calc(var(--area-bar-offset, 0px) + var(--tk-headbar) + var(--tk-safe-top) + 6rem) 6rem;
+}
+
+tk-attendance-area .unsaved,
 tk-attendance-area .consent {
   grid-column: 1 / -1;
 }
 
+tk-attendance-area .unsaved,
 tk-attendance-area .consent-note {
   margin: var(--tk-space-1) 0 0;
   color: var(--tk-red);
   font-size: var(--tk-text-xs);
+}
+
+/* Schmal: kleinere Namen, damit Name und Knöpfe möglichst nebeneinander bleiben. */
+@container attendance (max-width: 21.99rem) {
+  tk-attendance-area .who strong {
+    font-size: var(--tk-text-sm);
+  }
+}
+
+/* Zu schmal dafür (bei Spielen mit vier Knöpfen früher): Die Knöpfe rücken über die ganze Breite darunter. */
+@container attendance (max-width: 15.99rem) {
+  tk-attendance-area li {
+    grid-template-columns: 1.75rem minmax(0, 1fr);
+  }
+
+  tk-attendance-area .choices {
+    grid-column: 2;
+  }
+
+  tk-attendance-area .choices button {
+    flex: 1;
+    width: auto;
+  }
+
+  /* Dieselben Spalten wie die Zeilen, damit die Wörter über ihren Knöpfen stehen. */
+  tk-attendance-area .attendance-head {
+    grid-template-columns: 1.75rem minmax(0, 1fr);
+    justify-content: stretch;
+  }
+
+  tk-attendance-area .only-open {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  tk-attendance-area .choice-labels {
+    grid-column: 2;
+  }
+
+  tk-attendance-area .choice-labels span {
+    flex: 1;
+    width: auto;
+  }
+}
+
+@container attendance (max-width: 19.99rem) {
+  tk-attendance-area[data-options='4'] li {
+    grid-template-columns: 1.75rem minmax(0, 1fr);
+  }
+
+  tk-attendance-area[data-options='4'] .choices {
+    grid-column: 2;
+  }
+
+  tk-attendance-area[data-options='4'] .choices button {
+    flex: 1;
+    width: auto;
+  }
+
+  /* Dieselben Spalten wie die Zeilen, damit die Wörter über ihren Knöpfen stehen. */
+  tk-attendance-area[data-options='4'] .attendance-head {
+    grid-template-columns: 1.75rem minmax(0, 1fr);
+    justify-content: stretch;
+  }
+
+  tk-attendance-area[data-options='4'] .only-open {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+
+  tk-attendance-area[data-options='4'] .choice-labels {
+    grid-column: 2;
+  }
+
+  tk-attendance-area[data-options='4'] .choice-labels span {
+    flex: 1;
+    width: auto;
+  }
 }
