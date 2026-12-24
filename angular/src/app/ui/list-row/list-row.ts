@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, inject, input } from '@
 import { Icon, type IconName } from '../icon/icon';
 
 /**
- * Listenzeile, ganz antippbar: links Symbol oder Nummer, Titel einzeilig mit „…“, Nebentext, rechts Wert und Pfeil.
+ * Listenzeile, ganz antippbar: links Symbol, Nummer oder `<tk-player-initials>`, Titel einzeilig mit „…“, Nebentext, rechts Wert und Pfeil.
  * Das Element bestimmt, was die Zeile tut: `<a>` und `<button>` führen weiter (mit Pfeil), `<label>` gehört zu dem Schalter
  * darin, `<div>` zeigt nur an. Der Inhalt ist der Titel; `<tk-status>`, `<tk-chip>`, Schalter und alles mit `tkRowEnd` rücken
  * nach rechts. Weitere Aktionen gehören ins Menü „…“ neben die Zeile, nicht als Knopf in den Knopf.
@@ -15,6 +15,7 @@ import { Icon, type IconName } from '../icon/icon';
   selector: 'a[tkRow], button[tkRow], label[tkRow], div[tkRow]',
   imports: [Icon],
   template: `
+    <ng-content select="tk-player-initials" />
     @if (icon(); as name) {
       <span class="lead"><tk-icon [name]="name" /></span>
     } @else if (number() !== undefined) {

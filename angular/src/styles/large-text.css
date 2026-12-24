@@ -186,6 +186,7 @@ html[data-large-text] tk-segmented {
 }
 
 html[data-large-text] .tk-row {
+  display: flex;
   flex-wrap: wrap;
   row-gap: var(--tk-space-1);
 }
@@ -204,4 +205,19 @@ html[data-large-text] .tk-row > .value {
 
 html[data-large-text] .tk-button > .tk-loading {
   flex: none;
+}
+
+/* Hero-Karte (SCRUM-487): schmalere Ränder, damit Wörter im Knopf und im Statusfeld ganz bleiben. */
+html[data-large-text] tk-hero > tk-coach-backdrop > .content {
+  padding: var(--tk-space-2);
+}
+
+html[data-large-text] tk-hero .hero-panel {
+  margin-inline: calc(var(--tk-space-2) * -1);
+  padding-inline: var(--tk-space-2);
+}
+
+html[data-large-text] tk-hero .tk-button {
+  gap: var(--tk-space-1);
+  padding-inline: var(--tk-space-2);
 }

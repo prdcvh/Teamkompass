@@ -5,7 +5,7 @@ tk-coach-backdrop {
   min-height: 210px;
   overflow: hidden;
   border-radius: var(--tk-radius-xl);
-  background: #10171f;
+  background: var(--tk-photo-bg);
   color: var(--tk-on-red);
   box-shadow: var(--tk-shadow-card);
   isolation: isolate;

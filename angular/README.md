@@ -314,7 +314,11 @@ Schalter baut; die Nutzung steht als Beispiel über jeder Klasse.
 | Leere Liste oder Seite | `<tk-empty icon="…">`; ohne `icon` die kleine Zeile |
 | „Gespeichert“, „Gelöscht – Rückgängig“ | `ToastService.show()`, erst nachdem ein Dialog zu ist |
 | Seltene Aktionen | `<tk-menu>` neben der Zeile |
-| Abzeichen, Status, Fortschritt | `<tk-chip>`, `<tk-status>`, `<tk-progress>` |
+| Abzeichen, Status, Fortschritt | `<tk-chip>`, `<tk-status>` (`pill` = farbiges Schild), `<tk-progress>` |
+| Foto-Karte oben auf der Seite (nächster Termin, Kader, Profil) | `<tk-hero>` mit `tkHeroAction` für die eine Hauptaktion und `tkHeroAside` für das Kürzel |
+| Kompakte Kennzahlen | `<tk-stat>` in `<tk-stat-group>` |
+| Verteilung auf Statusgruppen | `<tk-status-bar>`; Rückmeldung, Anwesenheit und Fitness nie in einem Balken mischen |
+| Platzhalter beim Laden | `<tk-skeleton>`; `tk-hero` und `tk-stat` haben `loading` und `error` schon eingebaut |
 
 „Gedrückt“ und „Mit Fokus“ im CSS als `:is(:active, [data-show='pressed'])` und `:is(:focus-visible, [data-show='focus'])`
 schreiben: `data-show` setzt nur der Styleguide (`sgShow`). `tests/ui-checks.mjs` prüft im Browser Tippflächen (44 × 44 px),
