@@ -322,11 +322,12 @@ bootstrapApplication(App, {
       inject(AuthApi);
       // Einen fertig geladenen Versionshinweis für Layouttests simulieren.
       if (new URLSearchParams(location.search).get('update') === 'ready') inject(AppUpdateService).ready.set(true);
-      // ?sync=syncing | offline | error hält die Speicher-Anzeige in diesem Zustand fest (SCRUM-317).
+      // ?sync=syncing | offline | error | load hält die Speicher-Anzeige in diesem Zustand fest (SCRUM-317).
       const shown = new URLSearchParams(location.search).get('sync');
       if (shown) {
         const sync = inject(SyncService);
         if (shown === 'error') sync.fail('Testspieler konnte nicht gespeichert werden.');
+        else if (shown === 'load') sync.fail('Der Kader konnte nicht geladen werden.', 'load');
         else sync.applySnapshot({ fromCache: shown === 'offline', hasPendingWrites: true });
         sync.applySnapshot = sync.reset = sync.clearError = () => undefined;
       }

@@ -107,6 +107,12 @@ function measureEnd(safeBottom = 0) {
   return problems.slice(0, 4);
 }
 
+/** Läuft im Browser: Fläche und kleiner Titel sind ganz eingeblendet. */
+function barShown() {
+  const bar = document.querySelector('.head-bar');
+  return getComputedStyle(bar, '::before').opacity === '1' && getComputedStyle(bar.querySelector('.head-small')).opacity === '1';
+}
+
 /** Läuft im Browser, gescrollt: Die Leiste steht oben fest, ist durchscheinend, zeigt den kleinen Titel und keine harte Linie. */
 function measureScrolled() {
   const problems = [];
@@ -154,14 +160,18 @@ function measureContrast() {
 
 export async function checkPages(env) {
   const failures = [];
-  await Promise.all(PHONES.map(async (phone) => {
+  // Je Handy zwei Seiten nebeneinander, sonst dauert es doppelt so lange.
+  const jobs = PHONES.flatMap((phone) => [0, 1].map((part) => [phone, Object.entries(PARENTS).filter((_, i) => i % 2 === part)]));
+  await Promise.all(jobs.map(async ([phone, routes]) => {
     const { page } = await openPhone(env, phone);
-    for (const [route, parent] of Object.entries(PARENTS)) {
+    for (const [route, parent] of routes) {
       await open(page, env.base + route);
       const problems = await page.evaluate(measureTop, { insets: phone.insets, parent });
       await page.evaluate(() => scrollTo(0, 1e6));
-      await page.waitForTimeout(250);
+      await page.waitForTimeout(100);
       const scrolled = await page.evaluate(() => scrollY > 150);
+      // Bis die Leiste fertig eingeblendet ist; bleibt sie aus, meldet measureScrolled genau, was fehlt.
+      if (scrolled) await page.waitForFunction(barShown, null, { timeout: 3000 }).catch(() => undefined);
       if (scrolled) problems.push(...await page.evaluate(measureScrolled));
       problems.push(...await page.evaluate(measureEnd, phone.insets.bottom));
       if (problems.length) failures.push(`${phone.name} ${route}: ${problems.join('; ')}`);
@@ -221,9 +231,10 @@ export async function checkWays(env) {
 export async function checkStates(env) {
   const failures = [];
   const expect = (ok, what) => { if (!ok) failures.push(what); };
-  for (const phone of [PHONES[0], { ...PHONES[0], name: '320 Schrift 200 %', font: 32 }, { ...PHONES[1], name: '390 Zustände' }, { ...PHONES[1], name: '390 Schrift 200 %', font: 32 }]) {
+  // Handys nebeneinander: Jede Prüfung hat ihre eigene Seite.
+  const phones = Promise.all([PHONES[0], { ...PHONES[0], name: '320 Schrift 200 %', font: 32 }, { ...PHONES[1], name: '390 Zustände' }, { ...PHONES[1], name: '390 Schrift 200 %', font: 32 }].map(async (phone) => {
     const { page } = await openPhone(env, phone);
-    for (const [state, short, note] of [['syncing', 'Speichert …', ''], ['offline', 'Offline', 'Offline – Änderungen werden erst gespeichert'], ['error', 'Nicht gespeichert', 'Testspieler konnte nicht gespeichert werden.']]) {
+    for (const [state, short, note] of [['syncing', 'Speichert …', ''], ['offline', 'Offline', 'Offline – Änderungen werden erst gespeichert'], ['error', 'Nicht gespeichert', 'Testspieler konnte nicht gespeichert werden.'], ['load', 'Laden fehlgeschlagen', 'Der Kader konnte nicht geladen werden.']]) {
       for (const route of ['/kader', '/planung', '/ansicht?as=player']) {
         await open(page, `${env.base}${route}${route.includes('?') ? '&' : '?'}sync=${state}`, '.sync .text');
         const seen = await page.evaluate(() => {
@@ -236,12 +247,14 @@ export async function checkStates(env) {
           const parts = [...document.querySelectorAll('.head-bar > .back, .head-tools > *')].map((el) => el.getBoundingClientRect());
           return {
             row: parts.every((part, i) => part.left >= (parts[i - 1]?.right ?? 0) - 0.5 && part.right <= innerWidth + 0.5),
-            short: text.textContent.trim(), full: text.scrollWidth <= text.clientWidth + 1 && r.right <= innerWidth,
+            // Kein Wort in der Mitte getrennt: höchstens so viele Zeilen wie Wörter.
+            words: text.getClientRects().length && Math.round(r.height / parseFloat(getComputedStyle(text).lineHeight)) <= text.textContent.trim().split(/\s+/).length,
+            short: text.textContent.trim(), full: text.scrollWidth <= text.clientWidth + 1 && r.right <= innerWidth && r.top >= 0 && r.bottom <= document.querySelector('.head-bar').getBoundingClientRect().bottom,
             note: document.querySelector('.head-note')?.textContent ?? '',
             overlap: [...range.getClientRects()].some((t) => t.left < r.right && t.right > r.left && t.top < r.bottom - 4 && t.bottom > r.top + 4),
           };
         });
-        expect(seen.short === short && seen.row && seen.full && !seen.overlap && seen.note.includes(note) && !!seen.note === !!note, `${phone.name} ${route} ${state}: ${JSON.stringify(seen)}`);
+        expect(seen.short === short && seen.row && seen.words && seen.full && !seen.overlap && seen.note.includes(note) && !!seen.note === !!note, `${phone.name} ${route} ${state}: ${JSON.stringify(seen)}`);
       }
     }
     for (const route of ['/kader', '/einstellungen', '/ansicht?as=player']) {
@@ -261,15 +274,16 @@ export async function checkStates(env) {
       await page.waitForTimeout(200);
       failures.push(...(await page.evaluate(measureEnd, phone.insets.bottom)).map((problem) => `${phone.name} ${route} mit Versionshinweis: ${problem}`));
     }
-  }
+  }));
   // Schrift auf den durchscheinenden Leisten: 4,5:1, egal was darunter durchläuft.
-  for (const colorScheme of ['light', 'dark']) {
+  const contrast = Promise.all(['light', 'dark'].map(async (colorScheme) => {
     const { page } = await openPhone(env, { ...PHONES[1], name: `Kontrast ${colorScheme}`, colorScheme });
     for (const state of ['', 'syncing', 'offline', 'error']) {
       await open(page, `${env.base}/planung${state && `?sync=${state}`}`, state ? '.sync .text' : '.sync > tk-icon');
       failures.push(...(await page.evaluate(measureContrast)).map((problem) => `${colorScheme} ${state || 'gespeichert'}: ${problem}`));
     }
-  }
+  }));
+  await Promise.all([phones, contrast]);
 
   const { page: solid } = await openPhone(env, { ...PHONES[0], name: 'deckend', features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }] });
   await open(solid, `${env.base}/kader`);
