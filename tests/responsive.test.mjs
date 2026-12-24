@@ -728,6 +728,61 @@ test('Entwicklungsraster: kein seitliches Scrollen bei 200 % Schrift (390 px, SC
   });
 });
 
+// SCRUM-496: Die Einstellungsseite samt Karte „Bewertungsskala“ passt auf schmale Handys, auch bei doppelter Schrift aus dem
+// Browser oder vom iPhone (dort greift styles/large-text.css). Mit gewähltem Gewichtsprofil, damit alle Felder da sind.
+test('Einstellungen bei 200 % Schrift: Bewertungsskala und ganze Seite passen bei 320/360/390 px, hell und dunkel (SCRUM-496)', { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
+  buildOnce();
+  const failures = [];
+  await withCleanup(async (cleanup) => {
+    const { base, browser } = await startServerAndBrowser(cleanup);
+    for (const width of [320, 360, 390]) {
+      for (const [via, colorScheme] of [['browser', 'light'], ['browser', 'dark'], ['iphone', 'light'], ['iphone', 'dark']]) {
+        const context = await browser.newContext({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true, colorScheme, serviceWorkers: 'block' });
+        cleanup.add(`Context ${width} ${via} ${colorScheme}`, () => context.close());
+        const page = await openPage(context);
+        await setTextSize(context, page, 200, via);
+        await page.goto(`${base}/einstellungen`);
+        await page.waitForSelector('#tk-splash', { state: 'detached' });
+        await page.getByTestId('competence-profile').selectOption({ index: 1 });
+        await page.getByTestId('competence-weight-sum').waitFor();
+        await page.evaluate(() => document.fonts.ready);
+        const problems = await page.evaluate(measureSettings);
+        // Das gewählte Profil endet im geschlossenen Auswahlfeld mit „…“ (styles/large-text.css); die offene Liste zeigt es ganz.
+        problems.push(...(await shownProblems(page, ['text'])).filter((problem) => !/^Auswahl abgeschnitten: [^„]*„Ausgewogen \(gleiche Gewichte\)“/.test(problem)));
+        if (problems.length) failures.push(`${width} px ${via} ${colorScheme}: ${problems.slice(0, 5).join('; ')}`);
+        await context.close();
+      }
+    }
+  });
+  assert.deepEqual(failures, [], failures.join('\n'));
+});
+
+/** Läuft im Browser: Seite und Bewertungsskala nicht breiter als das Fenster, Texte in ihrer Karte, Auswahlzeilen antippbar. */
+function measureSettings() {
+  const width = document.documentElement.clientWidth;
+  const problems = [];
+  if (!document.documentElement.hasAttribute('data-large-text')) problems.push('große Schrift nicht erkannt');
+  if (document.documentElement.scrollWidth > width) problems.push(`Seite scrollt seitlich (${document.documentElement.scrollWidth} > ${width})`);
+  const labels = [...document.querySelectorAll('tk-rating-scale-card label.row')];
+  if (labels.length !== 2) problems.push(`${labels.length} statt 2 Bewertungsskalen`);
+  for (const el of [...labels, ...document.querySelectorAll('tk-rating-scale-card :is(fieldset, h2, input)')]) {
+    const rect = el.getBoundingClientRect();
+    if (rect.left < 0 || rect.right > width + 0.5) problems.push(`${el.tagName.toLowerCase()} der Bewertungsskala ragt über den Rand (${Math.round(rect.right)})`);
+  }
+  for (const label of labels) if (label.getBoundingClientRect().height < 44) problems.push(`Auswahlzeile „${label.textContent.trim()}“ niedriger als 44 px`);
+  for (const card of document.querySelectorAll('.page tk-card')) {
+    const box = card.getBoundingClientRect();
+    const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (!node.textContent.trim() || node.parentElement.closest('dialog:not([open]), .tk-sr-only')) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      if ([...range.getClientRects()].some((rect) => rect.left < box.left - 0.5 || rect.right > box.right + 0.5)) problems.push(`„${node.textContent.trim()}“ läuft aus der Karte`);
+    }
+  }
+  return problems;
+}
+
 // SCRUM-498: „Neue Version verfügbar“ lag am Handy auf der Anmeldeseite auf „Mit Einladungscode registrieren“. Jeder Link
 // und Knopf muss sich antippen lassen, auch ganz unten (dort kann man nicht weiterscrollen), auch im Querformat.
 /** Läuft im Browser: Links und Knöpfe, deren Mitte vom Versionshinweis verdeckt ist. */
@@ -796,6 +851,26 @@ async function shownProblems(page, checks) {
   return (await page.evaluate(measureDesign, { checks })).filter((problem) => !SHORTENED.some((rule) => rule.test(problem)));
 }
 
+/** Stellt die Schrift in Prozent ein: „browser“ wie in Chrome/Android, „iphone“ nur am <html> (siehe base.css). */
+async function setTextSize(context, page, text, via) {
+  if (text !== 100 && via === 'browser') {
+    const session = await context.newCDPSession(page);
+    await session.send('Page.enable');
+    await session.send('Page.setFontSizes', { fontSizes: { standard: Math.round(0.16 * text), fixed: Math.round(0.13 * text) } });
+  }
+  if (via === 'iphone') {
+    await context.addInitScript((size) => {
+      new MutationObserver((_, observer) => {
+        if (!document.head) return;
+        observer.disconnect();
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync(`html { font-size: ${size}px !important; }`);
+        document.adoptedStyleSheets = [sheet];
+      }).observe(document, { childList: true, subtree: true });
+    }, 0.17 * text);
+  }
+}
+
 /**
  * Öffnet alle Seiten (drei Fenster nebeneinander) und misst mit {@link measureDesign}. `text` = Schriftgröße in Prozent,
  * `via`: „browser“ (Einstellung in Chrome/Android) oder „iphone“ (dort kommt nur die Schrift am <html> an, siehe base.css).
@@ -811,22 +886,7 @@ async function measureAllPages({ width, dark = false, text = 100, via = 'browser
       const context = await browser.newContext({ viewport: { width, height: 844 }, isMobile: mobile, hasTouch: mobile, colorScheme: dark ? 'dark' : 'light', serviceWorkers: 'block' });
       cleanup.add(`Context ${worker}`, () => context.close());
       const page = await openPage(context);
-      if (text !== 100 && via === 'browser') {
-        const session = await context.newCDPSession(page);
-        await session.send('Page.enable');
-        await session.send('Page.setFontSizes', { fontSizes: { standard: Math.round(0.16 * text), fixed: Math.round(0.13 * text) } });
-      }
-      if (via === 'iphone') {
-        await context.addInitScript((size) => {
-          new MutationObserver((_, observer) => {
-            if (!document.head) return;
-            observer.disconnect();
-            const sheet = new CSSStyleSheet();
-            sheet.replaceSync(`html { font-size: ${size}px !important; }`);
-            document.adoptedStyleSheets = [sheet];
-          }).observe(document, { childList: true, subtree: true });
-        }, 0.17 * text);
-      }
+      await setTextSize(context, page, text, via);
       for (let route = queue.shift(); route; route = queue.shift()) {
         await page.goto(base + route);
         await page.waitForSelector('main, form, h1');
