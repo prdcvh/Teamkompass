@@ -12,7 +12,8 @@ const SHOWN = 8;
 /**
  * Teil der Aufgabe „Gesundheitsdaten prüfen und löschen“ (SCRUM-248): Gründe, die die App früher in den Kommentar
  * einer Bewertung geschrieben hat („Verletzt (ca. bis …)“, „Abgesagt: krank“), und Absagen mit Grund. Entfernt wird nur
- * der Grund und nur nach Rückfrage. Selbst geschriebene Kommentare stehen darunter zum Prüfen (SCRUM-536).
+ * der Grund und nur nach Rückfrage. Selbst geschriebene Kommentare und interne Notizen stehen darunter zum Prüfen
+ * (SCRUM-536, SCRUM-542).
  */
 @Component({
   selector: 'tk-health-reasons-task',
@@ -20,14 +21,14 @@ const SHOWN = 8;
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="reasons">
-      <h4>Gründe in Bewertungen und Absagen</h4>
+      <h4>Gründe in Bewertungen, Absagen und Notizen</h4>
       @if (!service.ready()) {
         <p role="status">Bewertungen und Absagen werden geprüft …</p>
       } @else if (service.responseState() === 'error') {
         <p role="alert">Absagen konnten nicht gelesen werden.</p>
         <button tkButton size="sm" type="button" (click)="reload()">Erneut versuchen</button>
       } @else if (total() === 0) {
-        @if (service.comments().length === 0) {
+        @if (service.comments().length === 0 && service.privateNotes().length === 0 && service.privateNotesConfirmed()) {
           <p class="done">Keine Gründe in Bewertungen oder Absagen gespeichert.</p>
         }
       } @else {
@@ -43,7 +44,7 @@ const SHOWN = 8;
         <button tkButton size="sm" type="button" class="danger" (click)="open.set(true)">Nur die Gründe entfernen</button>
       }
       <tk-health-comments-check [player]="player()" />
-      <p class="hint">Interne Notizen und Kommentare zu Terminen ohne „Fehlt“ stehen hier nicht – bitte bei Bedarf in der Bewertung prüfen.</p>
+      <p class="hint">Kommentare zu Terminen ohne „Fehlt“ stehen hier nicht – bitte bei Bedarf in der Bewertung prüfen.</p>
     </div>
 
     <tk-dialog [open]="open()" title="Gründe entfernen?" (closed)="cancel()">

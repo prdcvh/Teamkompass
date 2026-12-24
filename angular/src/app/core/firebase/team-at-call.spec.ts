@@ -77,6 +77,7 @@ describe('Zugriffsklassen halten das Team beim Aufruf fest', () => {
     savePlayer: () => TestBed.inject(PlayersApi).savePlayer('p1', {}),
     deletePlayer: () => TestBed.inject(PlayersApi).deletePlayer('p1'),
     clearNote: () => TestBed.inject(RatingsApi).clearNote('e1', 'p1', 'Urlaub'),
+    clearPrivateNote: () => TestBed.inject(RatingsApi).clearPrivateNote('e1', 'p1', 'Urlaub'),
   };
 
   it.each(Object.keys(calls))('%s', async (name) => {

@@ -88,6 +88,18 @@ export class FakeRatingsApi implements Pick<RatingsApi, keyof RatingsApi> {
     return true;
   }
 
+  async clearPrivateNote(eventId: string, playerId: string, expected: string, current: () => boolean = () => true): Promise<boolean> {
+    this.calls.push(`clearPrivateNote:${eventId}:${playerId}`);
+    if (this.savePrivateNoteError) throw this.savePrivateNoteError;
+    const store = this.privateNotes.get(eventId);
+    const doc = store?.get(playerId);
+    if (!current() || !doc || doc['note'] !== expected) return false;
+    store!.set(playerId, { ...doc, note: '' });
+    this.emitSub('privateNotes', eventId);
+    this.pushPrivateDoc(eventId, playerId);
+    return true;
+  }
+
   // --- Kopien für die Spieleransicht (SCRUM-115) ---
   /**
    * Werte- und Noten-Kopien je Event. Fehlt eine Kopie, leitet die Attrappe sie aus der Bewertung ab (wie nach der
@@ -244,6 +256,9 @@ export class FakeRatingsApi implements Pick<RatingsApi, keyof RatingsApi> {
 
   // --- Trainer-Dokument (Notiz + Punkte) eines einzelnen Spielers je Event (Profil) ---
   privateDocWatchers = 0;
+  watchPrivateDocError: unknown = null;
+  /** Antwort nur aus dem Zwischenspeicher (ohne Internet). */
+  privateDocFromCache = false;
   private privateDocListeners = new Map<string, { onData: (data: Readonly<Record<string, unknown>> | null, meta: SnapshotMeta) => void; onError: (error: unknown) => void }>();
 
   async watchPrivateDoc(
@@ -253,10 +268,11 @@ export class FakeRatingsApi implements Pick<RatingsApi, keyof RatingsApi> {
     onError: (error: unknown) => void,
   ): Promise<() => void> {
     this.calls.push(`watchPrivateDoc:${eventId}:${playerId}`);
+    if (this.watchPrivateDocError) throw this.watchPrivateDocError;
     this.privateDocWatchers += 1;
     const key = `${eventId}:${playerId}`;
     this.privateDocListeners.set(key, { onData, onError });
-    onData(this.privateNotes.get(eventId)?.get(playerId) ?? null, { fromCache: false, hasPendingWrites: false });
+    onData(this.privateNotes.get(eventId)?.get(playerId) ?? null, { fromCache: this.privateDocFromCache, hasPendingWrites: false });
     return () => {
       this.privateDocWatchers -= 1;
       this.privateDocListeners.delete(key);
