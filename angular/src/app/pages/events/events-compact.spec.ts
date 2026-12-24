@@ -80,7 +80,7 @@ describe('Termin-Dialoge: kompakte Darstellung (SCRUM-470)', () => {
   it('Termin löschen: die Warnungen zum Datenverlust bleiben vollständig sichtbar', async () => {
     const { host, set } = await setup(EventDeleteDialog);
     await set('event', { id: 'e1', type: 'Training', title: 'Training Montag', date: '2099-03-02' } as TeamEvent);
-    expect(visibleText(host)).toContain('„Training Montag“ wird mit allen Bewertungen und internen Notizen gelöscht. Das lässt sich nicht rückgängig machen.');
+    expect(visibleText(host)).toContain('„Training Montag“ wird mit Anwesenheit, Bewertungen, internen Notizen, Zu-/Absagen und eigenen Angaben der Spieler (Anstrengung, Befinden) gelöscht. Das lässt sich nicht rückgängig machen.');
     expect(host.querySelector('tk-info')).toBeNull();
   });
 });

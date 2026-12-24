@@ -81,6 +81,14 @@ export function countedEvents(events: readonly TeamEvent[]): readonly TeamEvent[
   return countedSchedule(events, new Map()).events;
 }
 
+/**
+ * Weitere Einträge, die mit `event` nach derselben Regel doppelt sind (Rückfrage beim Löschen, SCRUM-544). Verglichen wird
+ * paarweise: Ein Spiel ohne Gegner findet so jedes Spiel zur selben Zeit, verschiedene Gegner finden sich nicht.
+ */
+export function duplicatesOf(event: TeamEvent, events: readonly TeamEvent[]): readonly TeamEvent[] {
+  return events.filter((other) => other.id !== event.id && findForTeam([event, other]).replacedBy.size > 0);
+}
+
 type Ratings = ReadonlyMap<string, ReadonlyMap<string, Rating>>;
 
 /** Wie {@link countedEvents}, dazu die Bewertungen: Die der doppelten Termine stehen je Spieler zusammengeführt beim gezählten. */
