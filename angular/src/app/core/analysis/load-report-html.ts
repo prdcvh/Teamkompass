@@ -75,6 +75,17 @@ export const LOAD_REPORT_CSS = `
 export const EXTRA_SOURCE_NOTE =
   'Einheiten außerhalb des Teams: Minuten und Anstrengung wie eingetragen – vom Trainerteam, vom Spieler oder von den Eltern, also nicht immer eine Einschätzung des Trainers.';
 
+/**
+ * Fußtext: von wem die Anstrengung der Termine stammt (SCRUM-499). `withExtras`: Es gibt den Abschnitt für Einheiten
+ * außerhalb des Teams, deren Herkunft {@link EXTRA_SOURCE_NOTE} nennt – dann gilt der Satz nur für die Termine dieses Teams.
+ */
+export function exertionSourceNote(selfExertion: boolean, withExtras: boolean): string {
+  if (!selfExertion) {
+    return `${withExtras ? 'Bei den Terminen dieses Teams beruhen die Werte' : 'Die Werte beruhen'} auf Einschätzungen des Trainers und sind keine medizinische Diagnose.`;
+  }
+  return 'Anstrengung bei Terminen dieses Teams: Es zählt die eigene Angabe von Spieler oder Eltern („eigene Angabe“), sonst die Einschätzung des Trainers. Die Werte sind keine medizinische Diagnose.';
+}
+
 export function loadReportHtml(report: LoadReport, logoUrl = ''): string {
   const e = escapeHtml;
   const a = report.assessment;
@@ -82,9 +93,10 @@ export function loadReportHtml(report: LoadReport, logoUrl = ''): string {
   const rows = report.rows
     .map(
       (row) =>
-        `<tr><td>${formatDate(row.date)}</td><td>${e(row.type)}${row.title ? `<br><span class="muted">${e(row.title)}</span>` : ''}</td><td>${e(row.attendance)}${row.reason ? `<br><span class="muted">${e(row.reason)}</span>` : ''}</td><td>${row.minutes ?? '–'}${row.minutesEstimated ? `<br><span class="muted">geschätzt${row.minutesNote && row.minutesNote !== NO_MINUTES_NOTE ? ` (${e(row.minutesNote)})` : ''}</span>` : ''}</td><td>${row.exertion ?? '–'}</td><td>${row.load ?? '–'}${row.duplicate ? '<br><span class="muted">doppelt, zählt nicht</span>' : ''}</td></tr>`,
+        `<tr><td>${formatDate(row.date)}</td><td>${e(row.type)}${row.title ? `<br><span class="muted">${e(row.title)}</span>` : ''}</td><td>${e(row.attendance)}${row.reason ? `<br><span class="muted">${e(row.reason)}</span>` : ''}</td><td>${row.minutes ?? '–'}${row.minutesEstimated ? `<br><span class="muted">geschätzt${row.minutesNote && row.minutesNote !== NO_MINUTES_NOTE ? ` (${e(row.minutesNote)})` : ''}</span>` : ''}</td><td>${row.exertion ?? '–'}${row.selfExertion ? '<br><span class="muted">eigene Angabe</span>' : ''}</td><td>${row.load ?? '–'}${row.duplicate ? '<br><span class="muted">doppelt, zählt nicht</span>' : ''}</td></tr>`,
     )
     .join('');
+  const trainerOnly = !report.rows.some((row) => row.selfExertion);
   const growth = report.markers.growth.length
     ? report.markers.growth
         .map(
@@ -132,7 +144,7 @@ export function loadReportHtml(report: LoadReport, logoUrl = ''): string {
 </div>`
       : '';
   const availability = a.availability
-    ? `<div class="card"><span>Verfügbarkeit</span><strong>${e(a.availability.label)}</strong>${a.availability.action ? `<small>${e(a.availability.action)}</small>` : ''}</div>`
+    ? `<div class="card"><span>${report.to < report.created ? `Verfügbarkeit am ${e(formatDate(report.created))}` : 'Verfügbarkeit'}</span><strong>${e(a.availability.label)}</strong>${a.availability.action ? `<small>${e(a.availability.action)}</small>` : ''}</div>`
     : '';
   return `<!doctype html>
 <html lang="de">
@@ -179,7 +191,7 @@ ${extraTotals.sessions ? '<p class="muted">Rot: Termine dieses Teams · Grau: Ei
 <h2>Termine im Zeitraum</h2>
 <div class="table-wrap">
 <table>
-  <thead><tr><th>Datum</th><th>Art</th><th>Teilnahme</th><th>Minuten</th><th>Anstrengung<br>(Trainer)</th><th>Belastung</th></tr></thead>
+  <thead><tr><th>Datum</th><th>Art</th><th>Teilnahme</th><th>Minuten</th><th>Anstrengung${trainerOnly ? '<br>(Trainer)' : ''}</th><th>Belastung</th></tr></thead>
   <tbody>${rows || '<tr><td colspan="6">Keine Termine im Zeitraum.</td></tr>'}</tbody>
 </table>
 </div>
@@ -191,7 +203,7 @@ ${returns}
 <h3>Erholungs-Hinweise</h3>
 <ul>${recovery}</ul>
 <footer>
-  <p>Belastung je Termin = Minuten × Anstrengung (0–10, angelehnt an die Borg-CR10-Skala: ${EXERTION_ANCHOR_TEXT}). Die Werte beruhen auf Einschätzungen des Trainers und sind keine medizinische Diagnose.</p>
+  <p>Belastung je Termin = Minuten × Anstrengung (0–10, angelehnt an die Borg-CR10-Skala: ${EXERTION_ANCHOR_TEXT}). ${exertionSourceNote(report.selfExertion, a.loadScope === 'known-total')}</p>
   ${report.rows.some((row) => row.duplicate) ? '<p>„Doppelt, zählt nicht“: Mehrere Termine derselben Art mit gleichem Datum und gleicher Uhrzeit (bei Spielen: nicht gegen verschiedene Gegner) zählen nur einmal, und zwar mit der höchsten Belastung.</p>' : ''}
   <p>Minuten „geschätzt“: Für den Spieler wurden keine (oder keine plausiblen) Minuten eingetragen. Angenommen wird die geplante Dauer, bei eingeschränkter Teilnahme 60 % davon; fehlt die Dauer des Termins, 90 Minuten.</p>
   ${a.loadScope === 'known-total' ? `<p>${EXTRA_SOURCE_NOTE}</p>` : ''}

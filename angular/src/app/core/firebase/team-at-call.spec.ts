@@ -17,7 +17,7 @@ const store = vi.hoisted(() => ({ paths: [] as string[] }));
 vi.mock('firebase/firestore', () => {
   const join = (_db: unknown, ...segments: string[]) => ({ path: segments.join('/') });
   const touch = async (target: { path: string }) => void store.paths.push(target.path);
-  const snapshot = { exists: () => true, data: () => ({}), get: () => ({}) };
+  const snapshot = { exists: () => true, data: () => ({}), get: () => ({}), metadata: { fromCache: false } };
   const read = async (target: { path: string }) => (await touch(target), { empty: true, docs: [] });
   return {
     doc: join,
@@ -77,6 +77,7 @@ describe('Zugriffsklassen halten das Team beim Aufruf fest', () => {
     savePlayer: () => TestBed.inject(PlayersApi).savePlayer('p1', {}),
     deletePlayer: () => TestBed.inject(PlayersApi).deletePlayer('p1'),
     clearNote: () => TestBed.inject(RatingsApi).clearNote('e1', 'p1', 'Urlaub'),
+    clearPrivateNote: () => TestBed.inject(RatingsApi).clearPrivateNote('e1', 'p1', 'Urlaub'),
   };
 
   it.each(Object.keys(calls))('%s', async (name) => {

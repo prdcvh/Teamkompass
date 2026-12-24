@@ -55,7 +55,7 @@ describe('Profil: Gründe in Bewertungen und Absagen entfernen (SCRUM-248)', () 
       expect(text(q(fixture, 'tk-health-reasons-task'))).not.toContain('Nur die Gründe entfernen');
     });
     expect(text(q(fixture, 'tk-health-comments-check'))).toContain('Hat sich beim Trainer abgemeldet');
-    expect(text(q(fixture, 'tk-health-reasons-task'))).not.toContain('Keine Gründe');
+    expect(text(q(fixture, 'tk-health-reasons-task'))).not.toMatch(/keine Gründe/i);
   });
 
   it('meldet einen Fehler und lässt die Rückfrage offen', async () => {
@@ -116,7 +116,7 @@ describe('Profil: selbst geschriebene Kommentare bei „Fehlt“ prüfen (SCRUM-
     expect(qa(fixture, `${CHECK} input`)).toHaveLength(0);
     expect(qa(fixture, `${CHECK} li button`)).toHaveLength(1);
     const task = text(q(fixture, 'tk-health-reasons-task'));
-    expect(task).not.toContain('Keine Gründe');
+    expect(task).not.toMatch(/keine Gründe/i);
     expect(task).not.toContain('Nur die Gründe entfernen');
     expect(task).not.toContain('Spieler und Eltern sehen');
     expect(q<HTMLDialogElement>(fixture, `${DIALOG} dialog`)?.open).toBeFalsy();
@@ -135,7 +135,7 @@ describe('Profil: selbst geschriebene Kommentare bei „Fehlt“ prüfen (SCRUM-
     await confirmRemoval(fixture);
     await vi.waitFor(() => {
       fixture.detectChanges();
-      expect(text(q(fixture, 'tk-health-reasons-task'))).toContain('Keine Gründe in Bewertungen oder Absagen gespeichert.');
+      expect(text(q(fixture, 'tk-health-reasons-task'))).toContain('keine Gründe in Bewertungen oder Absagen gespeichert. Ältere Saisons sind nicht geprüft.');
     });
     expect(firebase.ratings.ratings.get('e1')?.get('p2')).toEqual({ ...stored, note: '' });
     expect(firebase.calls.some((call) => call.startsWith('saveRating'))).toBe(false);
