@@ -89,7 +89,7 @@ describe('LoadExplanationCard', () => {
       '3 Termine erfasst (letzte 4 Wochen), davon 3 mit Teilnahme · 4 ohne Anwesenheit · Vergleich aus 3 von 3 Wochen',
       `Belastung letzte 7 Tage (nur dieses Team)${risk.load} AU`,
       'Schnitt der 3 Wochen davor450 AU',
-      'Regelwerk Version 2.1',
+      'Regelwerk Version 2.2',
     ]) {
       expect(view.details).toContain(part);
     }

@@ -55,8 +55,8 @@ describe('Warnlogik 2.0 (SCRUM-272)', () => {
     injuryRisk(options.p ?? player(), items, options.absences ?? [], options.measurements ?? [], NOW, options.well === undefined ? wellness(5) : options.well);
 
   it('Regeln sind versioniert', () => {
-    expect(LOAD_RULES_VERSION).toBe('2.1');
-    expect(risk(calm()).rulesVersion).toBe('2.1');
+    expect(LOAD_RULES_VERSION).toBe('2.2');
+    expect(risk(calm()).rulesVersion).toBe('2.2');
   });
 
   describe('Wachstum allein ist ein Beobachtungshinweis, keine starke Warnstufe', () => {
