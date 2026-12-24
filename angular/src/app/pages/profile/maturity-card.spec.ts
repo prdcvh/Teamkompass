@@ -16,7 +16,7 @@ describe('Profil: Reife-Kompass', () => {
   const card = (fixture: { nativeElement: unknown }) => q<HTMLElement>(fixture, 'tk-maturity-card');
 
   it('zeigt dem Trainer Reifestand, Einordnung im Team-Vergleich, Hinweis zu den Noten und den Verlauf', async () => {
-    const { fixture, firebase } = await renderProfile({
+    const { fixture, firebase } = await renderProfile({ view: 'reife',
       setup: (firebase) => {
         measurements(firebase);
         firebase.maturity.docs.set('p1', parents);
@@ -64,7 +64,7 @@ describe('Profil: Reife-Kompass', () => {
   });
 
   it('ohne Angaben: kein Wert, sondern was fehlt; Größenfelder gesperrt bis zum Häkchen; Speichern berechnet den Wert', async () => {
-    const { fixture, firebase } = await renderProfile({ setup: measurements });
+    const { fixture, firebase } = await renderProfile({ view: 'reife', setup: measurements });
     await vi.waitFor(() => {
       fixture.detectChanges();
       expect(q(fixture, '[data-test="maturity-missing"]')).not.toBeNull();
@@ -94,7 +94,7 @@ describe('Profil: Reife-Kompass', () => {
   });
 
   it('Häkchen entfernen löscht beim Speichern die Größen der Eltern', async () => {
-    const { fixture, firebase } = await renderProfile({
+    const { fixture, firebase } = await renderProfile({ view: 'reife',
       setup: (fb) => {
         measurements(fb);
         fb.maturity.docs.set('p1', parents);
@@ -119,7 +119,7 @@ describe('Profil: Reife-Kompass', () => {
   });
 
   it('Herkunft der Elterngröße: speichern und in der Karte anzeigen, Bestand = nicht angegeben (SCRUM-303)', async () => {
-    const { fixture, firebase } = await renderProfile({
+    const { fixture, firebase } = await renderProfile({ view: 'reife',
       setup: (fb) => {
         measurements(fb);
         fb.maturity.docs.set('p1', parents);
@@ -142,7 +142,7 @@ describe('Profil: Reife-Kompass', () => {
   });
 
   it('prüft die Größe der Eltern', async () => {
-    const { fixture, firebase } = await renderProfile({ setup: (fb) => fb.maturity.docs.set('p1', { ...parents, motherHeight: null, fatherHeight: null }) });
+    const { fixture, firebase } = await renderProfile({ view: 'reife', setup: (fb) => fb.maturity.docs.set('p1', { ...parents, motherHeight: null, fatherHeight: null }) });
     await vi.waitFor(() => {
       fixture.detectChanges();
       expect(q(fixture, 'input[name="motherHeight"]')).not.toBeNull();
@@ -155,7 +155,7 @@ describe('Profil: Reife-Kompass', () => {
   });
 
   it('außerhalb von 12 bis 15 Jahren erscheint kein Wert', async () => {
-    const { fixture } = await renderProfile({
+    const { fixture } = await renderProfile({ view: 'reife',
       setup: (firebase) => {
         measurements(firebase);
         firebase.maturity.docs.set('p1', parents);
@@ -170,7 +170,7 @@ describe('Profil: Reife-Kompass', () => {
   });
 
   it('widerrufene Einwilligung: kein Reifestand, kein Verlauf, kein Formular (SCRUM-252)', async () => {
-    const { fixture, firebase } = await renderProfile({
+    const { fixture, firebase } = await renderProfile({ view: 'reife',
       setup: (fb) => {
         measurements(fb);
         fb.maturity.docs.set('p1', parents);
@@ -191,7 +191,7 @@ describe('Profil: Reife-Kompass', () => {
   });
 
   it('neues Häkchen speichert den Nachweis (Tag und Konto) und zeigt ihn an (SCRUM-252)', async () => {
-    const { fixture, firebase } = await renderProfile({ setup: measurements });
+    const { fixture, firebase } = await renderProfile({ view: 'reife', setup: measurements });
     await vi.waitFor(() => {
       fixture.detectChanges();
       expect(q(fixture, 'input[name="parentsConsent"]')).not.toBeNull();
@@ -213,7 +213,7 @@ describe('Profil: Reife-Kompass', () => {
 
   describe('Offline und Wiederverbindung (SCRUM-252)', () => {
     it('Trainer: geänderte Angaben aus dem Server (nach Wiederverbindung) rechnen den Wert neu bzw. nehmen ihn weg', async () => {
-      const { fixture, firebase } = await renderProfile({ setup: measurements });
+      const { fixture, firebase } = await renderProfile({ view: 'reife', setup: measurements });
       firebase.maturity.set('p1', parents);
       await vi.waitFor(() => {
         fixture.detectChanges();
@@ -234,7 +234,7 @@ describe('Profil: Reife-Kompass', () => {
     });
 
     it('Medizin: lehnt der Server das Abo ab (Widerruf, nach Wiederverbindung), bleibt nichts sichtbar', async () => {
-      const { fixture, firebase } = await renderProfileExtras('physio');
+      const { fixture, firebase } = await renderProfileExtras('physio', undefined, 'reife');
       firebase.maturity.set('p1', parents);
       await vi.waitFor(() => {
         fixture.detectChanges();
@@ -251,7 +251,7 @@ describe('Profil: Reife-Kompass', () => {
   });
 
   it('Medizin sieht den Reifestand samt Team-Vergleich, aber kein Formular', async () => {
-    const { fixture, firebase } = await renderProfileExtras('physio', (fb) => mates(fb, 8));
+    const { fixture, firebase } = await renderProfileExtras('physio', (fb) => mates(fb, 8), 'reife');
     firebase.maturity.set('p1', parents);
     // Fixture-Messungen: 01.10.2026 155 cm / 43 kg.
     await vi.waitFor(() => {

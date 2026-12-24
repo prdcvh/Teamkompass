@@ -31,7 +31,7 @@ describe('Zusatz-Einwilligung Beschwerden (SCRUM-273)', () => {
 
   describe('Profil', () => {
     it('eintragen nach Rückfrage, dann widerrufen; der Ausdruck enthält den Zusatz', async () => {
-      const { fixture, firebase } = await renderProfile({ id: 'p1' });
+      const { fixture, firebase } = await renderProfile({ view: 'verwaltung', id: 'p1' });
       expect(text(q(fixture, '[data-test="complaint-consent"]'))).toContain('Nicht eingetragen – die Frage nach Schmerzen oder Krankheit wird nicht gestellt.');
       const print = vi.spyOn(TestBed.inject(FileOutput), 'print').mockImplementation(() => undefined);
       clickByText(fixture, '.consent button', 'Einwilligung drucken');
@@ -53,7 +53,7 @@ describe('Zusatz-Einwilligung Beschwerden (SCRUM-273)', () => {
     });
 
     it('nach Widerruf des Zusatzes: Einträge mit Beschwerden löschen (nur nach Bestätigung)', async () => {
-      const { fixture, firebase } = await renderProfile({
+      const { fixture, firebase } = await renderProfile({ view: 'verwaltung',
         id: 'p1',
         setup: (fb) => {
           fb.players.players.set('p1', { ...fb.players.players.get('p1'), complaintConsent: false });
@@ -74,7 +74,7 @@ describe('Zusatz-Einwilligung Beschwerden (SCRUM-273)', () => {
     });
 
     it('Beschwerden im Profil: deutlicher Prüfhinweis über der Belastungsampel', async () => {
-      const { fixture } = await renderProfile({
+      const { fixture } = await renderProfile({ view: 'belastung',
         id: 'p1',
         setup: (fb) => {
           fb.players.players.set('p1', { ...fb.players.players.get('p1'), complaintConsent: true });

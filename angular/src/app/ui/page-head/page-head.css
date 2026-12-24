@@ -241,8 +241,13 @@ tk-page-head .create > tk-icon {
     grid-column: 1;
   }
 
-  tk-page-head.compact > .head-bar > .head-small {
+  tk-page-head:is(.compact, .title-in-bar) > .head-bar > .head-small {
     opacity: 1;
+  }
+
+  tk-page-head.head.title-in-bar {
+    gap: 0;
+    padding-top: var(--tk-head-room);
   }
 
   tk-page-head > .head-bar > .head-tools {
@@ -306,6 +311,10 @@ tk-page-head .create > tk-icon {
   tk-page-head > .head-titles > .head-line > h1 {
     min-height: var(--tk-headbar);
     align-content: center;
+  }
+
+  tk-page-head > .head-titles > .head-line > h1.tk-sr-only {
+    min-height: 0;
   }
 
   tk-page-head > [headExtra] {

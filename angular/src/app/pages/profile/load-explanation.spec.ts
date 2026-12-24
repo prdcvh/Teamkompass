@@ -162,16 +162,15 @@ describe('LoadExplanationCard', () => {
     expect(view.steps[0]).toContain('Die markierte Größenmessung prüfen');
   });
 
-  it('bei Wachstum: Knopf springt zum Verlauf „Wachstum, Belastung und Befinden“ und setzt den Fokus dorthin', () => {
-    const target = document.createElement('h2');
-    target.id = 'gl-title';
-    document.body.appendChild(target);
+  // Den Sprung selbst (andere Ansicht, Fokus) prüft profile-navigation.spec.ts.
+  it('bei Wachstum: Knopf fordert den Verlauf „Wachstum, Belastung und Befinden“ an', () => {
     const base = riskOf([...normalWeeks, entry(1), entry(4)]);
-    const { element } = render({ ...base, signals: [{ key: 'growth', label: 'Wachstumsschub', role: 'hint', basis: '' }] });
+    const { element, fixture } = render({ ...base, signals: [{ key: 'growth', label: 'Wachstumsschub', role: 'hint', basis: '' }] });
+    const requested = vi.fn();
+    fixture.componentInstance.growthRequested.subscribe(requested);
     const button = element.querySelector<HTMLButtonElement>('[data-test="lx-growth-link"]');
     expect(button?.textContent).toContain('Wachstum, Belastung und Befinden');
     button?.click();
-    expect(document.activeElement).toBe(target);
-    target.remove();
+    expect(requested).toHaveBeenCalledOnce();
   });
 });

@@ -106,3 +106,9 @@ export function planFromDoc(id: string, data: Readonly<Record<string, unknown>>,
 export function docFromPlan(plan: DevelopmentPlan): Record<string, unknown> {
   return { ...plan };
 }
+
+/** Woran gerade gearbeitet wird: der offene Förderplan mit dem nächsten Zieldatum, ohne Datum der jüngste (SCRUM-326). */
+export function nextPlan(plans: readonly DevelopmentPlan[]): DevelopmentPlan | null {
+  const open = plans.filter((plan) => plan.status !== 'Erreicht');
+  return open.sort((a, b) => (a.dueDate || '9999').localeCompare(b.dueDate || '9999') || b.createdAt.localeCompare(a.createdAt)).at(0) ?? null;
+}

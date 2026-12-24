@@ -8,6 +8,7 @@ import { RatingScaleService } from '../../core/ratings/rating-scale.service';
 import { CurrentTeam } from '../../core/team/current-team.service';
 import { TeamService } from '../../core/team/team.service';
 import { Card } from '../../ui/card/card';
+import { InfoButton } from '../../ui/info-button/info-button';
 import { SectionHead } from '../../ui/section-head/section-head';
 
 /**
@@ -18,17 +19,23 @@ import { SectionHead } from '../../ui/section-head/section-head';
  */
 @Component({
   selector: 'tk-cohort-card',
-  imports: [Card, SectionHead],
+  imports: [Card, InfoButton, SectionHead],
   template: `
     @if (view(); as v) {
       <tk-card [class.tk-compact]="!v.grade && !v.attendance">
         <section class="panel" data-testid="cohort" aria-labelledby="cohort-title">
-          <tk-section-head [heading]="'Im Jahrgang ' + v.birthYear + ' im Verein'" headingId="cohort-title" [status]="v.grade || v.attendance ? '' : 'Noch keine Vergleichswerte · nur für Trainer sichtbar'" />
+          <tk-section-head [heading]="'Im Jahrgang ' + v.birthYear + ' im Verein'" headingId="cohort-title" [status]="v.grade || v.attendance ? '' : 'Noch keine Vergleichswerte · nur für Trainer sichtbar'">
+            @if (v.grade || v.attendance) {
+              <!-- Womit verglichen wird: auf Abruf (SCRUM-326); die Einschränkung unten bleibt sichtbar. -->
+              <tk-info topic="Womit wird verglichen?" data-testid="cohort-basis">
+                <p>
+                  Verglichen mit {{ v.others }} {{ v.others === 1 ? 'anderem Spieler' : 'anderen Spielern' }} des Jahrgangs aus
+                  {{ v.teams }} {{ v.teams === 1 ? 'Team' : 'Teams' }} deines Vereins ({{ v.otherTeamPlayers }} aus anderen Teams).
+                </p>
+              </tk-info>
+            }
+          </tk-section-head>
           @if (v.grade || v.attendance) {
-          <p class="muted">
-            Verglichen mit {{ v.others }} {{ v.others === 1 ? 'anderem Spieler' : 'anderen Spielern' }} des Jahrgangs aus
-            {{ v.teams }} {{ v.teams === 1 ? 'Team' : 'Teams' }} deines Vereins ({{ v.otherTeamPlayers }} aus anderen Teams). Nur für Trainer sichtbar.
-          </p>
           <dl class="facts">
             <div>
               <dt>Notenschnitt</dt>
@@ -53,7 +60,7 @@ import { SectionHead } from '../../ui/section-head/section-head';
               }
             </div>
           </dl>
-          <p class="muted">Noten vergibt jedes Trainerteam selbst – der Vergleich zeigt eine Richtung, keine genaue Rangfolge.</p>
+          <p class="muted">Noten vergibt jedes Trainerteam selbst – der Vergleich zeigt eine Richtung, keine genaue Rangfolge. Nur für Trainer sichtbar.</p>
           }
         </section>
       </tk-card>

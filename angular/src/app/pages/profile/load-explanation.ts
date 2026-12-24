@@ -1,5 +1,4 @@
-import { DOCUMENT } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { loadSplitText, loadWeekLabel } from '../../core/analysis/extra-sessions';
 import {
@@ -116,7 +115,7 @@ const GAP_ORDER: readonly LoadCoverageIssueKey[] = ['none', 'gaps', 'stale', 'hi
               <a tkButton size="sm" variant="neutral" class="risk-backfill" data-test="risk-backfill" [routerLink]="['/events', x.backfillId]" (click)="openAttendance(x.backfillId)">Anwesenheit nachtragen</a>
             }
             @if (x.full.growth) {
-              <button type="button" class="lx-link" data-test="lx-growth-link" (click)="showGrowth()">Zum Verlauf „Wachstum, Belastung und Befinden“</button>
+              <button type="button" class="lx-link" data-test="lx-growth-link" (click)="growthRequested.emit()">Zum Verlauf „Wachstum, Belastung und Befinden“</button>
             }
           </div>
           <small class="risk-disclaimer" data-test="risk-disclaimer">Hinweis zur Trainingssteuerung – keine Verletzungswahrscheinlichkeit und keine Einsatzfreigabe.</small>
@@ -132,7 +131,8 @@ export class LoadExplanationCard {
   readonly trainer = input(true);
   /** Jüngster Termin ohne eingetragene Anwesenheit (`latestUnrecorded`), Ziel des Knopfs zum Nachtragen. */
   readonly openEventId = input<string | null>(null);
-  private readonly document = inject(DOCUMENT);
+  /** Weg zum vorhandenen Verlauf „Wachstum, Belastung und Befinden“ (SCRUM-257) statt ihn hier zu wiederholen. */
+  readonly growthRequested = output<void>();
   private readonly eventAreas = inject(EventAreaMemory);
 
   protected readonly view = computed(() => {
@@ -172,14 +172,5 @@ export class LoadExplanationCard {
   /** Der Link führt zu einem vergangenen Termin; gesucht ist dort die Anwesenheit, nicht die vorgewählte Bewertung. */
   protected openAttendance(eventId: string): void {
     this.eventAreas.remember(eventId, 'attendance');
-  }
-
-  /** Springt zum vorhandenen Verlauf „Wachstum, Belastung und Befinden“ (SCRUM-257) statt ihn hier zu wiederholen. */
-  protected showGrowth(): void {
-    const target = this.document.getElementById('gl-title');
-    if (!target) return;
-    target.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
-    target.setAttribute('tabindex', '-1');
-    target.focus({ preventScroll: true });
   }
 }

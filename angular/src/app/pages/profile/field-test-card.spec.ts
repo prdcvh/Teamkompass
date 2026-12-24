@@ -1,4 +1,4 @@
-import { qa, q, renderProfileExtras, settle, text } from './testing/profile-fixture';
+import { qa, q, renderProfileExtras, settle, showView, text } from './testing/profile-fixture';
 import { visibleText } from '../../core/testing/visible-text';
 
 const sprint = (id: string, date: string, method: string, attempts: { n: number; value: number | null; valid: boolean }[]) => ({
@@ -30,7 +30,7 @@ describe('Profil: Feldtests (SCRUM-263)', () => {
   };
 
   it('zeigt Ergebnis, Regel, Rohwerte, Methode und warnt bei anderer Messmethode', async () => {
-    const { fixture } = await renderProfileExtras('trainer', setup);
+    const { fixture } = await renderProfileExtras('trainer', setup, 'feldtests');
     await settle(fixture);
     const card = text(q(fixture, 'tk-field-test-card'));
     expect(card).toContain('10-m-Sprint');
@@ -47,12 +47,21 @@ describe('Profil: Feldtests (SCRUM-263)', () => {
     expect(card).toContain('Unbekannter Test „beep-test“');
     expect(card).toContain('1.: 7,5');
     expect(card).toContain('Methode: pfeife');
+    // Je Test steht das neueste Ergebnis sofort da, ältere auf Tippen (SCRUM-326).
+    const older = q(fixture, '[data-protocol="sprint-10"] [data-testid="field-test-older"]')!;
+    expect(text(older.querySelector('button.toggle'))).toBe('Ältere Ergebnisse 1');
+    expect(text(older)).toContain('01.09.2026: 1,95 s');
+    const shown = visibleText(q(fixture, 'tk-field-test-card')!);
+    expect(shown).toContain('20.11.2026: 1,85 s');
+    expect(shown).toContain('Achtung: Andere Messmethode');
+    expect(shown).not.toContain('01.09.2026: 1,95 s');
     // Feldtests erscheinen nicht als Größe/Gewicht-Messung.
-    expect(qa(fixture, 'tk-profile-extras button').filter((entry) => entry.getAttribute('aria-label')?.startsWith('Messung löschen'))).toHaveLength(2);
+    await showView(fixture, 'messwerte');
+    expect(qa(fixture, 'tk-profile-extras tk-record-rows .tk-row').map((entry) => entry.getAttribute('data-id'))).toEqual(['me2', 'me1']);
   });
 
   it('Trainer löscht ein Ergebnis erst nach Bestätigung', async () => {
-    const { fixture, firebase } = await renderProfileExtras('trainer', setup);
+    const { fixture, firebase } = await renderProfileExtras('trainer', setup, 'feldtests');
     await settle(fixture);
     qa<HTMLButtonElement>(fixture, 'tk-field-test-card button').find((entry) => entry.getAttribute('aria-label') === 'Feldtest löschen: 10-m-Sprint vom 01.09.2026')!.click();
     await settle(fixture);
@@ -63,7 +72,7 @@ describe('Profil: Feldtests (SCRUM-263)', () => {
   });
 
   it('Medizin liest mit (wie Messwerte), kann aber nichts löschen', async () => {
-    const { fixture } = await renderProfileExtras('physio', setup);
+    const { fixture } = await renderProfileExtras('physio', setup, 'feldtests');
     await settle(fixture);
     expect(text(q(fixture, 'tk-field-test-card'))).toContain('20.11.2026: 1,85 s');
     expect(qa(fixture, 'tk-field-test-card button')).toHaveLength(0);
@@ -83,7 +92,7 @@ describe('Profil: Feldtests (SCRUM-263)', () => {
   };
 
   it('Trainer: Vergleich im Team mit z-Wert, Index, n, Filtern und Regel-Version; kein Perzentil unter 10 Spielern (SCRUM-264)', async () => {
-    const { fixture } = await renderProfileExtras('trainer', withTeam);
+    const { fixture } = await renderProfileExtras('trainer', withTeam, 'feldtests');
     await vi.waitFor(async () => {
       await settle(fixture);
       expect(text(q(fixture, '[data-testid="field-test-reference"]'))).toContain('n = 5');
@@ -92,7 +101,13 @@ describe('Profil: Feldtests (SCRUM-263)', () => {
     // 1,85 s ist die schnellste Zeit → positiver z-Wert (umgepolt), Index über 50.
     expect(reference).toMatch(/Abstand zum Schnitt \(z-Wert\) ?\+1,\d – positiv heißt besser als der Schnitt/);
     expect(reference).toMatch(/Index \(50 = Schnitt der Gruppe, kein Rang\) ?6/);
-    // Mit wem verglichen wird und was fehlt, steht ohne Aufklappen da (SCRUM-339).
+    // Der Vergleich ist im Profil zugeklappt (SCRUM-326). Offen steht dabei, mit wem verglichen wird und was fehlt (SCRUM-339).
+    const compare = [...q(fixture, '[data-protocol="sprint-10"]')!.querySelectorAll<HTMLButtonElement>('button.toggle')].find((entry) => text(entry).startsWith('Vergleich im Team'))!;
+    expect(compare.getAttribute('aria-expanded')).toBe('false');
+    expect(visibleText(q(fixture, 'tk-field-test-card')!)).not.toContain('Abstand zum Schnitt');
+    compare.click();
+    await settle(fixture);
+    expect(visibleText(q(fixture, 'tk-field-test-card')!)).toContain('Verglichen mit dem eigenen Jahrgang');
     const shown = visibleText(q(fixture, '[data-protocol="sprint-10"] [data-testid="field-test-reference"]')!);
     expect(shown).toContain('Verglichen mit dem eigenen Jahrgang, zusammen 5 Spieler. Nicht berücksichtigt: Position, Reifestatus, Leistungsniveau.');
     expect(shown).not.toContain('Regeln Version');
@@ -111,7 +126,7 @@ describe('Profil: Feldtests (SCRUM-263)', () => {
   });
 
   it('Medizin sieht keinen Vergleich im Team und lädt keine fremden Messungen (SCRUM-264)', async () => {
-    const { fixture } = await renderProfileExtras('physio', withTeam);
+    const { fixture } = await renderProfileExtras('physio', withTeam, 'feldtests');
     await settle(fixture);
     expect(text(q(fixture, 'tk-field-test-card'))).toContain('20.11.2026: 1,85 s');
     expect(q(fixture, '[data-testid="field-test-reference"]')).toBeNull();

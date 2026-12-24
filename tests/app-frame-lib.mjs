@@ -192,9 +192,10 @@ export async function checkWays(env) {
   await page.locator('app-squad .player-row').filter({ visible: true }).nth(6).click();
   await page.waitForURL('**/profile/**');
   expect(await label() === 'Kader', `Profil aus dem Kader: „${await label()}“`);
-  // Am Profil einen anderen Spieler wählen: Die Herkunft bleibt.
-  await page.locator('tk-page-head select').selectOption({ index: 2 });
-  await page.waitForTimeout(200);
+  // Am Profil mit den Pfeilen im Kopf zum nächsten Spieler (SCRUM-326): Die Herkunft bleibt.
+  const player = await page.locator('.hero-title').textContent();
+  await page.locator('tk-profile-hero .next').click();
+  await page.waitForFunction((before) => document.querySelector('.hero-title').textContent !== before, player);
   expect(await label() === 'Kader', `nach Spielerwechsel: „${await label()}“`);
   await page.locator('.back').click();
   await page.waitForURL('**/kader');

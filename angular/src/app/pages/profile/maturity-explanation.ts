@@ -119,7 +119,7 @@ export const MATURITY_HELP_LINES: readonly string[] = [
       <tk-empty class="maturity-missing" tone="missing" data-test="maturity-missing" [text]="'Kein Wert berechnet – es fehlt: ' + assessment().causes.join(', ')">
         <tk-info topic="Warum gibt es keinen Wert?">
           <p>Der Anteil an der geschätzten Erwachsenengröße wird erst berechnet, wenn alle Angaben vorliegen. Für einen Wert fehlt noch: {{ assessment().causes.join(', ') }}.</p>
-          <p>Die Wachstumskurve oben ist davon unabhängig nutzbar.</p>
+          <p>Die Wachstumsgeschwindigkeit ist davon unabhängig nutzbar.</p>
         </tk-info>
       </tk-empty>
     }
@@ -172,9 +172,9 @@ export const MATURITY_HELP_LINES: readonly string[] = [
 
     <!-- Grenze sichtbar, Begründung hinter „?“ (SCRUM-451). -->
     <div class="muted maturity-phv" data-test="maturity-phv">
-      <span><strong>Wachstumsspitze (vor / um / nach):</strong> ordnet die App nicht automatisch ein – Anhaltspunkt ist die Wachstumskurve oben.</span>
+      <span><strong>Wachstumsspitze (vor / um / nach):</strong> ordnet die App nicht automatisch ein – Anhaltspunkt ist die Wachstumsgeschwindigkeit.</span>
       <tk-info topic="Warum keine Einordnung zur Wachstumsspitze?">
-        <p>Ob ein Spieler vor, um oder nach seiner Wachstumsspitze steht, ordnet die App nicht automatisch ein – dafür gibt es keine geprüfte Regel. Anhaltspunkt ist die Wachstumskurve oben.</p>
+        <p>Ob ein Spieler vor, um oder nach seiner Wachstumsspitze steht, ordnet die App nicht automatisch ein – dafür gibt es keine geprüfte Regel. Anhaltspunkt ist die Wachstumsgeschwindigkeit.</p>
         <p>Das ist eine andere Frage als die Einordnung oben, die nur den Anteil an der geschätzten Erwachsenengröße mit der Mannschaft vergleicht. Ein Zusatzmodell mit Sitzhöhe (Moore) ist nicht freigegeben.</p>
       </tk-info>
     </div>

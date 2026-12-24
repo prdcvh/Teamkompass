@@ -1,11 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { formatDate } from '../../core/events/event';
 import { HEALTH_HIDDEN_TEXT } from '../../core/player/consent';
 import { todayIso } from '../../core/shared/dates';
 import { type Absence, absencePeriodText, absenceTitle, isInjuryAbsence } from '../../core/records/absence';
-import { type Measurement, REVIEW_REASON_MAX, measurementQuality, measurementText, readingsText } from '../../core/records/measurement';
-import { FLAG_TEXT, QUALITY_TEXT, decimalAgeAt, decimalText, legLengthCm } from '../../core/records/measurement-protocol';
+import { type Measurement, REVIEW_REASON_MAX, measurementQuality, measurementText } from '../../core/records/measurement';
+import { FLAG_TEXT } from '../../core/records/measurement-protocol';
 import { measurementChart } from '../../core/records/measurement-chart';
 import type { DevelopmentPlan } from '../../core/records/plan';
 import { AbsencesService } from '../../core/records/absences.service';
@@ -19,6 +19,8 @@ import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { ChartLabels } from '../../ui/chart-labels/chart-labels';
 import { Dialog } from '../../ui/dialog/dialog';
+import { Disclosure } from '../../ui/disclosure/disclosure';
+import type { MenuItem } from '../../ui/menu/menu';
 import { SectionHead, type SectionStatusKind } from '../../ui/section-head/section-head';
 import { AbsenceDialog } from './absence-dialog';
 import { FieldTestCard } from './field-test-card';
@@ -26,8 +28,11 @@ import { GrowthVelocityCard } from './growth-velocity-card';
 import { MaturityCard } from './maturity-card';
 import { MeasurementDialog } from './measurement-dialog';
 import { PlanDialog } from './plan-dialog';
+import { absenceRow, changeText, measurementDetails, measurementMeta, measurementRow, planRow, reviewText } from './record-row-texts';
+import { type RecordRow, RecordRows } from './record-rows';
 
 type Kind = 'plan' | 'absence' | 'measurement';
+type Section = 'plans' | 'absences' | 'measurements' | 'fieldTests' | 'velocity' | 'reife';
 interface Deleting {
   readonly kind: Kind;
   readonly id: string;
@@ -37,7 +42,7 @@ interface Deleting {
 /** Zusatzdaten im Profil: Förderpläne, Abwesenheiten/Verletzungen, Messwerte (mit Verlaufsdiagramm) und Reife-Kompass. */
 @Component({
   selector: 'tk-profile-extras',
-  imports: [FormsModule, Button, Card, Dialog, PlanDialog, AbsenceDialog, MeasurementDialog, MaturityCard, GrowthVelocityCard, FieldTestCard, SectionHead, ChartLabels],
+  imports: [FormsModule, Button, Card, Dialog, Disclosure, RecordRows, PlanDialog, AbsenceDialog, MeasurementDialog, MaturityCard, GrowthVelocityCard, FieldTestCard, SectionHead, ChartLabels],
   templateUrl: './profile-extras.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -55,8 +60,6 @@ export class ProfileExtras {
   readonly editable = input(true);
   /** Förderpläne anzeigen (die medizinische Rolle darf sie nicht lesen). */
   readonly showPlans = input(true);
-  /** Warntext bei widerrufener Einwilligung (leer = keine Warnung); blockiert nichts. */
-  readonly consentWarning = input('');
   /**
    * Fremder Verein ohne dokumentierte Einwilligung (SCRUM-245): Hinweistext; Abwesenheiten und Messwerte lassen sich
    * dann nicht anlegen oder ändern (die Regeln sperren es), nur löschen. Leer = keine Sperre.
@@ -64,19 +67,26 @@ export class ProfileExtras {
   readonly healthLocked = input('');
   /**
    * Welcher Teil gezeigt wird (SCRUM-403): `all` wie bisher; die Spieleransicht zeigt `plans` (Förderpläne) bei
-   * „Meine Entwicklung“ und `health` (Abwesenheiten, Messwerte) eingeklappt im „Rückblick“.
+   * „Meine Entwicklung“ und `health` (alles andere) eingeklappt im „Rückblick“; das Trainerprofil zeigt je Unteransicht
+   * genau einen Abschnitt (SCRUM-326).
    */
-  readonly part = input<'all' | 'plans' | 'health'>('all');
+  readonly part = input<'all' | 'health' | Section>('all');
   /** Spieler/Eltern bei widerrufener Einwilligung: Abwesenheiten und Messwerte sind ausgeblendet (SCRUM-245). */
   readonly healthHidden = input(false);
 
-  protected readonly plansShown = computed(() => this.showPlans() && this.part() !== 'health');
+  /** „Zur Einwilligung“ getippt: Der Aufrufer öffnet die Stelle, sie steht nicht mehr auf derselben Ansicht. */
+  readonly consentRequested = output<void>();
+
+  protected readonly plansShown = computed(() => this.showPlans() && ['all', 'plans'].includes(this.part()));
   protected readonly healthShown = computed(() => this.part() !== 'plans');
+  protected shows(section: Section): boolean {
+    return ['all', 'health', section].includes(this.part());
+  }
   protected readonly loadingText = computed(() => {
     const part = this.part();
     if (part === 'plans') return 'Förderpläne werden geladen …';
-    if (part === 'health' || !this.showPlans()) return 'Abwesenheiten und Messwerte werden geladen …';
-    return 'Förderpläne, Abwesenheiten und Messwerte werden geladen …';
+    if (part === 'all' && this.showPlans()) return 'Förderpläne, Abwesenheiten und Messwerte werden geladen …';
+    return 'Abwesenheiten und Messwerte werden geladen …';
   });
   protected readonly plans = computed(() => [...this.records.plans()].sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
   protected readonly absences = computed(() => [...this.records.absences()].sort((a, b) => b.from.localeCompare(a.from)));
@@ -115,7 +125,6 @@ export class ProfileExtras {
   protected absenceTitle = absenceTitle;
   protected absencePeriodText = absencePeriodText;
   protected measurementText = measurementText;
-  protected readonly qualityText = QUALITY_TEXT;
   protected readonly flagText = FLAG_TEXT;
   protected quality = measurementQuality;
 
@@ -131,13 +140,11 @@ export class ProfileExtras {
     return measurementQuality(measurement) === 'flagged';
   }
 
-  /** „Geprüft am 27.11.2026 von Name: Begründung“. */
-  protected reviewText(measurement: Measurement): string {
-    const review = measurement.review;
-    if (!review) return '';
-    const at = new Date(review.at);
-    const day = Number.isNaN(at.getTime()) ? review.at : formatDate(`${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`);
-    return `Geprüft am ${day}${review.by ? ` von ${review.by}` : ''}${review.reason ? `: ${review.reason}` : ''}`;
+  protected reviewText = reviewText;
+  protected measurementMeta = measurementMeta;
+  protected changeText = changeText;
+  protected measurementDetails(measurement: Measurement): string[] {
+    return measurementDetails(measurement, this.measurementsService.birthdate());
   }
 
   protected askReview(measurement: Measurement): void {
@@ -173,39 +180,6 @@ export class ProfileExtras {
     }
   }
 
-  /** Zeile unter den Werten: Qualität, Uhrzeit, Messstation. */
-  protected measurementMeta(measurement: Measurement): string {
-    return [QUALITY_TEXT[measurementQuality(measurement)], measurement.time ? `${measurement.time} Uhr` : '', measurement.station ?? ''].filter(Boolean).join(' · ');
-  }
-
-  /** Einzelmessungen, Sitzhöhe, Beinlänge und Alter am Messtag (nur Trainer/Medizin). */
-  protected measurementDetails(measurement: Measurement): string[] {
-    const lines: string[] = [];
-    if (measurement.heightReadings?.length) lines.push(`Größe gemessen: ${readingsText(measurement.heightReadings)} cm`);
-    if (measurement.weightReadings?.length) lines.push(`Gewicht gemessen: ${readingsText(measurement.weightReadings)} kg`);
-    if (measurement.sittingHeight) {
-      const raw = readingsText(measurement.sittingReadings);
-      const box = measurement.sittingBoxCm ? ` (abgelesen ${raw} cm, Sitzkasten ${decimalText(measurement.sittingBoxCm)} cm abgezogen)` : raw ? ` (gemessen ${raw} cm)` : '';
-      lines.push(`Sitzhöhe: ${decimalText(measurement.sittingHeight)} cm${box}`);
-      const spread = measurement.flags?.some((flag) => flag === 'height-spread' || flag === 'sitting-spread');
-      const leg = spread ? null : legLengthCm(measurement.height, measurement.sittingHeight);
-      if (leg !== null) lines.push(`Beinlänge: ${decimalText(leg)} cm`);
-    }
-    const age = decimalAgeAt(this.measurementsService.birthdate(), measurement.date);
-    if (age !== null) lines.push(`Alter am Messtag: ${decimalText(age)} Jahre`);
-    return lines;
-  }
-
-  /** Änderungsprotokoll: wann, warum, was vorher galt. */
-  protected changeText(change: NonNullable<Measurement['changes']>[number]): string {
-    const at = new Date(change.at);
-    const when = Number.isNaN(at.getTime())
-      ? change.at
-      : `${String(at.getDate()).padStart(2, '0')}.${String(at.getMonth() + 1).padStart(2, '0')}.${at.getFullYear()} ${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`;
-    const before = measurementText({ id: '', date: '', height: change.before.height, weight: change.before.weight });
-    const sitting = change.before.sittingHeight ? ` · Sitzhöhe ${decimalText(change.before.sittingHeight)} cm` : '';
-    return `Geändert am ${when}: ${change.reason} (vorher ${before}${sitting})`;
-  }
   protected isInjury = isInjuryAbsence;
 
   protected reflectionText(plan: DevelopmentPlan): string {
@@ -231,6 +205,47 @@ export class ProfileExtras {
 
   protected planTone(plan: DevelopmentPlan): string {
     return plan.status === 'Erreicht' ? 'success' : plan.status === 'In Arbeit' ? 'warning' : '';
+  }
+
+  // Zeilen für den Trainer (SCRUM-326): Tippen bearbeitet, Löschen steht hinter Wischen oder „…“.
+  protected readonly planRows = computed<RecordRow[]>(() => this.plans().map((plan) => ({ ...planRow(plan), actions: [this.deletion('plan', plan.id, `„${plan.focus}“ (Förderplan)`)] })));
+  protected readonly absenceRows = computed<RecordRow[]>(() =>
+    this.absences().map((absence) => ({ ...absenceRow(absence), actions: [this.deletion('absence', absence.id, `„${absenceTitle(absence)}“`)] })),
+  );
+  protected readonly measurementRows = computed<RecordRow[]>(() =>
+    this.measurementsNewestFirst().map((entry) => ({
+      ...measurementRow(entry),
+      actions: [...this.reviewActions(entry), this.deletion('measurement', entry.id, `die Messung vom ${formatDate(entry.date)}`)],
+    })),
+  );
+  /** Messungen mit Einzelwerten oder Änderungen für „Einzelwerte und Änderungen“. */
+  protected readonly measurementExtras = computed(() =>
+    this.measurementsNewestFirst()
+      .map((entry) => ({ id: entry.id, date: formatDate(entry.date), lines: [...this.measurementDetails(entry), ...(entry.changes ?? []).map(changeText)] }))
+      .filter((entry) => entry.lines.length > 0),
+  );
+
+  private deletion(kind: Kind, id: string, text: string): MenuItem {
+    return { label: 'Löschen', icon: 'trash', danger: true, run: () => this.askDelete(kind, id, text) };
+  }
+
+  private reviewActions(measurement: Measurement): MenuItem[] {
+    if (!this.canReview()) return [];
+    if (this.isFlagged(measurement)) return [{ label: 'Messung stimmt', icon: 'check', run: () => this.askReview(measurement) }];
+    if (measurement.review && measurement.quality === 'flagged') return [{ label: 'Bestätigung zurücknehmen', icon: 'repeat', disabled: this.reviewBusy(), run: () => void this.withdrawReview(measurement) }];
+    return [];
+  }
+
+  protected editPlan(id: string): void {
+    this.openPlan(this.plans().find((plan) => plan.id === id) ?? null);
+  }
+
+  protected editAbsence(id: string): void {
+    this.openAbsence(this.absences().find((absence) => absence.id === id) ?? null);
+  }
+
+  protected editMeasurement(id: string): void {
+    this.openMeasurement(this.measurementsNewestFirst().find((measurement) => measurement.id === id) ?? null);
   }
 
   protected openPlan(plan: DevelopmentPlan | null): void {
@@ -283,13 +298,6 @@ export class ProfileExtras {
     } finally {
       this.deleteBusy.set(false);
     }
-  }
-
-  /** Springt zum Abschnitt „Einwilligung“ im Profil. */
-  protected showConsent(): void {
-    const target = document.getElementById('einwilligung');
-    target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    target?.focus({ preventScroll: true });
   }
 
   protected get syncFailed(): boolean {

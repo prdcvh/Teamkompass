@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { SessionService } from '../../core/auth/session.service';
 import type { FakeFirebase } from '../../core/testing/fake-firebase';
-import { q, qa, renderProfile, settle, text, typeInto } from './testing/profile-fixture';
+import { q, qa, renderProfile, settle, showView, text, typeInto } from './testing/profile-fixture';
 
 /** Beobachtungen mit Verhaltensankern im Trainerprofil (SCRUM-268). */
 describe('Profil: Beobachtungen mit Verhaltensankern', () => {
@@ -29,16 +29,17 @@ describe('Profil: Beobachtungen mit Verhaltensankern', () => {
   };
 
   it('zeigt alle Kriterien; ohne Beobachtung „noch nicht beobachtet“; Eventnoten als historisch/unkalibriert gekennzeichnet', async () => {
-    const { fixture } = await renderProfile({ setup: legacyOnly });
+    const { fixture } = await renderProfile({ view: 'beobachtungen', setup: legacyOnly });
     const panel = await card(fixture);
     expect(qa(fixture, '[data-testid^="criterion-"]')).toHaveLength(4);
     expect(text(panel)).toContain('Noch nicht beobachtet');
     expect(text(panel)).toContain('keine feste Eigenschaft, keine Diagnose');
+    await showView(fixture, 'entwicklung');
     expect(text(q(fixture, '[data-testid="grades-uncalibrated"]'))).toContain('historisch/unkalibriert');
   });
 
   it('zwei widersprüchliche Trainerurteile bleiben nebeneinander sichtbar, ohne eindeutige Zahl', async () => {
-    const { fixture } = await renderProfile({ setup: seed({ a: doc({ value: 1 }), b: doc({ value: 4, by: 'Trainer B', byUid: 'b' }) }) });
+    const { fixture } = await renderProfile({ view: 'beobachtungen', setup: seed({ a: doc({ value: 1 }), b: doc({ value: 4, by: 'Trainer B', byUid: 'b' }) }) });
     await card(fixture);
     const row = q(fixture, '[data-testid="criterion-afterMistake"]')!;
     expect(row.getAttribute('data-quality')).toBe('conflicting');
@@ -51,7 +52,7 @@ describe('Profil: Beobachtungen mit Verhaltensankern', () => {
   });
 
   it('wenige Gelegenheiten erscheinen ausdrücklich als unsicher, mit Zeitraum, Quelle und Beleg', async () => {
-    const { fixture } = await renderProfile({ setup: seed({ a: doc({ opportunities: 2, eventId: 'e2', evidence: 'Nach dem 0:1 sofort angetrieben', periodFrom: '2026-09-01' }) }) });
+    const { fixture } = await renderProfile({ view: 'beobachtungen', setup: seed({ a: doc({ opportunities: 2, eventId: 'e2', evidence: 'Nach dem 0:1 sofort angetrieben', periodFrom: '2026-09-01' }) }) });
     await card(fixture);
     const row = text(q(fixture, '[data-testid="criterion-afterMistake"]'));
     expect(row).toContain('Begrenzte Daten – unsicher');
@@ -64,7 +65,7 @@ describe('Profil: Beobachtungen mit Verhaltensankern', () => {
   });
 
   it('Altdaten ohne Beleg bleiben lesbar und sind als historisch/unkalibriert gekennzeichnet', async () => {
-    const { fixture } = await renderProfile({ setup: seed({ alt: { criterionId: 'learning', value: 2, date: '2025-04-01', by: 'Früherer Trainer' } }) });
+    const { fixture } = await renderProfile({ view: 'beobachtungen', setup: seed({ alt: { criterionId: 'learning', value: 2, date: '2025-04-01', by: 'Früherer Trainer' } }) });
     await card(fixture);
     const legacy = q(fixture, '[data-testid="behavior-legacy"]')!;
     expect(text(legacy.querySelector('button.toggle'))).toBe('Historisch / unkalibriert 1');
@@ -74,7 +75,7 @@ describe('Profil: Beobachtungen mit Verhaltensankern', () => {
   });
 
   it('Beobachtung eintragen: Anker wählen, Zeitraum und Gelegenheiten; gespeichert mit Datum, Quelle und eigenem Konto', async () => {
-    const { fixture, firebase } = await renderProfile({ setup: legacyOnly });
+    const { fixture, firebase } = await renderProfile({ view: 'beobachtungen', setup: legacyOnly });
     TestBed.inject(SessionService).displayName.set('Pascal Trainer');
     await card(fixture);
     const add = qa<HTMLButtonElement>(fixture, '[data-testid="criterion-communication"] button').find((button) => text(button).startsWith('Eintragen'))!;
@@ -111,7 +112,7 @@ describe('Profil: Beobachtungen mit Verhaltensankern', () => {
 
   // SCRUM-491 (Vorgänger SCRUM-408): Passt der gewählte Termin nicht mehr zum Zeitraum, muss die Anzeige zum gespeicherten Wert passen.
   const chooseEventInDialog = async () => {
-    const rendered = await renderProfile({ setup: legacyOnly });
+    const rendered = await renderProfile({ view: 'beobachtungen', setup: legacyOnly });
     const { fixture } = rendered;
     await card(fixture);
     const open = async () => {
@@ -195,7 +196,7 @@ describe('Profil: Beobachtungen mit Verhaltensankern', () => {
   });
 
   it('Einträge lassen sich nach Rückfrage löschen', async () => {
-    const { fixture, firebase } = await renderProfile({ setup: seed({ a: doc() }) });
+    const { fixture, firebase } = await renderProfile({ view: 'beobachtungen', setup: seed({ a: doc() }) });
     await card(fixture);
     const fold = q(fixture, '[data-testid="behavior-history"]')!;
     const ask = [...fold.querySelectorAll<HTMLButtonElement>('button')].find((button) => text(button) === 'Löschen')!;
@@ -209,7 +210,7 @@ describe('Profil: Beobachtungen mit Verhaltensankern', () => {
   });
 
   it('bei widerrufener Einwilligung keine neuen Beobachtungen', async () => {
-    const { fixture } = await renderProfile({
+    const { fixture } = await renderProfile({ view: 'beobachtungen',
       id: 'p2', consent: 'revoked',
       setup: (firebase) => firebase.records.playerRecords.set('p2/behaviorObservations', new Map([['alt', { criterionId: 'learning', value: 2, date: '2025-04-01', by: 'Früherer Trainer' }]])),
     });
@@ -220,7 +221,7 @@ describe('Profil: Beobachtungen mit Verhaltensankern', () => {
   });
 
   it('ohne Trainerrolle wird nichts geladen und nichts gezeigt', async () => {
-    const { fixture, firebase } = await renderProfile({ setup: legacyOnly });
+    const { fixture, firebase } = await renderProfile({ view: 'beobachtungen', setup: legacyOnly });
     TestBed.inject(SessionService).role.set('physio');
     await settle(fixture);
     expect(q(fixture, '[data-testid="behavior-observations"]')).toBeNull();

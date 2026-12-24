@@ -1,0 +1,7 @@
+/* Globale Styles von <tk-view-rows> (SCRUM-326): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+/* Namen der Unteransichten sind lang („Beobachtungen mit Verhaltensankern“) und stehen vollständig da. */
+tk-view-rows .tk-row > .text > .label {
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  white-space: normal;
+}

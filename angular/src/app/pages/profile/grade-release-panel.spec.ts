@@ -4,7 +4,7 @@ describe('Profil: Bewertung veröffentlichen (SCRUM-115)', () => {
   const panel = (fixture: { nativeElement: unknown }) => text(q(fixture, 'tk-grade-release-panel'));
 
   it('zeigt „nicht veröffentlicht“ und veröffentlicht unbefristet bis jetzt', async () => {
-    const { fixture, firebase } = await renderProfile({ id: 'p1' });
+    const { fixture, firebase } = await renderProfile({ view: 'verwaltung', id: 'p1' });
     await vi.waitFor(() => {
       fixture.detectChanges();
       expect(panel(fixture)).toContain('Noten sind nicht veröffentlicht.');
@@ -23,7 +23,7 @@ describe('Profil: Bewertung veröffentlichen (SCRUM-115)', () => {
   });
 
   it('Dauer in Tagen wie bei Einladungscodes; ungültige Eingabe wird abgewiesen', async () => {
-    const { fixture, firebase } = await renderProfile({ id: 'p1' });
+    const { fixture, firebase } = await renderProfile({ view: 'verwaltung', id: 'p1' });
     await settle(fixture);
     clickByText(fixture, 'tk-grade-release-panel .release .actions button', 'Bewertung veröffentlichen');
     await settle(fixture);
@@ -46,7 +46,7 @@ describe('Profil: Bewertung veröffentlichen (SCRUM-115)', () => {
   });
 
   it('Freigabe zurücknehmen erst nach Rückfrage', async () => {
-    const { fixture, firebase } = await renderProfile({
+    const { fixture, firebase } = await renderProfile({ view: 'verwaltung',
       id: 'p1',
       setup: (fb) => fb.gradeReleases.releases.set('p1', { playerId: 'p1', publishedUntil: new Date(), expiresAt: null, createdBy: 'uid-trainer' }),
     });
@@ -66,7 +66,7 @@ describe('Profil: Bewertung veröffentlichen (SCRUM-115)', () => {
   });
 
   it('Veröffentlichen erst, wenn die Bewertungen für die Spieleransicht eingerichtet sind', async () => {
-    const { fixture } = await renderProfile({
+    const { fixture } = await renderProfile({ view: 'verwaltung',
       id: 'p1',
       setup: (fb) => {
         fb.playerView.marker = null;

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { SessionService } from '../../core/auth/session.service';
 import type { FakeFirebase } from '../../core/testing/fake-firebase';
-import { clickByText, q, qa, renderProfile, settle, text, typeInto } from './testing/profile-fixture';
+import { clickByText, q, qa, renderProfile, settle, showView, text, typeInto } from './testing/profile-fixture';
 import { visibleText } from '../../core/testing/visible-text';
 
 /** Entwicklungsraster im Spielerprofil (SCRUM-266): getrennt von den Eventnoten, „nicht erhoben“, Index nur mit Grundlage. */
@@ -31,8 +31,9 @@ describe('Profil: Entwicklungsraster', () => {
   const domainState = (fixture: Parameters<typeof q>[0]) => Object.fromEntries(qa(fixture, '[data-testid="competence-card"] [data-domain]').map((li) => [li.getAttribute('data-domain'), text(li.querySelector('.value'))]));
 
   it('bisherige Eventnoten heißen „Eventnoten im Schnitt“ und bleiben unverändert; das Raster steht getrennt daneben', async () => {
-    const { fixture } = await renderProfile();
+    const { fixture } = await renderProfile({ view: 'entwicklung' });
     await settle(fixture);
+    expect(q(fixture, '[data-testid="competence-card"]')).toBeNull();
     expect(text(q(fixture, '[data-testid="legacy-model-note"]'))).toContain('kein Entwicklungsprofil');
     // SCRUM-268/339: Kennzeichnung der bisherigen Noten ohne Klick lesbar; die Fachwörter stehen hinter „?“.
     const grades = visibleText(q(fixture, '[data-testid="legacy-model-note"]')!.closest('tk-card')!);
@@ -41,6 +42,8 @@ describe('Profil: Entwicklungsraster', () => {
     expect(text(q(fixture, '[data-testid="grades-uncalibrated"]'))).toContain('Eventnoten (bisheriges Modell)');
     const legacy = qa(fixture, '.bars')[0];
     expect([...legacy.querySelectorAll('.bar')].map((bar) => bar.getAttribute('aria-label'))).toEqual(['Einsatz gut (2,0)', 'Fehlerquote gut (2,0)', 'Spielwirkung gut (2,0)', 'Lernfähigkeit gut (2,0)']);
+    await showView(fixture, 'raster');
+    expect(q(fixture, 'tk-event-grades-card')).toBeNull();
     // Ohne Beobachtung nur die Statuszeile, obwohl es Eventnoten gibt (keine Umrechnung, keine 0; SCRUM-482).
     expect(domainState(fixture)).toEqual({});
     expect(text(q(fixture, '[data-testid="competence-card"] .status'))).toBe('Noch keine Beobachtung · nur für Trainer sichtbar');
@@ -49,7 +52,7 @@ describe('Profil: Entwicklungsraster', () => {
   });
 
   it('beobachtete Bereiche mit Stufe und Abdeckung; nur ein Tag = Momentaufnahme', async () => {
-    const { fixture } = await renderProfile({ setup: withObservations([observation('technique.passing', 3, '2026-11-20'), observation('tactics.decision', 2, '2026-11-20')]) });
+    const { fixture } = await renderProfile({ view: 'raster', setup: withObservations([observation('technique.passing', 3, '2026-11-20'), observation('tactics.decision', 2, '2026-11-20')]) });
     await settle(fixture);
     expect(domainState(fixture)).toMatchObject({ technique: 'überwiegend „zeigt es meistens“', tactics: 'überwiegend „zeigt es manchmal“', physical: 'nicht erhoben' });
     expect(text(q(fixture, '[data-domain="technique"]'))).toContain('1 von 3 Kriterien · 1 Beobachtung(en) · zuletzt 20.11.2026');
@@ -58,7 +61,7 @@ describe('Profil: Entwicklungsraster', () => {
   });
 
   it('Gesamtindex nur mit ausreichender Abdeckung – mit Gewichten, Version und Datengrundlage', async () => {
-    const { fixture } = await renderProfile({ setup: (firebase) => { withConfig(firebase); withObservations(covered)(firebase); } });
+    const { fixture } = await renderProfile({ view: 'raster', setup: (firebase) => { withConfig(firebase); withObservations(covered)(firebase); } });
     await settle(fixture);
     const index = text(q(fixture, '[data-testid="competence-index"]'));
     expect(index).toContain('Gesamtindex (optional): 2,6 von 4');
@@ -70,7 +73,7 @@ describe('Profil: Entwicklungsraster', () => {
   });
 
   it('zu wenig Daten: „Kein Gesamtindex“ mit Grund', async () => {
-    const { fixture } = await renderProfile({ setup: (firebase) => { withConfig(firebase); withObservations(covered.filter((entry) => !entry.criterionId.startsWith('physical.')))(firebase); } });
+    const { fixture } = await renderProfile({ view: 'raster', setup: (firebase) => { withConfig(firebase); withObservations(covered.filter((entry) => !entry.criterionId.startsWith('physical.')))(firebase); } });
     await settle(fixture);
     const index = text(q(fixture, '[data-testid="competence-index"]'));
     expect(index).toContain('Kein Gesamtindex');
@@ -78,7 +81,7 @@ describe('Profil: Entwicklungsraster', () => {
   });
 
   it('Beobachtung eintragen: ein Dokument je eingestuftem Kriterium, mit Trainer, Tag und Anlass', async () => {
-    const { fixture, firebase } = await renderProfile();
+    const { fixture, firebase } = await renderProfile({ view: 'raster' });
     TestBed.inject(SessionService).displayName.set('Pascal Trainer');
     await settle(fixture);
     clickByText(fixture, '[data-testid="competence-card"] button', 'Beobachtung eintragen');
@@ -100,7 +103,7 @@ describe('Profil: Entwicklungsraster', () => {
   });
 
   it('ohne Einstufung wird nichts gespeichert', async () => {
-    const { fixture, firebase } = await renderProfile();
+    const { fixture, firebase } = await renderProfile({ view: 'raster' });
     await settle(fixture);
     clickByText(fixture, '[data-testid="competence-card"] button', 'Beobachtung eintragen');
     await settle(fixture);
@@ -111,14 +114,14 @@ describe('Profil: Entwicklungsraster', () => {
   });
 
   it('widerrufene Einwilligung: keine neue Beobachtung', async () => {
-    const { fixture } = await renderProfile({ id: 'p2', consent: 'revoked' });
+    const { fixture } = await renderProfile({ view: 'raster', id: 'p2', consent: 'revoked' });
     await settle(fixture);
     expect(q(fixture, '[data-testid="competence-add"]')).toBeNull();
     expect(text(q(fixture, '[data-testid="competence-card"]'))).toContain('Einwilligung widerrufen');
   });
 
   it('nur für Trainer', async () => {
-    const { fixture, firebase } = await renderProfile({ setup: withObservations(covered) });
+    const { fixture, firebase } = await renderProfile({ view: 'raster', setup: withObservations(covered) });
     await settle(fixture);
     expect(q(fixture, '[data-testid="competence-card"]')).not.toBeNull();
     TestBed.inject(SessionService).role.set('physio');

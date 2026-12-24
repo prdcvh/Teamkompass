@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { DEVELOPMENT_METHOD } from '../../core/profile/development';
 import type { FakeFirebase } from '../../core/testing/fake-firebase';
-import { q, qa, renderProfile, settle, text } from './testing/profile-fixture';
+import { q, qa, renderProfile, settle, showView, text } from './testing/profile-fixture';
 
 /**
  * Spielerprofil entschlackt (SCRUM-450, Teil 2 von SCRUM-426): Titel, Kennzahlen, Status und Aktionen stehen sofort da;
@@ -21,7 +21,7 @@ describe('Profil: kompakte Darstellung (SCRUM-450)', () => {
     [...(host?.querySelectorAll<HTMLButtonElement>('tk-disclosure > button.toggle') ?? [])].find((button) => text(button).startsWith(label)) ?? null;
 
   it('Veröffentlichung der Noten: Status und Sichtbarkeitsregel sichtbar, die ausführliche Regel hinter „?“', async () => {
-    const { fixture } = await renderProfile({ id: 'p1' });
+    const { fixture } = await renderProfile({ view: 'verwaltung', id: 'p1' });
     let panel: Element | null = null;
     await vi.waitFor(() => {
       fixture.detectChanges();
@@ -37,7 +37,7 @@ describe('Profil: kompakte Darstellung (SCRUM-450)', () => {
   });
 
   it('Notenverlauf: Zeitraum, Entwicklung und Hinweise sichtbar, die Berechnung hinter „?“ statt als Dauertext', async () => {
-    const { fixture } = await renderProfile({ id: 'p1' });
+    const { fixture } = await renderProfile({ view: 'leistung', id: 'p1' });
     await settle(fixture);
     const card = q(fixture, 'tk-grade-trend-card')!;
     expect(visible(card.querySelector('[data-testid="trend-range"]'))).toMatch(/^Saison.*: \d{2}\.\d{2}\.\d{4} – /);
@@ -50,7 +50,7 @@ describe('Profil: kompakte Darstellung (SCRUM-450)', () => {
   });
 
   it('Belastungsstufe: Grund, nächste Aktion und Kurz-Warnung sichtbar, alles Weitere hinter „?“ (SCRUM-512)', async () => {
-    const { fixture } = await renderProfile({ id: 'p1' });
+    const { fixture } = await renderProfile({ view: 'belastung', id: 'p1' });
     await settle(fixture);
     const risk = q(fixture, '.risk')!;
     expect(visible(risk.querySelector('[data-test="risk-disclaimer"]'))).toBe('Hinweis zur Trainingssteuerung – keine Verletzungswahrscheinlichkeit und keine Einsatzfreigabe.');
@@ -67,7 +67,7 @@ describe('Profil: kompakte Darstellung (SCRUM-450)', () => {
   });
 
   it('Entwicklungsraster: Einleitung hinter „?“, ein Kurzstatus ohne aktuelle Beobachtung, Kriterien in einer Aufklappzeile', async () => {
-    const { fixture } = await renderProfile({
+    const { fixture } = await renderProfile({ view: 'raster',
       setup: (firebase) =>
         firebase.competence.observations.set('p1', new Map([['alt', {
           playerId: 'p1', framework: 'raster-1', criterionId: 'technique.passing', value: 3, date: '2024-01-20', occasion: 'training', eventId: null,
@@ -98,7 +98,7 @@ describe('Profil: kompakte Darstellung (SCRUM-450)', () => {
   });
 
   it('Entwicklungsraster: beobachtete Kriterien mit Stufe, der Rest eines Bereichs als eine Zeile „Nicht erhoben“', async () => {
-    const { fixture } = await renderProfile({
+    const { fixture } = await renderProfile({ view: 'raster',
       setup: (firebase) =>
         firebase.competence.observations.set('p1', new Map([['o1', {
           playerId: 'p1', framework: 'raster-1', criterionId: 'technique.passing', value: 3, date: '2026-11-20', occasion: 'training', eventId: null,
@@ -117,7 +117,7 @@ describe('Profil: kompakte Darstellung (SCRUM-450)', () => {
     decision: 'good', execution: 'success', situations: [], videoUrl: '', by: 'Trainer', byUid: 'uid-trainer', createdAt: '2026-09-09T10:00:00.000Z', ...change,
   }] as const;
   const renderTactics = async (setup?: (firebase: FakeFirebase) => void) => {
-    const result = await renderProfile({ id: 'p1', setup });
+    const result = await renderProfile({ view: 'taktik', id: 'p1', setup });
     await vi.waitFor(() => {
       TestBed.tick();
       result.fixture.detectChanges();
@@ -170,7 +170,7 @@ describe('Profil: kompakte Darstellung (SCRUM-450)', () => {
   };
 
   it('Beobachtungen: ohne Einschätzung im heutigen Modell ein kompakter Leerzustand statt eines Kastens je Kriterium', async () => {
-    const { fixture } = await renderProfile({ setup: seedObservations({ alt: { criterionId: 'learning', value: 2, date: '2025-04-01', by: 'Früherer Trainer' } }) });
+    const { fixture } = await renderProfile({ view: 'beobachtungen', setup: seedObservations({ alt: { criterionId: 'learning', value: 2, date: '2025-04-01', by: 'Früherer Trainer' } }) });
     const panel = await behavior(fixture);
     expect(panel.querySelectorAll('tk-empty')).toHaveLength(1);
     expect(visible(panel.querySelector('tk-empty'))).toContain('Noch nicht beobachtet: alle 4 Kriterien');
@@ -191,7 +191,7 @@ describe('Profil: kompakte Darstellung (SCRUM-450)', () => {
   });
 
   it('Beobachtungen: beobachtete Kriterien als Karte, der Rest im Kurzstatus; Listen zugeklappt mit Anzahl', async () => {
-    const { fixture } = await renderProfile({
+    const { fixture } = await renderProfile({ view: 'beobachtungen',
       setup: seedObservations({
         a: { playerId: 'p1', framework: 'anker-1', criterionId: 'afterMistake', value: 4, date: '2026-11-20', periodFrom: '2026-10-24', periodTo: '2026-11-20', opportunities: 4, eventId: null, evidence: '', source: 'trainer', by: 'Trainer A', byUid: 'a', createdAt: '2026-11-20T19:00:00.000Z' },
         alt: { criterionId: 'learning', value: 2, date: '2025-04-01', by: 'Früherer Trainer' },
@@ -211,13 +211,14 @@ describe('Profil: kompakte Darstellung (SCRUM-450)', () => {
   });
 
   it('Beobachtungen bei widerrufener Einwilligung: Hinweis sichtbar, Kurzstatus ohne Erfassen-Knöpfe', async () => {
-    const { fixture } = await renderProfile({
+    const { fixture } = await renderProfile({ view: 'beobachtungen',
       id: 'p2', consent: 'revoked',
       setup: (firebase) => firebase.records.playerRecords.set('p2/behaviorObservations', new Map([['alt', { criterionId: 'learning', value: 2, date: '2025-04-01', by: 'Früherer Trainer' }]])),
     });
     const panel = await behavior(fixture);
     expect(visible(panel)).toContain('keine neuen Beobachtungen');
     expect(panel.querySelector('[data-testid="behavior-unobserved"] .unobserved-list button')).toBeNull();
+    await showView(fixture, 'raster');
     const competence = q(fixture, '[data-testid="competence-card"]')!;
     await vi.waitFor(() => {
       fixture.detectChanges();

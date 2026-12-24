@@ -1,107 +1,97 @@
-/* Globale Styles von <tk-competence-card>, <app-profile> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
-/* ---------- Auswertung: Diagramme, Kennzahlen, Verlauf ---------- */
-:is(tk-competence-card, app-profile) .columns {
-  display: grid;
-  grid-template-columns: 3fr 2fr;
-  gap: var(--tk-space-4);
-}
-
-:is(tk-competence-card, app-profile) .bars {
+/* Globale Styles der Balken und Verlaufslisten im Spielerprofil (SCRUM-236): Regel in angular/README.md, „Styles: global statt in
+   der Komponente“. */
+:is(tk-event-grades-card, tk-team-load-card, tk-profile-performance) .bars {
   display: grid;
   gap: var(--tk-space-3);
-  margin: 0 0 var(--tk-space-4);
+  margin: var(--tk-space-3) 0 0;
   padding: 0;
   list-style: none;
 }
 
-:is(tk-competence-card, app-profile) .bars li {
+:is(tk-event-grades-card, tk-team-load-card, tk-profile-performance) .bars > li {
   display: grid;
   gap: var(--tk-space-1);
 }
 
-:is(tk-competence-card, app-profile) .bars li > div:first-child {
+:is(tk-event-grades-card, tk-team-load-card, tk-profile-performance) .bars > li > div:first-child {
   display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--tk-space-3);
   justify-content: space-between;
   font-size: var(--tk-text-md);
 }
 
-:is(tk-competence-card, app-profile) .bar:not(:where(tk-dialog > dialog > .panel > header, tk-competence-observation-dialog, tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras, tk-extra-sessions-card, tk-load-explanation, tk-info > .trigger) *) {
+:is(tk-competence-card, tk-event-grades-card, tk-team-load-card, tk-profile-performance) .bar {
   height: 8px;
   overflow: hidden;
   background: var(--tk-field);
   border-radius: var(--tk-radius-pill);
 }
 
-:is(tk-competence-card, app-profile) .bar span {
+:is(tk-competence-card, tk-event-grades-card, tk-team-load-card, tk-profile-performance) .bar > span {
   display: block;
   height: 100%;
   background: var(--tk-red-fill);
 }
 
-:is(tk-competence-card, app-profile) .bar.muted-bar span {
+:is(tk-team-load-card, tk-profile-performance) .bar.muted-bar > span {
   background: var(--tk-muted);
 }
 
-:is(tk-competence-card, app-profile) .cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.375rem), 1fr));
-  gap: var(--tk-space-3);
+tk-event-grades-card .scale {
+  color: var(--tk-muted);
+  font-size: var(--tk-text-xs);
 }
 
-:is(tk-competence-card, app-profile) .stat {
-  display: grid;
-  align-content: start;
-  gap: var(--tk-space-1);
-  padding: var(--tk-space-4);
-  background: var(--tk-surface);
-  border-radius: var(--tk-radius-lg);
-  box-shadow: var(--tk-shadow-card);
-}
-
-:is(tk-competence-card, app-profile) .stat span {
+tk-event-grades-card .limit {
+  margin: var(--tk-space-2) 0 0;
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-:is(tk-competence-card, app-profile) .stat strong {
-  font-size: var(--tk-text-lg);
-}
-
-:is(tk-competence-card, app-profile) .history:not(:where(tk-dialog > dialog > .panel > header, tk-competence-observation-dialog, tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras, tk-extra-sessions-card, tk-load-explanation, tk-info > .trigger) *),
-:is(tk-competence-card, app-profile) .points-history {
+:is(tk-event-history-card, tk-training-points-card) ul {
   display: grid;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-:is(tk-competence-card, app-profile) .history li:not(:where(tk-dialog > dialog > .panel > header, tk-competence-observation-dialog, tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras, tk-extra-sessions-card, tk-load-explanation, tk-info > .trigger) *),
-:is(tk-competence-card, app-profile) .points-history li {
+:is(tk-event-history-card, tk-training-points-card) li {
   display: flex;
-  justify-content: space-between;
   gap: var(--tk-space-3);
+  justify-content: space-between;
   padding: var(--tk-space-3) 0;
 }
 
-:is(tk-competence-card, app-profile) .history li + li:not(:where(tk-dialog > dialog > .panel > header, tk-competence-observation-dialog, tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras, tk-extra-sessions-card, tk-load-explanation, tk-info > .trigger) *),
-:is(tk-competence-card, app-profile) .points-history li + li {
+:is(tk-event-history-card, tk-training-points-card) li + li {
   border-top: 1px solid var(--tk-line);
 }
 
-:is(tk-competence-card, app-profile) .history small:not(:where(tk-dialog > dialog > .panel > header, tk-competence-observation-dialog, tk-status, tk-complaint-signal, tk-load-report-action, tk-consent-panel, tk-grade-release-panel, tk-grade-trend-card, tk-learning-summary, tk-tactic-diagnostics-card, tk-cohort-card, tk-behavior-observations-card, tk-load-curve-card, tk-growth-load-card, tk-self-report-history, tk-profile-extras, tk-extra-sessions-card, tk-load-explanation, tk-info > .trigger) *),
-:is(tk-competence-card, app-profile) .points-history small {
+:is(tk-event-history-card, tk-training-points-card) li > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+:is(tk-event-history-card, tk-training-points-card) small {
   display: block;
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-:is(tk-competence-card, app-profile) .history p {
-  margin: var(--tk-space-1) 0 0;
+:is(tk-event-history-card, tk-training-points-card) p > small {
+  display: inline;
 }
 
-:is(tk-competence-card, app-profile) .badge {
-  align-self: start;
+tk-event-history-card li p {
+  margin: var(--tk-space-1) 0 0;
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+}
+
+:is(tk-event-history-card, tk-training-points-card) .badge {
   display: grid;
+  flex: none;
+  align-self: start;
   place-items: center;
   min-width: 2.75rem;
   height: 2.75rem;
@@ -111,10 +101,10 @@
   font-weight: 700;
 }
 
-:is(tk-competence-card, app-profile) .points-total {
-  margin: 0 0 var(--tk-space-2);
+tk-training-points-card .points-total {
+  margin: var(--tk-space-2) 0;
 }
 
-:is(tk-competence-card, app-profile) .points-total strong {
+tk-training-points-card .points-total > strong {
   font-size: var(--tk-text-xl);
 }

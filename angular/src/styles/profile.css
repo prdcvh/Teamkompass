@@ -3,6 +3,15 @@
    geteilte Dateien, dann die Bausteine des Profils (sie gewinnen so wie früher gegen Seitenregeln). */
 @import '../app/pages/profile/profile.css';
 @import '../app/pages/profile/profile-stats.css';
+@import '../app/pages/profile/profile-hero.css';
+@import '../app/pages/profile/profile-overview.css';
+@import '../app/pages/profile/profile-performance.css';
+@import '../app/pages/profile/profile-admin.css';
+@import '../app/pages/profile/recent-grades-card.css';
+@import '../app/pages/profile/load-summary-card.css';
+@import '../app/pages/profile/team-load-card.css';
+@import '../app/pages/profile/record-rows.css';
+@import '../app/pages/profile/view-rows.css';
 @import '../app/pages/profile/profile-mobile.css';
 @import '../app/pages/profile/profile-risk.css';
 @import '../app/pages/profile/profile-extras.css';

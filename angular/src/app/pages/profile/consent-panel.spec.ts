@@ -1,12 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { FileOutput } from '../../core/export/file-output';
-import { clickByText, q, qa, renderProfile, settle, text } from './testing/profile-fixture';
+import { clickByText, q, qa, renderProfile, settle, showView, text } from './testing/profile-fixture';
 
 const FOREIGN = 'Xy7Fremd0000Verein01';
 
 describe('Profil: Einwilligung (SCRUM-245)', () => {
   it('zeigt Stand, Text zum Lesen und Drucken', async () => {
-    const { fixture } = await renderProfile({ id: 'p1' });
+    const { fixture } = await renderProfile({ view: 'verwaltung', id: 'p1' });
     const panel = q(fixture, '#einwilligung');
     expect(panel).not.toBeNull();
     expect(text(panel)).toContain('dokumentiert am 01.09.2026');
@@ -20,7 +20,7 @@ describe('Profil: Einwilligung (SCRUM-245)', () => {
   });
 
   it('als dokumentiert eintragen: erst nach Rückfrage, mit Datum und Konto', async () => {
-    const { fixture, firebase } = await renderProfile({ id: 'p2' });
+    const { fixture, firebase } = await renderProfile({ view: 'verwaltung', id: 'p2' });
     clickByText(fixture, '.consent button', 'Einwilligung liegt vor – als dokumentiert eintragen');
     await settle(fixture);
     expect(firebase.players.players.get('p2')?.['consentStatus']).toBe('pending');
@@ -32,7 +32,7 @@ describe('Profil: Einwilligung (SCRUM-245)', () => {
   });
 
   it('widerrufen: Aufgabe „prüfen und löschen“, gelöscht wird erst nach Bestätigung', async () => {
-    const { fixture, firebase } = await renderProfile({
+    const { fixture, firebase } = await renderProfile({ view: 'verwaltung',
       id: 'p2',
       consent: 'revoked',
       setup: (fb) => {
@@ -76,7 +76,7 @@ describe('Profil: Einwilligung (SCRUM-245)', () => {
   });
 
   it('widerrufen: Aufgabe listet die Angaben für den Reife-Kompass und löscht sie erst nach Bestätigung (SCRUM-252)', async () => {
-    const { fixture, firebase } = await renderProfile({
+    const { fixture, firebase } = await renderProfile({ view: 'verwaltung',
       id: 'p2',
       consent: 'revoked',
       setup: (fb) =>
@@ -101,7 +101,7 @@ describe('Profil: Einwilligung (SCRUM-245)', () => {
   });
 
   it('widerrufen: auch nur eine Einordnung zur Wachstumsspitze ist eine Lösch-Aufgabe (SCRUM-388)', async () => {
-    const { fixture } = await renderProfile({
+    const { fixture } = await renderProfile({ view: 'verwaltung',
       id: 'p2',
       consent: 'revoked',
       setup: (fb) => fb.maturity.docs.set('p2', { playerId: 'p2', growthSpurt: { status: 'mid', reason: 'Kurve', by: 'coach', byUid: 'u1', at: '2026-10-20T10:00:00.000Z' } }),
@@ -113,7 +113,7 @@ describe('Profil: Einwilligung (SCRUM-245)', () => {
   });
 
   it('widerrufen: Aufgabe listet die Prüfungen „Wachstum und Belastung“ und löscht sie nach Bestätigung (SCRUM-257)', async () => {
-    const { fixture, firebase } = await renderProfile({
+    const { fixture, firebase } = await renderProfile({ view: 'verwaltung',
       id: 'p2',
       consent: 'revoked',
       setup: (fb) =>
@@ -138,7 +138,7 @@ describe('Profil: Einwilligung (SCRUM-245)', () => {
   });
 
   it('widerrufen: Aufgabe listet das Befinden aus dem Check-in und löscht es nach Bestätigung, die Anstrengung bleibt (SCRUM-281)', async () => {
-    const { fixture, firebase } = await renderProfile({
+    const { fixture, firebase } = await renderProfile({ view: 'verwaltung',
       id: 'p2',
       consent: 'revoked',
       setup: (fb) => {
@@ -173,7 +173,7 @@ describe('Profil: Einwilligung (SCRUM-245)', () => {
   });
 
   it('widerrufen: schlägt das Löschen des Befindens fehl, bleibt der Dialog mit Fehlermeldung offen (SCRUM-281)', async () => {
-    const { fixture, firebase } = await renderProfile({
+    const { fixture, firebase } = await renderProfile({ view: 'verwaltung',
       id: 'p2',
       consent: 'revoked',
       setup: (fb) => fb.selfReports.set('p2', 'wellness', 'e1', { playerId: 'p2', eventId: 'e1', date: '2026-09-01', fatigue: 3, by: 'player' }),
@@ -197,7 +197,7 @@ describe('Profil: Einwilligung (SCRUM-245)', () => {
   const extraSession = { playerId: 'p2', date: '2025-01-10', kind: 'training', minutes: 77, exertion: 7, setting: 'selection', originTeamId: null, originEventId: null, by: 'trainer', byUid: 'u' };
 
   it('widerrufen: die Aufgabe nennt Einheiten außerhalb des Teams nur mit Anzahl und löscht sie nach Rückfrage (SCRUM-464)', async () => {
-    const { fixture, firebase } = await renderProfile({ id: 'p2', consent: 'revoked', setup: (fb) => fb.extraSessions.set('p2', 'a1', extraSession) });
+    const { fixture, firebase } = await renderProfile({ view: 'verwaltung', id: 'p2', consent: 'revoked', setup: (fb) => fb.extraSessions.set('p2', 'a1', extraSession) });
     await vi.waitFor(() => {
       fixture.detectChanges();
       expect(q(fixture, '[data-test="consent-task-extra-sessions"]')).not.toBeNull();
@@ -217,52 +217,72 @@ describe('Profil: Einwilligung (SCRUM-245)', () => {
 
   it('widerrufen: nicht lesbare Einheiten sehen nicht wie „nichts gespeichert“ aus (SCRUM-464)', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const { fixture } = await renderProfile({ id: 'p2', consent: 'revoked', withData: false, setup: (fb) => fb.extraSessions.watchErrors.set('p2', new Error('permission-denied')) });
+    const { fixture } = await renderProfile({ view: 'verwaltung', id: 'p2', consent: 'revoked', withData: false, setup: (fb) => fb.extraSessions.watchErrors.set('p2', new Error('permission-denied')) });
     await vi.waitFor(() => {
       fixture.detectChanges();
       expect(text(q(fixture, '#einwilligung'))).toContain('Die Einheiten außerhalb des Teams konnten nicht gelesen werden.');
     });
     expect(text(q(fixture, '#einwilligung'))).not.toContain('Keine Gesundheitsdaten mehr gespeichert');
+    await showView(fixture, 'einheiten');
     expect(text(q(fixture, '[data-testid="xs-revoked-failed"]'))).toContain('konnte nicht geprüft werden');
   });
 
+  /** Bereiche des Profils, in denen etwas eingetragen wird, mit den Knöpfen ihrer Abschnitte. */
+  const HEALTH_VIEWS = ['abwesenheiten', 'messwerte'] as const;
+  const inEach = async (fixture: Parameters<typeof showView>[0], check: (view: string) => void) => {
+    for (const view of HEALTH_VIEWS) {
+      await showView(fixture, view);
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(q(fixture, '.block'), view).not.toBeNull();
+      });
+      check(view);
+    }
+  };
+  const actions = (fixture: Parameters<typeof qa>[0]) => qa(fixture, '.block-head button').map(text);
+
   it('eigenes Team, offen: keine Sperre, Einträge wie bisher', async () => {
-    const { fixture } = await renderProfile({ id: 'p2' });
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(q(fixture, '.block')).not.toBeNull();
-    });
+    const { fixture } = await renderProfile({ view: 'verwaltung', id: 'p2' });
+    expect(q(fixture, '#einwilligung')).not.toBeNull();
     expect(q(fixture, '.lock')).toBeNull();
-    expect(q(fixture, '.health-lock')).toBeNull();
-    expect(qa(fixture, '.block-head button').map(text)).toEqual(expect.arrayContaining(['Abwesenheit eintragen', 'Messung eintragen']));
+    const labels: string[] = [];
+    await inEach(fixture, (view) => {
+      expect(q(fixture, '.health-lock'), view).toBeNull();
+      labels.push(...actions(fixture));
+    });
+    expect(labels).toEqual(expect.arrayContaining(['Abwesenheit eintragen', 'Messung eintragen']));
   });
 
   it('fremder Verein ohne dokumentierte Einwilligung: Hinweis mit Sprung zur Einwilligung, kein „+ Eintrag“', async () => {
-    const { fixture } = await renderProfile({ id: 'p2', team: FOREIGN });
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(q(fixture, '.block')).not.toBeNull();
-    });
+    const { fixture } = await renderProfile({ view: 'verwaltung', id: 'p2', team: FOREIGN });
     expect(text(q(fixture, '.lock'))).toContain('fehlt die dokumentierte Einwilligung');
     expect(text(q(fixture, '#einwilligung'))).toContain('offen – Gesundheitsdaten gesperrt');
-    expect(text(q(fixture, '.health-lock'))).toContain('fehlt die dokumentierte Einwilligung');
-    const labels = qa(fixture, '.block-head button').map(text);
-    expect(labels).not.toContain('Abwesenheit eintragen');
-    expect(labels).not.toContain('Messung eintragen');
-    expect(labels).toContain('Förderplan anlegen');
-    const target = q<HTMLElement>(fixture, '#einwilligung')!;
-    target.scrollIntoView = vi.fn();
+    await inEach(fixture, (view) => {
+      expect(text(q(fixture, '.health-lock')), view).toContain('fehlt die dokumentierte Einwilligung');
+      expect(actions(fixture), view).toEqual([]);
+    });
+    // Der Hinweis steht auch schon über dem Bereich „Belastung“.
+    await showView(fixture, 'belastung');
+    expect(text(q(fixture, '.area-panel .consent-warning'))).toContain('fehlt die dokumentierte Einwilligung');
+    await showView(fixture, 'entwicklung');
+    expect(actions(fixture)).toContain('Förderplan anlegen');
+    // Der Sprung öffnet „Verwaltung“ und steht dort auf der Einwilligung.
+    await showView(fixture, 'abwesenheiten');
+    const scroll = vi.fn();
+    Element.prototype.scrollIntoView = scroll;
     clickByText(fixture, '.health-lock button', 'Zur Einwilligung');
-    expect(target.scrollIntoView).toHaveBeenCalled();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(q(fixture, '.area-panel')!.getAttribute('data-view')).toBe('verwaltung');
+      expect(scroll.mock.contexts).toContain(q(fixture, '#einwilligung'));
+    });
   });
 
   it('fremder Verein mit dokumentierter Einwilligung: Einträge möglich', async () => {
-    const { fixture } = await renderProfile({ id: 'p1', team: FOREIGN });
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(q(fixture, '.block')).not.toBeNull();
-    });
+    const { fixture } = await renderProfile({ view: 'verwaltung', id: 'p1', team: FOREIGN });
     expect(q(fixture, '.lock')).toBeNull();
-    expect(qa(fixture, '.block-head button').map(text)).toContain('Abwesenheit eintragen');
+    const labels: string[] = [];
+    await inEach(fixture, () => labels.push(...actions(fixture)));
+    expect(labels).toEqual(['Abwesenheit eintragen', 'Messung eintragen']);
   });
 });
