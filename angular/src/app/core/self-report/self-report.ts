@@ -173,14 +173,15 @@ export function effectiveExertion(event: TeamEvent, report: SelfReport | undefin
 
 /**
  * Ersetzt in den Terminen eines Spielers die Anstrengung des Trainers durch den Spielerwert (Formel „Minuten ×
- * Anstrengung“ bleibt). Nur Termine mit Teilnahme; alles andere bleibt unverändert.
+ * Anstrengung“ bleibt) und merkt sich das (`selfExertion`, SCRUM-499) – auch bei gleichem Wert, denn es zählt die
+ * eigene Angabe. Nur Termine mit Teilnahme; alles andere bleibt unverändert.
  */
 export function withSelfExertion(items: readonly EventRating[], reports: ReadonlyMap<string, SelfReport>): EventRating[] {
   if (reports.size === 0) return items as EventRating[];
   return items.map((item) => {
     const report = reports.get(item.event.id);
-    if (!tookPart(item.rating) || !countsReport(item.event, report) || report.exertion === item.event.exertion) return item;
-    return { ...item, event: { ...item.event, exertion: report.exertion } };
+    if (!tookPart(item.rating) || !countsReport(item.event, report)) return item;
+    return { ...item, selfExertion: true, event: { ...item.event, exertion: report.exertion } };
   });
 }
 

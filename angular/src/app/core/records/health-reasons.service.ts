@@ -2,6 +2,7 @@ import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { SessionScope } from '../auth/session-scope.service';
 import { SessionService } from '../auth/session.service';
 import type { TeamEvent } from '../events/event';
+import type { EventNote } from '../profile/profile';
 import { EventsService } from '../events/events.service';
 import { RatingsApi } from '../firebase/ratings.api';
 import { RsvpApi } from '../firebase/rsvp.api';
@@ -20,13 +21,7 @@ export interface RatingReason {
   readonly previous?: Rating;
 }
 
-/** Selbst geschriebener Kommentar bei einem versäumten Termin, den der Trainer selbst prüft (SCRUM-536). */
-export interface AbsenceComment {
-  readonly event: TeamEvent;
-  readonly note: string;
-}
-
-/** `changed`: Der Kommentar lautet inzwischen anders, es wurde nichts entfernt. */
+/** `changed`: Der Text lautet inzwischen anders, es wurde nichts entfernt. */
 export type CommentRemoval = 'removed' | 'changed' | 'failed';
 
 /** Absage mit Grund. */
@@ -40,7 +35,9 @@ export interface ResponseReason {
  * Aufgabe „Gesundheitsdaten prüfen und löschen“ bei widerrufener Einwilligung). Nur Trainer. Die Bewertungen kommen aus
  * dem geladenen Profil; die Absagen werden je Termin einmal gelesen (der Trainer abonniert sonst nur die letzten Tage).
  * Entfernt wird nur der Grund: „Fehlt“ bzw. die Absage selbst bleiben stehen. Ob in einem selbst geschriebenen Kommentar
- * etwas zur Gesundheit steht, erkennt die App nicht: Solche Kommentare entfernt der Trainer nur einzeln (SCRUM-536).
+ * etwas zur Gesundheit steht, erkennt die App nicht: Solche Kommentare (SCRUM-536) und die internen Notizen
+ * (SCRUM-542) entfernt der Trainer nur einzeln. Die Notizen stehen im Trainer-Dokument, das das Profil für die Punkte
+ * ohnehin abonniert – dafür wird nichts zusätzlich gelesen.
  */
 @Injectable({ providedIn: 'root' })
 export class HealthReasonsService {
@@ -82,10 +79,15 @@ export class HealthReasonsService {
   });
 
   /** Alle übrigen Kommentare bei „Fehlt“ (neueste zuerst). */
-  readonly comments = computed<readonly AbsenceComment[]>(() => {
+  readonly comments = computed<readonly EventNote[]>(() => {
     if (this.profile.playerId() !== this.playerId()) return [];
     return this.profile.items().flatMap(({ event, rating }) => (rating && needsCommentCheck(rating) ? [{ event, note: rating.note }] : []));
   });
+
+  /** Interne Notizen (neueste zuerst), unabhängig von der Anwesenheit (SCRUM-542). */
+  readonly privateNotes = computed<readonly EventNote[]>(() => (this.profile.playerId() === this.playerId() ? this.profile.privateNotes() : []));
+  /** false = ohne Antwort des Servers: Es können Notizen fehlen. */
+  readonly privateNotesConfirmed = computed(() => this.profile.playerId() === this.playerId() && this.profile.privateNotesConfirmed());
 
   readonly ready = computed(() => !this.profile.loading() && this.responseState() !== 'loading' && this.responseState() !== 'idle');
 
@@ -119,13 +121,27 @@ export class HealthReasonsService {
     }
   }
 
+  /** Liest die Bewertungen und Trainer-Dokumente neu (SCRUM-542). */
+  retryPrivateNotes(): void {
+    this.profile.retry();
+  }
+
   /** Leert genau diesen Kommentar, nur nach Rückfrage und nur, solange dort noch `note` steht (SCRUM-536). */
   async removeComment(playerId: string, eventId: string, note: string): Promise<CommentRemoval> {
+    return this.remove(playerId, (current) => this.ratingsApi.clearNote(eventId, playerId, note, current));
+  }
+
+  /** Wie {@link removeComment} für die interne Notiz; Punkte und Bewertung bleiben (SCRUM-542). */
+  async removePrivateNote(playerId: string, eventId: string, note: string): Promise<CommentRemoval> {
+    return this.remove(playerId, (current) => this.ratingsApi.clearPrivateNote(eventId, playerId, note, current));
+  }
+
+  private async remove(playerId: string, clear: (current: () => boolean) => Promise<boolean>): Promise<CommentRemoval> {
     const startedAt = this.scope.stamp();
     const current = () => this.scope.isCurrent(startedAt);
     if (this.session.role() !== 'trainer' || this.playerId() !== playerId || this.loadedFor !== startedAt) return 'failed';
     try {
-      const removed = await this.ratingsApi.clearNote(eventId, playerId, note, current);
+      const removed = await clear(current);
       if (!current()) return 'failed';
       return removed ? 'removed' : 'changed';
     } catch (error) {

@@ -5,7 +5,7 @@ import { GradeReleasesApi } from '../firebase/grade-releases.api';
 import { RatingsApi } from '../firebase/ratings.api';
 import { type GradeRelease, isReleaseActive, releaseFromDoc } from '../ratings/grade-release';
 import { playerRating } from '../ratings/player-view';
-import { type EventRating } from './profile';
+import { type EventNote, type EventRating } from './profile';
 import type { SnapshotMeta } from '../firebase/types';
 import { type Rating, isRated, ratingFromDoc } from '../ratings/rating';
 import { type PointsEntry, pointsFromDoc } from '../points/points';
@@ -13,6 +13,11 @@ import { SessionService } from '../auth/session.service';
 import { SyncService } from '../shell/sync.service';
 import { withSelfExertion } from '../self-report/self-report';
 import { SelfReportsService } from '../self-report/self-reports.service';
+
+interface TrainerDoc {
+  readonly data: Readonly<Record<string, unknown>> | null;
+  readonly confirmed: boolean;
+}
 
 /**
  * Bewertungen EINES Spielers über alle Events (Grundlage des Profils). Je Event wird nur das Bewertungsdokument
@@ -54,8 +59,11 @@ export class ProfileService {
     const grades = this.gradesReleased() ? this.gradeDocs() : new Map<string, Readonly<Record<string, unknown>> | null>();
     return new Map([...docs].map(([id, data]) => [id, playerRating(data, grades.get(id) ?? null)]));
   });
-  /** Trainingspunkte je Event-ID (SCRUM-104); nur für Trainer gefüllt, fehlender Eintrag = 0. */
-  private readonly pointsByEvent = signal<ReadonlyMap<string, number>>(new Map());
+  /**
+   * Trainer-Dokument (Punkte und interne Notiz) je Event-ID; nur für Trainer gefüllt. `confirmed` = der Server hat
+   * geantwortet: Ein leerer Stand nur aus dem Zwischenspeicher heißt nicht „keine Notiz“ (SCRUM-542).
+   */
+  private readonly trainerDocs = signal<ReadonlyMap<string, TrainerDoc>>(new Map());
   /** Anzahl der Events, deren erste Antwort noch aussteht. */
   private readonly waiting = signal(0);
   readonly error = signal('');
@@ -78,9 +86,19 @@ export class ProfileService {
   readonly pointItems = computed<PointsEntry[]>(() =>
     this.session.role() === 'trainer' ? this.events.events().map((event) => {
         const rating = this.byEvent().get(event.id) ?? null;
-        return { event, points: this.pointsByEvent().get(event.id) ?? 0, rated: rating !== null && isRated(rating) };
+        return { event, points: pointsFromDoc(this.trainerDocs().get(event.id)?.data), rated: rating !== null && isRated(rating) };
       }) : [],
   );
+
+  /** Interne Notizen zum Spieler, neueste zuerst (SCRUM-542). Nur Trainer. */
+  readonly privateNotes = computed<readonly EventNote[]>(() =>
+    this.items().flatMap(({ event }) => {
+      const note = this.trainerDocs().get(event.id)?.data?.['note'];
+      return typeof note === 'string' && note.trim() ? [{ event, note }] : [];
+    }),
+  );
+  /** Hat der Server zu jedem Event geantwortet? Sonst kann eine Notiz fehlen. */
+  readonly privateNotesConfirmed = computed(() => this.events.load() === 'ready' && this.events.events().every((event) => this.trainerDocs().get(event.id)?.confirmed === true));
 
   private unsubscribers = new Map<string, () => void>();
   private pending = new Set<string>();
@@ -127,7 +145,7 @@ export class ProfileService {
     this.gradeDocs.set(new Map());
     this.playerId.set(null);
     this.docs.set(new Map());
-    this.pointsByEvent.set(new Map());
+    this.trainerDocs.set(new Map());
     this.waiting.set(0);
     this.error.set('');
   }
@@ -146,7 +164,7 @@ export class ProfileService {
         next.delete(eventId);
         return next;
       };
-      if (key.startsWith('p:')) this.pointsByEvent.update((map) => drop(map) as Map<string, number>);
+      if (key.startsWith('p:')) this.trainerDocs.update((map) => drop(map) as Map<string, TrainerDoc>);
       else if (key.startsWith('g:')) this.gradeDocs.update((map) => drop(map) as Map<string, Readonly<Record<string, unknown>> | null>);
       else this.docs.update((map) => drop(map) as Map<string, Readonly<Record<string, unknown>> | null>);
     }
@@ -158,7 +176,7 @@ export class ProfileService {
       this.watch(playerId, eventId, generation);
       if (trainer) {
         this.pending.add(`p:${eventId}`);
-        this.watchPoints(playerId, eventId, generation);
+        this.watchTrainerDoc(playerId, eventId, generation);
       }
     }
     if (this.gradesFor !== null) {
@@ -286,8 +304,8 @@ export class ProfileService {
       });
   }
 
-  /** Punkte aus dem Trainer-Dokument des Spielers (nur Trainer dürfen den Pfad lesen). */
-  private watchPoints(playerId: string, eventId: string, generation: number): void {
+  /** Punkte und Notiz aus dem Trainer-Dokument des Spielers (nur Trainer dürfen den Pfad lesen). */
+  private watchTrainerDoc(playerId: string, eventId: string, generation: number): void {
     const key = `p:${eventId}`;
     this.ratingsApi
       .watchPrivateDoc(
@@ -295,7 +313,7 @@ export class ProfileService {
         playerId,
         (data, meta) => {
           if (generation !== this.generation) return;
-          this.pointsByEvent.update((map) => new Map(map).set(eventId, pointsFromDoc(data)));
+          this.trainerDocs.update((map) => new Map(map).set(eventId, { data, confirmed: !meta.fromCache }));
           this.pending.delete(key);
           this.waiting.set([...this.pending].filter((entry) => !entry.startsWith('open:')).length);
           this.sync.applySnapshot(meta);

@@ -5,6 +5,7 @@ import type { Absence } from '../records/absence';
 import {
   NO_PAUSES,
   type StreakPauses,
+  checkInDatesOf,
   checkInGoalFromDoc,
   checkInState,
   checkInStreak,
@@ -28,6 +29,53 @@ describe('streak', () => {
   const pausesOf = (partial: Partial<StreakPauses>): StreakPauses => ({ ...NO_PAUSES, ...partial });
   // Nach Ende der Frist des letzten Termins (11.11.), damit nichts mehr offen ist.
   const later = new Date('2026-11-20T12:00:00+01:00');
+
+  describe('doppelt eingetragener Termin (SCRUM-511)', () => {
+    // Gleicher Tag, gleiche Uhrzeit, gleiche Art: `a` und `b` sind derselbe Termin.
+    const items = (b: Attendance = 'present') => [item('x', '2026-11-02'), item('a', '2026-11-04'), item('b', '2026-11-04', b)];
+
+    it('reißt nicht, wenn die Anstrengung nur bei einem der beiden Einträge steht', () => {
+      for (const id of ['a', 'b']) expect(checkInStreak(items(), new Set(['x', id]), NO_PAUSES, later)).toMatchObject({ current: 2, best: 2 });
+    });
+
+    it('verlängert die Serie auch mit zwei Angaben nur einmal', () => {
+      expect(checkInStreak(items(), new Set(['x', 'a', 'b']), NO_PAUSES, later)).toMatchObject({ current: 2, best: 2 });
+    });
+
+    it('reißt weiter, wenn bei keinem der beiden etwas steht', () => {
+      expect(checkInStreak(items(), new Set(['x']), NO_PAUSES, later)).toMatchObject({ current: 0, best: 1 });
+    });
+
+    it('nimmt die Angabe auch vom Eintrag mit Fehlzeit, ohne Eintrag oder offen', () => {
+      for (const attendance of ['absent', 'excluded', 'open'] as const) {
+        expect(checkInStreak(items(attendance), new Set(['x', 'a']), NO_PAUSES, later).current).toBe(2);
+        expect(checkInStreak(items(attendance), new Set(['x', 'b']), NO_PAUSES, later).current).toBe(2);
+      }
+      const unrated: EventRating[] = [item('x', '2026-11-02'), item('a', '2026-11-04'), { event: event('b', '2026-11-04'), rating: null }];
+      expect(checkInStreak(unrated, new Set(['x', 'b']), NO_PAUSES, later).current).toBe(2);
+    });
+
+    it('lässt zwei Spiele gegen verschiedene Gegner zur selben Zeit getrennt', () => {
+      const game = (id: string, opponent: string): EventRating => ({ ...item(id, '2026-11-04'), event: { ...event(id, '2026-11-04'), type: 'Spiel', opponent } });
+      const tournament = [item('x', '2026-11-02'), game('a', 'SV Nord'), game('b', 'SC Süd')];
+      expect(checkInStreak(tournament, new Set(['x', 'a']), NO_PAUSES, later).current).toBe(0);
+      expect(checkInStreak(tournament, new Set(['x', 'a', 'b']), NO_PAUSES, later).current).toBe(3);
+    });
+
+    it('Teamziel: zählt je Termin nur eine Angabe des Spielers, nach derselben Regel (SCRUM-511)', () => {
+      const report = (eventId: string, date = '2026-11-04') => [eventId, { eventId, date, exertion: 5, updatedAt: null }] as const;
+      const reports = new Map([report('x', '2026-11-02'), report('a'), report('b')]);
+      expect(checkInDatesOf(items(), reports)).toEqual(['2026-11-02', '2026-11-04']);
+      expect(checkInDatesOf(items('absent'), new Map([report('b')]))).toEqual(['2026-11-04']);
+      // Angaben zu Terminen, die es nicht mehr gibt, zählen wie bisher.
+      expect(checkInDatesOf([], reports)).toHaveLength(3);
+    });
+
+    it('lässt Termine ohne Uhrzeit getrennt', () => {
+      const untimed = (id: string): EventRating => ({ ...item(id, '2026-11-04'), event: { ...event(id, '2026-11-04'), startTime: null } });
+      expect(checkInStreak([untimed('a'), untimed('b')], new Set(['a']), NO_PAUSES, later).current).toBe(0);
+    });
+  });
 
   describe('Pause-Schutz', () => {
     it('erkennt Pausen, Abwesenheiten und Verletzungen ohne Ende', () => {

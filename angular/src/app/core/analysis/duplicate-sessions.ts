@@ -68,7 +68,7 @@ export function findDuplicateSessions<T extends { readonly event: TeamEvent }>(i
 const NAMED_SLOTS = 2;
 
 /** Was der Trainer bei einem Doppeleintrag prüfen kann – gleicher Wortlaut bei Belastung und Statistik. */
-export const DUPLICATE_CHECK = 'Unter „Termine“ prüfen, ob ein Termin doppelt angelegt ist, und den überzähligen löschen.';
+export const DUPLICATE_CHECK = 'Unter „Termine“ prüfen, ob ein Termin doppelt angelegt ist. Vor dem Löschen des überzähligen prüfen, an welchem Eintrag die Bewertungen hängen.';
 
 /** Hinweistext für den Trainer; leer, wenn es nichts Doppeltes gibt. */
 export function duplicateSessionsText(slots: DuplicateSessions['slots']): string {
