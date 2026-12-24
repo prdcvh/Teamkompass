@@ -41,7 +41,7 @@
  *   `ageContext` (Erklärung, keine Grenzwerte).
  * - Keine Prozentzahl: drei Handlungsstufen (Weiter wie geplant / Genauer hinschauen / Belastung überprüfen) plus der
  *   eigenständige Datenstatus „Noch nicht beurteilbar“ (SCRUM-269, Modell und Datendeckung in load-status.ts), jeweils mit
- *   nächster Handlung und den Gründen als Text. Verletzt/Angeschlagen ist die getrennte „Verfügbarkeit“ und fließt nicht in
+ *   nächster Handlung und den Gründen als Text. Die getrennte „Verfügbarkeit“ (load-availability.ts) fließt nicht in
  *   die Stufe ein.
  */
 import { DEFAULT_TRAINING_DURATION, type TeamEvent, minutesCap, plannedMinutes, recordedDuration } from '../events/event';

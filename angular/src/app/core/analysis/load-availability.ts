@@ -20,9 +20,9 @@ const AVAILABILITY: Readonly<Record<EffectiveStatus, LoadAvailability>> = {
   Fit: { key: 'fit', label: 'Fit', action: '' },
   Angeschlagen: { key: 'angeschlagen', label: 'Angeschlagen', action: 'Einsatz nur nach Rücksprache, Belastung dosieren.' },
   Verletzt: { key: 'verletzt', label: 'Verletzt', action: INJURED_ACTION },
-  Pause: { key: 'pause', label: 'Pause', action: 'Pausiert zurzeit – nicht einplanen.' },
-  Gesperrt: { key: 'gesperrt', label: 'Gesperrt', action: 'Sperre eingetragen – heute nicht einplanen.' },
-  Abwesend: { key: 'abwesend', label: 'Abwesend', action: 'Abwesenheit eingetragen – heute nicht einplanen.' },
+  Pause: { key: 'pause', label: 'Pause', action: 'Zurzeit nicht einplanen.' },
+  Gesperrt: { key: 'gesperrt', label: 'Gesperrt', action: 'Heute nicht einplanen.' },
+  Abwesend: { key: 'abwesend', label: 'Abwesend', action: 'Heute nicht einplanen.' },
 };
 
 /**
