@@ -5,6 +5,8 @@
 import { type Box, type LabelRequest, brokenDashes, markerCandidates, placeLabels, valueCandidates } from './place-labels';
 
 const MOVABLE = 'text.value, text.marker-label';
+/** Luft (CSS-Pixel) rechts der Achsenbeschriftung, sonst lesen sich „kann“ und „kann es“ auf einer Höhe wie ein Satz. */
+const AXIS_SPACE = 8.5;
 
 /** Zurück an den gezeichneten Platz (z. B. nach dem Drehen des Geräts). */
 export function resetLabels(svg: SVGSVGElement): void {
@@ -18,9 +20,16 @@ export function resetLabels(svg: SVGSVGElement): void {
 export function arrangeLabels(svg: SVGSVGElement): void {
   const all = <T extends SVGGraphicsElement>(selector: string) => [...svg.querySelectorAll<T>(selector)];
   const number = (el: Element, name: string) => Number(el.getAttribute(name));
+  const { width, height } = svg.viewBox.baseVal;
+  const axisSpace = (AXIS_SPACE * width) / (svg.getBoundingClientRect().width || width);
+  const dots = all('.dot').map((dot) => dot.getBBox());
   const obstacles: Box[] = [
-    ...all('text.axis').filter((text) => text.style.visibility !== 'hidden').map((text) => text.getBBox()),
-    ...all('.dot').map((dot) => dot.getBBox()),
+    ...all('text.axis').filter((text) => text.style.visibility !== 'hidden').map((text) => {
+      const box = text.getBBox();
+      const dates = text.classList.contains('small');
+      return { x: box.x, y: box.y, width: box.width + (dates ? 0 : axisSpace), height: box.height };
+    }),
+    ...dots,
   ];
   const lines = all<SVGLineElement>('line.marker').map((line) => ({ line, x: number(line, 'x1'), y1: number(line, 'y1'), y2: number(line, 'y2') }));
   const markers = all<SVGTextElement>('text.marker-label').map((text) => {
@@ -34,14 +43,15 @@ export function arrangeLabels(svg: SVGSVGElement): void {
     .reverse()
     .map((text, index) => {
       const natural = text.getBBox();
-      const candidates = valueCandidates(number(text, 'x'), number(text, 'y') + 14, natural.width, natural.height);
-      return { text, natural, candidates, required: index === 0 };
+      const point = { x: number(text, 'x'), y: number(text, 'y') + 14 };
+      const candidates = valueCandidates(point.x, point.y, natural.width, natural.height);
+      return { text, natural, candidates, required: index === 0, point };
     });
   const labels: (LabelRequest & { text: SVGTextElement; natural: DOMRect })[] = [...markers, ...values];
-  const { width, height } = svg.viewBox.baseVal;
   // Über der Zeichnung ist eine knappe halbe Zeile frei (Abstand zur Zeile mit dem Zeitraum).
   const breakable = lines.map(({ x, y1, y2 }) => ({ x: x - 3, y: y1, width: 6, height: y2 - y1 }));
-  const places = placeLabels(labels, obstacles, { x: 0, y: -12, width, height: height + 12 }, breakable);
+  const points = dots.map((dot) => ({ x: dot.x + dot.width / 2, y: dot.y + dot.height / 2 }));
+  const places = placeLabels(labels, obstacles, { x: 0, y: -12, width, height: height + 12 }, breakable, points);
   places.forEach((place, index) => {
     const { text, natural } = labels[index];
     if (!place) text.style.visibility = 'hidden';

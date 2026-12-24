@@ -24,7 +24,9 @@ export class ChartLabels {
       // Die Schrift kann nach dem ersten Messen nachladen; dann ändern sich nur die Textbreiten.
       void document.fonts?.ready.then(() => this.fit());
       const content = new MutationObserver(() => this.fit());
-      content.observe(this.svg, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['x', 'viewBox'] });
+      // `y`/`cy`: Eine geänderte Bewertung kann nur die Höhe eines Punkts ändern (gleiche Stufe, gleicher Text, SCRUM-477).
+      // Keine Endlosschleife: Das Anordnen selbst schreibt nur `style`, keines dieser Attribute.
+      content.observe(this.svg, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['x', 'y', 'cx', 'cy', 'viewBox'] });
       destroyRef.onDestroy(() => {
         size.disconnect();
         content.disconnect();

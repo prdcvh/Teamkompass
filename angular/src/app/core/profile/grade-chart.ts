@@ -113,7 +113,7 @@ export interface PlotOptions {
  * groß. Breiterer linker Rand für die Achse („sicher“), mehr Höhe für zweizeilige Werte und Platz über der obersten Stufe
  * für die Markierung „Skala gewechselt“. Punkte, Werte und Reihenfolge bleiben gleich.
  */
-export const NARROW_LEVELS = { leftMargin: 128, topMargin: 96, height: 380, compactLabels: true } as const satisfies PlotOptions;
+export const NARROW_LEVELS = { leftMargin: 146, topMargin: 96, height: 380, compactLabels: true } as const satisfies PlotOptions;
 
 /** „kann es sicher“ → „kann es“ / „sicher“; bis zwei Wörter bleiben in einer Zeile. */
 export function labelLines(label: string): readonly string[] {

@@ -14,6 +14,13 @@ export interface LabelRequest {
   readonly candidates: readonly Box[];
   /** Muss sichtbar bleiben: Ist keine Lage frei, gewinnt die mit der kleinsten Überschneidung. */
   readonly required: boolean;
+  /** Punkt, zu dem ein Wert gehört: Der Wert steht nie näher an einem fremden Punkt (sonst liest man ihn dort ab). */
+  readonly point?: Point;
+}
+
+export interface Point {
+  readonly x: number;
+  readonly y: number;
 }
 
 /** Abstand zwischen Punkt und Beschriftung (Radius des Punkts samt Rand, etwas Luft). */
@@ -58,23 +65,46 @@ function overlapArea(a: Box, b: Box): number {
   return width > 0 && height > 0 ? width * height : 0;
 }
 
+/** Abstand eines Punkts zum Rand der Beschriftung (0 = der Punkt liegt darin). */
+function distance({ x, y, width, height }: Box, point: Point): number {
+  return Math.hypot(Math.max(x - point.x, 0, point.x - x - width), Math.max(y - point.y, 0, point.y - y - height));
+}
+
+/** Wenn keine der festen Lagen frei ist: über bzw. unter dem Punkt seitlich bis bündig an das nächste Hindernis rücken. */
+function slidCandidates({ candidates, point }: LabelRequest, taken: readonly Box[]): Box[] {
+  if (!point) return [];
+  const { width, height } = candidates[0];
+  return [point.y - GAP - height, point.y + GAP].flatMap((y) =>
+    taken
+      .flatMap((other) => [other.x + other.width, other.x - width])
+      .filter((x) => x <= point.x && x + width >= point.x)
+      .map((x) => ({ x, y, width, height })),
+  );
+}
+
 /**
  * Vergibt die Lagen in der Reihenfolge der Anfragen (die wichtigste zuerst). Eine Lage ist frei, wenn sie ganz in
  * `bounds` liegt und weder ein Hindernis noch eine schon vergebene Beschriftung schneidet. Zuerst werden auch die
  * `breakable` Hindernisse (Markierungslinien) gemieden; geht das nicht, darf die Beschriftung darauf liegen, die Linie
- * wird dort unterbrochen ({@link brokenDashes}). Ohne freie Lage: `null` (weglassen), außer sie ist `required`.
+ * wird dort unterbrochen ({@link brokenDashes}). `points` sind alle Punkte des Diagramms. Ohne freie Lage: `null`
+ * (weglassen), außer sie ist `required`.
  */
 export function placeLabels(
   requests: readonly LabelRequest[],
   obstacles: readonly Box[],
   bounds: Box,
   breakable: readonly Box[] = [],
+  points: readonly Point[] = [],
 ): (Box | null)[] {
   const taken = [...obstacles];
-  return requests.map(({ candidates, required }) => {
+  return requests.map((request) => {
+    const { candidates, required, point } = request;
     const outside = (box: Box) => box.width * box.height - overlapArea(box, bounds);
     const cost = (box: Box) => taken.reduce((sum, other) => sum + overlapArea(box, other), outside(box) * 10);
-    const free = candidates.filter((box) => cost(box) < 0.5);
+    const atOwnPoint = (box: Box) => !point || points.every((other) => distance(box, point) <= distance(box, other) + 1);
+    const usable = (box: Box) => cost(box) < 0.5 && atOwnPoint(box);
+    let free = candidates.filter(usable);
+    if (!free.length) free = slidCandidates(request, taken).filter(usable);
     let best = free.find((box) => breakable.every((line) => overlapArea(box, line) === 0)) ?? free[0] ?? null;
     if (!best && required) best = candidates.reduce((a, b) => (cost(b) < cost(a) ? b : a));
     if (best) taken.push({ ...best, x: best.x - SPACE, width: best.width + 2 * SPACE });

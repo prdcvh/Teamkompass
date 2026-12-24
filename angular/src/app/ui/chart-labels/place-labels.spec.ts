@@ -52,4 +52,21 @@ describe('Überschneidungsfreie Diagramm-Beschriftung (SCRUM-477)', () => {
     });
     expect(brokenDashes(200, 30, 330, [last!])).toBeNull();
   });
+
+  it('ein Wert steht nie näher an einem fremden Punkt als an seinem eigenen', () => {
+    // Lage 1 ist frei, liegt aber am Nachbarpunkt; Lage 2 liegt am eigenen Punkt.
+    const own = { x: 300, y: 200 };
+    const other = { x: 200, y: 260 };
+    const request = { candidates: [{ x: 205, y: 262, width: 80, height: 20 }, { x: 260, y: 170, width: 80, height: 20 }], required: false, point: own };
+    expect(placeLabels([request], [], bounds, [], [own, other])).toEqual([request.candidates[1]]);
+  });
+
+  it('passt keine feste Lage, rückt der Wert bis an das Hindernis heran, statt zu entfallen', () => {
+    // Zwischen Achse und Nachbarwert sind genau 137 Einheiten frei.
+    const axis: Box = { x: 4, y: 150, width: 106, height: 200 };
+    const neighbour: Box = { x: 247, y: 100, width: 500, height: 240 };
+    const point = { x: 214, y: 200 };
+    const request = { candidates: valueCandidates(point.x, point.y, 137, 44), required: false, point };
+    expect(placeLabels([request], [axis, neighbour], { ...bounds, y: 146 })).toEqual([{ x: 110, y: 146, width: 137, height: 44 }]);
+  });
 });

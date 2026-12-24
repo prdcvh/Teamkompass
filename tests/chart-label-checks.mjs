@@ -1,9 +1,10 @@
 /**
  * SCRUM-477: Kompetenzstufen im Notenverlauf (Profil) und in der Teamform (Teamanalyse) am Handy. Gemessen werden die
- * Rechtecke im Browser: Werte, Achsen, Datumszeile und Markierung dürfen sich nicht überdecken. Aufgerufen aus
+ * Rechtecke im Browser: Werte, Achsen, Datumszeile und Markierung dürfen sich nicht überdecken, und zwischen
+ * Achsenwort und Wert auf gleicher Höhe bleiben mindestens 8 px (sonst liest man „kann kann es“). Aufgerufen aus
  * responsive.test.mjs; liefert gefundene Probleme als Text.
  */
-/* global document, getComputedStyle */
+/* global document, getComputedStyle, innerWidth, MutationObserver */
 
 const CASES = [
   // Jede Stufe am ersten, mittleren und letzten Punkt.
@@ -11,9 +12,11 @@ const CASES = [
   // „Skala gewechselt“: dazwischen, zweimal, und kurz vor dem letzten Wert.
   'note,note,sicher,sicher', 'sicher,note,lernt', 'note,note,note,note,note,kann',
   // Dicht aufeinander.
-  'lernt,kann,sicher,kann,lernt,sicher,kann,sicher',
+  'lernt,kann,sicher,kann,lernt,sicher,kann,sicher', 'kann,kann,kann,kann,kann,kann,kann,kann',
 ].map((verlauf) => ({ route: `/profile/p1?bereich=leistung&skala=stufen&verlauf=${verlauf}`, card: 'tk-grade-trend-card' }))
-  .concat(['sicher,sicher,sicher', 'lernt,kann,sicher'].map((verlauf) => ({ route: `/teamanalyse?skala=stufen&verlauf=${verlauf}`, card: 'app-team-analysis' })));
+  .concat(['sicher,sicher,sicher', 'lernt,kann,sicher', 'lernt,lernt,lernt'].map((verlauf) => ({ route: `/teamanalyse?skala=stufen&verlauf=${verlauf}`, card: 'app-team-analysis' })))
+  // Spieleransicht: dieselbe Karte.
+  .concat(['sicher,lernt,kann', 'lernt,lernt,lernt'].map((verlauf) => ({ route: `/ansicht?as=player&noten=frei&skala=stufen&verlauf=${verlauf}`, card: 'tk-grade-trend-card' })));
 
 /** Läuft im Browser. */
 function measureLabels(card) {
@@ -50,6 +53,10 @@ function measureLabels(card) {
       // Die Markierungs-Beschriftung steht an ihrer Linie.
       if (a.kind === 'Markierung' && b.kind === 'Linie') continue;
       if (hit(a.rect, b.rect)) problems.push(`${a.kind} „${a.text}“ über ${b.kind} „${b.text}“`);
+      else if (a.kind === 'Wert' && b.kind === 'Achse' && a.rect.top < b.rect.bottom - 0.5 && b.rect.top < a.rect.bottom - 0.5) {
+        const gap = a.rect.left - b.rect.right;
+        if (gap < 8) problems.push(`nur ${gap.toFixed(1)} px zwischen Achse „${b.text}“ und Wert „${a.text}“`);
+      }
     }
     if (a.kind !== 'Punkt' && (a.rect.left < host.left || a.rect.right > host.right)) problems.push(`${a.kind} „${a.text}“ ragt aus der Karte`);
   });
@@ -57,8 +64,40 @@ function measureLabels(card) {
   const points = svg.querySelectorAll('.dot').length;
   // Bei bis zu drei Punkten bleibt jeder Wert sichtbar.
   if (points <= 3 && card === 'tk-grade-trend-card' && values < points) problems.push(`nur ${values} von ${points} Werten sichtbar`);
+  // Acht dichte Punkte: höchstens ein Wert entfällt, und das nur auf dem schmalsten Handy.
+  const dense = innerWidth < 360 ? 7 : 8;
+  if (points === 8 && values < dense) problems.push(`nur ${values} von ${points} Werten sichtbar`);
   if (values === 0) problems.push('kein Wert sichtbar');
   return problems.slice(0, 6);
+}
+
+/**
+ * Läuft im Browser: Eine Live-Aktualisierung ändert nur die Höhe des ersten Punkts (gleiche Stufe, gleicher Text). Die
+ * Beschriftungen müssen danach so liegen wie nach einem frischen Anordnen, und das Anordnen darf sich nicht selbst auslösen.
+ */
+async function measureHeightChange() {
+  const svg = document.querySelector('tk-grade-trend-card svg[data-place-labels]');
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+  const places = () => [...svg.querySelectorAll('text.value')].map((el) => `${el.style.transform} ${el.style.visibility}`).join(' | ');
+  const before = places();
+  // So weit oben, dass der Wert nicht mehr über den Punkt passt und darunter rücken muss.
+  const y = 40;
+  svg.querySelector('.dot').setAttribute('cy', y);
+  svg.querySelector('text.value').setAttribute('y', y - 14);
+  await wait(100);
+  let changes = 0;
+  const observer = new MutationObserver((records) => { changes += records.length; });
+  observer.observe(svg, { subtree: true, attributes: true });
+  await wait(200);
+  observer.disconnect();
+  const after = places();
+  svg.setAttribute('viewBox', svg.getAttribute('viewBox'));
+  await wait(100);
+  const problems = [];
+  if (before === places()) problems.push('Höhenänderung: Der Prüffall ändert keine Lage und beweist nichts');
+  if (after !== places()) problems.push('Höhenänderung eines Punkts: Beschriftungen wurden nicht neu angeordnet');
+  if (changes) problems.push(`Höhenänderung eines Punkts: Das Anordnen löst sich selbst aus (${changes} Änderungen in 200 ms)`);
+  return problems;
 }
 
 export async function checkChartLabels({ base, browser, cleanup, openPage }) {
@@ -74,6 +113,7 @@ export async function checkChartLabels({ base, browser, cleanup, openPage }) {
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(150);
       failures.push(...(await page.evaluate(measureLabels, card)).map((text) => `${width}px ${route}: ${text}`));
+      if (route.endsWith('=lernt,lernt,lernt') && route.startsWith('/profile')) failures.push(...(await page.evaluate(measureHeightChange)).map((text) => `${width}px: ${text}`));
     }
     await context.close();
   }
