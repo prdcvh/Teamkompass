@@ -1,88 +1,21 @@
-import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { Router, provideRouter } from '@angular/router';
-import { LayoutService } from '../../core/shell/layout.service';
-import { SessionService } from '../../core/auth/session.service';
-import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
+import { Router } from '@angular/router';
 import { SquadService } from '../../core/player/squad.service';
 import { SquadAbsencesService } from '../../core/records/squad-absences.service';
-import { Squad } from './squad';
-import { CurrentTeam } from '../../core/team/current-team.service';
+import { firebase, q, qa, render, rowAction, text, type } from './testing/squad-fixture';
 
 describe('Squad (Kader-Seite)', () => {
-  let firebase: FakeFirebase;
-  const isMobile = signal(false);
-
-  async function render(role: 'trainer' | 'physio' = 'trainer', mobile = false, team = 'U14') {
-    isMobile.set(mobile);
-    firebase = new FakeFirebase();
-    firebase.players.players.set('p1', { name: 'Jonas Keller', positions: ['TW'], number: 1, birthdate: '2012-05-05', status: 'Fit', consentStatus: 'pending' });
-    firebase.players.players.set('p2', { name: 'Elias Wagner', positions: ['RV'], number: 2, birthdate: '2012-06-06', status: 'Fit', consentStatus: 'pending' });
-    firebase.players.players.set('p3', { name: 'Jan Braun', positions: ['RA'], number: 17, birthdate: '2013-01-01', status: 'Verletzt', consentStatus: 'pending' });
-    TestBed.configureTestingModule({
-      providers: [provideRouter([]), ...provideFakeFirebase(firebase), { provide: LayoutService, useValue: { isMobile } }],
-    });
-    TestBed.inject(CurrentTeam).id.set(team);
-    TestBed.inject(SessionService).role.set(role);
-    const fixture = TestBed.createComponent(Squad);
-    await fixture.whenStable();
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(root(fixture).querySelector('.metrics')).not.toBeNull();
-    });
-    return fixture;
-  }
-
-  const root = (fixture: { nativeElement: unknown }) => fixture.nativeElement as HTMLElement;
-  const q = <T extends Element>(fixture: { nativeElement: unknown }, selector: string) => root(fixture).querySelector<T>(selector);
-  const qa = <T extends Element>(fixture: { nativeElement: unknown }, selector: string) => [...root(fixture).querySelectorAll<T>(selector)];
-  const type = (input: HTMLInputElement | HTMLSelectElement, value: string, event = 'input') => {
-    input.value = value;
-    input.dispatchEvent(new Event(event));
-  };
-  const text = (element: Element | null | undefined) => element?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
-
   describe('Desktop', () => {
     it('zeigt Spieler als Tabelle mit Zählern je Status', async () => {
       const fixture = await render();
       expect(qa(fixture, 'tbody tr')).toHaveLength(3);
       expect(text(qa(fixture, 'tbody tr')[0])).toContain('1 · Jonas Keller');
       expect(text(qa(fixture, 'tbody tr')[0])).toContain('TW');
-      const counts = qa(fixture, '.metrics .count').map(text);
-      expect(counts).toEqual(['2', '0', '1', '0']);
+      expect(text(q(fixture, '.hero-title'))).toBe('2 / 3 fit');
+      expect(qa(fixture, '.bar-legend button').map(text)).toEqual(['2 Fit', '1 Verletzt']); // nur, was vorkommt
       expect(qa<HTMLAnchorElement>(fixture, 'tbody a.name-link').map((a) => a.getAttribute('href'))).toEqual(['/profile/p1', '/profile/p2', '/profile/p3']);
-      expect(text(q(fixture, '.meta'))).toBe('3 Spieler');
+      expect(text(q(fixture, '.meta'))).toBe('3 Spieler · U14');
       expect(q(fixture, '.sync')?.getAttribute('data-state')).toBe('saved');
-    });
-
-    it('sucht, filtert nach Position und Status und setzt Filter zurück', async () => {
-      const fixture = await render();
-      type(q<HTMLInputElement>(fixture, 'input[type="search"]')!, 'wagner');
-      fixture.detectChanges();
-      expect(qa(fixture, 'tbody tr')).toHaveLength(1);
-      type(q<HTMLInputElement>(fixture, 'input[type="search"]')!, 'xyz');
-      fixture.detectChanges();
-      expect(text(q(fixture, '.empty'))).toContain('Kein Spieler passt');
-      qa<HTMLButtonElement>(fixture, '.empty button')[0].click();
-      fixture.detectChanges();
-      expect(qa(fixture, 'tbody tr')).toHaveLength(3);
-
-      const [position, status] = qa<HTMLSelectElement>(fixture, '.filters select');
-      type(position, 'RA', 'change');
-      fixture.detectChanges();
-      expect(qa(fixture, 'tbody tr').map(text)[0]).toContain('Jan Braun');
-      type(position, 'all', 'change');
-      type(status, 'Verletzt', 'change');
-      fixture.detectChanges();
-      expect(qa(fixture, 'tbody tr')).toHaveLength(1);
-    });
-
-    it('sortiert nach Name', async () => {
-      const fixture = await render();
-      const sort = qa<HTMLSelectElement>(fixture, '.filters select')[2];
-      type(sort, 'name', 'change');
-      fixture.detectChanges();
-      expect(qa(fixture, 'tbody tr strong').map(text)).toEqual(['2 · Elias Wagner', '17 · Jan Braun', '1 · Jonas Keller'].sort((a, b) => a.split(' · ')[1].localeCompare(b.split(' · ')[1], 'de')));
     });
 
     it('legt einen Spieler an und speichert ihn in der Cloud', async () => {
@@ -183,17 +116,6 @@ describe('Squad (Kader-Seite)', () => {
       expect(text(qa(fixture, 'tbody tr')[0])).toContain('Einwilligung offen');
     });
 
-    it('verhindert Doppelklick beim Löschen', async () => {
-      const fixture = await render();
-      qa<HTMLButtonElement>(fixture, 'tbody tr')[0].querySelectorAll('button')[1].click();
-      fixture.detectChanges();
-      const confirm = qa<HTMLButtonElement>(fixture, '.confirm-actions button')[1];
-      confirm.click();
-      confirm.click();
-      await vi.waitFor(() => expect(firebase.players.players.has('p1')).toBe(false));
-      expect(firebase.calls.filter((c) => c === 'deletePlayer:p1')).toHaveLength(1);
-    });
-
     it('meldet einen Ladefehler mit Wiederholen-Schaltfläche', async () => {
       vi.spyOn(console, 'error').mockImplementation(() => undefined);
       const fixture = await render();
@@ -203,69 +125,49 @@ describe('Squad (Kader-Seite)', () => {
       q<HTMLButtonElement>(fixture, '.notice button')!.click();
       await vi.waitFor(() => {
         fixture.detectChanges();
-        expect(q(fixture, '.metrics')).not.toBeNull();
+        expect(q(fixture, 'tk-hero')).not.toBeNull();
       });
     });
   });
 
   describe('Handy', () => {
-    it('zeigt Karten in einer durchgehenden Liste ohne Gruppenüberschriften mit Zugänge-Karte und Anlegen-Knopf', async () => {
+    it('zeigt Zeilen mit Nummer, Name, Angaben und Status; ohne Zugänge, „+“ steht im Kopf (SCRUM-325)', async () => {
       const fixture = await render('trainer', true);
-      expect(q(fixture, 'h2.group')).toBeNull();
-      for (const title of ['Tor', 'Abwehr', 'Mittelfeld', 'Angriff', 'Weitere']) expect(qa(fixture, 'h2').map(text).join('|')).not.toMatch(new RegExp(`^${title} ·|\\|${title} ·`));
-      // Drei Karten; die vier Zähler stehen am Handy als 2 × 2 (SCRUM-533).
-      expect([qa(fixture, '.player-card').length, q<HTMLElement>(fixture, '.metrics')!.style.getPropertyValue('--metric-count')]).toEqual([3, '2']);
-      expect(text(qa(fixture, '.player-card')[0])).toContain('Jonas Keller');
-      expect(text(qa(fixture, '.player-card')[0])).toContain('TW · 14 J.');
+      const rows = qa(fixture, '.player-row');
+      expect(rows).toHaveLength(3);
+      expect([text(rows[0].querySelector('.number')), text(rows[0].querySelector('.label')), text(rows[0].querySelector('.positions')), text(rows[0].querySelector('.age')), text(rows[0].querySelector('tk-status'))]).toEqual(['1', 'Jonas Keller', 'TW', '14 J.', 'Fit']);
+      expect(rows[0].querySelector('.arrow')).not.toBeNull();
+      expect(rows[0].getAttribute('aria-label')).toBeNull(); // sonst läse ein Vorleseprogramm Status und Position nicht vor
       expect(q(fixture, 'table')).toBeNull();
-      expect(q(fixture, '.access-card')).not.toBeNull();
-      expect(q(fixture, 'button.fab')?.getAttribute('aria-label')).toBe('Spieler anlegen');
+      expect(qa(fixture, 'a').filter((a) => a.getAttribute('href') === '/zugaenge')).toHaveLength(0);
+      expect(text(q(fixture, '.head button.create'))).toBe('Spieler anlegen');
+    });
+
+    it('zeigt das Ende einer Verletzung kurz, ein anderes Jahr mit Jahreszahl', async () => {
+      const fixture = await render('trainer', true);
+      const year = new Date().getFullYear();
+      const until = async (date: string) => {
+        firebase.players.players.set('p3', { ...firebase.players.players.get('p3'), injuryUntil: date });
+        firebase.players.emitPlayers();
+        await fixture.whenStable();
+        return text(q(fixture, '.until'));
+      };
+      expect(await until(`${year}-12-31`)).toBe('bis 31.12.');
+      expect(await until(`${year + 1}-01-15`)).toBe(`bis 15.01.${String(year + 1).slice(2)}`);
     });
 
     it('öffnet per Tipp auf die Karte das Spielerprofil, ohne den Bearbeiten-Dialog', async () => {
       const fixture = await render('trainer', true);
       const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
-      const card = qa<HTMLAnchorElement>(fixture, 'a.player-card')[2];
+      const card = qa<HTMLAnchorElement>(fixture, 'a.player-row')[2];
       card.click();
       expect(card.getAttribute('href')).toBe('/profile/p3');
       expect(navigate.mock.calls.map((call) => String(call[0]))).toEqual(['/profile/p3']);
     });
 
-    it('Bearbeiten-Knopf öffnet den Dialog mit Status als Auswahlleiste und navigiert nicht', async () => {
-      const fixture = await render('trainer', true);
-      const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
-      qa<HTMLButtonElement>(fixture, '.cards .edit-btn')[2].click();
-      fixture.detectChanges();
-      expect(navigate).not.toHaveBeenCalled();
-      expect(q<HTMLInputElement>(fixture, 'input[name="name"]')!.value).toBe('Jan Braun');
-      const radios = qa<HTMLButtonElement>(fixture, '[role="radio"]');
-      expect(radios.map(text)).toEqual(['Fit', 'Angeschlagen', 'Verletzt', 'Pause']);
-      expect(radios[2].getAttribute('aria-checked')).toBe('true');
-      radios[0].click();
-      fixture.detectChanges();
-      expect(radios[0].getAttribute('aria-checked')).toBe('true');
-      expect(q(fixture, 'input[name="injuryUntil"]')).toBeNull();
-    });
-
-    it('bedient die Status-Auswahl per Pfeiltasten (nur der gewählte Eintrag ist per Tab erreichbar)', async () => {
-      const fixture = await render('trainer', true);
-      qa<HTMLButtonElement>(fixture, '.cards .edit-btn')[0].click();
-      fixture.detectChanges();
-      const radios = () => qa<HTMLButtonElement>(fixture, '[role="radio"]');
-      expect(radios().map((r) => r.getAttribute('tabindex'))).toEqual(['0', '-1', '-1', '-1']);
-      radios()[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
-      fixture.detectChanges();
-      expect(radios()[1].getAttribute('aria-checked')).toBe('true');
-      expect(radios().map((r) => r.getAttribute('tabindex'))).toEqual(['-1', '0', '-1', '-1']);
-      radios()[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }));
-      radios()[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }));
-      fixture.detectChanges();
-      expect(radios()[3].getAttribute('aria-checked')).toBe('true'); // springt von Fit nach Pause
-    });
-
     it('legt über den Knopf einen Spieler an', async () => {
       const fixture = await render('trainer', true);
-      q<HTMLButtonElement>(fixture, 'button.fab')!.click();
+      q<HTMLButtonElement>(fixture, '.head button.create')!.click();
       fixture.detectChanges();
       expect(text(q(fixture, 'dialog h2'))).toBe('Spieler anlegen');
     });
@@ -283,7 +185,7 @@ describe('Squad (Kader-Seite)', () => {
       TestBed.inject(SquadAbsencesService).start();
       await vi.waitFor(() => {
         fixture.detectChanges();
-        expect(text(q(fixture, '.metrics'))).toContain('Gesperrt');
+        expect(text(q(fixture, '.bar-legend'))).toContain('Gesperrt');
       });
       return fixture;
     }
@@ -296,35 +198,34 @@ describe('Squad (Kader-Seite)', () => {
       expect(rows[0]).toContain('Ende offen');
       expect(rows[1]).toContain('Gesperrt');
       expect(rows[1]).toContain('bis 31.12.2099');
-      expect(qa(fixture, '.metrics > div').map(text)).toEqual(['0Fit', '0Angeschlagen', '2Verletzt', '1Gesperrt', '0Pause']);
-      const status = qa<HTMLSelectElement>(fixture, '.filters select')[1];
-      expect([...status.options].map((option) => option.value)).toEqual(['all', 'Fit', 'Angeschlagen', 'Verletzt', 'Abwesend', 'Gesperrt', 'Pause']);
-      type(status, 'Fit', 'change');
-      fixture.detectChanges();
-      expect(text(q(fixture, '.empty'))).toContain('Kein Spieler passt');
-      type(status, 'Gesperrt', 'change');
-      fixture.detectChanges();
+      const groups = () => qa<HTMLButtonElement>(fixture, '.bar-legend button');
+      expect(groups().map(text)).toEqual(['2 Verletzt', '1 Gesperrt']);
+      expect(text(q(fixture, '.hero-title'))).toBe('0 / 3 fit');
+      groups()[1].click();
+      await fixture.whenStable();
       expect(qa(fixture, 'tbody tr').map(text)[0]).toContain('Elias Wagner');
     });
 
     it('Handy-Karten zeigen den wirksamen Status', async () => {
       const fixture = await renderWithAbsences(true);
-      const cards = qa(fixture, '.player-card').map(text);
+      const cards = qa(fixture, '.player-row').map(text);
       expect(cards.find((card) => card.includes('Jonas Keller'))).toContain('Verletzt');
       expect(cards.find((card) => card.includes('Elias Wagner'))).toContain('Gesperrt');
-      // Fünf Zähler passen am Handy nicht in eine Reihe: zwei Reihen à drei.
-      expect(q<HTMLElement>(fixture, '.metrics')!.style.getPropertyValue('--metric-count')).toBe('3');
+      expect(cards.find((card) => card.includes('Jonas Keller'))).toContain('Ende offen');
+      // Im Blatt steht, warum die Liste etwas anderes zeigt als den gespeicherten Status.
+      rowAction(fixture, 1, 'Status ändern').click();
+      await fixture.whenStable();
+      expect(text(q(fixture, 'tk-status-dialog .overlay'))).toContain('„Gesperrt“');
     });
   });
 
   describe('nur Lesen (Medizin)', () => {
     it.each([false, true])('zeigt keine Schreibfunktionen (Handy: %s)', async (mobile) => {
       const fixture = await render('physio', mobile);
-      expect(qa(fixture, mobile ? '.player-card' : 'tbody tr')).toHaveLength(3);
-      for (const selector of ['button.fab', '.access-card', 'tk-player-dialog', 'tbody tr button', '.head button']) {
+      expect(qa(fixture, mobile ? '.player-row' : 'tbody tr')).toHaveLength(3);
+      for (const selector of ['button.create', 'tk-player-actions', 'tk-menu', '.swipe-actions', 'tk-player-dialog', 'tbody tr button', '.head button']) {
         expect(q(fixture, selector), selector).toBeNull();
       }
-      if (mobile) expect(q(fixture, '.cards .edit-btn')).toBeNull(); // Profil-Link bleibt, Bearbeiten fehlt
       expect(qa(fixture, 'a').filter((a) => a.getAttribute('href') === '/zugaenge')).toHaveLength(0);
     });
   });

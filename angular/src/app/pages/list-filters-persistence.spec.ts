@@ -37,6 +37,12 @@ describe('Kader und Events: Filter überstehen den Seitenwechsel (SCRUM-310)', (
       expect(search(first.nativeElement)).not.toBeNull();
     });
     type(search(first.nativeElement), 'wagner');
+    // Status, Position und Sortierung ebenso (SCRUM-325).
+    const press = (selector: string, label: string) =>
+      [...(first.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>(selector)].find((button) => button.textContent!.trim() === label)!.click();
+    press('.bar-legend button', '2 Fit');
+    press('tk-squad-filter button', 'RV');
+    press('tk-squad-filter button', 'Name (A–Z)');
     first.detectChanges();
     first.destroy();
 
@@ -45,6 +51,8 @@ describe('Kader und Events: Filter überstehen den Seitenwechsel (SCRUM-310)', (
     again.detectChanges();
     expect(search(again.nativeElement).value).toBe('wagner');
     expect(again.nativeElement.querySelectorAll('tbody tr')).toHaveLength(1);
+    const active = [...(again.nativeElement as HTMLElement).querySelectorAll('.active button')].map((button) => button.getAttribute('aria-label'));
+    expect(active).toEqual(['Entfernen: Fit', 'Entfernen: Position RV', 'Entfernen: Sortiert: Name (A–Z)']);
 
     // Abmelden / Teamwechsel räumt den Stand weg
     TestBed.inject(SessionService).clear();

@@ -85,6 +85,41 @@ tk-status-bar > .bar-legend > [data-tone='blue'] {
   color: var(--tk-blue);
 }
 
+/* Legende als Filter: Der Knopf ist die Tippfläche (44 px), die sichtbare Pille darin ist flacher. */
+tk-status-bar > .bar-legend.selectable {
+  gap: 0 var(--tk-space-2);
+  justify-content: flex-start;
+}
+
+tk-status-bar > .bar-legend.selectable button {
+  display: grid;
+  align-items: center;
+  min-width: var(--tk-touch);
+  min-height: var(--tk-touch);
+  padding: 0;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: var(--tk-radius-pill);
+  font: inherit;
+  cursor: pointer;
+}
+
+tk-status-bar > .bar-legend.selectable .pill {
+  padding: var(--tk-space-1) var(--tk-space-2);
+  border: 1px solid currentcolor;
+  border-radius: var(--tk-radius-pill);
+  text-align: center;
+}
+
+tk-status-bar > .bar-legend.selectable [aria-pressed='true'] > .pill {
+  background: currentcolor;
+}
+
+tk-status-bar > .bar-legend.selectable [aria-pressed='true'] > .pill > span {
+  color: var(--tk-surface);
+}
+
 @media (prefers-reduced-motion: reduce) {
   tk-status-bar .bar-segment {
     transition: none;
@@ -95,5 +130,9 @@ tk-status-bar > .bar-legend > [data-tone='blue'] {
   tk-status-bar .bar-segment {
     background: CanvasText;
     forced-color-adjust: none;
+  }
+
+  tk-status-bar > .bar-legend.selectable [aria-pressed='true'] > .pill {
+    border: 3px solid Highlight;
   }
 }

@@ -13,6 +13,7 @@ import { closeServer, withCleanup, withTimeout } from './lifecycle-lib.mjs';
 import { checkDesktopDialog, checkPhoneSheet, checkReducedMotion } from './sheet-checks.mjs';
 import { measureDesign } from './design-measure-lib.mjs';
 import { checkPages, checkStates, checkWays } from './app-frame-lib.mjs';
+import { checkSquadList } from './squad-checks.mjs';
 import { checkKeyboard, checkSquadMetrics, checkTouchTargets } from './ui-checks.mjs';
 import { checkCoachCards, checkCoachContrast } from './coach-checks.mjs';
 
@@ -170,7 +171,7 @@ test('Keine Seite scrollt seitlich (alle Breiten, alle Seiten)', { skip: playwri
   assert.deepEqual(failures, [], `Seitliches Scrollen bzw. Überstand gefunden:\n${failures.join('\n')}`);
 });
 
-/** Läuft im Browser: prüft jede Zeile der Kaderliste auf überlappende Texte (SCRUM-309). */
+/** Läuft im Browser: prüft jede Zeile der Kaderliste: nichts überlappt, bricht um oder ist höher als 64 px (SCRUM-309, SCRUM-325). */
 function measureSquadRows() {
   const problems = [];
   const boxes = (el) => {
@@ -182,37 +183,33 @@ function measureSquadRows() {
   const rows = document.querySelectorAll('.cards li');
   if (rows.length === 0) problems.push('keine Kaderzeilen gefunden');
   for (const row of rows) {
-    const label = row.querySelector('strong')?.textContent?.trim();
-    const parts = [
-      ['Name', row.querySelector('.who strong')],
-      ...[...row.querySelectorAll('.who .meta-part')].map((el) => ['Angabe', el]),
-      ['Status', row.querySelector('tk-status')],
-      ['Nummer', row.querySelector('.number')],
-      ['Bearbeiten', row.querySelector('.edit-btn')],
-    ].filter(([, el]) => el).flatMap(([kind, el]) => (kind === 'Angabe' ? boxes(el) : [el.getBoundingClientRect()]).map((rect) => ({ kind, rect })));
+    const name = row.querySelector('.label');
+    const label = name.textContent.trim();
+    // Gemessen wird, was sichtbar ist: Gekürzte Texte („…“) enden an ihrem Feld.
+    const parts = [['Kürzel', 'tk-player-initials'], ['Nummer', '.number'], ['Name', '.label'], ['Position', '.positions'], ['Alter', '.age'], ['Hinweis', '.until'], ['Status', 'tk-status'], ['Pfeil', '.arrow']]
+      .map(([kind, selector]) => ({ kind, rect: row.querySelector(selector)?.getBoundingClientRect() }))
+      .filter(({ kind, rect }) => rect?.width || (['Name', 'Position', 'Status', 'Pfeil'].includes(kind) && problems.push(`„${label}“: ${kind} fehlt`) && false));
     for (let i = 0; i < parts.length; i++) {
       for (let j = i + 1; j < parts.length; j++) {
         if (overlap(parts[i].rect, parts[j].rect)) problems.push(`„${label}“: ${parts[i].kind} und ${parts[j].kind} überlappen`);
       }
     }
-    const name = row.querySelector('.who strong');
-    if (name.clientHeight > parseFloat(getComputedStyle(name).lineHeight) * 2 + 1) problems.push(`„${label}“: Name länger als 2 Zeilen`);
-    for (const part of row.querySelectorAll('.who .meta-part')) {
-      if (boxes(part).length > 1) problems.push(`„${label}“: „${part.textContent.trim()}“ bricht um`);
+    for (const part of row.querySelectorAll('.label, .facts > span, tk-status')) {
+      if (boxes(part).some((box, _, all) => Math.abs(box.top - all[0].top) > 2)) problems.push(`„${label}“: „${part.textContent.trim()}“ bricht um`);
     }
-    const status = row.querySelector('tk-status');
-    if (status.getBoundingClientRect().height > parseFloat(getComputedStyle(status).fontSize) * 2) problems.push(`„${label}“: Status bricht um`);
-    const button = row.querySelector('.edit-btn')?.getBoundingClientRect();
-    if (button && (button.width < 44 || button.height < 44)) problems.push(`„${label}“: Bearbeiten-Knopf kleiner als 44 px (${Math.round(button.width)}×${Math.round(button.height)})`);
+    for (const part of row.querySelectorAll('.positions, .age, .until, tk-status, .number')) {
+      if (part.scrollWidth > part.clientWidth + 1 && getComputedStyle(part).display !== 'inline') problems.push(`„${label}“: „${part.textContent.trim()}“ abgeschnitten`);
+    }
     const card = row.getBoundingClientRect();
+    if (card.height > 64) problems.push(`„${label}“: Zeile ${card.height} px hoch (höchstens 64)`);
     for (const { kind, rect } of parts) {
-      if (rect.right > card.right + 0.5) problems.push(`„${label}“: ${kind} ragt aus der Zeile`);
+      if (rect.right > card.right + 0.5 || rect.left < card.left - 0.5 || rect.bottom > card.bottom + 0.5) problems.push(`„${label}“: ${kind} ragt aus der Zeile`);
     }
   }
   return problems.slice(0, 8);
 }
 
-test('Kaderliste: keine überlappenden Texte, Name höchstens 2 Zeilen (320/360/390 px, SCRUM-309)', { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
+test('Kaderliste: keine überlappenden Texte, Zeilen höchstens 64 px, Wischen und Filter (320/360/390 px, SCRUM-309, SCRUM-325)', { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
   buildOnce();
   const failures = [];
   await withCleanup(async (cleanup) => {
@@ -221,10 +218,11 @@ test('Kaderliste: keine überlappenden Texte, Name höchstens 2 Zeilen (320/360/
       const context = await browser.newContext({ viewport: { width, height: 900 }, hasTouch: true, isMobile: true });
       cleanup.add(`Context ${width}px`, () => context.close());
       const page = await openPage(context);
-      await page.goto(`${base}/kader`);
+      await page.goto(`${base}/kader?kader=25`);
       await page.waitForSelector('.cards li', { timeout: 15_000 });
       await page.waitForTimeout(400);
       const problems = await page.evaluate(measureSquadRows);
+      problems.push(...await checkSquadList(page, width));
       if (problems.length) failures.push(`${width}px /kader: ${problems.join('; ')}`);
       await context.close();
     }
@@ -678,7 +676,7 @@ const SHORTENED = [
   /^Text abgeschnitten: span\.name \(in span\)/, // Spielfeld auf der Startseite
   /„Spieler mit einem sehr langen Namen, der“/, // Styleguide: Beispielzeile, die mit „…“ endet (SCRUM-314); gemessen wird der ungekürzte Text
   /^Text (abgeschnitten|läuft aus)[^:]*: button\.tk-button \(in div\) „Einverständnis der Eltern/, // Styleguide: Knopf mit `truncate`
-  /^Text abgeschnitten: strong \(in a\) „Maximilian Alexander von Hohenzollern/, // Kaderzeile: höchstens zwei Zeilen (SCRUM-309)
+  /^Text abgeschnitten: span\.label \(in span\) „Maximilian Alexander von Hohenzollern/, // Kaderzeile: Name einzeilig mit „…“ (SCRUM-325)
   // Ein Auswahlfeld kann nicht umbrechen: Diese langen Einträge haben schon die volle Zeile und enden bei großer Schrift mit „…“.
   /^Auswahl abgeschnitten: [^„]*„(Allgemeine Startelf|Eigene Aufstellung|Hypothese Aufbaubereich|Einwilligung dokumentiert|Bitte wählen …|nicht angegeben)/,
 ];
@@ -743,7 +741,14 @@ test('Dialoge und Menüblatt: Schrift, Kontrast und ganze Texte, auch bei 200 % 
   buildOnce();
   const failures = [];
   const dialogs = [
-    ['/kader', (page) => page.locator('.cards .edit-btn').first()],
+    ['/kader', (page) => page.getByRole('button', { name: 'Spieler anlegen' })],
+    ['/kader', (page) => page.getByRole('button', { name: /^Filtern und sortieren/ })],
+    ['/kader', async (page) => {
+      const menu = page.getByRole('button', { name: /^Aktionen für/ }).first();
+      await menu.focus();
+      await menu.press('Enter');
+      return page.getByRole('menuitem', { name: 'Status ändern' });
+    }],
     ['/events', (page) => page.locator('.fab')],
     ['/start', (page) => page.locator('tk-tab-bar button')],
     ['/wissen', (page) => page.getByRole('button', { name: 'Lernpfad anlegen' })],
@@ -761,7 +766,7 @@ test('Dialoge und Menüblatt: Schrift, Kontrast und ganze Texte, auch bei 200 % 
       for (const [route, button] of dialogs) {
         await page.goto(base + route);
         await page.waitForSelector('#tk-splash', { state: 'detached' });
-        await button(page).click();
+        await (await button(page)).click();
         await page.waitForSelector('dialog[open]');
         await page.waitForTimeout(300);
         const title = await page.locator('dialog[open] h2').first().textContent();
