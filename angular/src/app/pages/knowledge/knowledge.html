@@ -1,26 +1,15 @@
 <section class="page">
-  <header class="head">
-    <div>
-      <p class="tk-eyebrow">Mannschaft</p>
-      <h1>Wissen</h1>
-      <div class="muted">
-        Videos, Dokumente, Begriffe, Lernpfade und Rätsel – diese Seite sehen nur Trainer; Spieler und Eltern sehen nur ihren Lernpfad und die Rätsel.
-        <tk-info topic="Wissen">
-          <p>Du trägst Links ein; Dateien werden nicht hochgeladen. Lernpfade bestehen aus Stufen, Situationsrätsel aus Szene und Frage.</p>
-        </tk-info>
-      </div>
+  <tk-page-head heading="Wissen" eyebrow="Mannschaft" parent="/start">
+    <div class="muted">
+      Videos, Dokumente, Begriffe, Lernpfade und Rätsel – diese Seite sehen nur Trainer; Spieler und Eltern sehen nur ihren Lernpfad und die Rätsel.
+      <tk-info topic="Wissen">
+        <p>Du trägst Links ein; Dateien werden nicht hochgeladen. Lernpfade bestehen aus Stufen, Situationsrätsel aus Szene und Frage.</p>
+      </tk-info>
     </div>
     @if (knowledge.load() === 'ready') {
-      <button tkButton variant="primary" type="button" (click)="openNew()">Eintrag anlegen</button>
+      <button headActions tkButton variant="primary" type="button" class="create" (click)="openNew()"><tk-icon name="plus" /><span>Eintrag anlegen</span></button>
     }
-  </header>
-
-  <p class="sync" role="status" [attr.data-state]="sync.state()">
-    {{ sync.label() }}
-    @if (sync.detail()) {
-      <span> – {{ sync.detail() }}</span>
-    }
-  </p>
+  </tk-page-head>
 
   @if (knowledge.load() === 'error') {
     <div class="notice" role="alert">

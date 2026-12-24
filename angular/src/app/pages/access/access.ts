@@ -13,6 +13,8 @@ import { Icon } from '../../ui/icon/icon';
 import { InfoButton } from '../../ui/info-button/info-button';
 import { Segmented, type SegmentOption } from '../../ui/segmented/segmented';
 import { InviteDialog } from './invite-dialog';
+import { PageHead } from '../../ui/page-head/page-head';
+import { Fab } from '../../ui/fab/fab';
 
 export type AccessTab = 'players' | 'scouts' | 'physios';
 
@@ -31,7 +33,7 @@ export function tabOf(entry: AccessEntry): AccessTab {
  */
 @Component({
   selector: 'app-access',
-  imports: [RouterLink, Button, Card, Dialog, Icon, InfoButton, InviteDialog, Segmented],
+  imports: [RouterLink, Button, Card, Dialog, Icon, InfoButton, InviteDialog, PageHead, Fab, Segmented],
   templateUrl: './access.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

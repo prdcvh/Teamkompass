@@ -1,25 +1,21 @@
 <section class="page" [attr.data-variant]="mobile() ? 'mobile' : 'desktop'">
-  <header class="head">
-    <div>
-      <p class="tk-eyebrow club">
-        <!-- Vereinslogo aus der Datenbank (SCRUM-182). -->
-        @if (team.logoSrc(); as logo) {
-          <img class="club-logo" [src]="logo" alt="" width="24" height="24" />
-        }
-        {{ club() }}
-      </p>
-      <h1>{{ title() }}</h1>
-      <p class="intro">{{ intro() }}</p>
-    </div>
-    <div class="head-actions">
-      <!-- Konto in mehreren Teams (z. B. Trainer hier, Eltern dort): zurück wechseln ohne Abmelden (SCRUM-182). -->
-      @if (team.choices().length > 1) {
-        <a tkButton size="sm" class="sign-out" routerLink="/team-waehlen">Team wechseln</a>
+  <tk-page-head [heading]="title()">
+    <p headEyebrow class="tk-eyebrow club">
+      <!-- Vereinslogo aus der Datenbank (SCRUM-182). -->
+      @if (team.logoSrc(); as logo) {
+        <img class="club-logo" [src]="logo" alt="" width="24" height="24" />
       }
-      <a tkButton size="sm" class="sign-out" routerLink="/abmelden">Abmelden</a>
-    </div>
+      {{ club() }}
+    </p>
+    <p class="intro">{{ intro() }}</p>
+    <!-- Konto in mehreren Teams (z. B. Trainer hier, Eltern dort): zurück wechseln ohne Abmelden (SCRUM-182). Steht beim
+         Team und nicht in der Leiste, weil dort am Handy neben „Abmelden“ kein Platz ist. -->
+    @if (team.choices().length > 1) {
+      <a tkButton size="sm" class="sign-out" routerLink="/team-waehlen">Team wechseln</a>
+    }
+    <a headActions tkButton size="sm" class="sign-out" routerLink="/abmelden">Abmelden</a>
     @if (picks() && players().length > 0) {
-      <label class="picker">
+      <label headExtra class="picker">
         <span class="tk-sr-only">Spieler wählen</span>
         <select class="tk-input" [value]="player()?.id ?? ''" (change)="choose($event)">
           @for (entry of players(); track entry.id) {
@@ -28,18 +24,11 @@
         </select>
       </label>
     }
-  </header>
+  </tk-page-head>
 
   <tk-break-notice />
   <tk-install-hint />
   <tk-connect-email />
-
-  <p class="sync" role="status" [attr.data-state]="sync.state()">
-    {{ sync.label() }}
-    @if (sync.detail()) {
-      <span class="detail"> – {{ sync.detail() }}</span>
-    }
-  </p>
 
   @if (unlinked()) {
     <tk-card><div class="empty"><p>Mit diesem Zugang ist kein Spielerprofil verknüpft. Bitte wende dich an den Trainer.</p></div></tk-card>

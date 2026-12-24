@@ -18,12 +18,12 @@ import {
 import { FieldTestsService, mayRecordFieldTest } from '../../core/records/field-tests.service';
 import { decimalText } from '../../core/records/measurement-protocol';
 import { formatDate, todayIso } from '../../core/shared/dates';
-import { SyncService } from '../../core/shell/sync.service';
 import { CurrentTeam } from '../../core/team/current-team.service';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { InfoButton } from '../../ui/info-button/info-button';
 import { NameList } from '../../ui/name-list/name-list';
+import { PageHead } from '../../ui/page-head/page-head';
 
 interface Row {
   readonly values: readonly string[];
@@ -37,14 +37,13 @@ interface Row {
  */
 @Component({
   selector: 'app-field-tests',
-  imports: [Button, Card, InfoButton, NameList, RouterLink],
+  imports: [Button, Card, InfoButton, NameList, RouterLink, PageHead],
   templateUrl: './field-tests.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FieldTests implements OnInit {
   private readonly session = inject(SessionService);
   protected readonly squad = inject(SquadService);
-  protected readonly sync = inject(SyncService);
   private readonly team = inject(CurrentTeam);
   private readonly fieldTests = inject(FieldTestsService);
 

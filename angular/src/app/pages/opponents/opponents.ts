@@ -6,25 +6,25 @@ import { EventsService } from '../../core/events/events.service';
 import { type Opponent, detailsOf, filterOpponents, formatDate, opponentRecord, recordText } from '../../core/opponents/opponent';
 import { OpponentsService } from '../../core/opponents/opponents.service';
 import { SessionService } from '../../core/auth/session.service';
-import { SyncService } from '../../core/shell/sync.service';
 import { CurrentTeam } from '../../core/team/current-team.service';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { Dialog } from '../../ui/dialog/dialog';
 import { Icon } from '../../ui/icon/icon';
 import { OpponentDialog } from './opponent-dialog';
+import { PageHead } from '../../ui/page-head/page-head';
+import { Fab } from '../../ui/fab/fab';
 
 /** Gegneranalyse: Gegnerprofile erfassen, ansehen, bearbeiten und löschen (nur Trainer). */
 @Component({
   selector: 'app-opponents',
-  imports: [Button, Card, Dialog, Icon, OpponentDialog],
+  imports: [Button, Card, Dialog, Icon, OpponentDialog, PageHead, Fab],
   templateUrl: './opponents.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Opponents implements OnInit {
   protected readonly trainerArea = inject(CurrentTeam).trainerArea;
   protected readonly opponents = inject(OpponentsService);
-  protected readonly sync = inject(SyncService);
   private readonly eventsService = inject(EventsService);
   protected readonly mobile = inject(LayoutService).isMobile;
   private readonly session = inject(SessionService);

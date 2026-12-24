@@ -9,19 +9,9 @@ app-field-tests .page {
   max-width: 56.25rem;
 }
 
-app-field-tests .head:not(:where(tk-name-list, tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
-  display: grid;
-  gap: var(--tk-space-2);
-}
-
-app-field-tests h1,
 app-field-tests h2:not(:where(tk-name-list, tk-info > .trigger, tk-dialog > dialog > .panel > header) *),
 app-field-tests p:not(:where(tk-name-list, tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   margin: 0;
-}
-
-app-field-tests h1 {
-  font-size: var(--tk-text-title);
 }
 
 app-field-tests h2:not(:where(tk-name-list, tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {

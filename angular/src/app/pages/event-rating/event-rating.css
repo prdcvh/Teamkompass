@@ -10,29 +10,11 @@ app-event-rating .page {
   max-width: 87.5rem;
 }
 
-app-event-rating h1 {
-  margin: 0;
-  overflow-wrap: anywhere;
-  font-size: var(--tk-text-title);
-}
-
-app-event-rating .back {
-  color: var(--tk-muted);
-  font-size: var(--tk-text-sm);
-  text-decoration: none;
-}
-
 app-event-rating .meta,
-app-event-rating .muted:not(:where(tk-event-dialog *, tk-tactic-scenes-panel *, tk-weather *)),
-app-event-rating .sync {
+app-event-rating .muted:not(:where(tk-event-dialog *, tk-tactic-scenes-panel *, tk-weather *)) {
   margin: 0;
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
-}
-
-app-event-rating .sync[data-state='error'] {
-  color: var(--tk-red);
-  font-weight: 600;
 }
 
 app-event-rating .notice:not(:where(tk-tactic-scenes-panel *)) {
@@ -519,19 +501,11 @@ app-event-rating .page[data-variant='desktop'] {
   padding: 0;
 }
 
-app-event-rating .page[data-variant='desktop'] > .head {
-  display: flex;
-  gap: var(--tk-space-2) var(--tk-space-4);
+app-event-rating .page[data-variant='desktop'] > tk-page-head {
   align-items: flex-start;
-  justify-content: space-between;
 }
 
-app-event-rating .page[data-variant='desktop'] > .head > :first-child {
-  flex: 1 1 20rem;
-  min-width: 0;
-}
-
-app-event-rating .page[data-variant='desktop'] h1 {
+app-event-rating .page[data-variant='desktop'] > tk-page-head h1 {
   font-size: var(--tk-text-xl);
   line-height: var(--tk-leading-snug);
 }
@@ -581,7 +555,7 @@ app-event-rating .page[data-variant='desktop'] .view {
 
 app-event-rating .page[data-variant='desktop'] .sync {
   flex: 1 1 auto;
-  text-align: right;
+  justify-content: flex-end;
 }
 
 /* Warnung und Fehler bekommen in der Leiste eine eigene, flache Zeile. */

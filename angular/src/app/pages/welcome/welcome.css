@@ -7,11 +7,6 @@ app-welcome .page {
   max-width: 45rem;
 }
 
-app-welcome .head h1 {
-  margin: var(--tk-space-1) 0 var(--tk-space-2);
-  font-size: var(--tk-text-title);
-}
-
 app-welcome .lead {
   margin: 0 0 var(--tk-space-5);
   color: var(--tk-muted);

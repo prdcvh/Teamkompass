@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { closeServer, withCleanup, withTimeout } from './lifecycle-lib.mjs';
 import { checkDesktopDialog, checkPhoneSheet, checkReducedMotion } from './sheet-checks.mjs';
 import { measureDesign } from './design-measure-lib.mjs';
+import { checkPages, checkStates, checkWays } from './app-frame-lib.mjs';
 import { checkKeyboard, checkTouchTargets } from './ui-checks.mjs';
 import { checkCoachCards, checkCoachContrast } from './coach-checks.mjs';
 
@@ -761,6 +762,15 @@ test('Dialoge und Menüblatt: Schrift, Kontrast und ganze Texte, auch bei 200 % 
       }
       await context.close();
     }
+  });
+  assert.deepEqual(failures, [], failures.join('\n'));
+});
+
+test('App-Rahmen am Handy: Kopfzeile, Zurück, Tab-Leiste, „+“-Knopf, sichere Ränder (SCRUM-317)', { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
+  buildOnce();
+  const failures = await withCleanup(async (cleanup) => {
+    const env = { ...await startServerAndBrowser(cleanup), cleanup, openPage };
+    return (await Promise.all([checkPages(env), checkWays(env), checkStates(env)])).flat();
   });
   assert.deepEqual(failures, [], failures.join('\n'));
 });

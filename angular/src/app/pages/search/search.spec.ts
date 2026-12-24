@@ -20,7 +20,7 @@ describe('Search (Suche)', () => {
     if (role === 'trainer') {
       await vi.waitFor(() => {
         fixture.detectChanges();
-        expect(root(fixture).querySelector('[role="status"]')).toBeNull();
+        expect(root(fixture).querySelector('[role="status"]:not(.sync)')).toBeNull();
       });
     } else {
       fixture.detectChanges();

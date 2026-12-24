@@ -6,6 +6,7 @@ import { AccessService } from '../../core/access/access.service';
 import { SessionService } from '../../core/auth/session.service';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
+import { PageHead } from '../../ui/page-head/page-head';
 
 const INTROS: Readonly<Record<StaffRole, string>> = {
   trainer: 'Legt ein weiteres Trainer-Konto an. Trainer dürfen alle Teamdaten lesen und ändern sowie Zugänge verwalten.',
@@ -23,7 +24,7 @@ const TITLES: Readonly<Record<StaffRole, string>> = { trainer: 'Trainer-Konto an
  */
 @Component({
   selector: 'app-staff-account',
-  imports: [FormsModule, Button, Card],
+  imports: [FormsModule, Button, Card, PageHead],
   templateUrl: './staff-account.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

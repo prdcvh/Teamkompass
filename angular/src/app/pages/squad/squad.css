@@ -9,28 +9,11 @@ app-squad .page {
   max-width: 68.75rem;
 }
 
-app-squad .head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--tk-space-4);
-}
-
-app-squad h1 {
-  margin: 0;
-  font-size: var(--tk-text-title);
-}
 app-squad .meta,
-app-squad .muted,
-app-squad .sync {
+app-squad .muted {
   margin: 0;
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
-}
-
-app-squad .sync[data-state='error'] {
-  color: var(--tk-red);
-  font-weight: 600;
 }
 
 app-squad .notice {
@@ -272,26 +255,9 @@ app-squad .access-card {
   box-shadow: var(--tk-shadow-card);
 }
 
-app-squad .access-card tk-icon,
-app-squad .fab tk-icon {
+app-squad .access-card tk-icon {
   width: 1.5rem;
   height: 1.5rem;
-}
-
-app-squad .fab {
-  position: fixed;
-  right: var(--tk-space-4);
-  bottom: calc(var(--tk-tabbar) + var(--tk-space-3) + env(safe-area-inset-bottom));
-  display: grid;
-  place-items: center;
-  width: 3.5rem;
-  height: 3.5rem;
-  color: var(--tk-on-red);
-  background: var(--tk-red-fill);
-  border: 0;
-  border-radius: 50%;
-  box-shadow: var(--tk-shadow-fab);
-  cursor: pointer;
 }
 
 app-squad .error:not(:where(tk-player-dialog *)) {
@@ -305,10 +271,6 @@ app-squad .confirm-actions {
 }
 
 @media (max-width: 45em) {
-  app-squad .page {
-    padding-bottom: var(--tk-fab-space);
-  }
-
   app-squad .metrics {
     grid-template-columns: repeat(var(--metric-count, 4), minmax(0, 1fr));
     gap: var(--tk-space-3) 0;

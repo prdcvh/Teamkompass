@@ -1,7 +1,7 @@
 /* Globale Styles von <tk-sidebar> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
 tk-sidebar {
   display: block;
-  width: 15rem;
+  width: calc(15rem + var(--tk-safe-left));
   flex: none;
   background: var(--tk-surface);
   border-right: 1px solid var(--tk-line);
@@ -13,8 +13,8 @@ tk-sidebar nav {
   display: flex;
   flex-direction: column;
   gap: var(--tk-space-3);
-  height: 100vh;
-  padding: var(--tk-space-5);
+  height: 100dvh;
+  padding: max(var(--tk-space-5), var(--tk-safe-top)) var(--tk-space-5) max(var(--tk-space-5), var(--tk-safe-bottom)) calc(var(--tk-space-5) + var(--tk-safe-left));
   overflow-y: auto;
 }
 

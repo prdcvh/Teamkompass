@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, EMPTY } from 'rxjs';
 import { LayoutService } from '../../../core/shell/layout.service';
 import { SessionService } from '../../../core/auth/session.service';
 import { CurrentTeam } from '../../../core/team/current-team.service';
@@ -41,7 +41,7 @@ export async function renderProfile(
       ...provideFakeFirebase(firebase),
       { provide: LayoutService, useValue: { isMobile } },
       { provide: ActivatedRoute, useValue: { paramMap: new BehaviorSubject(convertToParamMap(id ? { id } : {})), fragment: new BehaviorSubject(options.fragment ?? null) } },
-      { provide: Router, useValue: { navigate } },
+      { provide: Router, useValue: { navigate, events: EMPTY } },
     ],
   });
   if (options.team) TestBed.inject(CurrentTeam).id.set(options.team);
@@ -78,7 +78,7 @@ export async function renderProfileExtras(role: 'trainer' | 'physio' = 'trainer'
       ...provideFakeFirebase(firebase),
       { provide: LayoutService, useValue: { isMobile } },
       { provide: ActivatedRoute, useValue: { paramMap: new BehaviorSubject(convertToParamMap({})) } },
-      { provide: Router, useValue: { navigate } },
+      { provide: Router, useValue: { navigate, events: EMPTY } },
     ],
   });
   TestBed.inject(SessionService).role.set(role);

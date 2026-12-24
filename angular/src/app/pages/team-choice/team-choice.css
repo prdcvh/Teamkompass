@@ -1,14 +1,14 @@
 /* Globale Styles von <app-team-choice> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
 app-team-choice {
   display: block;
-  min-height: 100vh;
+  min-height: 100dvh;
   background: var(--tk-bg);
 }
 
 app-team-choice .choice {
   display: flex;
   justify-content: center;
-  padding: var(--tk-space-6) var(--tk-space-4);
+  padding: max(var(--tk-space-6), var(--tk-safe-top)) max(var(--tk-space-4), var(--tk-safe-right)) max(var(--tk-space-6), var(--tk-safe-bottom)) max(var(--tk-space-4), var(--tk-safe-left));
 }
 
 app-team-choice .panel {

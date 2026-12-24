@@ -9,31 +9,13 @@ app-knowledge .page {
   max-width: 56.25rem;
 }
 
-app-knowledge .head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--tk-space-4);
-}
-
-app-knowledge h1,
 app-knowledge p:not(:where(tk-icon, tk-learning-paths, tk-puzzles, tk-knowledge-dialog, tk-dialog > dialog > .panel > header, tk-info > .trigger) *) {
   margin: 0;
 }
 
-app-knowledge h1 {
-  font-size: var(--tk-text-title);
-}
-
-app-knowledge .muted:not(:where(tk-icon, tk-learning-paths, tk-puzzles, tk-knowledge-dialog, tk-dialog > dialog > .panel > header, tk-info > .trigger) *),
-app-knowledge .sync {
+app-knowledge .muted:not(:where(tk-icon, tk-learning-paths, tk-puzzles, tk-knowledge-dialog, tk-dialog > dialog > .panel > header, tk-info > .trigger) *) {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
-}
-
-app-knowledge .sync[data-state='error'] {
-  color: var(--tk-red);
-  font-weight: 600;
 }
 
 app-knowledge .notice:not(:where(tk-icon, tk-learning-paths, tk-puzzles, tk-knowledge-dialog, tk-dialog > dialog > .panel > header, tk-info > .trigger) *) {
@@ -141,11 +123,6 @@ app-knowledge .confirm-actions:not(:where(tk-icon, tk-learning-paths, tk-puzzles
 }
 
 @media (max-width: 45em) {
-  app-knowledge .head {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
   app-knowledge .filters {
     grid-template-columns: 1fr 1fr;
   }

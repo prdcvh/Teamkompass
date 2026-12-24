@@ -15,7 +15,6 @@ import { injuryRisk } from '../../core/analysis/risk';
 import { AppModulesService } from '../../core/modules/app-modules.service';
 import { SessionService } from '../../core/auth/session.service';
 import { SquadService } from '../../core/player/squad.service';
-import { SyncService } from '../../core/shell/sync.service';
 import { smoothPath } from '../../core/chart-path';
 import { type TeamEvent } from '../../core/events/event';
 import { RatingScaleService } from '../../core/ratings/rating-scale.service';
@@ -31,6 +30,7 @@ import { AlertsPanel } from '../../ui/alerts-panel/alerts-panel';
 import { HomeBoard } from './home-board/home-board';
 import { HomeLineup } from './home-lineup/home-lineup';
 import { HomeRanking } from './home-ranking/home-ranking';
+import { PageHead } from '../../ui/page-head/page-head';
 
 /** Beschriftung der Bänder von vorn nach hinten (Reihenfolge von PITCH_BANDS umgekehrt). */
 const BAND_LABELS: readonly string[] = ['Angriff', 'Offensiv', 'Mittelfeld', 'Defensiv', 'Abwehr'];
@@ -48,13 +48,12 @@ const TREND_TEXT: Record<Exclude<FormTrend, null>, string> = { besser: 'Form ste
 /** Start-Dashboard: Kennzahlen des Teams, nächstes Event und Bestenliste (nur für Trainer mit Daten). */
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, Button, Card, Icon, InstallHint, Weather, BreakNotice, HomeLineup, HomeBoard, HomeRanking, AlertsPanel],
+  imports: [RouterLink, Button, Card, Icon, InstallHint, Weather, BreakNotice, HomeLineup, HomeBoard, HomeRanking, AlertsPanel, PageHead],
   templateUrl: './home.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Home implements OnInit {
   protected readonly team = inject(TeamService);
-  protected readonly sync = inject(SyncService);
   protected readonly mobile = inject(LayoutService).isMobile;
   protected readonly lineup = inject(LineupService);
   private readonly squad = inject(SquadService);

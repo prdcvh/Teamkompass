@@ -9,29 +9,11 @@ app-events .page {
   max-width: 68.75rem;
 }
 
-app-events .head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--tk-space-4);
-}
-
-app-events h1 {
-  margin: 0;
-  font-size: var(--tk-text-title);
-}
-
 app-events .meta,
-app-events .muted:not(:where(tk-event-dialog *, tk-schedule-import-dialog *, tk-weather *)),
-app-events .sync {
+app-events .muted:not(:where(tk-event-dialog *, tk-schedule-import-dialog *, tk-weather *)) {
   margin: 0;
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
-}
-
-app-events .sync[data-state='error'] {
-  color: var(--tk-red);
-  font-weight: 600;
 }
 
 app-events .notice {
@@ -223,27 +205,6 @@ app-events .result {
   font-weight: 700;
 }
 
-app-events .fab tk-icon {
-  width: 1.5rem;
-  height: 1.5rem;
-}
-
-app-events .fab {
-  position: fixed;
-  right: var(--tk-space-4);
-  bottom: calc(var(--tk-tabbar) + var(--tk-space-3) + env(safe-area-inset-bottom));
-  display: grid;
-  place-items: center;
-  width: 3.5rem;
-  height: 3.5rem;
-  color: var(--tk-on-red);
-  background: var(--tk-red-fill);
-  border: 0;
-  border-radius: 50%;
-  box-shadow: var(--tk-shadow-fab);
-  cursor: pointer;
-}
-
 app-events .run {
   margin: 0 0 var(--tk-space-3);
   padding: var(--tk-space-3);
@@ -259,10 +220,6 @@ app-events .run[data-state='error'] {
 }
 
 @media (max-width: 45em) {
-  app-events .page {
-    padding-bottom: var(--tk-fab-space);
-  }
-
   /* Zwei Felder je Zeile, solange der gewählte Text ganz hineinpasst. */
   app-events .filters {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
@@ -374,12 +331,6 @@ app-events .rsvp-counts {
   color: var(--tk-muted);
   font-size: var(--tk-text-xs);
   font-weight: 500;
-}
-
-app-events .head-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--tk-space-2);
 }
 
 app-events .calendar {

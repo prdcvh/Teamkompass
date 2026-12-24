@@ -15,13 +15,13 @@ import { averageGrade, gradedEvents } from '../../core/profile/profile';
 import { RatingScaleService } from '../../core/ratings/rating-scale.service';
 import { effectiveStatus } from '../../core/records/availability';
 import { SessionService } from '../../core/auth/session.service';
-import { SyncService } from '../../core/shell/sync.service';
 import { TeamSettingsService } from '../../core/team-settings/team-settings.service';
 import { CurrentTeam } from '../../core/team/current-team.service';
 import { TeamService } from '../../core/team/team.service';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { Dialog } from '../../ui/dialog/dialog';
+import { PageHead } from '../../ui/page-head/page-head';
 
 /** Was der Dialog gerade tut: eine Zone/einen Spieler auf dem Feld ersetzen, oder einen Bankspieler aufstellen. */
 type Target = { kind: 'zone'; zone: Zone; playerId: string | null } | { kind: 'bench'; playerId: string };
@@ -29,7 +29,7 @@ type Target = { kind: 'zone'; zone: Zone; playerId: string | null } | { kind: 'b
 /** Aufstellung: Startelf auf dem Feld, Formationsvorschläge, Bank und Auswechslungen (nur Trainer). */
 @Component({
   selector: 'app-lineup',
-  imports: [Button, Card, Dialog],
+  imports: [Button, Card, Dialog, PageHead],
   templateUrl: './lineup.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -37,7 +37,6 @@ export class Lineup implements OnInit {
   protected readonly trainerArea = inject(CurrentTeam).trainerArea;
   protected readonly team = inject(TeamService);
   protected readonly lineup = inject(LineupService);
-  protected readonly sync = inject(SyncService);
   private readonly eventsService = inject(EventsService);
   protected readonly mobile = inject(LayoutService).isMobile;
   private readonly session = inject(SessionService);

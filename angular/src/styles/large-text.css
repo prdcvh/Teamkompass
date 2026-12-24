@@ -174,8 +174,24 @@ html[data-large-text] :is(.stats, .cards) > :is(.stat, tk-card) {
   padding: var(--tk-space-2);
 }
 
+/* Seitentitel nicht neben der Speicher-Anzeige, sondern darunter: Beide passen so groß nicht in eine Zeile. */
+@media (max-width: 45em) {
+  html[data-large-text] tk-page-head:not([data-back]):not(:has([headActions])) {
+    padding-top: var(--tk-head-room);
+  }
+
+  html[data-large-text] tk-page-head > .head-bar,
+  html[data-large-text] tk-page-head > .head-bar > .head-tools {
+    gap: var(--tk-space-1);
+  }
+
+  html[data-large-text] tk-page-head > .head-bar > .head-tools > .tk-button[data-size='sm'] {
+    padding-inline: var(--tk-space-2);
+  }
+}
+
 /* Runder Plus-Knopf: Das Zeichen ist ein Bild, kein Text; doppelt so groß würde er nur Inhalt verdecken. */
-html[data-large-text] :is(app-squad, app-events, app-opponents, app-access) .fab {
+html[data-large-text] tk-fab > .fab {
   width: 64px;
   height: 64px;
 }

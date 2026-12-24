@@ -1,21 +1,10 @@
 <section class="page">
-  <header class="head">
-    <div>
-      <p class="tk-eyebrow">Mannschaft</p>
-      <h1>Planung</h1>
-      <p class="muted">Für feste Trainingstage: Aus einer Serie entstehen die Trainings in der Eventliste.</p>
-    </div>
+  <tk-page-head heading="Planung" eyebrow="Mannschaft" parent="/start">
+    <p class="muted">Für feste Trainingstage: Aus einer Serie entstehen die Trainings in der Eventliste.</p>
     @if (planning.load() === 'ready') {
-      <button tkButton variant="primary" type="button" (click)="openNew()">Serie anlegen</button>
+      <button headActions tkButton variant="primary" type="button" class="create" (click)="openNew()"><tk-icon name="plus" /><span>Serie anlegen</span></button>
     }
-  </header>
-
-  <p class="sync" role="status" [attr.data-state]="sync.state()">
-    {{ sync.label() }}
-    @if (sync.detail()) {
-      <span> – {{ sync.detail() }}</span>
-    }
-  </p>
+  </tk-page-head>
 
   @if (planning.run().state !== 'idle') {
     <p class="run" role="status" [attr.data-state]="planning.run().state">{{ planning.run().text }}</p>

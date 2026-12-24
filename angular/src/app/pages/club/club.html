@@ -1,18 +1,17 @@
 @if (teamId(); as id) {
   <!-- Ein Team ansehen: nur lesen, ohne Gesundheitsdaten. -->
   <section class="page">
-    <p><a routerLink="/verein">‹ Zurück zur Vereinsübersicht</a></p>
+    <tk-page-head [heading]="detailTitle()" parent="/verein" backOnDesktop>
+      <p headEyebrow class="tk-eyebrow">Team ansehen · nur lesen</p>
+      @if (overview.detailState() === 'ready') {
+        <p class="muted">
+          Du kannst nichts ändern. Gesundheitsdaten (Verletzungen, Abwesenheiten mit Grund, Messwerte, Befinden) sind für Vereinsadmins gesperrt.
+        </p>
+      }
+    </tk-page-head>
     @switch (overview.detailState()) {
       @case ('ready') {
         @if (overview.detail(); as detail) {
-          <header class="head">
-            <p class="tk-eyebrow">Team ansehen · nur lesen</p>
-            <h1>{{ title(detail.team) }}</h1>
-            <p class="muted">
-              Du kannst nichts ändern. Gesundheitsdaten (Verletzungen, Abwesenheiten mit Grund, Messwerte, Befinden) sind für Vereinsadmins gesperrt.
-            </p>
-          </header>
-
           <tk-card>
             <div class="panel">
               <h2>Kader ({{ detail.players.length }})</h2>
@@ -89,9 +88,7 @@
   </section>
 } @else {
   <section class="page">
-    <header class="head">
-      <p class="tk-eyebrow">Verein</p>
-      <h1>Vereinsübersicht</h1>
+    <tk-page-head heading="Vereinsübersicht" eyebrow="Verein" [parent]="home()">
       <p class="muted">
         Alle Teams deines Vereins zum Ansehen – Gesundheitsdaten siehst du nicht.
       </p>
@@ -100,7 +97,7 @@
           Du bist Vereinsadmin ohne eigenes Team. <a routerLink="/abmelden" data-testid="club-sign-out">Abmelden</a>
         </p>
       }
-    </header>
+    </tk-page-head>
 
     @switch (overview.state()) {
       @case ('ready') {

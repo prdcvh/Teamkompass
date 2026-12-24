@@ -244,7 +244,7 @@ describe('Eventbewertung am Desktop (SCRUM-480)', () => {
   it('Handy: weder Spaltenwahl noch Notiz-Knopf, Status oben, Notizfelder auf der Karte wie bisher', async () => {
     const fixture = await render({ mobile: true });
     for (const selector of ['.columns', '.note-toggle', '.details-toggle', '.toolbar .sync', '.toolbar tk-match-check']) expect(q(fixture, selector), selector).toBeNull();
-    expect(q(fixture, '.page > .sync')).not.toBeNull();
+    expect(q(fixture, '.page > tk-page-head .sync')).not.toBeNull();
     expect(q(fixture, '.rating-card input[placeholder="Nur für Trainer"]')).not.toBeNull();
   });
 });

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, effect, inject, viewChild } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { AuthService } from './core/auth/auth.service';
 import { AppUpdateService } from './core/device/app-update.service';
@@ -28,12 +28,23 @@ export class App {
   private readonly splash = inject(SplashService);
   // Vor der ersten Seite: große Schrift des Geräts erkennen (SCRUM-313).
   private readonly textSize = inject(TextSizeService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly notice = viewChild<ElementRef<HTMLElement>>('notice');
 
   constructor() {
     // Start-Animation (SCRUM-283) ausblenden, sobald der Anmeldezustand feststeht (auch bei „nicht erreichbar“,
     // dann zeigt die App ihre Fehlermeldung).
     effect(() => {
       if (this.auth.status() !== 'loading') this.splash.markReady();
+    });
+    // Höhe des Versionshinweises (bei großer Schrift mehrere Zeilen) an das CSS geben: „+“-Knopf und Seitenende rücken genau
+    // so weit nach oben, dass er nichts überdeckt (app.css, SCRUM-317).
+    effect((onCleanup) => {
+      const notice = this.notice()?.nativeElement;
+      if (!notice || typeof ResizeObserver !== 'function') return;
+      const size = new ResizeObserver(() => this.host.style.setProperty('--tk-notice-height', `${notice.offsetHeight}px`));
+      size.observe(notice);
+      onCleanup(() => size.disconnect());
     });
   }
 }

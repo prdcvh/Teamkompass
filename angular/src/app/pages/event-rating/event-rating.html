@@ -1,26 +1,21 @@
 <section class="page" [attr.data-variant]="mobile() ? 'mobile' : 'desktop'">
-  <header class="head">
-    <div>
-      <a class="back" routerLink="/events">‹ Events</a>
-      @if (event(); as ev) {
-        <h1>{{ ev.title }}</h1>
-        @if (mobile()) {
-          <p class="meta">
-            {{ ev.type }} · {{ formatDate(ev.date) }}@if (resultText(ev); as result) { · Ergebnis {{ result }}}@if (isGame()) { · {{ ratings.matchDuration() }} Min.}
-          </p>
-        } @else {
-          <p class="meta">{{ headFacts() }}</p>
-        }
-        <tk-weather [event]="ev" [showSource]="true" [showClothing]="mobile() || detailsOpen()" />
-        @if (mobile()) {
-          <ng-container [ngTemplateOutlet]="liveLink" />
-        }
+  <!-- Am Desktop steht der Speicherstatus in der mitlaufenden Leiste über der Tabelle (SCRUM-480). -->
+  <tk-page-head [heading]="event()?.title ?? 'Event bewerten'" parent="/events" backOnDesktop [sync]="mobile() || !rateable()">
+    @if (event(); as ev) {
+      @if (mobile()) {
+        <p class="meta">
+          {{ ev.type }} · {{ formatDate(ev.date) }}@if (resultText(ev); as result) { · Ergebnis {{ result }}}@if (isGame()) { · {{ ratings.matchDuration() }} Min.}
+        </p>
       } @else {
-        <h1>Event bewerten</h1>
+        <p class="meta">{{ headFacts() }}</p>
       }
-    </div>
+      <tk-weather [event]="ev" [showSource]="true" [showClothing]="mobile() || detailsOpen()" />
+      @if (mobile()) {
+        <ng-container [ngTemplateOutlet]="liveLink" />
+      }
+    }
     @if (!mobile()) {
-      <div class="head-actions">
+      <div headActions class="head-actions">
         <ng-container [ngTemplateOutlet]="liveLink" />
         @if (rateable()) {
           <button tkButton type="button" class="details-toggle" [attr.aria-expanded]="detailsOpen()" aria-controls="event-details-panel" (click)="detailsOpen.set(!detailsOpen())">
@@ -30,7 +25,7 @@
         }
       </div>
     }
-  </header>
+  </tk-page-head>
 
   <ng-template #liveLink>
     @if (event(); as ev) {
@@ -39,20 +34,6 @@
       }
     }
   </ng-template>
-
-  <ng-template #syncStatus>
-    <p class="sync" role="status" [attr.data-state]="sync.state()">
-      {{ sync.label() }}
-      @if (sync.detail()) {
-        <span class="detail"> – {{ sync.detail() }}</span>
-      }
-    </p>
-  </ng-template>
-
-  <!-- Am Desktop steht der Speicherstatus in der mitlaufenden Leiste über der Tabelle (SCRUM-480). -->
-  @if (mobile() || !rateable()) {
-    <ng-container [ngTemplateOutlet]="syncStatus" />
-  }
 
   <!-- SCRUM-245/485: übersprungene automatische „Fehlt“-Einträge, als eine Sammelmeldung. -->
   <tk-skipped-consent-notice />
@@ -142,7 +123,7 @@
         </select>
       </label>
       @if (!mobile()) {
-        <ng-container [ngTemplateOutlet]="syncStatus" />
+        <tk-sync-status wide />
         @if (consistency(); as check) {
           <tk-match-check [check]="check" />
         }

@@ -9,36 +9,18 @@ app-planning .page {
   max-width: 56.25rem;
 }
 
-app-planning .head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--tk-space-4);
-}
-
-app-planning h1,
 app-planning h2:not(:where(tk-dialog > dialog > .panel > header > h2)),
 app-planning p:not(:where(tk-break-dialog *, tk-school-holidays-hint *, tk-series-dialog *)) {
   margin: 0;
-}
-
-app-planning h1 {
-  font-size: var(--tk-text-title);
 }
 
 app-planning h2:not(:where(tk-dialog > dialog > .panel > header > h2)) {
   font-size: var(--tk-text-lg);
 }
 
-app-planning .muted,
-app-planning .sync {
+app-planning .muted {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
-}
-
-app-planning .sync[data-state='error'] {
-  color: var(--tk-red);
-  font-weight: 600;
 }
 
 app-planning .notice {
@@ -104,13 +86,6 @@ app-planning .confirm-actions {
   justify-content: flex-end;
   gap: var(--tk-space-2);
   margin-top: var(--tk-space-4);
-}
-
-@media (max-width: 45em) {
-  app-planning .head {
-    flex-direction: column;
-    align-items: stretch;
-  }
 }
 
 app-planning .run {

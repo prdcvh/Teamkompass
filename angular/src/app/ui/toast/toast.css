@@ -1,9 +1,9 @@
 /* Globale Styles von <tk-toast> (SCRUM-314): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
-/* Umgekehrte Farben heben die Meldung von Karten und Leisten ab. Auf dem Handy über der Tab-Leiste. */
+/* Umgekehrte Farben heben die Meldung von Karten und Leisten ab. Wo es eine Tab-Leiste gibt, darüber (app.css). */
 tk-toast > .box {
   position: fixed;
-  inset-inline: var(--tk-space-4);
-  bottom: calc(var(--tk-space-5) + env(safe-area-inset-bottom, 0px));
+  inset-inline: max(var(--tk-space-4), var(--tk-safe-left)) max(var(--tk-space-4), var(--tk-safe-right));
+  bottom: calc(var(--tk-space-5) + var(--tk-safe-bottom));
   z-index: 30;
   width: fit-content;
   max-width: min(26.25rem, 100% - 2 * var(--tk-space-4));
@@ -58,12 +58,6 @@ tk-toast > .box > .tk-button.action:is(:active, [data-show='pressed']) {
 
 tk-toast > .box > .tk-button.action:is(:focus-visible, [data-show='focus']) {
   box-shadow: inset 0 0 0 2px currentcolor;
-}
-
-@media (max-width: 45em) {
-  tk-toast > .box {
-    bottom: calc(var(--tk-tabbar) + var(--tk-space-3) + env(safe-area-inset-bottom, 0px));
-  }
 }
 
 @media (forced-colors: active) {

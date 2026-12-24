@@ -9,32 +9,14 @@ app-opponents .page {
   max-width: 68.75rem;
 }
 
-app-opponents .head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--tk-space-4);
-}
-
-app-opponents h1,
 app-opponents p {
   margin: 0;
 }
 
-app-opponents h1 {
-  font-size: var(--tk-text-title);
-}
-
 app-opponents .meta,
-app-opponents .muted,
-app-opponents .sync {
+app-opponents .muted {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
-}
-
-app-opponents .sync[data-state='error'] {
-  color: var(--tk-red);
-  font-weight: 600;
 }
 
 app-opponents .notice {
@@ -133,27 +115,6 @@ app-opponents .detail-grid p {
   white-space: pre-wrap;
 }
 
-app-opponents .fab {
-  position: fixed;
-  right: var(--tk-space-4);
-  bottom: calc(var(--tk-tabbar) + var(--tk-space-3) + env(safe-area-inset-bottom));
-  display: grid;
-  place-items: center;
-  width: 3.5rem;
-  height: 3.5rem;
-  color: var(--tk-on-red);
-  background: var(--tk-red-fill);
-  border: 0;
-  border-radius: 50%;
-  box-shadow: var(--tk-shadow-fab);
-  cursor: pointer;
-}
-
-app-opponents .fab tk-icon {
-  width: 1.5rem;
-  height: 1.5rem;
-}
-
 app-opponents .error:not(:where(tk-opponent-dialog *)) {
   color: var(--tk-red);
 }
@@ -165,10 +126,6 @@ app-opponents .confirm-actions {
 }
 
 @media (max-width: 45em) {
-  app-opponents .page {
-    padding-bottom: var(--tk-fab-space);
-  }
-
   app-opponents .top {
     flex-direction: column;
   }
