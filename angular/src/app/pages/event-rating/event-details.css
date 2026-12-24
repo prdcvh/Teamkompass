@@ -14,18 +14,6 @@ tk-event-details .details {
   box-shadow: var(--tk-shadow-card);
 }
 
-tk-event-details .details-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--tk-space-2);
-}
-
-tk-event-details .details-head h2 {
-  margin: 0;
-  font-size: var(--tk-text-lg);
-}
-
 /* Felder nebeneinander, auf dem Handy zweispaltig: die Details sollen das Bewertungsformular nicht weit nach unten schieben. */
 tk-event-details .facts {
   display: grid;
@@ -67,29 +55,6 @@ tk-event-details .hint {
 tk-event-details .error {
   color: var(--tk-red);
   font-size: var(--tk-text-sm);
-}
-
-tk-event-details .edit-pen {
-  display: inline-grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  padding: 0;
-  color: var(--tk-ink);
-  background: transparent;
-  border-radius: 50%;
-  cursor: pointer;
-  touch-action: manipulation;
-  border: 1px solid var(--tk-line-strong);
-}
-
-tk-event-details .edit-pen:hover {
-  background: var(--tk-line);
-}
-
-tk-event-details .edit-pen:focus-visible {
-  outline: none;
-  box-shadow: var(--tk-focus-ring);
 }
 
 tk-event-details .opponent-plan {
