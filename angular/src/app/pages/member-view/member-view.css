@@ -13,6 +13,12 @@ app-member-view .sign-out {
   white-space: nowrap;
 }
 
+/* Am Computer stehen „Abmelden“ und Speicher-Anzeige neben dem Titel, die Auswahl darunter in ganzer Breite. */
+app-member-view tk-page-head > .picker {
+  flex: 1 1 100%;
+  order: 4;
+}
+
 app-member-view .club {
   display: flex;
   gap: var(--tk-space-2);

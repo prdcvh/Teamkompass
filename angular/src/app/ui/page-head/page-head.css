@@ -172,13 +172,19 @@ tk-page-head .create > tk-icon {
     grid-template-columns: minmax(0, 1fr) auto;
   }
 
-  /* Durchscheinende Fläche, die unten weich ausläuft statt mit einer Linie zu enden. */
+  /* Mit Meldung („Nicht gespeichert“) wird es eng: Sie bleibt ganz lesbar, der kleine Titel und notfalls „Zurück“ kürzen. */
+  tk-page-head[data-back]:has(.sync > .text) > .head-bar {
+    grid-template-columns: fit-content(45vw) minmax(0, 1fr) max-content;
+  }
+
+  /* Durchscheinende Fläche, die unten weich ausläuft statt mit einer Linie zu enden. 82 %: Auch über ganz hellem oder dunklem
+     Inhalt behält alles Geschriebene 4,5:1, hell wie dunkel (tests/app-frame-lib.mjs rechnet nach). */
   tk-page-head > .head-bar::before {
     position: absolute;
     inset: 0 0 -0.75rem;
     z-index: -1;
     content: '';
-    background: color-mix(in srgb, var(--tk-bg) 80%, transparent);
+    background: color-mix(in srgb, var(--tk-bg) 82%, transparent);
     -webkit-backdrop-filter: blur(16px) saturate(1.6);
     backdrop-filter: blur(16px) saturate(1.6);
     -webkit-mask-image: linear-gradient(#000 calc(100% - 1rem), transparent);
@@ -199,7 +205,7 @@ tk-page-head .create > tk-icon {
     min-width: var(--tk-touch);
     min-height: var(--tk-touch);
     color: var(--tk-red-dark);
-    font-size: min(var(--tk-text-md), 22px);
+    font-size: min(var(--tk-text-md), 20px);
     font-weight: 500;
     pointer-events: auto;
   }
@@ -220,7 +226,7 @@ tk-page-head .create > tk-icon {
     grid-row: 1;
     grid-column: 2;
     color: var(--tk-ink);
-    font-size: min(var(--tk-text-md), 22px);
+    font-size: min(var(--tk-text-md), 20px);
     font-weight: 600;
     opacity: 0;
     transition: opacity 0.15s ease;
@@ -236,6 +242,7 @@ tk-page-head .create > tk-icon {
 
   tk-page-head > .head-bar > .head-tools {
     flex-wrap: nowrap;
+    gap: min(var(--tk-space-2), 8px);
     grid-row: 1;
     grid-column: 3;
     min-height: 0;
@@ -250,8 +257,17 @@ tk-page-head .create > tk-icon {
   }
 
   tk-page-head > .head-bar > .head-tools > tk-sync-status {
-    font-size: min(var(--tk-text-sm), 20px);
+    font-size: min(var(--tk-text-sm), 16px);
     white-space: nowrap;
+  }
+
+  tk-page-head > .head-bar > .head-tools > .tk-button[data-size='sm'] {
+    font-size: min(var(--tk-text-sm), 16px);
+  }
+
+  /* Graue Schrift wäre über durchlaufendem Inhalt zu schwach. */
+  tk-page-head > .head-bar > .head-tools > tk-sync-status[data-state='syncing'] {
+    color: var(--tk-ink);
   }
 
   /* Erst der Titel, die bleibende Rubrik (Team, Verein) darunter: So liegt er auf Höhe der Leiste. */
@@ -278,8 +294,8 @@ tk-page-head .create > tk-icon {
 
   tk-page-head .create > tk-icon {
     display: block;
-    width: 1.75rem;
-    height: 1.75rem;
+    width: min(1.75rem, 36px);
+    height: min(1.75rem, 36px);
   }
 
   tk-page-head .create > span {

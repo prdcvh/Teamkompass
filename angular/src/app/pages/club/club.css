@@ -209,12 +209,6 @@
   overflow-wrap: anywhere;
 }
 
-@media (max-width: 37.4375em) {
-  :is(tk-club-admins, tk-club) .page {
-    padding: var(--tk-space-4);
-  }
-}
-
 /* Vereinsvergleich (SCRUM-197) */
 :is(tk-club-admins, tk-club) .comparison .state {
   flex: none;

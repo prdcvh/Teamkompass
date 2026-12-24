@@ -290,7 +290,10 @@ CSS-Dateien, `tests/responsive.test.mjs` misst die fertigen Seiten.
 - **App-Rahmen (SCRUM-317):** Jede Seite beginnt mit `<tk-page-head heading="…">` (`ui/page-head`, dort steht, was wohin
   gehört) – kein eigener Kopf, keine eigene Speicher-Zeile. Unterseiten geben mit `parent` die übergeordnete Seite an; ein
   neuer Pfad braucht einen Namen in `pageLabel` (`core/shell/navigation.ts`) und eine Zeile in `tests/app-frame-lib.mjs`.
-  Der runde „+“-Knopf steht als letztes in der Seite in `<tk-fab>`. Festes am unteren Rand richtet sich nach `--tk-dock`
+  In der Leiste stehen höchstens zwei Aktionen; Text und Zeichen darin
+  brauchen auch über durchlaufendem Inhalt 4,5:1 bzw. 3:1 (`tests/app-frame-lib.mjs` rechnet mit Schwarz, Weiß und reinen
+  Farben darunter). Der Speicherstand kommt nur aus `<tk-sync-status>` (`ui/sync-status`; `wide` zeigt den ganzen Satz).
+  Der runde „+“-Knopf steht als letztes in der Seite in `<tk-fab>` (`ui/fab`). Festes am unteren Rand richtet sich nach `--tk-dock`
   (`shell.css`), sichere Ränder kommen aus `--tk-safe-*`, Höhen aus `100dvh` statt `100vh`.
 - **Flächen:** Hintergrund, Karte (`--tk-shadow-card`), schwebend (`--tk-shadow-float`). Keine Karte in einer Karte:
   Abschnitte mit Trennlinie `--tk-line`. Ränder von Feldern und Knöpfen: `--tk-line-strong` (3:1).

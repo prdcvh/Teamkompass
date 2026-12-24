@@ -10,7 +10,7 @@ app-root > .boot {
 }
 
 /* Hinweis auf eine neue App-Version: unten mittig, am Handy über der Tab-Leiste. Er überdeckt nichts dauerhaft: --tk-notice
-   rückt „+“-Knopf und Seitenende um seine Höhe nach oben (shell.css, SCRUM-317). */
+   rückt „+“-Knopf und Seitenende um seine gemessene Höhe (app.ts) nach oben (shell.css, SCRUM-317). */
 app-root > .update {
   position: fixed;
   right: max(var(--tk-space-4), var(--tk-safe-right));
@@ -35,7 +35,7 @@ app-root:has(tk-tab-bar) > .update {
 }
 
 app-root:has(> .update:not(.load-error)) .shell {
-  --tk-notice: 4.5rem;
+  --tk-notice: calc(var(--tk-notice-height, 4rem) + var(--tk-space-2));
 }
 
 /* Kurzmeldung (ui/toast) über Tab-Leiste und Versionshinweis. */
@@ -44,7 +44,7 @@ app-root:has(tk-tab-bar) > tk-toast > .box {
 }
 
 app-root:has(tk-tab-bar):has(> .update:not(.load-error)) > tk-toast > .box {
-  bottom: calc(var(--tk-tabbar) + var(--tk-tabbar-gap) + 4.5rem + var(--tk-space-3));
+  bottom: calc(var(--tk-tabbar) + var(--tk-tabbar-gap) + var(--tk-notice-height, 4rem) + var(--tk-space-2) + var(--tk-space-3));
 }
 
 /* Seite nicht geladen (SCRUM-457): gleiche Karte, aber oben, schiebt den Inhalt nach unten und bleibt beim Scrollen

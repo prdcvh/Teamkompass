@@ -16,10 +16,16 @@ tk-shell > .shell > main {
   padding: max(var(--tk-gutter), var(--tk-safe-top)) max(var(--tk-gutter), var(--tk-safe-right)) calc(var(--tk-dock) + var(--tk-gutter)) var(--tk-gutter);
 }
 
+/* Steht mittig: Was links und rechts neben der schmalen Seite frei ist (--tk-beside), zählt schon zum sicheren Rand. */
+tk-shell > .shell[data-variant='focused'] {
+  --tk-beside: max(0px, calc(50vw - 15rem));
+}
+
 tk-shell > .shell[data-variant='focused'] > main {
   max-width: 30rem;
   margin: 0 auto;
-  padding-left: max(var(--tk-gutter), var(--tk-safe-left));
+  padding-right: max(var(--tk-gutter), calc(var(--tk-safe-right) - var(--tk-beside)));
+  padding-left: max(var(--tk-gutter), calc(var(--tk-safe-left) - var(--tk-beside)));
 }
 
 tk-shell > .shell[data-variant='mobile'] {
@@ -38,6 +44,6 @@ tk-shell > .shell[data-variant='mobile'] {
 
   /* Die Leiste geht über die ganze Breite, ihr Inhalt steht über der schmalen Seite. */
   tk-shell > .shell[data-variant='focused'] {
-    --tk-bar-side: max(var(--tk-gutter), calc(50vw - 15rem + var(--tk-gutter)));
+    --tk-bar-side: calc(var(--tk-beside) + var(--tk-gutter));
   }
 }
