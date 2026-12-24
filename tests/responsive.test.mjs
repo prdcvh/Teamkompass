@@ -16,11 +16,11 @@ import { checkMoves, checkPressed } from './motion-checks.mjs';
 import { measureDesign } from './design-measure-lib.mjs';
 import { checkPages, checkStates, checkWays } from './app-frame-lib.mjs';
 import { checkProfileViews, checkProfileWays } from './profile-checks.mjs';
+import { checkChartLabels } from './chart-label-checks.mjs';
 import { checkSquadList } from './squad-checks.mjs';
 import { checkKeyboard, checkSquadMetrics, checkTouchTargets } from './ui-checks.mjs';
 import { checkCoachCards, checkCoachContrast } from './coach-checks.mjs';
 import { checkAttendance } from './attendance-checks.mjs';
-import { checkChartLabels } from './chart-label-checks.mjs';
 import { checkCoachFocus, checkCoachImages, checkCoachViews, checkCoachWays } from './coach-views-checks.mjs';
 
 const root = resolve(fileURLToPath(import.meta.url), '..', '..');
