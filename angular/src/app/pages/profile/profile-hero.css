@@ -38,3 +38,13 @@ tk-profile-hero .steps > [aria-disabled='true'] > tk-icon {
 tk-profile-hero tk-coach-backdrop[data-image] {
   min-height: 0;
 }
+
+/* Schmale Handys: Kürzel und Pfeile passen nicht mehr neben den Namen, dann stehen sie in einer Zeile darunter. */
+@media (max-width: 22.4em) {
+  tk-profile-hero .aside {
+    display: flex;
+    flex: 1 1 100%;
+    align-items: center;
+    justify-content: space-between;
+  }
+}

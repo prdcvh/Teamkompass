@@ -193,7 +193,7 @@ export async function checkWays(env) {
   await page.waitForURL('**/profile/**');
   expect(await label() === 'Kader', `Profil aus dem Kader: „${await label()}“`);
   // Am Profil einen anderen Spieler wählen: Die Herkunft bleibt.
-  await page.locator('tk-page-head select').selectOption({ index: 2 });
+  await page.locator('tk-profile-hero .next').click();
   await page.waitForTimeout(200);
   expect(await label() === 'Kader', `nach Spielerwechsel: „${await label()}“`);
   await page.locator('.back').click();

@@ -5,7 +5,7 @@
 }
 
 /* Geschlossene Dialoge sind keine Zeile des Rasters, sonst bliebe unter dem letzten Abschnitt eine Lücke. */
-tk-profile-extras > tk-dialog {
+tk-profile-extras > :is(tk-dialog, tk-plan-dialog, tk-absence-dialog, tk-measurement-dialog) {
   position: absolute;
 }
 
