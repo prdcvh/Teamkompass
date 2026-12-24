@@ -45,6 +45,11 @@ export class RatingsService {
   readonly error = signal('');
   readonly canWrite = computed(() => this.session.role() === 'trainer');
   readonly event = computed(() => this.events.events().find((entry) => entry.id === this.eventId()) ?? null);
+  /**
+   * Spieler, deren letzte Änderung an der Bewertung dieses Events nicht gespeichert werden konnte (SCRUM-322). Ein späterer
+   * gelungener Schreibvorgang für andere Spieler nimmt das nicht zurück – anders als den Fehler in der Kopfzeile.
+   */
+  readonly unsaved = signal<ReadonlySet<string>>(new Set());
   /** Spieldauer in Minuten (Obergrenze für die Einsatzminuten); bei Trainings ohne Bedeutung. */
   /** Vergibt dieses Event Punkte? Training immer, Spiel nur mit „Punkte vergeben: ja“. */
   readonly pointsActive = computed(() => {
@@ -61,6 +66,9 @@ export class RatingsService {
   private unsubscribers: (() => void)[] = [];
   private generation = 0;
   private pending = { ratings: false, notes: false };
+  /** Je „eventId/playerId“: laufende Nummer des letzten Schreibvorgangs und der letzten Änderung der Anwesenheit. */
+  private readonly writes = new Map<string, number>();
+  private readonly attendanceChanges = new Map<string, number>();
 
   constructor() {
     // Ohne Anmeldung dürfen keine Teamdaten im Speicher bleiben.
@@ -79,6 +87,11 @@ export class RatingsService {
 
   noteFor(playerId: string): string {
     return this.notes().get(playerId) ?? '';
+  }
+
+  /** Zählt jede Änderung der Anwesenheit auf diesem Gerät – damit „Rückgängig“ nichts überschreibt, was danach kam. */
+  attendanceRevision(playerId: string): number {
+    return this.attendanceChanges.get(`${this.eventId()}/${playerId}`) ?? 0;
   }
 
   /** Startet die Abos für das Event (ein anderes Event beendet die bisherigen). */
@@ -127,6 +140,7 @@ export class RatingsService {
     this.notes.set(new Map());
     this.points.set(new Map());
     this.liveSums.set(new Map());
+    this.unsaved.set(new Set());
     this.pointsMeta.set({ fromCache: false, hasPendingWrites: false });
     this.load.set('idle');
     this.error.set('');
@@ -144,10 +158,24 @@ export class RatingsService {
     if (rating === current) return false;
     this.ratings.update((map) => new Map(map).set(playerId, rating));
     this.markSyncing();
+    const key = `${eventId}/${playerId}`;
+    if (field === 'attendance') this.attendanceChanges.set(key, (this.attendanceChanges.get(key) ?? 0) + 1);
+    const write = (this.writes.get(key) ?? 0) + 1;
+    this.writes.set(key, write);
+    // Nur der letzte Schreibvorgang zählt: er enthält die ganze Bewertung.
+    const settle = (saved: boolean) => {
+      if (this.writes.get(key) === write && this.eventId() === eventId) this.markUnsaved(playerId, !saved);
+    };
     void this.ratingsApi
       .saveRating(eventId, playerId, docFromRating(rating, { clearAuto: clearedAuto }), docFromRating(current))
-      .then(() => this.sync.clearError())
-      .catch((error) => this.failWrite(eventId, error, 'Bewertung konnte nicht gespeichert werden.'));
+      .then(() => {
+        settle(true);
+        this.sync.clearError();
+      })
+      .catch((error) => {
+        settle(false);
+        return this.failWrite(eventId, error, 'Bewertung konnte nicht gespeichert werden.');
+      });
     return true;
   }
 
@@ -232,6 +260,11 @@ export class RatingsService {
       .catch((error) => {
         if (generation === this.generation) this.failLoad(error);
       });
+  }
+
+  private markUnsaved(playerId: string, failed: boolean): void {
+    if (this.unsaved().has(playerId) === failed) return;
+    this.unsaved.update((set) => (failed ? new Set(set).add(playerId) : new Set([...set].filter((id) => id !== playerId))));
   }
 
   private markSyncing(): void {
