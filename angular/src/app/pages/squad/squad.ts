@@ -19,6 +19,7 @@ import { Status } from '../../ui/status/status';
 import { PlayerDialog } from './player-dialog';
 import { PageHead } from '../../ui/page-head/page-head';
 import { Fab } from '../../ui/fab/fab';
+import { PlayerInitials } from '../../ui/player-initials/player-initials';
 
 const METRIC_TONES: Readonly<Record<EffectiveStatus, string>> = {
   Fit: 'green',
@@ -32,7 +33,7 @@ const METRIC_TONES: Readonly<Record<EffectiveStatus, string>> = {
 /** Kader (Figma: 03 Kader Desktop = Tabelle, 03 Kader Handy = Karten nach Mannschaftsteil). */
 @Component({
   selector: 'app-squad',
-  imports: [RouterLink, Button, Card, Dialog, Icon, Status, PlayerDialog, PageHead, Fab],
+  imports: [PlayerInitials, RouterLink, Button, Card, Dialog, Icon, Status, PlayerDialog, PageHead, Fab],
   templateUrl: './squad.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -84,16 +84,22 @@ app-member-view .header {
   align-items: center;
 }
 
-app-member-view .number {
+/* Platzhalter mit Kürzel (SCRUM-488), darunter die Rückennummer. */
+app-member-view .badge-col {
   display: grid;
-  place-items: center;
-  width: 3.5rem;
-  height: 3.5rem;
-  color: var(--tk-red);
-  background: var(--tk-soft-red);
-  border-radius: 50%;
-  font-size: var(--tk-text-md);
+  justify-items: center;
+  gap: var(--tk-space-1);
+}
+
+app-member-view .number {
+  font-size: var(--tk-text-sm);
   font-weight: 700;
+}
+
+app-member-view .number::before {
+  content: 'Nr. ';
+  color: var(--tk-muted);
+  font-weight: 400;
 }
 
 app-member-view .who {

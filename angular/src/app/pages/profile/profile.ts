@@ -61,11 +61,12 @@ import { LEGACY_MODEL_LABEL } from '../../core/competence/competence-catalog';
 import { CurrentTeam } from '../../core/team/current-team.service';
 import { healthLockedMessage, mayStoreHealth } from '../../core/player/consent';
 import { PageHead } from '../../ui/page-head/page-head';
+import { PlayerInitials } from '../../ui/player-initials/player-initials';
 
 /** Spielerprofil (Figma: Profil Desktop/Handy): Kopfbereich, Notenverlauf, Kompetenzprofil, Verfügbarkeit, Statistik, Eventhistorie. */
 @Component({
   selector: 'app-profile',
-  imports: [Button, Card, InfoButton, Status, ProfileExtras, LoadReportAction, LoadCurveCard, GrowthLoadCard, ConsentPanel, GradeReleasePanel, SelfReportHistory, LearningSummary, CohortCard, GradeTrendCard, CompetenceCard, TacticDiagnosticsCard, BehaviorObservationsCard, ComplaintSignal, LoadExplanationCard, ExtraSessionsCard, SelfAssessmentCard, SectionHead, PageHead],
+  imports: [PlayerInitials, Button, Card, InfoButton, Status, ProfileExtras, LoadReportAction, LoadCurveCard, GrowthLoadCard, ConsentPanel, GradeReleasePanel, SelfReportHistory, LearningSummary, CohortCard, GradeTrendCard, CompetenceCard, TacticDiagnosticsCard, BehaviorObservationsCard, ComplaintSignal, LoadExplanationCard, ExtraSessionsCard, SelfAssessmentCard, SectionHead, PageHead],
   templateUrl: './profile.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -51,6 +51,8 @@ describe('Home (Start-Dashboard)', () => {
     const stats = [...root(fixture).querySelectorAll('.stat')].map((el) => `${el.querySelector('span')?.textContent} ${el.querySelector('strong')?.textContent}`);
     expect(stats).toEqual(['Kader 2', 'Fit 1', 'Events 2', 'Teamnote 2', 'Bilanz (S-U-N) 1-0-0', 'Tore 3:1', 'Belastung überprüfen 0', 'Belastung: Daten fehlen 2']);
     expect(text(fixture)).toContain('Ali Adler');
+    // SCRUM-488: dasselbe Kürzel wie im Kader.
+    expect(root(fixture).querySelector('.board .avatar')?.textContent).toBe('AlAdl');
     expect(text(fixture)).toContain('Ø 2');
     expect(text(fixture)).toContain('vs. SV Nord');
     expect(text(fixture)).toContain('Kunstrasen');

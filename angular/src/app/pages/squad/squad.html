@@ -90,7 +90,10 @@
           @for (player of visible(); track player.id) {
             <li>
               <a class="player-card" [routerLink]="['/profile', player.id]" [attr.aria-label]="'Spielerprofil öffnen: ' + player.name">
-                <span class="number">{{ player.number }}</span>
+                <span class="badge-col">
+                  <tk-player-initials [name]="player.name" />
+                  <span class="number">{{ player.number }}</span>
+                </span>
                 <span class="who">
                   <strong>{{ player.name }}</strong>
                   <small><span class="meta-part">{{ positionText(player) }}</span> · <span class="meta-part">{{ age(player) }} J.</span>@if (injuryNote(player); as note) { · <span class="meta-part">{{ note }}</span>}</small>
@@ -123,7 +126,12 @@
             <tbody>
               @for (player of visible(); track player.id) {
                 <tr>
-                  <td><a class="name-link" [routerLink]="['/profile', player.id]"><strong>{{ player.number }} · {{ player.name }}</strong></a></td>
+                  <td>
+                    <div class="player-cell">
+                      <tk-player-initials [name]="player.name" />
+                      <a class="name-link" [routerLink]="['/profile', player.id]"><strong>{{ player.number }} · {{ player.name }}</strong></a>
+                    </div>
+                  </td>
                   <td>{{ positionText(player) }}</td>
                   <td>{{ age(player) }}</td>
                   <td>

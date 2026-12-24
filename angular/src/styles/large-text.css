@@ -44,6 +44,12 @@ html[data-large-text] app-event-rating .stepper-nav {
   grid-template-columns: minmax(0, 1fr);
 }
 
+/* Spieler-Kürzel (SCRUM-488): nie schmaler als sein Text; im Profilkopf flacher statt hochkant. */
+html[data-large-text] main tk-player-initials {
+  min-width: max-content;
+  min-height: 2.25rem;
+}
+
 /* Namen vollständig zeigen. */
 html[data-large-text] app-squad .who strong {
   display: block;

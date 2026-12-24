@@ -52,7 +52,10 @@
       <!-- SCRUM-403: Spielerkarte zuerst – wer, Status, Ø Note und Belastungsprotokoll auf einen Blick. -->
       <tk-card>
         <div class="header">
-          <span class="number">{{ p.number }}</span>
+          <div class="badge-col">
+            <tk-player-initials [name]="p.name" size="lg" />
+            <span class="number">{{ p.number }}</span>
+          </div>
           <div class="who">
             <strong>{{ p.name }}</strong>
             <span>{{ positionText(p) }} · {{ formatDate(p.birthdate) }} · {{ age(p.birthdate) }} Jahre</span>

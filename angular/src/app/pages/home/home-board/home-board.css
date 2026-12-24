@@ -24,7 +24,7 @@ app-home-board .board {
 
 app-home-board .board li {
   display: grid;
-  grid-template-columns: 1.375rem 2.25rem minmax(0, 1fr) 6rem 1.25rem 3.5rem;
+  grid-template-columns: 1.375rem 3.25rem minmax(0, 1fr) 6rem 1.25rem 3.5rem;
   gap: var(--tk-space-3);
   align-items: center;
   padding: var(--tk-space-2);
@@ -53,12 +53,12 @@ app-home-board .top .rank {
 app-home-board .avatar {
   display: grid;
   place-items: center;
-  width: 2.25rem;
-  height: 2.25rem;
+  min-width: 3.25rem;
+  min-height: 2.25rem;
   color: var(--tk-ink);
   background: var(--tk-soft-neutral);
-  border-radius: 50%;
-  font-size: var(--tk-text-sm);
+  border-radius: var(--tk-radius-pill);
+  font-size: var(--tk-text-xs);
   font-weight: 700;
 }
 
