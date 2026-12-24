@@ -180,6 +180,10 @@ html[data-large-text] :is(.stats, .cards) > :is(.stat, tk-card) {
     padding-top: var(--tk-head-room);
   }
 
+  html[data-large-text] tk-page-head > .head-bar > .head-tools {
+    gap: var(--tk-space-1);
+  }
+
   html[data-large-text] tk-page-head > .head-bar > .head-tools > .tk-button[data-size='sm'] {
     padding-inline: var(--tk-space-2);
   }

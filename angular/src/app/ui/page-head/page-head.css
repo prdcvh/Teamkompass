@@ -242,7 +242,6 @@ tk-page-head .create > tk-icon {
 
   tk-page-head > .head-bar > .head-tools {
     flex-wrap: nowrap;
-    gap: min(var(--tk-space-2), 8px);
     grid-row: 1;
     grid-column: 3;
     min-height: 0;
