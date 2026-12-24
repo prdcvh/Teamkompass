@@ -14,6 +14,7 @@ import { checkDesktopDialog, checkPhoneSheet, checkReducedMotion } from './sheet
 import { measureDesign } from './design-measure-lib.mjs';
 import { checkPages, checkStates, checkWays } from './app-frame-lib.mjs';
 import { checkKeyboard, checkTouchTargets } from './ui-checks.mjs';
+import { checkCoachCards, checkCoachContrast } from './coach-checks.mjs';
 
 const root = resolve(fileURLToPath(import.meta.url), '..', '..');
 const angular = join(root, 'angular');
@@ -367,6 +368,17 @@ test('Info-Knopf und aufklappbare Details: Tastatur und Touch (Styleguide, SCRUM
 
 for (const [name, run] of [['Tippflächen ab 44 × 44 px', checkTouchTargets], ['Tastatur, Rollen und Namen', checkKeyboard]]) {
   test(`Bausteine: ${name} (Styleguide, Anmeldung, Zugänge, Schalter, SCRUM-314)`, { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
+    buildOnce();
+    await withCleanup(async (cleanup) => {
+      const { base, browser } = await startServerAndBrowser(cleanup);
+      const problems = await run(browser, base, openPage);
+      assert.deepEqual(problems, [], problems.join('\n'));
+    });
+  });
+}
+
+for (const [name, run] of [['Kontrast gemessen auf jedem Motiv', checkCoachContrast], ['Balken, fehlendes Bild, schmale Handys, weniger Bewegung', checkCoachCards]]) {
+  test(`Hero-Karten: ${name} (Styleguide, SCRUM-487)`, { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
     buildOnce();
     await withCleanup(async (cleanup) => {
       const { base, browser } = await startServerAndBrowser(cleanup);

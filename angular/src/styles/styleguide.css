@@ -1,4 +1,5 @@
 /* Bereich „styleguide“: globale Komponenten-Styles (SCRUM-236), eingebunden über angular.json → styles. */
 @import '../app/pages/styleguide/styleguide.css';
 @import '../app/pages/styleguide/styleguide-basics.css';
+@import '../app/pages/styleguide/styleguide-coach.css';
 @import '../app/pages/styleguide/styleguide-states.css';

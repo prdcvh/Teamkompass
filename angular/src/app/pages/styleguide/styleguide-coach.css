@@ -1,0 +1,16 @@
+/* Globale Styles von <tk-styleguide-coach> (SCRUM-487): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-styleguide-coach {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--tk-space-6);
+}
+
+tk-styleguide-coach .coach-note {
+  margin: var(--tk-space-2) 0 0;
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+}
+
+tk-styleguide-coach .stack.bars {
+  gap: var(--tk-space-4);
+}

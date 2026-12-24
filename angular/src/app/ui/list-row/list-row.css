@@ -79,6 +79,37 @@
   background: var(--tk-soft-red);
 }
 
+/* Spielerzeile: Name vollständig statt mit „…“. */
+.tk-row:has(> tk-player-initials) > .text > .label {
+  hyphens: auto;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+/* Schmales Handy: Das Statusschild rückt unter den Namen, sonst bliebe dem Namen kaum Platz. */
+@media (max-width: 23em) {
+  .tk-row:has(> tk-player-initials):has(> tk-status) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    row-gap: var(--tk-space-1);
+  }
+
+  .tk-row > tk-player-initials,
+  .tk-row:has(> tk-player-initials):has(> tk-status) > .arrow {
+    grid-row: 1 / span 2;
+  }
+
+  .tk-row > tk-player-initials ~ tk-status {
+    grid-row: 2;
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  .tk-row > tk-player-initials ~ .arrow {
+    grid-column: 3;
+  }
+}
+
 @media (hover: hover) {
   .tk-row:is(a, button, label):hover {
     background: var(--tk-surface-2);

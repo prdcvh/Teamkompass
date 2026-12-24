@@ -1,17 +1,19 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { PlayerInitials } from '../player-initials/player-initials';
 import { Status } from '../status/status';
 import { Switch } from '../switch/switch';
 import { ListRow } from './list-row';
 
 @Component({
-  imports: [ListRow, Status, Switch],
+  imports: [ListRow, PlayerInitials, Status, Switch],
   template: `
     <a tkRow href="/x" note="Mittelfeld" [number]="8" value="2,1">Max Muster</a>
     <button tkRow icon="user" error="Nicht gespeichert" note="Sturm">Ben <tk-status label="Verletzt" /></button>
     <label tkRow>Darkmode <input tkSwitch /></label>
     <div tkRow [number]="0">Nur Anzeige</div>
     <button tkRow [danger]="true" [arrow]="false">Abmelden</button>
+    <button tkRow note="#8 · ZM"><tk-player-initials name="Max Muster" />Max Muster<tk-status pill label="Fit" /></button>
   `,
 })
 class Host {}
@@ -29,7 +31,7 @@ describe('Listenzeile (SCRUM-314)', () => {
   });
 
   it('Links und Knöpfe haben einen Pfeil, Schalter- und Anzeigezeilen nicht', async () => {
-    expect((await rows()).map((row) => !!row.querySelector('.arrow'))).toEqual([true, true, false, false, false]);
+    expect((await rows()).map((row) => !!row.querySelector('.arrow'))).toEqual([true, true, false, false, false, true]);
   });
 
   it('ein Fehler ersetzt den Nebentext, Status steht rechts neben dem Titel', async () => {
@@ -50,5 +52,13 @@ describe('Listenzeile (SCRUM-314)', () => {
     const all = await rows();
     expect(all[3].querySelector('.lead')?.textContent).toBe('0');
     expect(all[4].dataset['tone']).toBe('danger');
+  });
+
+  it('Spielerzeile: Kürzel vorn (nicht vorgelesen), Status als Schild rechts (SCRUM-487)', async () => {
+    const row = (await rows())[5];
+    expect([...row.children].map((el) => el.tagName)).toEqual(['TK-PLAYER-INITIALS', 'SPAN', 'TK-STATUS', 'TK-ICON']);
+    expect(row.firstElementChild!.getAttribute('aria-hidden')).toBe('true');
+    expect(text(row.querySelector('.label')!)).toBe('Max Muster');
+    expect(row.querySelector('tk-status')!.hasAttribute('data-pill')).toBe(true);
   });
 });
