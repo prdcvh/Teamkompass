@@ -13,6 +13,11 @@ html[data-large-text] :is(main, dialog) * {
   min-width: 0;
 }
 
+/* Auswahlknöpfe und Häkchen (SCRUM-549): Neben langem Text nie schmaler werden, sonst bleibt nur ein Strich. */
+html[data-large-text] :is(main, dialog) input:is([type='radio'], [type='checkbox']) {
+  flex-shrink: 0;
+}
+
 html[data-large-text] .tk-button,
 html[data-large-text] :is(tk-chip, tk-status) {
   max-width: 100%;

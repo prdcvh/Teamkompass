@@ -748,11 +748,61 @@ test('Einstellungen bei 200 % Schrift: Bewertungsskala und ganze Seite passen be
         await page.getByTestId('competence-weight-sum').waitFor();
         await page.evaluate(() => document.fonts.ready);
         const problems = await page.evaluate(measureSettings);
+        problems.push(...await page.evaluate(shrunkChoices, 'tk-rating-scale-card'));
         // Das gewählte Profil endet im geschlossenen Auswahlfeld mit „…“ (styles/large-text.css); die offene Liste zeigt es ganz.
         problems.push(...(await shownProblems(page, ['text'])).filter((problem) => !/^Auswahl abgeschnitten: [^„]*„Ausgewogen \(gleiche Gewichte\)“/.test(problem)));
         if (problems.length) failures.push(`${width} px ${via} ${colorScheme}: ${problems.slice(0, 5).join('; ')}`);
         await context.close();
       }
+    }
+  });
+  assert.deepEqual(failures, [], failures.join('\n'));
+});
+
+/** Läuft im Browser: Auswahlknöpfe und Häkchen unter `scope`, die schmaler als hoch oder kleiner als 13 px sind (SCRUM-549). */
+function shrunkChoices(scope) {
+  const inputs = [...document.querySelectorAll(`${scope} input:is([type="radio"], [type="checkbox"])`)];
+  if (!inputs.length) return [`${scope}: keine Auswahlknöpfe gefunden`];
+  return inputs.map((input) => ({ input, box: input.getBoundingClientRect() }))
+    .filter(({ box }) => box.width < 12.5 || Math.abs(box.width - box.height) > 0.5)
+    .map(({ input, box }) => `${scope}: Auswahl „${input.name}“ gestaucht (${box.width.toFixed(1)}×${box.height.toFixed(1)})`);
+}
+
+/** Auswahlzeilen der Bewertungsskala bei normaler Schrift: am Handy ab 44 px, am Desktop flach wie bisher (SCRUM-549). */
+const rowHeights = () => [...document.querySelectorAll('tk-rating-scale-card label.row')].map((row) => row.getBoundingClientRect().height);
+
+test('Auswahlknöpfe und Häkchen: volle Größe bei 200 % Schrift, Skalenzeilen am Handy ab 44 px (SCRUM-549)', { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
+  buildOnce();
+  const failures = [];
+  await withCleanup(async (cleanup) => {
+    const { base, browser } = await startServerAndBrowser(cleanup);
+    const openAt = async (width, mobile, text) => {
+      const context = await browser.newContext({ viewport: { width, height: 844 }, isMobile: mobile, hasTouch: mobile, serviceWorkers: 'block' });
+      cleanup.add(`Context ${width} ${text}`, () => context.close());
+      const page = await openPage(context);
+      await setTextSize(context, page, text, 'browser');
+      return page;
+    };
+    for (const [width, mobile] of [[320, true], [360, true], [390, true], [1280, false]]) {
+      const page = await openAt(width, mobile, 100);
+      await page.goto(`${base}/einstellungen`);
+      await page.locator('tk-rating-scale-card label.row').first().waitFor();
+      const heights = await page.evaluate(rowHeights);
+      if (heights.length !== 2 || heights.some((height) => (mobile ? height < 44 : height >= 44))) failures.push(`${width} px: Zeilenhöhen ${heights.join(', ')}`);
+    }
+    const page = await openAt(320, true, 200);
+    // Stellen, an denen die Auswahl neben langem Text bis auf einen Strich zusammenlief.
+    for (const [route, clicks, scope] of [
+      ['/events/e1', [/^\s*Details/], 'tk-event-details'],
+      ['/ansicht?as=player', [], 'tk-self-assessment-panel'],
+      ['/messplan', [/Messrunde starten/, /Messung eintragen/, /Sitzhöhe/], 'tk-measurement-dialog'],
+      ['/profile/p1', [/^\s*Belastung\s*$/, /Reife-Kompass/, /Angaben ergänzen/], 'tk-maturity-card'],
+    ]) {
+      await page.goto(base + route);
+      await page.waitForSelector('#tk-splash', { state: 'detached' });
+      for (const name of clicks) await page.locator('button:visible, summary:visible').filter({ hasText: name }).first().click();
+      await page.locator(`${scope} input:is([type="radio"], [type="checkbox"])`).first().waitFor();
+      failures.push(...await page.evaluate(shrunkChoices, scope));
     }
   });
   assert.deepEqual(failures, [], failures.join('\n'));
