@@ -9,7 +9,7 @@ describe('Profil: interne Notizen prüfen (SCRUM-542)', () => {
   const NOTES = `${CHECK} section[data-kind="note"]`;
   const DIALOG = `${CHECK} tk-dialog`;
   const TASK = 'tk-health-reasons-task';
-  const NONE = 'Keine Gründe in Bewertungen oder Absagen gespeichert.';
+  const NONE = 'keine Gründe in Bewertungen oder Absagen gespeichert. Ältere Saisons sind nicht geprüft.';
 
   async function revoked(setup: (fb: FakeFirebase) => void = (fb) => void fb.ratings.privateNotes.set('e1', new Map([['p2', { ...noteDoc }]]))) {
     TestBed.overrideProvider(HEALTH_CHECK_WAIT_MS, { useValue: 0 });
@@ -45,7 +45,7 @@ describe('Profil: interne Notizen prüfen (SCRUM-542)', () => {
     const task = text(q(fixture, TASK));
     expect(task).toContain('Bitte prüfen (3)');
     expect(task).not.toContain('Gehört Jonas');
-    expect(task).not.toContain(NONE);
+    expect(task).not.toMatch(/keine Gründe/i);
     expect(task).not.toContain('Interne Notizen und Kommentare');
     expect(task).toContain('Kommentare zu Terminen ohne „Fehlt“ stehen hier nicht');
     expect(firebase.calls.some((call) => call.startsWith('clearPrivateNote'))).toBe(false);
@@ -115,7 +115,7 @@ describe('Profil: interne Notizen prüfen (SCRUM-542)', () => {
   it('ohne Antwort des Servers heißt es nicht „keine Gründe“; „Erneut versuchen“ liest neu', async () => {
     const { fixture, firebase } = await revoked((fb) => (fb.ratings.privateDocFromCache = true));
     await until(fixture, () => expect(text(q(fixture, `${TASK} [role=alert]`))).toBe('Nicht vollständig geprüft – es können Einträge fehlen. Bitte Verbindung prüfen.'));
-    expect(text(q(fixture, TASK))).not.toContain('Keine Gründe');
+    expect(text(q(fixture, TASK))).not.toMatch(/keine Gründe/i);
 
     firebase.ratings.privateDocFromCache = false;
     firebase.ratings.privateNotes.set('e1', new Map([['p2', { ...noteDoc }]]));
@@ -133,7 +133,7 @@ describe('Profil: interne Notizen prüfen (SCRUM-542)', () => {
       setup: (fb) => (fb.ratings.watchPrivateDocError = { code: 'permission-denied' }),
     });
     await until(fixture, () => expect(text(q(fixture, '.notice[role=alert]'))).toContain('Erneut versuchen'));
-    expect(text(q(fixture, '.page'))).not.toContain('Keine Gründe');
+    expect(text(q(fixture, '.page'))).not.toMatch(/keine Gründe/i);
   });
 
   it('Spielerwechsel bei offener Rückfrage: kein Text des vorigen Spielers, nichts wird entfernt', async () => {

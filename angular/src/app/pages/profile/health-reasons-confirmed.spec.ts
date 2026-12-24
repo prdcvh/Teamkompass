@@ -6,7 +6,7 @@ import { clickByText, q, qa, renderProfile, text } from './testing/profile-fixtu
 /** SCRUM-525: „Keine Gründe gespeichert“ nur, wenn der Server alles bestätigt hat, woraus die Aussage besteht. */
 describe('Profil: Gründe nur als „nicht gespeichert“ melden, wenn der Server es bestätigt hat', () => {
   const TASK = 'tk-health-reasons-task';
-  const NONE = 'Keine Gründe in Bewertungen oder Absagen gespeichert.';
+  const NONE = 'keine Gründe in Bewertungen oder Absagen gespeichert. Ältere Saisons sind nicht geprüft.';
   const INCOMPLETE = 'Nicht vollständig geprüft – es können Einträge fehlen. Bitte Verbindung prüfen.';
   const CHECKING = 'Bewertungen und Absagen werden geprüft …';
 
@@ -23,7 +23,7 @@ describe('Profil: Gründe nur als „nicht gespeichert“ melden, wenn der Serve
     });
   const incomplete = async (context: Context) => {
     await until(context, () => expect(task(context)).toContain(INCOMPLETE));
-    expect(task(context)).not.toContain('Keine Gründe');
+    expect(task(context)).not.toMatch(/keine Gründe/i);
     expect(qa(context.fixture, `${TASK} [role=alert]`)).toHaveLength(1);
   };
 
@@ -99,7 +99,7 @@ describe('Profil: Gründe nur als „nicht gespeichert“ melden, wenn der Serve
     const context = await revoked((fb) => (fb.events.eventsMeta = { fromCache: true, hasPendingWrites: false }), 60_000);
     await until(context, () => expect(task(context)).toContain(CHECKING));
     expect(task(context)).not.toContain(INCOMPLETE);
-    expect(task(context)).not.toContain('Keine Gründe');
+    expect(task(context)).not.toMatch(/keine Gründe/i);
     context.firebase.events.emitEvents({ fromCache: false, hasPendingWrites: false });
     await until(context, () => expect(task(context)).toContain(NONE));
   });
