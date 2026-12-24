@@ -49,7 +49,7 @@ tk-filter-chips > button > .pill > .count {
   color: var(--tk-muted);
 }
 
-tk-filter-chips > button:is(:active, [data-show='pressed']) > .pill {
+tk-filter-chips > button:is([data-pressed], [data-show='pressed']) > .pill {
   background: var(--tk-soft-neutral);
 }
 
@@ -63,7 +63,7 @@ tk-filter-chips > button[aria-pressed='true'] > .pill > .count {
   color: inherit;
 }
 
-tk-filter-chips > button[aria-pressed='true']:is(:active, [data-show='pressed']) > .pill {
+tk-filter-chips > button[aria-pressed='true']:is([data-pressed], [data-show='pressed']) > .pill {
   background: var(--tk-muted);
 }
 

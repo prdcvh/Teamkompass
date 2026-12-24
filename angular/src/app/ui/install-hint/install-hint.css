@@ -5,27 +5,46 @@ tk-install-hint {
 
 tk-install-hint .hint {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--tk-space-3);
-  margin-bottom: var(--tk-space-4);
-  padding: var(--tk-space-3) var(--tk-space-4);
+  overflow: hidden;
   color: var(--tk-ink);
   background: var(--tk-surface);
   border-radius: var(--tk-radius-lg);
   box-shadow: var(--tk-shadow-card);
 }
 
-tk-install-hint .text {
-  display: grid;
-  flex: 1 1 15rem;
-  gap: 0;
+tk-install-hint .hint > button {
+  display: flex;
+  gap: var(--tk-space-3);
+  align-items: center;
+  min-height: var(--tk-touch);
+  color: inherit;
+  background: transparent;
+  border: 0;
   font-size: var(--tk-text-sm);
+  text-align: start;
+  cursor: pointer;
 }
 
-tk-install-hint .text span {
+tk-install-hint .hint > .open {
+  flex: 1;
+  min-width: 0;
+  padding: var(--tk-space-2) var(--tk-space-4);
+  font-weight: 600;
+}
+
+tk-install-hint .hint > .later {
+  flex: none;
+  justify-content: center;
+  width: var(--tk-touch);
+  padding: 0;
   color: var(--tk-muted);
+}
+
+tk-install-hint .hint tk-icon {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
 }
 
 tk-install-hint .actions {

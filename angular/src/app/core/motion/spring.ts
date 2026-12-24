@@ -70,3 +70,16 @@ export function springAt(spring: Spring, from: SpringState, target: number, seco
 export function springSettled(state: SpringState, target: number, distance = 0.5, speed = 10): boolean {
   return Math.abs(state.value - target) <= distance && Math.abs(state.velocity) <= speed;
 }
+
+/** So lange läuft ein Seitenwechsel (SCRUM-315); die Feder {@link SPRING_DEFAULT} hat dann 98,6 % des Wegs hinter sich. */
+export const PAGE_SECONDS = 0.35;
+
+/**
+ * Feder als CSS-Verlauf `linear(…)`, für Bewegungen, die der Browser selbst abspielt (Seitenwechsel). Auf genau 1 am Ende
+ * gestreckt, damit nichts nachspringt. Der Wert steht als `--tk-spring` in styles/tokens.css; ein Test hält beide gleich.
+ */
+export function springEasing(spring: Spring, seconds: number, steps = 16): string {
+  const at = (i: number) => springAt(spring, { value: 0, velocity: 0 }, 1, (seconds * i) / steps).value;
+  const values = Array.from({ length: steps + 1 }, (_, i) => +(at(i) / at(steps)).toFixed(3));
+  return `linear(${values.join(', ')})`;
+}

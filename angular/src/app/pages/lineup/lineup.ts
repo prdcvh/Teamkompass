@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { HapticsService } from '../../core/device/haptics.service';
 import { EventsService } from '../../core/events/events.service';
 import { formatDate } from '../../core/events/event';
 import { LayoutService } from '../../core/shell/layout.service';
@@ -40,6 +41,7 @@ export class Lineup implements OnInit {
   private readonly eventsService = inject(EventsService);
   protected readonly mobile = inject(LayoutService).isMobile;
   private readonly session = inject(SessionService);
+  private readonly haptics = inject(HapticsService);
   protected readonly isTrainer = computed(() => this.session.role() === 'trainer');
   private readonly settings = inject(TeamSettingsService);
   protected readonly gameFormats = GAME_FORMATS;
@@ -294,6 +296,7 @@ export class Lineup implements OnInit {
     if (next === 'voll') {
       this.dropMessage.set(`Die Startelf ist bereits voll (${this.max()} Spieler). Zieh den Spieler direkt auf einen Feldspieler, um zu tauschen, oder nimm zuerst jemanden vom Feld.`);
     } else if (next) {
+      this.haptics.play('drop');
       this.apply(next);
     }
   }
