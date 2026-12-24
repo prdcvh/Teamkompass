@@ -4,7 +4,7 @@
  * (wie Alt-App app.js: movePlayerToZone, swapPlayers). Noten sind Schulnoten: kleiner ist besser.
  */
 import { roundGrade } from '../ratings/rating';
-import { MAX_ON_PITCH, PITCH_BANDS, PITCH_ZONES, type Preset, ZONES, type Zone } from './pitch';
+import { MAX_ON_PITCH, PITCH_BANDS, type Preset, ZONES, type Zone } from './pitch';
 import { type GameFormat, gameFormatInfo, isGameFormat } from './game-format';
 import type { Candidate } from './formation-assignment';
 import type { Player } from '../player/player';

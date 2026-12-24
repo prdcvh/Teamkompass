@@ -22,6 +22,8 @@ app-home-tasks .all {
   display: inline-flex;
   gap: var(--tk-space-1);
   align-items: center;
+  justify-content: flex-end;
+  min-width: var(--tk-touch);
   min-height: var(--tk-touch);
   /* Tippfläche 44 px, ohne die Überschrift daneben höher zu machen. */
   margin-block: calc(-1 * var(--tk-space-3));
