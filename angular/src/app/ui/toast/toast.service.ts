@@ -1,4 +1,5 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
+import { HapticsService } from '../../core/device/haptics.service';
 
 export interface ToastMessage {
   readonly id: number;
@@ -24,11 +25,14 @@ export const TOAST_ACTION_MS = 10_000;
 export class ToastService {
   private readonly message = signal<ToastMessage | null>(null);
   readonly current = this.message.asReadonly();
+  private readonly haptics = inject(HapticsService);
   private lastId = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
 
   show(text: string, options: Partial<Pick<ToastMessage, 'tone' | 'action'>> = {}): void {
     this.message.set({ id: ++this.lastId, text, tone: options.tone ?? 'plain', action: options.action ?? null });
+    // „Gespeichert“ meldet der Speicher-Status selbst, sobald es wirklich stimmt (SyncService); hier vibriert nur ein Fehler.
+    if (options.tone === 'error') this.haptics.play('error');
     this.resume();
   }
 

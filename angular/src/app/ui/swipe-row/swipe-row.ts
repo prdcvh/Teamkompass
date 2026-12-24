@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, input, viewChild } from '@angular/core';
+import { reducedMotion } from '../../core/motion/reduced-motion';
 import { SPRING_DEFAULT, SPRING_MOMENTUM, type SpringState, springAt, springSettled } from '../../core/motion/spring';
 import { type DragSample, releaseVelocity } from '../dialog/sheet-physics';
 import { Icon } from '../icon/icon';
@@ -212,8 +213,4 @@ export class SwipeRow {
     this.content().nativeElement.style.transform = shift ? `translate3d(${-shift}px, 0, 0)` : '';
     this.host.toggleAttribute('data-swiped', shift > 0);
   }
-}
-
-function reducedMotion(): boolean {
-  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
