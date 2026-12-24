@@ -99,10 +99,6 @@ html[data-large-text] tk-attendance-area .choice-labels tk-icon {
   height: 1.25rem;
 }
 
-html[data-large-text] tk-attendance-area .who > span {
-  white-space: normal;
-}
-
 /* Spieler-Kürzel (SCRUM-488): nie schmaler als sein Text; im Profilkopf flacher statt hochkant. */
 html[data-large-text] main tk-player-initials {
   min-width: max-content;

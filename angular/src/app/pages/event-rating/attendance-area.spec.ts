@@ -234,6 +234,24 @@ describe('Anwesenheit in einem Rutsch (SCRUM-322)', () => {
 
   const dialog = (page: Page) => q(page, 'tk-attendance-reason-dialog')!;
 
+  it('lange Gründe stehen erst im Blatt: Die Zeile bleibt kurz und nichts wird abgeschnitten', async () => {
+    const reason = 'Familienfeier bei den Großeltern, erst Sonntag zurück';
+    setup({ rsvp: { p1: { status: 'no', reason } } });
+    const page = await open();
+    await vi.waitFor(() => {
+      page.detectChanges();
+      expect(pressed(page, 1)).toEqual(['absent']);
+    });
+    expect(text(row(page, 1).querySelector('.reply'))).toBe('Abgesagt (Eltern)');
+    expect(text(row(page, 1).querySelector('.reason'))).toBe('Grund ansehen');
+    tap(page, row(page, 1).querySelector<HTMLElement>('button.who')!);
+    expect(text(dialog(page).querySelector('.reply'))).toBe(`Rückmeldung: Abgesagt (Eltern): ${reason}`);
+    expect(dialog(page).querySelector<HTMLInputElement>('input[name="reason"]')!.value).toBe(`Abgesagt: ${reason}`);
+    tap(page, button(page, 1, 'present'));
+    expect(text(row(page, 1).querySelector('.reply'))).toBe('Abgesagt (Eltern)');
+    expect(text(row(page, 1).querySelector('.reason'))).toBe('Grund ansehen');
+  });
+
   async function giveReason(page: Page, n: number, reason: string): Promise<void> {
     tap(page, row(page, n).querySelector<HTMLElement>('button.who')!);
     const input = dialog(page).querySelector<HTMLInputElement>('input[name="reason"]')!;

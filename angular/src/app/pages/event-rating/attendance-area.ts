@@ -24,6 +24,8 @@ type Choice = Exclude<Attendance, 'open'>;
 const ICONS: Readonly<Record<Choice, IconName>> = { present: 'check', limited: 'partial', absent: 'close', excluded: 'ban' };
 /** Spaltenüberschriften mit Trennstellen: Eine Spalte ist nur so breit wie ihr Knopf. */
 const COLUMN_LABELS: Readonly<Record<Choice, string>> = { present: 'An\u00ADwesend', limited: 'Teil\u00ADweise', absent: 'Fehlt', excluded: 'Nicht im Kader' };
+/** Längere Texte stehen erst im Blatt: So bleibt die Zeile niedrig und nichts wird abgeschnitten. */
+const PREVIEW_MAX = 24;
 /** Einträge ohne eigentlichen Grund: Hier fehlt er noch. */
 const NO_REASON: readonly string[] = ['', 'Fehlt', 'Abgesagt'];
 
@@ -35,7 +37,7 @@ const hasEntries = (rating: Rating): boolean =>
 interface Line {
   readonly reply: { readonly text: string; readonly status: 'yes' | 'no' } | null;
   readonly reason: string;
-  /** `reason` ist gespeicherter Text (Grund der Automatik oder Kommentar des Trainers), nicht die Aufforderung. */
+  /** `reason` ist gespeicherter Text (Grund der Automatik oder Kommentar des Trainers), kein Hinweis zum Antippen. */
   readonly stored: boolean;
   /** Lässt sich antippen: Grund eintragen oder die volle Rückmeldung lesen. */
   readonly opens: boolean;
@@ -140,15 +142,17 @@ export class AttendanceArea {
     const response = this.responses()?.get(player.id);
     const editable = this.reasonEditable(player);
     const note = this.ratings.ratingFor(player.id).note.trim();
+    const why = response?.status === 'no' ? rsvpReason(response.reason) : '';
     // Der Text steht ohne „Grund:“ da: Es kann auch ein früherer Kommentar aus der Bewertung sein.
-    const stored = editable && !NO_REASON.includes(note);
-    const reason = stored ? note.replace(/^Abgesagt: /, '') : editable ? 'Grund eintragen' : '';
+    const text = editable && !NO_REASON.includes(note) ? note.replace(/^Abgesagt: /, '') : '';
+    const stored = text !== '' && text.length <= PREVIEW_MAX;
+    const hidden = text !== '' || (!editable && why.length > PREVIEW_MAX);
+    const reason = stored ? text : hidden ? 'Grund ansehen' : editable ? 'Grund eintragen' : '';
     if (!response) return { reply: null, reason, stored, opens: editable };
-    const why = response.status === 'no' ? rsvpReason(response.reason) : '';
-    // Steht derselbe Grund schon darunter, reicht in der ersten Zeile „Abgesagt“.
-    const repeated = editable && why !== '' && note.includes(why);
-    const text = repeated ? this.replyLabel(player) : this.replyText(player);
-    return { reply: { text, status: response.status }, reason, stored, opens: editable || why !== '' };
+    // Ein kurzer Absagegrund steht direkt dahinter, außer er steht schon als Grund darunter.
+    const label = this.replyLabel(player);
+    const reply = !editable && why !== '' && why.length <= PREVIEW_MAX ? `${label}: ${why}` : label;
+    return { reply: { text: reply, status: response.status }, reason, stored, opens: editable || why !== '' };
   }
 
   /**

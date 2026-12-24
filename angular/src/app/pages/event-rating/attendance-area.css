@@ -47,6 +47,10 @@ tk-attendance-area .attendance-head {
   }
 }
 
+tk-attendance-area .counts strong {
+  font-variant-numeric: tabular-nums;
+}
+
 tk-attendance-area .counts {
   grid-column: 1 / -1;
   display: flex;
@@ -76,14 +80,14 @@ tk-attendance-area .choices-hint {
   font-size: var(--tk-text-xs);
 }
 
-/* Spalten so breit wie die Knöpfe darunter. */
+/* Spalten so breit wie die Knöpfe darunter; beide wachsen mit der Schrift, damit die Wörter nicht ineinanderlaufen. */
 tk-attendance-area .choice-labels {
   display: flex;
   align-self: end;
 }
 
 tk-attendance-area .choice-labels span {
-  width: var(--tk-touch);
+  width: max(var(--tk-touch), 2.75rem);
   color: var(--tk-muted);
   font-size: var(--tk-text-xs);
   line-height: var(--tk-leading-tight);
@@ -158,14 +162,10 @@ tk-attendance-area .who strong {
   line-height: var(--tk-leading-tight);
 }
 
-/* Rückmeldung und Grund: je eine Zeile; der volle Text steht im Blatt (antippen). */
+/* Rückmeldung und Grund: kurz (lange Texte stehen erst im Blatt), damit die Zeile niedrig bleibt. */
 tk-attendance-area .who > span {
-  max-width: 100%;
-  overflow: hidden;
   font-size: var(--tk-text-xs);
   line-height: var(--tk-leading-tight);
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
 tk-attendance-area .reply[data-status='yes'] { color: var(--tk-green); }
@@ -188,7 +188,7 @@ tk-attendance-area .choices {
 tk-attendance-area .choices button {
   display: grid;
   place-items: center;
-  width: var(--tk-touch);
+  width: max(var(--tk-touch), 2.75rem);
   height: var(--tk-touch);
   padding: 0;
   color: var(--tk-muted);
