@@ -5,15 +5,18 @@ tk-profile-performance {
   gap: var(--tk-space-4);
 }
 
-/* Karte in der Karte vermeiden: Die großen Werte stehen auf einer ruhigen Fläche. Immer zwei nebeneinander. */
+/* Die vier wichtigsten Werte groß und ohne eigene Fläche: keine Karte in der Karte. Am Handy zwei je Zeile. */
 tk-profile-performance tk-stat-group {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
-  margin-top: var(--tk-space-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(7rem, 100%), 1fr));
+  gap: var(--tk-space-4) var(--tk-space-3);
+  padding: var(--tk-space-2) 0 var(--tk-space-3);
 }
 
 tk-profile-performance tk-stat {
-  background: var(--tk-surface-2);
+  padding: 0;
+  background: none;
+  border-radius: 0;
   box-shadow: none;
 }
 

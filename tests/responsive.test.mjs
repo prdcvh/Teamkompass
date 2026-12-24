@@ -234,10 +234,12 @@ test('Kaderliste: keine überlappenden Texte, Zeilen höchstens 64 px, Wischen u
 test('Spielerprofil: jede Ansicht passt aufs Handy, höchstens 2,5 Bildschirme, Kopf, Pfeile und Sprungziele (SCRUM-326)', { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
   buildOnce();
   const problems = [];
+  const shownProblems = async (page, checks) =>
+    (await page.evaluate(measureDesign, { checks })).filter((problem) => !SHORTENED.some((rule) => rule.test(problem)));
   await withCleanup(async (cleanup) => {
     const { base, browser } = await startServerAndBrowser(cleanup);
     const env = { base, browser, cleanup, openPage };
-    problems.push(...await checkProfileWays(env), ...await checkProfileViews(env, measure));
+    problems.push(...await checkProfileWays(env), ...await checkProfileViews(env, measure, shownProblems));
   });
   assert.deepEqual(problems, [], `Spielerprofil:\n${problems.join('\n')}`);
 });

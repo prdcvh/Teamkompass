@@ -14,9 +14,9 @@ export const PROFILE_VIEWS = [...source.slice(source.indexOf('export const PROFI
 /** Höchstens 2,5 Handy-Bildschirme (390 × 844) je Ansicht mit Beispieldaten. */
 const MAX_HEIGHT = 844 * 2.5;
 
-async function openContext({ browser, cleanup, openPage }, { width, height = 844, font }) {
+async function openContext({ browser, cleanup, openPage }, { width, height = 844, font, dark }) {
   const mobile = width < 768;
-  const context = await browser.newContext({ viewport: { width, height }, isMobile: mobile, hasTouch: mobile, serviceWorkers: 'block' });
+  const context = await browser.newContext({ viewport: { width, height }, isMobile: mobile, hasTouch: mobile, colorScheme: dark ? 'dark' : 'light', serviceWorkers: 'block' });
   cleanup.add(`Profil ${width}px`, () => context.close());
   const page = await openPage(context);
   if (font) await (await context.newCDPSession(page)).send('Page.setFontSizes', { fontSizes: { standard: font, fixed: 13 } });
@@ -40,23 +40,27 @@ async function switchView(page, view) {
   await page.waitForTimeout(200);
 }
 
-/** Jede Ansicht: nichts ragt über den Rand, alles antippbar, am Handy höchstens 2,5 Bildschirme lang. */
-export async function checkProfileViews(env, measure) {
+/**
+ * Jede Ansicht: nichts ragt über den Rand, Texte ganz und gut lesbar, alles antippbar, am Handy höchstens 2,5 Bildschirme lang.
+ * `design` misst die Grundwerte (Schriftgröße, Kontrast, abgeschnittene und überlappende Texte) wie auf allen anderen Seiten.
+ */
+export async function checkProfileViews(env, measure, design) {
   const problems = [];
   if (PROFILE_VIEWS.length !== 21) problems.push(`${PROFILE_VIEWS.length} Ansichten gefunden, erwartet 21`);
-  for (const size of [{ width: 390 }, { width: 320 }, { width: 1280, height: 900 }, { width: 390, font: 32 }, { width: 320, font: 32 }]) {
+  for (const size of [{ width: 390 }, { width: 320 }, { width: 1280, height: 900 }, { width: 390, dark: true }, { width: 390, font: 32 }, { width: 320, font: 32 }]) {
     const { context, page } = await openContext(env, size);
-    const where = `${size.width}px${size.font ? ' Schrift 200 %' : ''}`;
+    const where = `${size.width}px${size.font ? ' Schrift 200 %' : ''}${size.dark ? ' dunkel' : ''}`;
     await openView(page, env.base, 'uebersicht');
     for (const view of PROFILE_VIEWS) {
       await switchView(page, view);
       problems.push(...(await page.evaluate(measure)).map((text) => `${where} ${view}: ${text}`));
+      problems.push(...(await design(page, size.font ? ['schrift', 'text'] : ['schrift', 'ziffern', 'kontrast', 'flaechen', 'text'])).map((text) => `${where} ${view}: ${text}`));
       if (size.width < 768) {
         const { small, count } = await page.evaluate(smallTargets, 'tk-profile-hero, .area-bar, .area-panel > .up, tk-view-rows, tk-record-rows');
         if (count < 5) problems.push(`${where} ${view}: nur ${count} Bedienelemente gefunden`);
         problems.push(...small.map((text) => `${where} ${view}: Tippfläche unter 44 px: ${text}`));
       }
-      if (size.width === 390 && !size.font) {
+      if (size.width === 390 && !size.font && !size.dark) {
         const height = await page.evaluate(() => document.documentElement.scrollHeight);
         if (height > MAX_HEIGHT) problems.push(`${view}: ${height} px lang, höchstens ${MAX_HEIGHT}`);
       }

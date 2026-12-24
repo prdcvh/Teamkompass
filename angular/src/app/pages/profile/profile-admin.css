@@ -4,3 +4,10 @@ tk-profile-admin {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--tk-space-4);
 }
+
+/* Namen der Zeilen stehen auch am schmalen Handy vollständig da. */
+tk-profile-admin .tk-row > .text > .label {
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  white-space: normal;
+}
