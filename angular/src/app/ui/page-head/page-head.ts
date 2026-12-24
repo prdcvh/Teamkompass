@@ -29,6 +29,7 @@ import { SyncStatus, syncSentence } from '../sync-status/sync-status';
     '[attr.data-back]': "back() ? (backOnDesktop() ? 'always' : 'mobile') : null",
     '[class.stuck]': 'stuck()',
     '[class.compact]': 'compact()',
+    '[class.long]': 'heading().length > 8',
     '(window:scroll)': 'follow()',
   },
 })

@@ -290,6 +290,20 @@ export async function checkStates(env) {
       failures.push(...(await page.evaluate(measureEnd, phone.insets.bottom)).map((problem) => `${phone.name} ${route} mit Versionshinweis: ${problem}`));
     }
   }));
+  // Hauptbereiche mit Lupe: Meldung und großer Titel liegen in einer Zeile und dürfen sich nie berühren (SCRUM-318).
+  const titles = Promise.all([320, 360, 390, 430].map(async (width) => {
+    const { page } = await openPhone(env, { ...PHONES[1], name: `Titel ${width}`, width });
+    for (const route of ['/start', '/events', '/kader', '/teamanalyse']) for (const state of ['syncing', 'offline', 'error', 'load']) {
+      await open(page, `${env.base}${route}?sync=${state}`, `.sync[data-state="${state === 'load' ? 'error' : state}"]`);
+      const hit = await page.evaluate(() => {
+        const range = document.createRange();
+        range.selectNodeContents(document.querySelector('main h1'));
+        const s = document.querySelector('.head-bar .sync').getBoundingClientRect();
+        return [...range.getClientRects()].some((t) => t.left < s.right && t.right > s.left && t.top < s.bottom - 4 && t.bottom > s.top + 4);
+      });
+      expect(!hit, `${width} ${route} ${state}: Meldung liegt auf dem Titel`);
+    }
+  }));
   // Schrift auf den durchscheinenden Leisten: 4,5:1, egal was darunter durchläuft.
   const contrast = Promise.all(['light', 'dark'].map(async (colorScheme) => {
     const { page } = await openPhone(env, { ...PHONES[1], name: `Kontrast ${colorScheme}`, colorScheme });
@@ -298,7 +312,7 @@ export async function checkStates(env) {
       failures.push(...(await page.evaluate(measureContrast)).map((problem) => `${colorScheme} ${state || 'gespeichert'}: ${problem}`));
     }
   }));
-  await Promise.all([phones, contrast]);
+  await Promise.all([phones, titles, contrast]);
 
   const { page: solid } = await openPhone(env, { ...PHONES[0], name: 'deckend', features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }] });
   await open(solid, `${env.base}/kader`);

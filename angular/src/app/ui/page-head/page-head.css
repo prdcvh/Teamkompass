@@ -336,6 +336,20 @@ tk-page-head .create > tk-icon {
   }
 }
 
+/* Neben Meldung und Lupe ist am Handy kein Platz für den großen Titel: Er rückt unter die Leiste (die Meldung steht dort ohnehin
+   noch einmal ganz). „Speichert …“ kommt und geht, dabei darf nichts springen: Neben langen Titeln bleibt nur das Zeichen. */
+@media (max-width: 30em) {
+  tk-page-head:not([data-back]):has(.find):has(> .head-note) {
+    padding-top: var(--tk-head-room);
+  }
+}
+
+@media (max-width: 25em) {
+  tk-page-head.long:has(.find) > .head-bar .sync[data-state='syncing'] > .text {
+    display: none;
+  }
+}
+
 /* Schmales Handy oder große Schrift: Neben einer Meldung bliebe vom kleinen Titel nur ein Buchstabe. */
 @media (max-width: 22.5em) {
   tk-page-head:has(.sync > .text) > .head-bar > .head-small {
