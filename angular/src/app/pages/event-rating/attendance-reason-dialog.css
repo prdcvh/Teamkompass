@@ -1,0 +1,9 @@
+/* Globale Styles von <tk-attendance-reason-dialog> (SCRUM-322): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-attendance-reason-dialog menu {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--tk-space-2);
+  margin: 0;
+  padding: 0;
+}

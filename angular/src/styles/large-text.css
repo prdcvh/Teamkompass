@@ -49,12 +49,50 @@ html[data-large-text] app-event-rating .area-bar {
   position: static;
 }
 
+/* Anwesenheit (SCRUM-322): Knöpfe unter dem Namen, Kopf scrollt mit; die Überschriften stehen mit Zeichen zusammen. */
 html[data-large-text] tk-attendance-area li {
   grid-template-columns: auto minmax(0, 1fr);
 }
 
-html[data-large-text] tk-attendance-area select {
+html[data-large-text] tk-attendance-area .choices {
   grid-column: 1 / -1;
+}
+
+html[data-large-text] tk-attendance-area .choices button {
+  flex: 1;
+  width: auto;
+}
+
+html[data-large-text] tk-attendance-area .attendance-head {
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: stretch;
+  position: static;
+}
+
+/* Statt enger Spalten eine Legende: Zeichen und ganzes Wort untereinander. */
+html[data-large-text] tk-attendance-area .choice-labels,
+html[data-large-text] tk-attendance-area .only-open {
+  grid-column: 1;
+}
+
+html[data-large-text] tk-attendance-area .choice-labels {
+  flex-direction: column;
+  gap: var(--tk-space-1);
+  padding: 0;
+}
+
+html[data-large-text] tk-attendance-area .choice-labels span {
+  display: flex;
+  align-items: center;
+  gap: var(--tk-space-2);
+  width: auto;
+  text-align: left;
+}
+
+html[data-large-text] tk-attendance-area .choice-labels tk-icon {
+  display: block;
+  width: 1.25rem;
+  height: 1.25rem;
 }
 
 /* Spieler-Kürzel (SCRUM-488): nie schmaler als sein Text; im Profilkopf flacher statt hochkant. */

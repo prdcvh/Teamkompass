@@ -53,13 +53,15 @@
   } @else if (event()?.deleting) {
     <tk-deleting-notice [event]="event()!" (resumeRequested)="askDelete(event()!)" />
   } @else {
-    <!-- Bereichswahl und Fortschritt bleiben beim Scrollen stehen. -->
+    <!-- Bereichswahl und Fortschritt bleiben beim Scrollen stehen. „Anwesenheit“ hat dort eigene Zähler (SCRUM-322). -->
     <div class="area-bar" #areaBar>
       <tk-segmented label="Bereich" idPrefix="event-area" panel="event-area-panel" [options]="areaOptions" [value]="area()" (valueChange)="selectArea($event)" />
-      <div class="progress" [attr.data-complete]="progress().total > 0 && progress().done === progress().total">
-        <span class="progress-label">{{ progress().done }} von {{ progress().total }} erfasst</span>
-        <span class="track"><span [style.width.%]="progress().share"></span></span>
-      </div>
+      @if (area() !== 'attendance') {
+        <div class="progress" [attr.data-complete]="progress().total > 0 && progress().done === progress().total">
+          <span class="progress-label">{{ progress().done }} von {{ progress().total }} erfasst</span>
+          <span class="track"><span [style.width.%]="progress().share"></span></span>
+        </div>
+      }
     </div>
 
     <div id="event-area-panel" class="area-panel" role="tabpanel" [attr.aria-labelledby]="'event-area-' + area()">
