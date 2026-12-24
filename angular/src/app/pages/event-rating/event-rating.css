@@ -87,7 +87,7 @@ app-event-rating tk-details-area tk-weather:not(:has(tk-clothing)) {
   display: none;
 }
 
-app-event-rating :is(.rating-card, .attendance-list) :is(input, select, button) {
+app-event-rating .rating-card :is(input, select, button) {
   scroll-margin-top: calc(var(--area-bar-offset, 0px) + var(--tk-headbar) + var(--tk-safe-top));
 }
 
