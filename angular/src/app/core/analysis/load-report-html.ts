@@ -132,7 +132,7 @@ export function loadReportHtml(report: LoadReport, logoUrl = ''): string {
 </div>`
       : '';
   const availability = a.availability
-    ? `<div class="card"><span>Verfügbarkeit</span><strong>${e(a.availability.label)}</strong>${a.availability.action ? `<small>${e(a.availability.action)}</small>` : ''}</div>`
+    ? `<div class="card"><span>${report.to < report.created ? `Verfügbarkeit am ${e(formatDate(report.created))}` : 'Verfügbarkeit'}</span><strong>${e(a.availability.label)}</strong>${a.availability.action ? `<small>${e(a.availability.action)}</small>` : ''}</div>`
     : '';
   return `<!doctype html>
 <html lang="de">

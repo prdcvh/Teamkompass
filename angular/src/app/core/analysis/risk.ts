@@ -47,7 +47,7 @@
 import { DEFAULT_TRAINING_DURATION, type TeamEvent, minutesCap, plannedMinutes, recordedDuration } from '../events/event';
 import { type Player, isConsentRevoked } from '../player/player';
 import { type EventRating } from '../profile/profile';
-import { type Absence, activeAbsenceOn, isInjuryAbsence } from '../records/absence';
+import { type Absence, isInjuryAbsence } from '../records/absence';
 import { type Measurement } from '../records/measurement';
 import { FRESH_DAYS, MAX_HINT_INTERVAL_DAYS, analyzeGrowth, flaggedDatesAffectingRate, growthHintLevel, perMonth } from '../records/growth-velocity';
 import { type WellnessEntry } from '../self-report/self-report';
@@ -72,8 +72,9 @@ import {
   loadStatusOf,
   stageFromSignals,
 } from './load-status';
+import { type AvailabilityKey, type LoadAvailability, loadAvailability } from './load-availability';
 
-export type AvailabilityKey = 'fit' | 'angeschlagen' | 'verletzt';
+export type { AvailabilityKey, LoadAvailability };
 export {
   LOAD_RULES_VERSION,
   LOAD_STATUS,
@@ -85,18 +86,6 @@ export {
   type LoadStatusKey,
   type LoadTrigger,
 } from './load-status';
-
-export interface LoadAvailability {
-  readonly key: AvailabilityKey;
-  readonly label: string;
-  readonly action: string;
-}
-
-const AVAILABILITY: Readonly<Record<AvailabilityKey, LoadAvailability>> = {
-  fit: { key: 'fit', label: 'Fit', action: '' },
-  angeschlagen: { key: 'angeschlagen', label: 'Angeschlagen', action: 'Einsatz nur nach Rücksprache, Belastung dosieren.' },
-  verletzt: { key: 'verletzt', label: 'Verletzt', action: 'Nicht einsetzen – ärztliche/physiotherapeutische Abklärung empfohlen.' },
-};
 
 /**
  * Belastungseinschätzung eines Spielers (SCRUM-137, Anzeige SCRUM-269). Der frühere Wert `tier`
@@ -478,10 +467,6 @@ export function injuryRisk(
   const reasons = signals.map((signal) => signal.label);
   const fallbackReason = status === 'insufficient' ? coverage.issueText : 'Kein Warnhinweis in den erfassten Daten';
 
-  // Verfügbarkeit: getrennt von der Belastung. Eine heute laufende eingetragene Verletzung zählt wie der Status „Verletzt“.
-  const injuredNow = player.status === 'Verletzt' || isInjuryAbsence(activeAbsenceOn(absences, todayStr));
-  const availability = injuredNow ? AVAILABILITY.verletzt : player.status === 'Angeschlagen' ? AVAILABILITY.angeschlagen : AVAILABILITY.fit;
-
   return {
     status,
     signalStage,
@@ -510,7 +495,8 @@ export function injuryRisk(
     spike: spikeHint,
     habitualWeek: habitualWeek === null ? null : Math.round(habitualWeek),
     recentEvents: past.filter((item) => item.ago <= 27).length,
-    availability,
+    // Getrennt von der Belastung.
+    availability: loadAvailability(player, absences, todayStr),
     flaggedMeasurementDates,
   };
 }
