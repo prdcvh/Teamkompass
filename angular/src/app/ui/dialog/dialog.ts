@@ -76,13 +76,20 @@ export class Dialog implements OnChanges {
   private entering = false;
   /** Das Blatt ist schon hinausgefahren; das Schließen durch den Aufrufer braucht keine Bewegung mehr. */
   private left = false;
+  /** Der laufende Mausklick begann oder endete im Fenster (SCRUM-529); ohne Drücken (Test, Hilfstechnik) bleibt es `false`. */
+  private pressedInside = false;
 
   constructor() {
     // Klick auf den Hintergrund (::backdrop gehört zum <dialog> selbst) schließt den Dialog.
     // Als Listener statt Template-Event, weil das Element nicht fokussierbar sein soll.
     afterNextRender(() => {
       const element = this.dialog().nativeElement;
-      element.addEventListener('click', (event) => this.onBackdropClick(event));
+      // Wer Text markiert und daneben loslässt, klickt laut Browser auf den <dialog>: deshalb Drücken und Loslassen merken.
+      element.addEventListener('pointerdown', (event) => (this.pressedInside = event.target !== element), true);
+      element.addEventListener('pointerup', (event) => (this.pressedInside ||= event.target !== element), true);
+      element.addEventListener('pointercancel', () => (this.pressedInside = false), true);
+      // In der Capture-Phase, damit jeder Klick den Merker verbraucht, auch wenn innen jemand die Weitergabe stoppt.
+      element.addEventListener('click', (event) => this.onBackdropClick(event), true);
       trackPresses();
     });
     effect(() => {
@@ -118,7 +125,9 @@ export class Dialog implements OnChanges {
   }
 
   protected onBackdropClick(event: MouseEvent): void {
-    if (event.target === this.dialog().nativeElement) this.requestClose();
+    const inside = this.pressedInside;
+    this.pressedInside = false;
+    if (!inside && event.target === this.dialog().nativeElement) this.requestClose();
   }
 
   /** Zweimal Esc bzw. „Zurück“ auf Android: Der Browser schließt dann selbst, ohne zu fragen. */
@@ -140,6 +149,7 @@ export class Dialog implements OnChanges {
     const panel = this.panel().nativeElement;
     this.sheet ??= this.createSheet(element, panel);
     this.sheet.changes.reset();
+    this.pressedInside = false;
     rememberOpener(element);
     element.showModal();
     this.left = false;

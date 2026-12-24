@@ -289,4 +289,48 @@ export async function checkDesktopDialog(page, base, check) {
     await page.waitForFunction(() => !document.querySelector('tk-dialog > dialog[open], tk-dialog > dialog[popover]'), undefined, { timeout: 3000 });
     check(await isFocused(trigger), 'Desktop: Fokus nicht zurück am Knopf');
   }
+  await checkDragAcrossEdge(page, base, check);
+}
+
+/** SCRUM-529: Markieren über den Fensterrand hinaus (oder von außen hinein) schließt nichts, auch bei zwei Fenstern übereinander. */
+async function checkDragAcrossEdge(page, base, check) {
+  const openCount = () => page.locator('tk-dialog > dialog[open]').count();
+  const center = async (locator) => {
+    const { x, y, width, height } = await locator.boundingBox();
+    return { x: x + width / 2, y: y + height / 2 };
+  };
+  const drag = async (from, to) => {
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 8 });
+    await page.mouse.up();
+    await pause(250);
+  };
+  const outside = { x: 20, y: 450 };
+
+  await page.getByRole('button', { name: 'Spieler anlegen' }).first().click();
+  await pause(250);
+  const name = page.locator('tk-player-dialog input').first();
+  await name.fill('Test Person');
+  const field = await center(name);
+  await drag(field, outside);
+  check((await openCount()) === 1, 'Desktop: im Feld gedrückt, außen losgelassen schließt das Fenster');
+  check((await name.inputValue()) === 'Test Person', 'Desktop: Eingabe nach dem Markieren weg');
+  await drag(outside, field);
+  check((await openCount()) === 1, 'Desktop: außen gedrückt, im Fenster losgelassen schließt das Fenster');
+  await page.mouse.click(outside.x, outside.y);
+  await page.waitForFunction(() => !document.querySelector('tk-dialog > dialog[open], tk-dialog > dialog[popover]'), undefined, { timeout: 3000 });
+
+  // Hilfe („?“) über dem Formular.
+  await page.goto(`${base}/events/e1`);
+  await page.waitForSelector('#tk-splash', { state: 'detached' });
+  await page.getByRole('button', { name: 'Event bearbeiten' }).first().click();
+  await page.getByRole('button', { name: 'Erklärung: Wohin mit Gesundheitsangaben?' }).click();
+  await pause(250);
+  const help = await center(page.locator('tk-dialog > dialog[open]').last().locator(':scope > .panel > header > h2'));
+  await drag(help, outside);
+  await drag(outside, help);
+  check((await openCount()) === 2, 'Desktop: Ziehen über den Rand der Hilfe schließt ein Fenster');
+  await page.mouse.click(outside.x, outside.y);
+  await page.waitForFunction(() => document.querySelectorAll('tk-dialog > dialog[open]').length === 1, undefined, { timeout: 3000 });
 }
