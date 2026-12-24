@@ -6,3 +6,10 @@ tk-rating-scale-card .scale-options {
   padding: 0;
   border: 0;
 }
+
+/* Am Handy ist die ganze Zeile eine gut treffbare Tippfläche (SCRUM-549); am Desktop bleibt sie flach. */
+@media (pointer: coarse) {
+  tk-rating-scale-card .row {
+    min-height: var(--tk-touch);
+  }
+}

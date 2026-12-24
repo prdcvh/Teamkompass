@@ -13,6 +13,11 @@ html[data-large-text] :is(main, dialog) * {
   min-width: 0;
 }
 
+/* Auswahlknöpfe und Häkchen (SCRUM-549): Neben langem Text nie schmaler werden, sonst bleibt nur ein Strich. */
+html[data-large-text] :is(main, dialog) input:is([type='radio'], [type='checkbox']) {
+  flex-shrink: 0;
+}
+
 html[data-large-text] .tk-button,
 html[data-large-text] :is(tk-chip, tk-status) {
   max-width: 100%;
@@ -334,6 +339,23 @@ html[data-large-text] tk-load-curve-card .chart .axis:not(.small) {
 /* Spielerprofil (SCRUM-326): Umschaltleiste scrollt mit; Kürzel und Pfeile in einer Zeile; „›“ bleibt neben dem Zeilentitel. */
 html[data-large-text] app-profile .area-bar {
   position: static;
+}
+
+/* Spielerprofil (SCRUM-541): Ein Knopf wird nie schmaler als sein längstes Wort (sonst „Kor-ri-gie-ren“); er rutscht
+   dann in die nächste Zeile. Getrennt wird nur an Stellen, die im Text stehen (`&shy;`). */
+html[data-large-text] app-profile .tk-button:not([data-truncate]) {
+  min-width: min-content;
+  hyphens: manual;
+}
+
+/* Dann müssen die Knöpfe eines Dialogs umbrechen dürfen, sonst schiebt „Abbrechen“ aus dem Bild. */
+html[data-large-text] app-profile dialog .confirm-actions {
+  flex-wrap: wrap;
+}
+
+/* Sonst müsste sich die Bezeichnung neben „Eintragen“ auf einen schmalen Rest quetschen. */
+html[data-large-text] tk-behavior-observations-card .unobserved-list li {
+  flex-wrap: wrap;
 }
 
 html[data-large-text] tk-profile-hero .aside {

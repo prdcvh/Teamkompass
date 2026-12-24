@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { smallTargets } from './ui-checks.mjs';
 
-/* global document, scrollTo, scrollY, innerHeight, getComputedStyle, history, dispatchEvent, PopStateEvent */
+/* global document, NodeFilter, scrollTo, scrollY, innerHeight, getComputedStyle, history, dispatchEvent, PopStateEvent */
 
 /** Alle Ansichten aus dem Quelltext, damit eine neue nicht ungeprüft bleibt. */
 const source = readFileSync(new URL('../angular/src/app/pages/profile/profile-areas.ts', import.meta.url), 'utf8');
@@ -13,6 +13,36 @@ export const PROFILE_VIEWS = [...source.slice(source.indexOf('export const PROFI
 
 /** Höchstens 2,5 Handy-Bildschirme (390 × 844) je Ansicht mit Beispieldaten. */
 const MAX_HEIGHT = 844 * 2.5;
+
+/**
+ * Läuft im Browser (SCRUM-541): Knopfbeschriftungen liegen ganz in ihrer Fläche, Wörter brechen höchstens an einem
+ * Trennzeichen aus dem Text um (nicht „Kor-ri-gie-ren“), jeder Knopf ist mindestens 44 px hoch.
+ */
+function measureButtons() {
+  const problems = [];
+  for (const button of document.querySelectorAll('.area-panel .tk-button')) {
+    const box = button.getBoundingClientRect();
+    if (!box.width || button.closest('dialog, tk-info, [hidden]')) continue;
+    const label = button.textContent.trim().replaceAll('\u00ad', '');
+    if (box.height < 43.5) problems.push(`Knopf „${label}“ nur ${Math.round(box.height)} px hoch`);
+    const walker = document.createTreeWalker(button, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (node.parentElement.closest('.tk-sr-only')) continue;
+      for (const word of node.data.matchAll(/[^\s\u00ad–-]+/g)) {
+        const range = document.createRange();
+        // Zeichen für Zeichen, je das letzte Rechteck: Nach `&shy;` zählt der Browser sonst den Trennstrich davor mit.
+        const rects = [...word[0]].map((_, i) => {
+          range.setStart(node, word.index + i);
+          range.setEnd(node, word.index + i + 1);
+          return [...range.getClientRects()].filter((r) => r.width > 0).at(-1);
+        }).filter(Boolean);
+        if (rects.some((r) => Math.abs(r.top - rects[0].top) > 2)) problems.push(`Knopf „${label}“: „${word[0]}“ wird zerteilt`);
+        if (rects.some((r) => r.left < box.left - 0.5 || r.right > box.right + 0.5)) problems.push(`Knopf „${label}“: „${word[0]}“ ragt aus der Fläche`);
+      }
+    }
+  }
+  return problems;
+}
 
 async function openContext({ browser, cleanup, openPage }, { width, height = 844, font, dark }) {
   const mobile = width < 768;
@@ -56,6 +86,7 @@ export async function checkProfileViews(env, measure, design) {
       problems.push(...(await page.evaluate(measure)).map((text) => `${where} ${view}: ${text}`));
       problems.push(...(await design(page, size.font ? ['schrift', 'text'] : ['schrift', 'ziffern', 'kontrast', 'flaechen', 'text'])).map((text) => `${where} ${view}: ${text}`));
       if (size.width < 768) {
+        problems.push(...(await page.evaluate(measureButtons)).map((text) => `${where} ${view}: ${text}`));
         const { small, count } = await page.evaluate(smallTargets, 'tk-profile-hero, .area-bar, .area-panel > .up, tk-view-rows, tk-record-rows');
         if (count < 5) problems.push(`${where} ${view}: nur ${count} Bedienelemente gefunden`);
         problems.push(...small.map((text) => `${where} ${view}: Tippfläche unter 44 px: ${text}`));
