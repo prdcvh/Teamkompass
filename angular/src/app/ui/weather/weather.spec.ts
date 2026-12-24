@@ -84,6 +84,16 @@ describe('tk-weather', () => {
     expect(el.querySelector('a')?.textContent).toContain('Open-Meteo');
   });
 
+  it('mit „clothingOnly“ steht nur die Kleidung da, ohne Wetterzeile und Quelle (SCRUM-321)', async () => {
+    provider = new FakeProvider();
+    TestBed.configureTestingModule({ imports: [ClothingHost], providers: [{ provide: WeatherProvider, useValue: provider }] });
+    TestBed.inject(WeatherService).now = () => NOW;
+    const f = TestBed.createComponent(ClothingHost);
+    await settle(f);
+    expect(host(f).querySelector('tk-clothing')).not.toBeNull();
+    expect(host(f).querySelector('.line, a.source')).toBeNull();
+  });
+
   it('zeigt beim Laden einen dezenten Hinweis und blockiert nichts', async () => {
     const f = await render(makeEvent());
     provider.mode = 'pending';

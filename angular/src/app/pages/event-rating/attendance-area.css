@@ -1,0 +1,56 @@
+/* Globale Styles von <tk-attendance-area> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-attendance-area:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--tk-space-3);
+  max-width: 45rem;
+}
+
+tk-attendance-area .rsvp-summary {
+  margin: 0;
+}
+
+tk-attendance-area .attendance-card {
+  padding: 0;
+  overflow: hidden;
+}
+
+tk-attendance-area .attendance-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+tk-attendance-area li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(0, 8.75rem);
+  gap: var(--tk-space-2);
+  align-items: center;
+  min-height: var(--tk-touch);
+  padding: var(--tk-space-2);
+  border-top: 1px solid var(--tk-line);
+}
+
+tk-attendance-area li:first-child {
+  border-top: 0;
+}
+
+tk-attendance-area li[data-tone='green'] { background: var(--tk-soft-green); }
+tk-attendance-area li[data-tone='amber'] { background: var(--tk-soft-amber); }
+tk-attendance-area li[data-tone='red'] { background: var(--tk-soft-red); }
+tk-attendance-area li[data-tone='grey'] { background: var(--tk-soft-neutral); }
+
+tk-attendance-area .who {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+tk-attendance-area .who strong {
+  display: block;
+}
+
+tk-attendance-area select {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--tk-touch);
+}

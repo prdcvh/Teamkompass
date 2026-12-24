@@ -14,6 +14,7 @@ import {
 import type { LoadCoverageIssueKey } from '../../core/analysis/load-status';
 import type { InjuryRisk } from '../../core/analysis/risk';
 import { numberLabel } from '../../core/profile/profile';
+import { EventAreaMemory } from '../event-rating/event-areas';
 import { Button } from '../../ui/button/button';
 import { InfoButton } from '../../ui/info-button/info-button';
 
@@ -112,7 +113,7 @@ const GAP_ORDER: readonly LoadCoverageIssueKey[] = ['none', 'gaps', 'stale', 'hi
               <p class="risk-next" data-test="risk-next"><b>{{ trainer() ? 'Als Nächstes:' : 'Der Trainer kann prüfen:' }}</b> {{ step }}</p>
             }
             @if (x.backfillId) {
-              <a tkButton size="sm" variant="neutral" class="risk-backfill" data-test="risk-backfill" [routerLink]="['/events', x.backfillId]">Anwesenheit nachtragen</a>
+              <a tkButton size="sm" variant="neutral" class="risk-backfill" data-test="risk-backfill" [routerLink]="['/events', x.backfillId]" (click)="openAttendance(x.backfillId)">Anwesenheit nachtragen</a>
             }
             @if (x.full.growth) {
               <button type="button" class="lx-link" data-test="lx-growth-link" (click)="showGrowth()">Zum Verlauf „Wachstum, Belastung und Befinden“</button>
@@ -132,6 +133,7 @@ export class LoadExplanationCard {
   /** Jüngster Termin ohne eingetragene Anwesenheit (`latestUnrecorded`), Ziel des Knopfs zum Nachtragen. */
   readonly openEventId = input<string | null>(null);
   private readonly document = inject(DOCUMENT);
+  private readonly eventAreas = inject(EventAreaMemory);
 
   protected readonly view = computed(() => {
     const risk = this.risk();
@@ -168,6 +170,11 @@ export class LoadExplanationCard {
   protected readonly loadSplitText = loadSplitText;
 
   /** Springt zum vorhandenen Verlauf „Wachstum, Belastung und Befinden“ (SCRUM-257) statt ihn hier zu wiederholen. */
+  /** Der Link führt zu einem vergangenen Termin; gesucht ist dort die Anwesenheit, nicht die vorgewählte Bewertung. */
+  protected openAttendance(eventId: string): void {
+    this.eventAreas.remember(eventId, 'attendance');
+  }
+
   protected showGrowth(): void {
     const target = this.document.getElementById('gl-title');
     if (!target) return;

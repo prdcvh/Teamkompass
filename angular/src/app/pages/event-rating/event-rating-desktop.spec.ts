@@ -82,11 +82,12 @@ describe('Eventbewertung am Desktop (SCRUM-480)', () => {
     expect(q(fixture, '.columns [aria-pressed="true"]')?.textContent).toContain('Spielwerte');
   });
 
-  it('Speicherstatus, Fortschritt, Filter und Warnhinweis stehen zusammen in der Leiste vor der Tabelle', async () => {
+  it('Speicherstatus, Filter und Warnhinweis stehen zusammen in der Leiste vor der Tabelle, der Fortschritt darüber', async () => {
     const fixture = await render();
     const bar = q(fixture, '.toolbar')!;
     expect(root(fixture).querySelectorAll('.sync')).toHaveLength(1);
-    for (const part of ['.sync[role="status"]', '.progress', '.view select', 'tk-match-check .warn']) expect(bar.querySelector(part), part).not.toBeNull();
+    for (const part of ['.sync[role="status"]', '.view select', 'tk-match-check .warn']) expect(bar.querySelector(part), part).not.toBeNull();
+    expect(q(fixture, '.area-bar .progress')).not.toBeNull();
     expect(bar.nextElementSibling?.querySelector('table')).not.toBeNull();
   });
 
@@ -243,7 +244,7 @@ describe('Eventbewertung am Desktop (SCRUM-480)', () => {
 
   it('Handy: weder Spaltenwahl noch Notiz-Knopf, Status oben, Notizfelder auf der Karte wie bisher', async () => {
     const fixture = await render({ mobile: true });
-    for (const selector of ['.columns', '.note-toggle', '.details-toggle', '.toolbar .sync', '.toolbar tk-match-check']) expect(q(fixture, selector), selector).toBeNull();
+    for (const selector of ['.columns', '.note-toggle', '.toolbar .sync', '.toolbar tk-match-check']) expect(q(fixture, selector), selector).toBeNull();
     expect(q(fixture, '.page > tk-page-head .sync')).not.toBeNull();
     expect(q(fixture, '.rating-card input[placeholder="Nur für Trainer"]')).not.toBeNull();
   });
