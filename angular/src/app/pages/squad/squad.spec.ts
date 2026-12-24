@@ -143,17 +143,19 @@ describe('Squad (Kader-Seite)', () => {
       expect(text(q(fixture, '.head button.create'))).toBe('Spieler anlegen');
     });
 
-    it('zeigt das Ende einer Verletzung kurz, ein anderes Jahr mit Jahreszahl', async () => {
+    it('zeigt das Ende einer Verletzung kurz; ab einem Jahr Abstand nur das Jahr', async () => {
       const fixture = await render('trainer', true);
-      const year = new Date().getFullYear();
+      const inDays = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString().slice(0, 10);
       const until = async (date: string) => {
         firebase.players.players.set('p3', { ...firebase.players.players.get('p3'), injuryUntil: date });
         firebase.players.emitPlayers();
         await fixture.whenStable();
         return text(q(fixture, '.until'));
       };
-      expect(await until(`${year}-12-31`)).toBe('bis 31.12.');
-      expect(await until(`${year + 1}-01-15`)).toBe(`bis 15.01.${String(year + 1).slice(2)}`);
+      const soon = inDays(60);
+      expect(await until(soon)).toBe(`bis ${soon.slice(8)}.${soon.slice(5, 7)}.`); // auch über den Jahreswechsel
+      const late = inDays(800);
+      expect(await until(late)).toBe(`bis ${late.slice(0, 4)}`);
     });
 
     it('öffnet per Tipp auf die Karte das Spielerprofil, ohne den Bearbeiten-Dialog', async () => {

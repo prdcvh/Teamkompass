@@ -52,7 +52,7 @@ export async function checkSquadList(page, width) {
     });
     check(seen.hit && seen.big, `„${label}“ nach dem Wischen nicht antippbar: ${JSON.stringify(seen)}`);
   }
-  await swipe(60, 160);
+  await swipe(60, 200);
   check(await shift() === 0, 'nach rechts wischen schließt nicht');
   await swipe(200, 195, -120);
   check(await shift() === 0 && await page.evaluate(() => scrollY) > 50, 'senkrecht wischen scrollt nicht');

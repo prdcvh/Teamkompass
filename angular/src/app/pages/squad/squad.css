@@ -253,14 +253,14 @@ app-squad .player-cell {
     gap: var(--tk-space-3);
   }
 
-  /* Der kurze Titel und „+“ teilen sich eine Zeile; große Schrift braucht zwei. */
-  app-squad tk-page-head:not(html[data-large-text] *) {
+  /* Der kurze Titel und „+“ teilen sich eine Zeile; große Schrift und eine Fehlermeldung brauchen zwei. */
+  app-squad tk-page-head:not(html[data-large-text] *, :has(.sync[data-state='error'])) {
     padding-top: 0;
   }
 }
 
-/* Schmales Handy: Der Name bekommt die ganze Breite, das Abzeichen steht rechts darunter. Bei großer Schrift bricht die Zeile um. */
-@media (max-width: 23em) {
+/* Handy hochkant: Der Name bekommt die ganze Breite, das Abzeichen steht rechts darunter. Bei großer Schrift bricht die Zeile um. */
+@media (max-width: 28em) {
   app-squad .player-row:not(html[data-large-text] *) {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto auto;

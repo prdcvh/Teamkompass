@@ -117,15 +117,17 @@ export class Squad implements OnInit {
     return CONSENT_LABELS[player.consentStatus];
   }
 
-  /** „bis 01.12.2026“ bei laufender Abwesenheit (oder „Ende offen“) und bei verletzten Spielern mit Datum; `short`: „bis 01.12.“. */
+  /** „bis 01.12.2026“ bei laufender Abwesenheit (oder „Ende offen“) und bei verletzten Spielern mit Datum; `short`: „bis 01.12.“ für die schmale Zeile. */
   protected injuryNote(player: Player, short = false): string {
     const absence = activeAbsenceOn(this.absences.byPlayer().get(player.id) ?? [], this.today);
     if (absence && !absence.to) return 'Ende offen';
     const until = absence ? absence.to : player.status === 'Verletzt' ? player.injuryUntil : '';
     if (!until) return '';
     if (!short) return `bis ${formatDate(until)}`;
+    // Kurz: im nächsten Jahr reicht Tag und Monat, bei noch späterem Ende das Jahr; genau steht es im Profil.
     const [year, month, day] = until.split('-');
-    return `bis ${day}.${month}.${year === this.today.slice(0, 4) ? '' : year.slice(2)}`;
+    const nextYear = `${Number(this.today.slice(0, 4)) + 1}${this.today.slice(4)}`;
+    return until < nextYear ? `bis ${day}.${month}.` : `bis ${year}`;
   }
 
   protected valueOf(event: Event): string {
