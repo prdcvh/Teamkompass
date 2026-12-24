@@ -160,3 +160,53 @@ export async function checkKeyboard(browser, base, openPage) {
   }
   return problems;
 }
+
+/** Läuft in der Seite: Texte und Punkte der Kader-Zähler (SCRUM-533) – jede Gruppe bleibt in ihrem Feld und bricht kein Wort um. */
+function measureSquadMetrics() {
+  const problems = [];
+  const groups = [...document.querySelectorAll('app-squad .metrics > div')];
+  for (const group of groups) {
+    const label = group.querySelector('.label');
+    const name = label.textContent.trim();
+    const range = document.createRange();
+    range.selectNodeContents([...label.childNodes].filter((node) => node.nodeType === 3 && node.textContent.trim()).pop());
+    const lines = [...range.getClientRects()].filter((r) => r.width > 0);
+    const dot = label.querySelector('.dot').getBoundingClientRect();
+    const box = group.getBoundingClientRect();
+    if (lines.length !== 1) problems.push(`„${name}“ bricht um`);
+    if (dot.width < dot.height - 0.5 || dot.width < 4) problems.push(`„${name}“: Punkt zusammengedrückt (${dot.width.toFixed(1)} px)`);
+    for (const [kind, rect] of [...lines.map((r) => ['Text', r]), ['Punkt', dot]]) {
+      if (rect.left < box.left - 0.5 || rect.right > box.right + 0.5) problems.push(`„${name}“: ${kind} ragt aus seinem Feld (${Math.round(Math.max(box.left - rect.left, rect.right - box.right))} px)`);
+    }
+  }
+  if (document.documentElement.scrollWidth > document.documentElement.clientWidth) problems.push('Seite scrollt seitlich');
+  return { problems, count: groups.length };
+}
+
+/** Kader-Statusübersicht am Handy mit sechs und vier Zählern, zweistelligen Zahlen und bis zu 200 % Schrift (SCRUM-533). */
+export async function checkSquadMetrics(browser, base, openPage) {
+  const problems = [];
+  for (const width of [320, 360, 390, 430]) {
+    const context = await browser.newContext({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+    const page = await openPage(context);
+    for (const [query, expected] of [['', 6], ['?abwesend=aus', 4]]) {
+      await page.goto(`${base}/kader${query}`);
+      await page.locator('app-squad .metrics').waitFor();
+      await settle(page);
+      for (const percent of [100, 125, 150, 200]) {
+        await page.evaluate((size) => {
+          document.documentElement.style.fontSize = `${size}%`;
+          dispatchEvent(new Event('resize'));
+          for (const count of document.querySelectorAll('app-squad .metrics .count')) count.textContent = '28';
+        }, percent);
+        await page.waitForTimeout(150);
+        const result = await page.evaluate(measureSquadMetrics);
+        const where = `${width} px, ${percent} %, ${expected} Zähler`;
+        if (result.count !== expected) problems.push(`${where}: ${result.count} Zähler gefunden`);
+        problems.push(...result.problems.map((text) => `${where}: ${text}`));
+      }
+    }
+    await context.close();
+  }
+  return problems;
+}

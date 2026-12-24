@@ -115,8 +115,11 @@ function seed(): FakeFirebase {
   fake.records.playerRecords.set('p1/developmentPlans', new Map([['dp1', { focus: 'Orientierung und Blickverhalten vor der Ballannahme', goal: 'Blick', status: 'In Arbeit', createdAt: '2026-09-01', selfReflection: '' }]]));
   fake.records.playerRecords.set('p1/absences', new Map([['ab1', { kind: 'absence', label: 'Schule', from: '2026-09-01', to: '2026-09-02' }]]));
   // Laufende Abwesenheiten (SCRUM-164): der Kader zeigt dafür „Gesperrt“ / „Abwesend“ samt eigener Zähler.
-  fake.records.playerRecords.set('p2/absences', new Map([['ab2', { kind: 'absence', label: 'Sperre', from: '2026-01-01', to: '2099-12-31' }]]));
-  fake.records.playerRecords.set('p6/absences', new Map([['ab3', { kind: 'absence', label: 'Klassenfahrt', from: '2026-01-01', to: '2099-12-31' }]]));
+  // ?abwesend=aus (SCRUM-533) lässt sie weg, dann gibt es nur die vier festen Zähler.
+  if (new URLSearchParams(location.search).get('abwesend') !== 'aus') {
+    fake.records.playerRecords.set('p2/absences', new Map([['ab2', { kind: 'absence', label: 'Sperre', from: '2026-01-01', to: '2099-12-31' }]]));
+    fake.records.playerRecords.set('p6/absences', new Map([['ab3', { kind: 'absence', label: 'Klassenfahrt', from: '2026-01-01', to: '2099-12-31' }]]));
+  }
   fake.records.playerRecords.set('p1/measurements', new Map([['me1', { date: '2026-07-01', height: '150', weight: '40' }], ['me2', { date: '2026-09-01', height: '152', weight: '41' }], ['me3', { date: '2026-09-10', height: '152.3', weight: '41' }], ['me0', { date: '2025-12-01', height: '147', weight: '38' }],
     // Feldtests (SCRUM-263) in derselben Sammlung: zweimal 10-m-Sprint mit unterschiedlicher Methode (Warnung im Profil).
     ['ft1', { kind: 'fieldTest', date: '2026-09-01', sessionId: 's1', protocolId: 'sprint-10', protocolVersion: '1.0', unit: 's', method: 'stopwatch', tester: 'Trainer', surface: 'grass', conditions: '', attempts: [{ n: 1, value: 1.95, valid: true }, { n: 2, value: 1.91, valid: true }], recordedAt: '2026-09-01T18:00:00.000Z', playerId: 'p1' }],
