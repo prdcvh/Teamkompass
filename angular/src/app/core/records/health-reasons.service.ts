@@ -8,7 +8,7 @@ import { RsvpApi } from '../firebase/rsvp.api';
 import { ProfileService } from '../profile/profile.service';
 import { type Rating, docFromRating } from '../ratings/rating';
 import { responseFromDoc } from '../rsvp/rsvp';
-import { ratingWithoutReason } from './health-reasons';
+import { needsCommentCheck, ratingWithoutReason } from './health-reasons';
 
 /** Bewertung mit einem automatisch eingetragenen Grund in der Rückmeldung. */
 export interface RatingReason {
@@ -20,6 +20,15 @@ export interface RatingReason {
   readonly previous?: Rating;
 }
 
+/** Selbst geschriebener Kommentar bei einem versäumten Termin, den der Trainer selbst prüft (SCRUM-536). */
+export interface AbsenceComment {
+  readonly event: TeamEvent;
+  readonly note: string;
+}
+
+/** `changed`: Der Kommentar lautet inzwischen anders, es wurde nichts entfernt. */
+export type CommentRemoval = 'removed' | 'changed' | 'failed';
+
 /** Absage mit Grund. */
 export interface ResponseReason {
   readonly event: TeamEvent;
@@ -30,7 +39,8 @@ export interface ResponseReason {
  * Gründe in Bewertungen und Absagen eines Spielers finden und – nur nach Rückfrage – entfernen (SCRUM-248, Teil der
  * Aufgabe „Gesundheitsdaten prüfen und löschen“ bei widerrufener Einwilligung). Nur Trainer. Die Bewertungen kommen aus
  * dem geladenen Profil; die Absagen werden je Termin einmal gelesen (der Trainer abonniert sonst nur die letzten Tage).
- * Entfernt wird nur der Grund: „Fehlt“ bzw. die Absage selbst bleiben stehen.
+ * Entfernt wird nur der Grund: „Fehlt“ bzw. die Absage selbst bleiben stehen. Ob in einem selbst geschriebenen Kommentar
+ * etwas zur Gesundheit steht, erkennt die App nicht: Solche Kommentare entfernt der Trainer nur einzeln (SCRUM-536).
  */
 @Injectable({ providedIn: 'root' })
 export class HealthReasonsService {
@@ -60,7 +70,7 @@ export class HealthReasonsService {
     });
   }
 
-  /** Bewertungen des im Profil geladenen Spielers mit Grund in der Rückmeldung (neueste zuerst). */
+  /** Bewertungen des im Profil geladenen Spielers mit einem erkannten Grund im Kommentar (neueste zuerst). */
   readonly ratings = computed<readonly RatingReason[]>(() => {
     if (this.profile.playerId() !== this.playerId()) return [];
     const list: RatingReason[] = [];
@@ -69,6 +79,12 @@ export class HealthReasonsService {
       if (rating && cleaned) list.push({ event, note: rating.note, cleaned, previous: rating });
     }
     return list;
+  });
+
+  /** Alle übrigen Kommentare bei „Fehlt“ (neueste zuerst). */
+  readonly comments = computed<readonly AbsenceComment[]>(() => {
+    if (this.profile.playerId() !== this.playerId()) return [];
+    return this.profile.items().flatMap(({ event, rating }) => (rating && needsCommentCheck(rating) ? [{ event, note: rating.note }] : []));
   });
 
   readonly ready = computed(() => !this.profile.loading() && this.responseState() !== 'loading' && this.responseState() !== 'idle');
@@ -103,8 +119,23 @@ export class HealthReasonsService {
     }
   }
 
+  /** Leert genau diesen Kommentar, nur nach Rückfrage und nur, solange dort noch `note` steht (SCRUM-536). */
+  async removeComment(playerId: string, eventId: string, note: string): Promise<CommentRemoval> {
+    const startedAt = this.scope.stamp();
+    const current = () => this.scope.isCurrent(startedAt);
+    if (this.session.role() !== 'trainer' || this.playerId() !== playerId || this.loadedFor !== startedAt) return 'failed';
+    try {
+      const removed = await this.ratingsApi.clearNote(eventId, playerId, note, current);
+      if (!current()) return 'failed';
+      return removed ? 'removed' : 'changed';
+    } catch (error) {
+      console.error(error);
+      return 'failed';
+    }
+  }
+
   /**
-   * Entfernt alle gefundenen Gründe des Spielers: Rückmeldung in der Bewertung → „Fehlt“ bzw. „Abgesagt“, Absagegrund →
+   * Entfernt alle gefundenen Gründe des Spielers: Kommentar in der Bewertung → „Fehlt“ bzw. „Abgesagt“, Absagegrund →
    * leer. Rückgabe: alles geklappt? Was schon entfernt ist, bleibt entfernt; ein erneuter Versuch macht den Rest.
    * Nach Abmelden oder Teamwechsel beginnt kein weiterer Schritt, und die Rückgabe ist false: Der Rest steht noch da und wird
    * beim nächsten Öffnen des Profils wieder angeboten (SCRUM-523).

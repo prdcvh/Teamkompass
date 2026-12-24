@@ -245,7 +245,7 @@ const NUMERIC_RISK = /\d\s*(%|Prozent)|Wahrscheinlichkeit\s*(von\s*)?\d|Risiko\s
 describe(`Szenario-Matrix der Belastungsregeln (SCRUM-277, Matrix ${MATRIX_VERSION}, Regelwerk ${LOAD_RULES_VERSION})`, () => {
   it('Matrix ist gegen das aktuelle Regelwerk geprüft', () => {
     // Steigt die Regelversion, muss die Matrix bewusst neu geprüft werden (Erwartungen, Doku, PO-Freigabe).
-    expect(LOAD_RULES_VERSION).toBe('2.1');
+    expect(LOAD_RULES_VERSION).toBe('2.2');
     expect(new Set(SCENARIOS.map((scenario) => scenario.id)).size).toBe(SCENARIOS.length);
   });
 

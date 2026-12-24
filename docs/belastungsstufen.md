@@ -17,10 +17,10 @@ Einsatzfreigabe. Die Verfügbarkeit (Fit / Angeschlagen / Verletzt) und eine är
 und ändern die Stufe nicht; gemeldete Beschwerden (SCRUM-273) haben ihren eigenen Prüfhinweis und zählen für die Stufe nur
 in Kombination mit einem anderen Hinweis (seit Regelwerk 2.0). Es gibt keine automatische Einsatzsperre.
 
-Welche Hinweise zu welcher Stufe führen, regelt das Regelwerk unten (Version 2.1). Liegt ein Hinweis vor,
+Welche Hinweise zu welcher Stufe führen, regelt das Regelwerk unten (Version 2.2). Liegt ein Hinweis vor,
 gilt dessen Stufe auch bei lückenhaften Angaben – die Lücken werden dann zusätzlich unter „Datengrundlage“ genannt.
 
-## Regelwerk Version 2.1 (SCRUM-272, SCRUM-454)
+## Regelwerk Version 2.2 (SCRUM-272, SCRUM-454, SCRUM-510)
 
 Kein Punktwert mehr, sondern getrennte Signale mit fester Rolle und benannten Kombinationen. Jede Anzeige nennt die
 Version, die auslösende Kombination („Ausgelöst durch: …“) und je Hinweis die Datengrundlage.
@@ -61,7 +61,9 @@ Es gibt keine automatische Trainings- oder Einsatzsperre; die Verfügbarkeit ble
 
 Hat ein Spieler mehrere Teilnahmen am selben Tag, zur selben Uhrzeit und bei derselben Art (Training oder Spiel), zählt
 in allen Belastungssummen nur die mit der höchsten Belastung. Nicht zusammengefasst werden Termine ohne Uhrzeit und
-Spiele gegen verschiedene eingetragene Gegner (z. B. Turnier mit gleicher Anfangszeit). In beiden Fällen mit gleicher
+Spiele gegen verschiedene eingetragene Gegner (z. B. Turnier mit gleicher Anfangszeit). Steht zur selben Zeit noch ein
+Spiel ohne Gegner dabei, ist es der Doppeleintrag eines davon und zählt nicht, auch wenn seine Belastung höher ist (seit
+2.2, SCRUM-510); nur wenn allein dort eine Teilnahme steht, bleibt es erhalten. In beiden Fällen mit gleicher
 Uhrzeit steht in den letzten 4 Wochen die Info „Möglicher Doppeleintrag“ bzw. „Gleiche Anstoßzeit, verschiedene Gegner“
 bei den Gründen; das Belastungsprotokoll zeigt die nicht gezählte Zeile als „doppelt, zählt nicht“. „Zwei harte
 Einheiten“ sieht weiter alle Einträge (gleichzeitige sind ein Block). Einheiten außerhalb des Teams haben ihre eigene
@@ -96,7 +98,7 @@ Die Fälle sind in `angular/src/app/core/analysis/risk-rules.spec.ts` als Tests 
 
 ## Szenario-Matrix und Validierung (SCRUM-277)
 
-**Matrix-Version 2, geprüft gegen Regelwerk 2.1.** Reproduzierbare, erfundene Verläufe – keine echten Spielerdaten.
+**Matrix-Version 2, geprüft gegen Regelwerk 2.2.** Reproduzierbare, erfundene Verläufe – keine echten Spielerdaten.
 Jedes Szenario läuft für U13, U15, U17, U19 und U21 (Alter 12, 14, 16, 18, 20 am Stichtag 16.10.2026) und wird in drei
 Sichten geprüft: Spielerprofil beim Trainer (mit Befinden und Beschwerden), Team/Dashboard/Berichte (ohne Befinden) und
 das frühere Regelwerk 1.x. Tests: `angular/src/app/core/analysis/risk-scenarios.spec.ts` (Tabelle dort gleichlautend).
@@ -223,6 +225,7 @@ SCRUM-277 nicht geändert. Gefunden wurden:
 | 2.0 | SCRUM-272 | getrennte Signale mit Rollen, persönliche Baseline, Wachstum allein nur Beobachtung, Erholung/Schmerzen in Kombination |
 | 2.0 (Matrix 1) | SCRUM-277 | keine Regeländerung: Szenario-Matrix U13–U21, Vorher/Nachher, Befunde, Gültigkeitsgrenzen; Korrektur einer Zeile im Vergleich 1.x/2.0 |
 | 2.1 (Matrix 2) | SCRUM-454 | doppelt eingetragene Termine zählen in der Belastung einmal (neue Info, S05b: GH → WP); Schwellen und Kombinationen unverändert |
+| 2.2 (Matrix 2) | SCRUM-510 | Spiele gegen verschiedene Gegner zählen auch dann alle, wenn ein gleichzeitiger Eintrag ohne Gegner die höhere Belastung hat; Schwellen, Kombinationen und Szenario-Erwartungen unverändert |
 
 Wer eine Regel ändert, erhöht `LOAD_RULES_VERSION`, trägt die neuen Erwartungen in die Matrix ein (der Test
 „Matrix ist gegen das aktuelle Regelwerk geprüft“ schlägt sonst fehl), ergänzt diese Tabelle und holt die fachliche
