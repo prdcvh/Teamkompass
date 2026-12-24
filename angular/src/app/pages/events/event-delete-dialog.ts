@@ -1,8 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { duplicatesOf } from '../../core/analysis/counted-sessions';
 import type { TeamEvent } from '../../core/events/event';
 import { EventsService } from '../../core/events/events.service';
 import { PlanningService } from '../../core/planning/planning.service';
 import { deleteChoice, parseSeriesEventId } from '../../core/planning/series-events';
+import { RatingsService } from '../../core/ratings/ratings.service';
 import { Button } from '../../ui/button/button';
 import { Dialog } from '../../ui/dialog/dialog';
 
@@ -24,6 +26,7 @@ export interface EventDeleted {
 export class EventDeleteDialog {
   private readonly events = inject(EventsService);
   private readonly planning = inject(PlanningService);
+  private readonly ratings = inject(RatingsService);
 
   /** Zu löschendes Event; null = Dialog zu. */
   readonly event = input<TeamEvent | null>(null);
@@ -36,6 +39,24 @@ export class EventDeleteDialog {
   protected readonly choice = computed(() => {
     const event = this.event();
     return event ? deleteChoice(event.id, this.planning.series().map((series) => series.id), this.planning.load() === 'ready') : null;
+  });
+
+  /**
+   * Zweiter Eintrag zur selben Zeit (SCRUM-544); null ohne Doppeleintrag. `rated` nennt nur, was schon geladen ist (die
+   * Bewertungen des zuletzt geöffneten Termins) – zum anderen wird nichts behauptet und nichts nachgeladen.
+   */
+  protected readonly twin = computed(() => {
+    const event = this.event();
+    const others = event ? duplicatesOf(event, this.events.events()) : [];
+    if (!event || !others.length) return null;
+    const loaded = this.ratings.load() === 'ready' && [...this.ratings.ratings().values()].some((rating) => rating.attendance !== 'open');
+    const id = loaded ? this.ratings.eventId() : null;
+    const known = [event, ...others].find((entry) => entry.id === id);
+    return {
+      others: others.length === 1 ? `noch einen Eintrag („${others[0].title}“)` : `noch ${others.length} Einträge`,
+      which: others.length === 1 ? 'welcher der beiden' : 'welcher Eintrag',
+      rated: known ? (known === event ? 'Dieser Eintrag hat schon Anwesenheit oder Bewertungen.' : `Der Eintrag „${known.title}“ hat schon Anwesenheit oder Bewertungen.`) : '',
+    };
   });
 
   constructor() {

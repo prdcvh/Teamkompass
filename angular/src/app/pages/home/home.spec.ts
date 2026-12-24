@@ -115,6 +115,18 @@ describe('Home (Seite „Heute“, SCRUM-319)', () => {
       expect(panel(fixture).querySelector('[data-testid=warmup-hint-current]')).not.toBeNull();
     });
 
+    it('zählt ein doppelt eingetragenes Training einmal; das Programm reicht bei einem der beiden (SCRUM-511)', async () => {
+      const fixture = await renderHome('trainer', false, null, (fb) => {
+        const double = { type: 'Training', title: 'Training A', date: today, startTime: '18:00' };
+        // Ohne Programm ist der Eintrag mit mehr Anstrengung: er zählt, das Programm kommt vom anderen.
+        fb.events.events.set('w1', { ...double, intensity: 8, exertion: 8 });
+        fb.events.events.set('w2', { ...double, warmup: '11+' });
+      });
+      await ready(fixture);
+      expect(panel(fixture).querySelector('[data-testid=warmup-quote]')?.textContent).toBe('1 von 1 Training');
+      expect(panel(fixture).querySelector('[data-testid=warmup-hint-current]')).toBeNull();
+    });
+
     it('zeigt in einer Woche ohne Training nichts', async () => {
       const fixture = await renderHome();
       await ready(fixture);

@@ -271,6 +271,7 @@ schmalen Fenster mit Maus.
 - **Schließt die Person** (Wegziehen, ×, Esc, Tipp daneben), fährt das Blatt erst hinaus und meldet dann `closed`; bis dahin
   lässt es sich wieder greifen. Bleibt `open` stehen, federt es zurück. **Schließt der Aufrufer** (Speichern, Abbrechen), ist
   der Dialog sofort zu; hinaus fährt nur eine Kopie (`dialog-ghost.ts`).
+- **Klick daneben** schließt nur, wenn die Maustaste neben dem Fenster gedrückt und losgelassen wird (SCRUM-529).
 - **Höhe:** halb für kurze Inhalte, hoch für `<form>` direkt im Dialog und für alles, was nicht in die halbe Höhe passt.
 - **Aktionsleiste:** `menu`, `.actions` oder `.confirm-actions` als letztes Element im Dialog bzw. Formular bleibt unten
   stehen. Am Handy scrollt nur das Blatt; Formulare brauchen dort kein eigenes `overflow`.

@@ -42,6 +42,26 @@ describe('TeamService', () => {
     expect(data.find((entry) => entry.player.id === 'p2')!.items[0].rating).toBeNull();
   });
 
+  it('zählt Check-ins zu einem doppelt eingetragenen Termin je Spieler nur einmal (SCRUM-511)', async () => {
+    const team = setup();
+    const day = addDays(todayIso(), -3);
+    const double = { type: 'Training', title: 'Training', date: day, startTime: '18:00' };
+    firebase.events.events.set('a', double);
+    firebase.events.events.set('b', double);
+    const present = (playerId: string) => ({ attendance: 'present', playerId });
+    firebase.ratings.ratings.set('a', new Map([['p1', present('p1')], ['p2', { attendance: 'absent', playerId: 'p2' }]]));
+    firebase.ratings.ratings.set('b', new Map([['p1', present('p1')], ['p2', present('p2')]]));
+    const answer = { exertion: 5, date: day };
+    for (const eventId of ['a', 'b']) firebase.selfReports.set('p1', 'selfReports', eventId, answer);
+    firebase.selfReports.set('p2', 'selfReports', 'a', answer);
+    team.start();
+    await settle(team);
+    await vi.waitFor(() => {
+      TestBed.tick();
+      expect(team.checkInDates()).toEqual([day, day]); // je Spieler eine Angabe
+    });
+  });
+
   it('folgt neuen Spielern und Events und beendet Abos entfernter Events', async () => {
     const team = setup();
     team.start();
