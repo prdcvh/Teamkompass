@@ -17,7 +17,7 @@ const store = vi.hoisted(() => ({ paths: [] as string[] }));
 vi.mock('firebase/firestore', () => {
   const join = (_db: unknown, ...segments: string[]) => ({ path: segments.join('/') });
   const touch = async (target: { path: string }) => void store.paths.push(target.path);
-  const snapshot = { exists: () => true, data: () => ({}), get: () => ({}) };
+  const snapshot = { exists: () => true, data: () => ({}), get: () => ({}), metadata: { fromCache: false } };
   const read = async (target: { path: string }) => (await touch(target), { empty: true, docs: [] });
   return {
     doc: join,
