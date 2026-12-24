@@ -8,6 +8,7 @@ import { latestUnrecorded } from '../../core/analysis/load-status';
 import { type InjuryRisk, countedSessions, injuryRisk } from '../../core/analysis/risk';
 import { infoText } from '../../core/testing/info-text';
 import { visibleText } from '../../core/testing/visible-text';
+import { EventAreaMemory } from '../event-rating/event-areas';
 import { LoadExplanationCard } from './load-explanation';
 
 /**
@@ -66,6 +67,10 @@ describe('LoadExplanationCard', () => {
     expect(view.steps).toEqual([]);
     expect(view.backfill?.textContent?.trim()).toBe('Anwesenheit nachtragen');
     expect(view.backfill?.getAttribute('href')).toBe('/events/e2');
+    // Der Termin liegt zurück, gesucht ist trotzdem die Anwesenheit, nicht die vorgewählte „Bewertung“ (SCRUM-321).
+    // Mit Strg-Taste: nur der eigene Klick-Handler läuft, die Attrappe muss nicht navigieren.
+    view.backfill!.dispatchEvent(new MouseEvent('click', { ctrlKey: true, cancelable: true }));
+    expect(TestBed.inject(EventAreaMemory).recall('e2')).toBe('attendance');
     expect(view.visible).toBe(
       'BelastungNoch nicht beurteilbarBei 4 von 7 Terminen fehlt die Anwesenheit.Anwesenheit nachtragen' +
         'Hinweis zur Trainingssteuerung – keine Verletzungswahrscheinlichkeit und keine Einsatzfreigabe.Verfügbarkeit (getrennt von der Belastung): Fit',

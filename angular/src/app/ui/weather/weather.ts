@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, booleanAttribute, computed, effect, inject, input, signal } from '@angular/core';
 import { type TeamEvent, eventStart } from '../../core/events/event';
 import { TEAM_HOME_SHORT_NAME, weatherLocation } from '../../core/team-settings/team-settings';
 import { type WeatherSnapshot, WEATHER_ATTRIBUTION, berlinNow, withinHorizon } from '../../core/weather/weather';
@@ -19,7 +19,7 @@ type State =
   selector: 'tk-weather',
   imports: [Icon, Clothing],
   template: `
-    @switch (state().kind) {
+    @switch (clothingOnly() ? '' : state().kind) {
       @case ('ok') {
         <span class="line" role="img" [attr.aria-label]="spoken()"
           ><tk-icon [name]="icon()" /><span aria-hidden="true"
@@ -40,7 +40,7 @@ type State =
     @if (showClothing() && snapshot(); as snap) {
       <tk-clothing [snapshot]="snap" [dayLabel]="dayLabel()" />
     }
-    @if (showSource() && state().kind === 'ok') {
+    @if (showSource() && !clothingOnly() && state().kind === 'ok') {
       <a class="source" [href]="source.url" target="_blank" rel="noopener noreferrer">{{ source.text }}</a>
     }
   `,
@@ -54,6 +54,9 @@ export class Weather {
 
   /** Zeigt zusätzlich die Kleidungsempfehlung (SCRUM-99), sobald das Wetter da ist. */
   readonly showClothing = input(false);
+
+  /** Nur die Kleidungsempfehlung, ohne Wetterzeile: wenn das Wetter auf der Seite schon an anderer Stelle steht. */
+  readonly clothingOnly = input(false, { transform: booleanAttribute });
 
   private readonly service = inject(WeatherService);
   protected readonly homeName = TEAM_HOME_SHORT_NAME;

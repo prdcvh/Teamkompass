@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
-import { type TeamEvent, exertionLabel, formatDate, resultText } from '../../core/events/event';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { type TeamEvent, exertionLabel } from '../../core/events/event';
 import { DEFAULT_WARMUP_PROGRAM, WARMUP_INFO_URL, WARMUP_PROGRAMS, type WarmupProgram } from '../../core/events/warmup';
 import { EventsService } from '../../core/events/events.service';
 import { opponentForEvent, opponentRecord, recordText } from '../../core/opponents/opponent';
@@ -9,20 +9,16 @@ import { AppModulesService } from '../../core/modules/app-modules.service';
 import { BioBandingService } from '../../core/records/bio-banding.service';
 import { percentText } from '../../core/records/maturity';
 import { Button } from '../../ui/button/button';
-import { Icon } from '../../ui/icon/icon';
 import { InfoButton } from '../../ui/info-button/info-button';
 
-/** Angaben, die der kompakte Seitenkopf am Desktop zeigt (siehe `EventRating.headFacts`). */
-const HEAD_FACTS: ReadonlySet<string> = new Set(['Typ', 'Titel', 'Datum', 'Startzeit', 'Dauer', 'Ort', 'Ergebnis']);
-
 /**
- * Eventdetails oben auf der Bewertungsseite (SCRUM-285, vorher die Leseansicht „Anschauen“ im Event-Dialog, SCRUM-144):
- * alle gefüllten Felder, Notizen, Aufwärmprogramm, Gegnerprofil und Bio-Banding. Der Stift (nur Trainer) meldet
- * `editRequested`; das Formular selbst ist weiterhin der Event-Dialog.
+ * Eventdetails im Bereich „Details“ der Event-Seite (SCRUM-285, vorher die Leseansicht „Anschauen“ im Event-Dialog,
+ * SCRUM-144): alle gefüllten Felder, Notizen, Aufwärmprogramm, Gegnerprofil und Bio-Banding. Bearbeitet wird über den
+ * Stift im Seitenkopf.
  */
 @Component({
   selector: 'tk-event-details',
-  imports: [Button, Icon, InfoButton],
+  imports: [Button, InfoButton],
   templateUrl: './event-details.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -33,36 +29,34 @@ export class EventDetails {
   private readonly modules = inject(AppModulesService);
 
   readonly event = input.required<TeamEvent>();
-  /** Nur Trainer sehen den Stift, das Aufwärmprogramm, Punkte und das Gegnerprofil. */
+  /** Nur Trainer sehen das Aufwärmprogramm, Punkte und das Gegnerprofil. */
   readonly canEdit = input(false);
-  /** Desktop (SCRUM-480): Typ, Titel, Datum, Uhrzeit, Dauer, Ort und Ergebnis stehen schon im Seitenkopf, hier fehlen sie dann. */
-  readonly withoutHeadFacts = input(false);
-  readonly editRequested = output<void>();
+  /** Spieldauer, mit der die Bewertung rechnet (auch wenn am Spiel keine eingetragen ist). */
+  readonly matchDuration = input<number | null>(null);
 
   protected readonly warmupPrograms = WARMUP_PROGRAMS;
   protected readonly warmupUrl = WARMUP_INFO_URL;
   protected readonly bioHint = BIO_BANDING_HINT;
   protected readonly percentText = percentText;
 
-  /** Nur gefüllte Felder, in fester Reihenfolge; Notizen getrennt, damit sie Zeilenumbrüche behalten. */
+  /**
+   * Nur gefüllte Felder, in fester Reihenfolge; Notizen getrennt, damit sie Zeilenumbrüche behalten. Titel, Datum,
+   * Uhrzeit und Ergebnis stehen schon im Seitenkopf; der Ort bleibt, weil er dort abgeschnitten sein kann.
+   */
   protected readonly facts = computed(() => {
     const event = this.event();
-    const duration = event.type === 'Spiel' ? event.matchDuration : event.durationMinutes;
+    const duration = event.type === 'Spiel' ? (this.matchDuration() ?? event.matchDuration) : event.durationMinutes;
     const rows: { label: string; value: string }[] = [
       { label: 'Typ', value: event.type },
-      { label: 'Titel', value: event.title },
-      { label: 'Datum', value: formatDate(event.date) },
-      { label: 'Startzeit', value: event.startTime ? `${event.startTime} Uhr` : '' },
       { label: 'Dauer', value: duration ? `${duration} Minuten` : '' },
       { label: 'Ort', value: event.location },
       { label: 'Gegner', value: event.type === 'Spiel' ? event.opponent : '' },
-      { label: 'Ergebnis', value: resultText(event) },
       // Punkte sehen nur Trainer.
       { label: 'Punkte vergeben', value: event.type === 'Spiel' && this.canEdit() ? (event.pointsEnabled ? 'Ja' : 'Nein') : '' },
       { label: 'Anstrengung (geplant, Trainerteam)', value: exertionLabel(event.exertion) },
       { label: 'Trainingsschwerpunkt', value: event.type === 'Training' ? event.trainingFocus : '' },
     ];
-    return rows.filter((row) => row.value.trim() !== '' && !(this.withoutHeadFacts() && HEAD_FACTS.has(row.label)));
+    return rows.filter((row) => row.value.trim() !== '');
   });
 
   protected readonly notes = computed(() => this.event().notes?.trim() ?? '');

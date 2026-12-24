@@ -1,5 +1,4 @@
 import { type ElementRef, type Signal, effect } from '@angular/core';
-import { type TeamEvent, formatDate, resultText } from '../../core/events/event';
 import { GRADE_FIELDS, GRADE_LABELS, type Rating } from '../../core/ratings/rating';
 import type { ScaleOption } from '../../core/ratings/rating-scale';
 
@@ -20,22 +19,6 @@ export function valueColumnCount(columns: ColumnSet, isGame: boolean, withPoints
   return columns === 'grades' ? GRADE_FIELDS.length : (isGame ? 3 : 1) + (withPoints ? 1 : 0);
 }
 
-/** Eine Zeile unter dem Titel; diese Angaben fehlen dafür in den Eventdetails (`EventDetails.withoutHeadFacts`). */
-export function headFacts(event: TeamEvent, matchDuration: number): string {
-  const duration = event.type === 'Spiel' ? matchDuration : event.durationMinutes;
-  const result = resultText(event);
-  return [
-    event.type,
-    formatDate(event.date),
-    event.startTime ? `${event.startTime}\u00A0Uhr` : '',
-    event.location,
-    result ? `Ergebnis ${result}` : '',
-    duration ? `${duration}\u00A0Min.` : '',
-  ]
-    .filter((part) => part.trim() !== '')
-    .join(' · ');
-}
-
 /** Trotz Abwesenheit gespeicherte Werte der gezeigten Spalten, z. B. „Gespeichert: Einsatz gut, Fehlerquote gut“; sonst leer. */
 export function storedText(rating: Rating, points: number, columns: ColumnSet, options: readonly ScaleOption[]): string {
   const parts =
@@ -53,14 +36,15 @@ export function storedText(rating: Rating, points: number, columns: ColumnSet, o
 }
 
 /**
- * Die Spaltenüberschriften bleiben beim Scrollen direkt unter der mitlaufenden Leiste stehen. Deren Höhe hängt von
- * Breite und Hinweisen ab, deshalb wird sie gemessen (`--rating-bar-height`). Im Injektionskontext aufrufen.
+ * Höhe einer mitlaufenden Leiste als CSS-Variable am Element `host` veröffentlichen: Darunter bleiben die nächsten Leisten
+ * bzw. die Spaltenüberschriften stehen. Die Höhe hängt von Breite und Hinweisen ab, deshalb wird sie gemessen.
+ * Im Injektionskontext aufrufen.
  */
-export function keepHeadersBelowBar(bar: Signal<ElementRef<HTMLElement> | undefined>, host: HTMLElement): void {
+export function publishHeight(bar: Signal<ElementRef<HTMLElement> | undefined>, host: HTMLElement, property: string): void {
   effect((onCleanup) => {
     const element = bar()?.nativeElement;
     if (!element || typeof ResizeObserver !== 'function') return;
-    const observer = new ResizeObserver(() => host.style.setProperty('--rating-bar-height', `${Math.floor(element.getBoundingClientRect().height)}px`));
+    const observer = new ResizeObserver(() => host.style.setProperty(property, `${Math.floor(element.getBoundingClientRect().height)}px`));
     observer.observe(element);
     onCleanup(() => observer.disconnect());
   });
