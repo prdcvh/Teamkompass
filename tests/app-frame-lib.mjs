@@ -189,7 +189,7 @@ export async function checkWays(env) {
   await open(page, `${env.base}/kader`);
   await page.evaluate(() => scrollTo(0, 400));
   await page.waitForTimeout(200);
-  await page.locator('app-squad .who').filter({ visible: true }).nth(6).click();
+  await page.locator('app-squad .player-row').filter({ visible: true }).nth(6).click();
   await page.waitForURL('**/profile/**');
   expect(await label() === 'Kader', `Profil aus dem Kader: „${await label()}“`);
   // Am Profil einen anderen Spieler wählen: Die Herkunft bleibt.

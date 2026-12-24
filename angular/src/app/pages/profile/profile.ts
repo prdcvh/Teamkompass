@@ -60,13 +60,14 @@ import { CompetenceCard } from './competence-card';
 import { LEGACY_MODEL_LABEL } from '../../core/competence/competence-catalog';
 import { CurrentTeam } from '../../core/team/current-team.service';
 import { healthLockedMessage, mayStoreHealth } from '../../core/player/consent';
+import { PlayerActions } from '../squad/player-actions';
 import { PageHead } from '../../ui/page-head/page-head';
 import { PlayerInitials } from '../../ui/player-initials/player-initials';
 
 /** Spielerprofil (Figma: Profil Desktop/Handy): Kopfbereich, Notenverlauf, Kompetenzprofil, Verfügbarkeit, Statistik, Eventhistorie. */
 @Component({
   selector: 'app-profile',
-  imports: [PlayerInitials, Button, Card, InfoButton, Status, ProfileExtras, LoadReportAction, LoadCurveCard, GrowthLoadCard, ConsentPanel, GradeReleasePanel, SelfReportHistory, LearningSummary, CohortCard, GradeTrendCard, CompetenceCard, TacticDiagnosticsCard, BehaviorObservationsCard, ComplaintSignal, LoadExplanationCard, ExtraSessionsCard, SelfAssessmentCard, SectionHead, PageHead],
+  imports: [PlayerInitials, Button, Card, InfoButton, Status, ProfileExtras, LoadReportAction, LoadCurveCard, GrowthLoadCard, ConsentPanel, GradeReleasePanel, SelfReportHistory, LearningSummary, CohortCard, GradeTrendCard, CompetenceCard, TacticDiagnosticsCard, BehaviorObservationsCard, ComplaintSignal, LoadExplanationCard, ExtraSessionsCard, SelfAssessmentCard, SectionHead, PageHead, PlayerActions],
   templateUrl: './profile.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -274,6 +275,11 @@ export class Profile implements OnInit {
   protected choose(id: string): void {
     this.chosen.set(id);
     void this.router.navigate(['/profile', id], { replaceUrl: true });
+  }
+
+  /** Der Spieler wurde gelöscht: Sein Profil gibt es nicht mehr. */
+  protected leave(): void {
+    void this.router.navigateByUrl('/kader', { replaceUrl: true });
   }
 
   protected valueOf(event: Event): string {
