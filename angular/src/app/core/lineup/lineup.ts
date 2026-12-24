@@ -215,33 +215,3 @@ export function pitchNames(players: readonly Player[]): ReadonlyMap<string, Pitc
     parts.map(({ id, words }) => [id, { first: words[0], initial: (count.get(words[0]) ?? 0) > 1 && words.length > 1 ? `${words[words.length - 1].charAt(0)}.` : '' }]),
   );
 }
-
-/** Ein Spieler als Punkt auf dem Mini-Spielfeld des Start-Dashboards (Prozent, Tor unten wie im Taktikboard). */
-export interface PitchMarker {
-  readonly id: string;
-  readonly name: string;
-  readonly number: number;
-  readonly zone: Zone;
-  readonly x: number;
-  readonly y: number;
-}
-
-/**
- * Punkte der Startelf: Mehrere Spieler einer Zone werden gleichmäßig über deren Breite verteilt
- * (z. B. zwei Innenverteidiger links und rechts der Mitte). Unbekannte Spieler fallen weg.
- */
-export function pitchMarkers(assignments: Assignments, players: readonly Player[]): PitchMarker[] {
-  const byId = new Map(players.map((player) => [player.id, player]));
-  return ZONES.flatMap((zone) => {
-    const { x, y, width } = PITCH_ZONES[zone];
-    const placed = assignments[zone].flatMap((id) => byId.get(id) ?? []);
-    return placed.map((player, index) => ({
-      id: player.id,
-      name: player.name,
-      number: player.number,
-      zone,
-      x: Math.round((x - width / 2 + (width * (index + 0.5)) / placed.length) * 10) / 10,
-      y,
-    }));
-  });
-}

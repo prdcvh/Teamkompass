@@ -74,6 +74,7 @@ export const NAV_ITEMS: readonly NavItem[] = [...TAB_ITEMS, ...MORE_GROUPS.flatM
 const SHORT_LABELS: Readonly<Record<string, string>> = {
   [MORE_PATH]: 'Mehr',
   [SEARCH_PATH]: 'Suche',
+  '/aufgaben': 'Zu erledigen',
   '/profile': 'Profil',
   '/trainer-konto': 'Trainer-Konto',
   '/scout-zugang': 'Scout-Zugang',
@@ -95,7 +96,7 @@ export function pageLabel(path: string): string {
 }
 
 /** Seiten ohne eigenen Menüeintrag, die zu einem anderen gehören. */
-const BELONGS_TO: Readonly<Record<string, string>> = { '/profile': '/kader', '/willkommen': '/start' };
+const BELONGS_TO: Readonly<Record<string, string>> = { '/profile': '/kader', '/aufgaben': '/start', '/willkommen': '/start' };
 
 /** Menüeintrag, zu dem eine Adresse gehört (Profil → Kader, Event → Termine); ohne Eintrag die Seite selbst. */
 export function activePath(url: string): string {

@@ -1,0 +1,30 @@
+/* Globale Styles von <app-tasks> (SCRUM-527): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+app-tasks {
+  display: block;
+}
+
+app-tasks .page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--tk-space-4);
+  max-width: 45rem;
+}
+
+app-tasks .page > .notice {
+  display: grid;
+  justify-items: start;
+  gap: var(--tk-space-3);
+  padding: var(--tk-space-4);
+  color: var(--tk-red);
+  background: var(--tk-soft-red);
+  border-radius: var(--tk-radius-lg);
+}
+
+app-tasks .page > .notice > p {
+  margin: 0;
+}
+
+/* Titel ganz statt mit „…“, auch bei großer Schrift. */
+app-tasks .tk-row > .text > .label {
+  white-space: normal;
+}

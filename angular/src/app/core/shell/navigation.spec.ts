@@ -45,6 +45,7 @@ describe('Navigation (SCRUM-318)', () => {
   it.each([
     ['/start', '/start'],
     ['/willkommen', '/start'],
+    ['/aufgaben', '/start'],
     ['/events', '/events'],
     ['/events/e1?reiter=notizen#oben', '/events'],
     ['/kader?status=fit', '/kader'],

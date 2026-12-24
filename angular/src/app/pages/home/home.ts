@@ -1,42 +1,41 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { playerInitials } from '../../core/player/initials';
-import { CurrentTeam } from '../../core/team/current-team.service';
-import { formatDate, resultText } from '../../core/events/event';
-import { LayoutService } from '../../core/shell/layout.service';
-import { formationName, lineupIsEmpty, onPitchCount, pitchMarkers } from '../../core/lineup/lineup';
-import { PITCH_BANDS } from '../../core/lineup/pitch';
-import { LineupService } from '../../core/lineup/lineup.service';
-import { WARMUP_INFO_URL, berlinTodayIso, warmupQuoteText, warmupSummary } from '../../core/events/warmup';
-import { todayIso } from '../../core/shared/dates';
-import { numberLabel } from '../../core/profile/profile';
+import { AlertsService } from '../../core/alerts/alerts.service';
 import { loadWatchList } from '../../core/analysis/load-watch';
 import { injuryRisk } from '../../core/analysis/risk';
-import { AppModulesService } from '../../core/modules/app-modules.service';
 import { SessionService } from '../../core/auth/session.service';
-import { SquadService } from '../../core/player/squad.service';
 import { smoothPath } from '../../core/chart-path';
-import { type TeamEvent } from '../../core/events/event';
+import { WARMUP_INFO_URL, berlinTodayIso, warmupQuoteText, warmupSummary } from '../../core/events/warmup';
+import { formationName, lineupIsEmpty, onPitchCount } from '../../core/lineup/lineup';
+import { LineupService } from '../../core/lineup/lineup.service';
+import { AppModulesService } from '../../core/modules/app-modules.service';
+import { playerInitials } from '../../core/player/initials';
+import { SquadService } from '../../core/player/squad.service';
+import { RankingService } from '../../core/points/ranking.service';
+import { numberLabel } from '../../core/profile/profile';
 import { RatingScaleService } from '../../core/ratings/rating-scale.service';
-import { FORM_LENGTH, type FormTrend, countdownLabel, dashboardFigures, leaders, upcomingEvents } from '../../core/team/team';
+import { todayIso } from '../../core/shared/dates';
+import { LayoutService } from '../../core/shell/layout.service';
+import { CurrentTeam } from '../../core/team/current-team.service';
+import { dayLabel, greetingName, longDate, timeLabel } from '../../core/team/next-up';
+import { NextUpService } from '../../core/team/next-up.service';
+import { FORM_LENGTH, type FormTrend, dashboardFigures, leaders } from '../../core/team/team';
 import { TeamService } from '../../core/team/team.service';
+import { BreakNotice } from '../../ui/break-notice/break-notice';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
-import { BreakNotice } from '../../ui/break-notice/break-notice';
+import { Disclosure } from '../../ui/disclosure/disclosure';
 import { Icon } from '../../ui/icon/icon';
 import { InstallHint } from '../../ui/install-hint/install-hint';
-import { Weather } from '../../ui/weather/weather';
-import { AlertsPanel } from '../../ui/alerts-panel/alerts-panel';
-import { HomeBoard } from './home-board/home-board';
-import { HomeLineup } from './home-lineup/home-lineup';
-import { HomeRanking } from './home-ranking/home-ranking';
+import { ListGroup } from '../../ui/list-group/list-group';
+import { ListRow } from '../../ui/list-row/list-row';
 import { PageHead } from '../../ui/page-head/page-head';
-
-/** Beschriftung der Bänder von vorn nach hinten (Reihenfolge von PITCH_BANDS umgekehrt). */
-const BAND_LABELS: readonly string[] = ['Angriff', 'Offensiv', 'Mittelfeld', 'Defensiv', 'Abwehr'];
-
-const MONTHS = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
-const WEEKDAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+import { Stat } from '../../ui/stat/stat';
+import { StatGroup } from '../../ui/stat/stat-group';
+import { HomeBoard } from './home-board/home-board';
+import { HomeNext } from './home-next/home-next';
+import { HomeRanking } from './home-ranking/home-ranking';
+import { HomeTasks } from './home-tasks/home-tasks';
 
 /** Größe der Mini-Formkurve (SVG-Einheiten); Note 1 oben, Note 6 unten. */
 const SPARK_WIDTH = 96;
@@ -45,10 +44,13 @@ const SPARK_PAD = 4;
 
 const TREND_TEXT: Record<Exclude<FormTrend, null>, string> = { besser: 'Form steigt', schlechter: 'Form fällt', gleich: 'Form stabil' };
 
-/** Start-Dashboard: Kennzahlen des Teams, nächstes Event und Bestenliste (nur für Trainer mit Daten). */
+/**
+ * Seite „Heute“ (SCRUM-319, vorher Start-Dashboard): Begrüßung, Schnellzugriff, der nächste Termin mit einer Hauptaktion,
+ * Aufgaben und drei Kennzahlen; alles Weitere als Zeilen darunter. Leeres nimmt keinen Platz ein. Nur für Trainer mit Daten.
+ */
 @Component({
   selector: 'app-home',
-  imports: [RouterLink, Button, Card, Icon, InstallHint, Weather, BreakNotice, HomeLineup, HomeBoard, HomeRanking, AlertsPanel, PageHead],
+  imports: [RouterLink, BreakNotice, Button, Card, Disclosure, HomeBoard, HomeNext, HomeRanking, HomeTasks, Icon, InstallHint, ListGroup, ListRow, PageHead, Stat, StatGroup],
   templateUrl: './home.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -62,7 +64,13 @@ export class Home implements OnInit {
   private readonly current = inject(CurrentTeam);
   /** Bewertungsskala des Teams (SCRUM-188); Werte und Formkurve rechnen unverändert, nur die Anzeige folgt ihr. */
   private readonly ratingScale = inject(RatingScaleService);
-  protected readonly teamName = this.current.name;
+  /** „Verein · Team“; ohne Angaben der Name des Teams. */
+  protected readonly teamTitle = computed(() => this.current.title() || this.current.name());
+  protected readonly up = inject(NextUpService);
+  protected readonly modules = inject(AppModulesService);
+  private readonly alerts = inject(AlertsService);
+  private readonly ranking = inject(RankingService);
+  private readonly destroy = inject(DestroyRef);
 
   protected readonly figures = computed(() => dashboardFigures(this.team.data(), this.team.events(), todayIso()));
   protected readonly board = computed(() =>
@@ -75,7 +83,6 @@ export class Home implements OnInit {
       initials: playerInitials(entry.player.name),
     })),
   );
-  private readonly modules = inject(AppModulesService);
   /**
    * „Belastung im Blick“ steht sonst in der Teamanalyse. Hat der Trainer sie ausgeblendet (SCRUM-479), rückt die Liste
    * hierher – Hinweise zur Belastung verschwinden nie durch die Anpassung.
@@ -96,8 +103,6 @@ export class Home implements OnInit {
     return {
       quote: warmupQuoteText(summary.current),
       hasTrainings: summary.current.total > 0,
-      done: summary.current.done,
-      total: summary.current.total,
       currentHint: summary.current.hint,
       previousHint: summary.previous.hint,
       previousQuote: warmupQuoteText(summary.previous),
@@ -106,57 +111,57 @@ export class Home implements OnInit {
   });
   protected readonly formLength = FORM_LENGTH;
 
-  /** Die nächsten drei Events: das erste groß, die anderen als kurze Liste. */
-  protected readonly upcoming = computed(() => {
-    const today = todayIso();
-    return upcomingEvents(this.team.events(), today, 3).map((event) => ({ event, ...this.dateParts(event), countdown: countdownLabel(event.date, today) }));
+  protected readonly greeting = computed(() => {
+    const name = greetingName(this.session.displayName());
+    return name ? `Hallo, ${name}!` : 'Hallo!';
+  });
+  protected readonly date = computed(() => longDate(this.up.now()));
+
+  /** Der Termin nach dem in der großen Karte; alle weiteren stehen unter „Termine“. */
+  protected readonly following = computed(() => {
+    const shown = this.up.next()?.event.id;
+    const event = this.up.pending().find((entry) => entry.id !== shown);
+    if (!event) return null;
+    const match = event.type === 'Spiel' && event.opponent ? `gegen ${event.opponent}` : '';
+    return { event, note: [dayLabel(event.date, this.up.today()), timeLabel(event), match].filter(Boolean).join(' · ') };
   });
 
-  /** Heutiges Training (SCRUM-213): bekommt auf der Startseite den Knopf „Live-Modus“. */
-  protected readonly todayTraining = computed(() => {
-    const today = todayIso();
-    return this.team.events().find((event) => event.type === 'Training' && event.date === today) ?? null;
+  /** „Auf einen Blick“: höchstens drei Zahlen, dieselben Werte wie bisher. */
+  protected readonly glance = computed(() => {
+    const { squad, fit, teamGrade, record } = this.figures();
+    return {
+      available: squad ? `${fit}/${squad}` : null,
+      grade: teamGrade === null ? null : this.gradeText(teamGrade),
+      gradeLabel: this.ratingScale.scale() === 'levels' ? 'Ø Stufe' : 'Ø Teamnote',
+      record: `${record.wins}-${record.draws}-${record.losses}`,
+    };
   });
-
-  /** Spieler als Punkte auf dem Mini-Spielfeld; am Desktop liegt das Feld quer (eigenes Tor links). */
-  protected readonly markers = computed(() => {
-    const horizontal = !this.mobile();
-    return pitchMarkers(this.lineup.assignments(), this.squad.players()).map((marker) => ({
-      ...marker,
-      label: marker.name.split(/\s+/)[0] ?? '',
-      keeper: marker.zone === 'TW',
-      left: horizontal ? 100 - marker.y : marker.x,
-      // Am Handy rückt der Torwart etwas nach oben, damit sein Name nicht über den Feldrand ragt.
-      top: horizontal ? marker.x : Math.min(marker.y, 87),
-    }));
-  });
-  protected readonly cards = computed(() => {
+  /** Übrige Kennzahlen, aufklappbar. */
+  protected readonly moreFigures = computed(() => {
     const figures = this.figures();
-    const { record } = figures;
     return [
       { label: 'Kader', value: String(figures.squad) },
       { label: 'Fit', value: String(figures.fit) },
-      { label: 'Events', value: String(figures.events) },
-      { label: 'Teamnote', value: this.gradeText(figures.teamGrade) },
-      { label: 'Bilanz (S-U-N)', value: `${record.wins}-${record.draws}-${record.losses}` },
-      { label: 'Tore', value: `${record.goalsFor}:${record.goalsAgainst}` },
+      { label: 'Termine', value: String(figures.events) },
+      { label: 'Bilanz (Siege-Unentschieden-Niederlagen)', value: this.glance().record },
+      { label: 'Tore', value: `${figures.record.goalsFor}:${figures.record.goalsAgainst}` },
       { label: 'Belastung überprüfen', value: String(figures.highLoad) },
       { label: 'Belastung: Daten fehlen', value: String(figures.loadUnknown) },
     ];
   });
 
-  /** Kurzansicht der Startelf: Zeilen von vorn (Angriff) nach hinten (Tor), nur mit besetzten Positionen. */
-  protected readonly lineupSummary = computed(() => {
+  /** Aufstellung als eine Zeile: Formation und Zahl der Spieler. */
+  protected readonly lineupRow = computed(() => {
+    if (this.lineup.load() === 'error') return { title: 'Aufstellung', note: '', error: 'Nicht geladen' };
+    if (this.lineup.load() !== 'ready' || this.squad.load() !== 'ready') return { title: 'Aufstellung', note: 'Wird geladen …', error: '' };
     const assignments = this.lineup.assignments();
-    const names = new Map(this.squad.players().map((player) => [player.id, player.name]));
-    const rows = [...PITCH_BANDS]
-      .reverse()
-      .map((zones, index) => ({ label: BAND_LABELS[index], names: zones.flatMap((zone) => assignments[zone]).map((id) => names.get(id) ?? '') }))
-      .filter((row) => row.names.length > 0);
-    const keeper = assignments.TW.map((id) => names.get(id) ?? '');
-    if (keeper.length) rows.push({ label: 'Tor', names: keeper });
-    return { empty: lineupIsEmpty(assignments), formation: formationName(assignments), count: onPitchCount(assignments), rows };
+    if (lineupIsEmpty(assignments)) return { title: 'Aufstellung anlegen', note: 'Noch keine gespeichert', error: '' };
+    const count = onPitchCount(assignments);
+    return { title: 'Aufstellung', note: `${formationName(assignments)} · ${count} Spieler`, error: '' };
   });
+  protected readonly rankingFailed = computed(() => this.ranking.load() === 'error');
+  /** Rangliste nur mit Punkten; ein Ladefehler bleibt sichtbar. */
+  protected readonly showRanking = computed(() => this.rankingFailed() || (this.ranking.load() === 'ready' && this.ranking.week().length + this.ranking.month().length > 0));
 
   /** Schnitt wie bisher („2,3“, ganze Werte „2“); bei Kompetenzstufen die Stufe (SCRUM-188). */
   private gradeText(value: number | null): string {
@@ -173,18 +178,11 @@ export class Home implements OnInit {
     return { width: SPARK_WIDTH, height: SPARK_HEIGHT, path: smoothPath(points), last: points[points.length - 1] ?? null, label: grades.map((grade) => this.ratingScale.label(grade)).join(', ') };
   }
 
-  private dateParts(event: TeamEvent) {
-    const [year, month, day] = event.date.split('-').map(Number);
-    const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
-    return { day: String(day), month: MONTHS[month - 1] ?? '', weekday: WEEKDAYS[weekday] ?? '' };
-  }
-
-  protected formatDate = formatDate;
-  protected resultText = resultText;
-  protected numberLabel = numberLabel;
-
   ngOnInit(): void {
+    this.up.follow(this.destroy);
     if (this.isTrainer()) {
+      this.alerts.start();
+      void this.ranking.start();
       this.team.start();
       this.lineup.start();
     }
