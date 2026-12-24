@@ -146,4 +146,79 @@ describe('Gesundheitsgründe entfernen: Teamwechsel und Abmelden', () => {
     await settled();
     expect(service.responses()).toEqual([]);
   });
+
+  /** Ein Termin vor der laufenden Saison, nach dem Öffnen des Profils nicht in der Terminliste (SCRUM-546). */
+  function olderEvent() {
+    firebase.events.filterByDate = true;
+    firebase.events.events.set('alt', { type: 'Training', title: 'Training', date: '2020-10-01' });
+    firebase.ratings.ratings.set('alt', new Map([['p1', { attendance: 'absent', note: 'Verletzt (ca. bis 12.12.2020)', playerId: 'p1' }]]));
+    firebase.rsvp.set('alt', 'p1', { playerId: 'p1', status: 'no', reason: 'Fieber', by: 'parent' });
+    firebase.ratings.privateNotes.set('alt', new Map([['p1', { playerId: 'p1', note: 'Allergie' }]]));
+    firebase.events.emitEvents();
+    TestBed.tick();
+  }
+  const oldTexts = () => [...service.ratings(), ...service.comments(), ...service.privateNotes(), ...service.responses()].filter(({ event }) => event.id === 'alt');
+
+  it.each(['Teamwechsel', 'Abmelden'] as const)('%s: Einträge aus früheren Saisons bleiben nicht im Speicher (SCRUM-546)', async (how) => {
+    olderEvent();
+    await service.checkOlder('p1');
+    expect(oldTexts()).toHaveLength(3);
+    await leave[how]();
+    TestBed.tick();
+    expect(oldTexts()).toEqual([]);
+    expect(service.olderChecked()).toBe(false);
+    firebase.calls.length = 0;
+    await service.checkOlder('p1');
+    expect(firebase.calls).toEqual([]);
+  });
+
+  it.each(hows)('%s, während die früheren Saisons gelesen werden: nichts weiter gelesen, nichts erscheint (SCRUM-546)', async (how) => {
+    olderEvent();
+    const held = hold(firebase.events, 'readEventsBetween');
+    const pending = service.checkOlder('p1');
+    await held.reached();
+    await leave[how]();
+    firebase.calls.length = 0;
+    held.release();
+    await pending;
+    await settled();
+    expect(oldTexts()).toEqual([]);
+    expect(service.olderChecked()).toBe(false);
+    expect(firebase.calls.filter((call) => /^(readFromServer|readResponse:alt)/.test(call))).toEqual([]);
+  });
+
+  it.each(hows)('%s, während ein alter Grund entfernt wird: nichts geschrieben (SCRUM-546)', async (how) => {
+    olderEvent();
+    await service.checkOlder('p1');
+    const held = hold(firebase.ratings, 'readFromServer');
+    // Nur der alte Eintrag: die beiden der laufenden Saison sind schon entfernt.
+    for (const id of ['e1', 'e2']) firebase.ratings.pushRatingDoc(id, 'p1', { attendance: 'absent', note: 'Fehlt', playerId: 'p1' });
+    TestBed.tick();
+    const pending = service.removeAll('p1');
+    await held.reached();
+    await leave[how]();
+    firebase.calls.length = 0;
+    held.release();
+    expect(await pending).toBe(false);
+    expect(changes()).toEqual([]);
+  });
+
+  it('Teamwechsel, während ein geänderter alter Text nachgelesen wird: er landet nicht in der Liste des neuen Teams (SCRUM-546)', async () => {
+    olderEvent();
+    await service.checkOlder('p1');
+    firebase.ratings.privateNotes.get('alt')!.set('p1', { playerId: 'p1', note: 'nur im alten Team' });
+    const held = hold(firebase.ratings, 'readFromServer');
+    const pending = service.removePrivateNote('p1', 'alt', 'Allergie');
+    await held.reached();
+    await leave.Teamwechsel();
+    // Im neuen Team steht derselbe Spieler offen und ist auch für frühere Saisons geprüft.
+    firebase.ratings.privateNotes.get('alt')!.set('p1', { playerId: 'p1', note: 'Allergie' });
+    await open();
+    olderEvent();
+    await service.checkOlder('p1');
+    held.release();
+    await pending;
+    expect(oldTexts().map((entry) => ('note' in entry ? entry.note : entry.reason))).not.toContain('nur im alten Team');
+    expect(service.privateNotes().filter(({ event }) => event.id === 'alt').map((entry) => entry.note)).toEqual(['Allergie']);
+  });
 });

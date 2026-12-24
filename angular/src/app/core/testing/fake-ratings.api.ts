@@ -319,6 +319,12 @@ export class FakeRatingsApi implements Pick<RatingsApi, keyof RatingsApi> {
     this.ratingDocListeners.get(`${eventId}:${playerId}`)?.onError(error);
   }
 
+  async readFromServer(name: 'ratings' | 'privateNotes', eventId: string, playerId: string): Promise<Doc | null> {
+    this.calls.push(`readFromServer:${name}:${eventId}:${playerId}`);
+    if (this.offline) throw { code: 'unavailable' };
+    return this.subStore(name).get(eventId)?.get(playerId) ?? null;
+  }
+
   async readRatingDoc(eventId: string, playerId: string): Promise<Readonly<Record<string, unknown>> | null> {
     this.calls.push(`readRatingDoc:${eventId}:${playerId}`);
     return this.ratings.get(eventId)?.get(playerId) ?? null;
