@@ -32,7 +32,7 @@ import { absenceRow, changeText, measurementDetails, measurementMeta, measuremen
 import { type RecordRow, RecordRows } from './record-rows';
 
 type Kind = 'plan' | 'absence' | 'measurement';
-type Section = 'plans' | 'absences' | 'measurements' | 'fieldTests' | 'velocity' | 'maturity';
+type Section = 'plans' | 'absences' | 'measurements' | 'fieldTests' | 'velocity' | 'reife';
 interface Deleting {
   readonly kind: Kind;
   readonly id: string;

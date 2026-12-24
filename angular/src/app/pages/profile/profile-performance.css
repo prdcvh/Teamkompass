@@ -28,7 +28,7 @@ tk-profile-performance .more > div {
   flex-wrap: wrap;
   gap: 0 var(--tk-space-3);
   justify-content: space-between;
-  padding: var(--tk-space-2) 0;
+  padding: var(--tk-space-1) 0;
   border-top: 1px solid var(--tk-line);
   font-size: var(--tk-text-sm);
 }
@@ -54,4 +54,10 @@ tk-profile-performance .hint {
   tk-profile-performance .more {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* Zwei nebeneinander, bei großer Schrift untereinander. */
+tk-profile-performance .bars.attendance {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: var(--tk-space-3) var(--tk-space-4);
 }

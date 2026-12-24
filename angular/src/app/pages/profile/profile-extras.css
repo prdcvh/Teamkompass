@@ -4,6 +4,11 @@
   gap: var(--tk-space-4);
 }
 
+/* Geschlossene Dialoge sind keine Zeile des Rasters, sonst bliebe unter dem letzten Abschnitt eine Lücke. */
+tk-profile-extras > tk-dialog {
+  position: absolute;
+}
+
 :is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .block:not(:where(tk-field-test-card, tk-growth-velocity-card, tk-plan-dialog, tk-absence-dialog, tk-measurement-dialog, tk-dialog > dialog > .panel > header) *) {
   display: grid;
   gap: var(--tk-space-3);

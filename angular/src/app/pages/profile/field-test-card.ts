@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { type FieldTestAttempt, type FieldTestEntry, type FieldTestGroup, methodLabel, surfaceLabel, valueText } from '../../core/records/field-test';
@@ -27,7 +28,7 @@ import { SectionHead } from '../../ui/section-head/section-head';
  */
 @Component({
   selector: 'tk-field-test-card',
-  imports: [Button, Card, Dialog, Disclosure, RouterLink, SectionHead],
+  imports: [Button, Card, Dialog, Disclosure, NgTemplateOutlet, RouterLink, SectionHead],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="ft-block" aria-labelledby="field-tests-title">
@@ -44,83 +45,104 @@ import { SectionHead } from '../../ui/section-head/section-head';
               <h3>{{ group.name }}</h3>
               <p class="muted small">{{ group.unit }}{{ group.direction ? ' · ' + directionLabels[group.direction] : '' }}</p>
               <ul class="ft-list">
-                @for (entry of group.entries; track entry.result.id) {
-                  <li>
-                    <div>
-                      <strong>{{ formatDate(entry.result.date) }}: {{ resultText(entry) }}</strong>
-                      <p class="small">{{ entry.outcome.missing || entry.outcome.rule + usedText(entry) }}</p>
-                      <p class="small">Versuche: {{ attemptsText(entry) }}</p>
-                      <p class="small method">{{ metaText(entry) }}</p>
-                      @if (showDetails() && detailsText(entry)) { <p class="small muted">{{ detailsText(entry) }}</p> }
-                      @if ($first && referenceVisible()) {
-                        <div class="ref" data-testid="field-test-reference">
-                          <p class="ref-title"><strong>Vergleich im Team</strong> <span class="muted">(nur für Trainer sichtbar)</span></p>
-                          @if (referenceBlocked()) {
-                            <p class="small">{{ referenceBlocked() }}</p>
-                          } @else if (reference.state() === 'loading' || reference.state() === 'idle') {
-                            <p class="small muted">Vergleich wird geladen …</p>
-                          } @else if (reference.state() === 'error') {
-                            <p class="small error" role="alert">Vergleich konnte nicht geladen werden. Bitte lade die Seite neu.</p>
-                          } @else {
-                            @let ref = compare(entry);
-                            @if (ref.group; as g) {
-                              <dl class="ref-facts">
-                                <div>
-                                  <dt>Abstand zum Schnitt (z-Wert)</dt>
-                                  <dd>{{ ref.z === null ? ref.zMissing : zText(ref.z) + ' – positiv heißt besser als der Schnitt' }}</dd>
-                                </div>
-                                <div>
-                                  <dt>Index (50 = Schnitt der Gruppe, kein Rang)</dt>
-                                  <dd>{{ ref.index === null ? '–' : indexText(ref.index) }}</dd>
-                                </div>
-                                <div>
-                                  <dt>Rang in der Gruppe (Perzentil)</dt>
-                                  <dd>{{ ref.percentile === null ? ref.percentileMissing : percentileText(ref.percentile) }}</dd>
-                                </div>
-                              </dl>
-                              <p class="small" data-testid="reference-limits">Verglichen mit {{ g.scope === 'birth-year' ? 'dem eigenen Jahrgang' : 'dem ganzen Team (alle Jahrgänge)' }}, zusammen {{ g.n }} Spieler. Nicht berücksichtigt: {{ notConsideredShort(g) }}.</p>
-                              <tk-disclosure summary="So wird verglichen" data-testid="reference-method">
-                              <p class="small">Der z-Wert zählt so, dass plus immer besser heißt. Der Index ist 50 + 10 · z, ohne Grenze nach oben oder unten – kein Perzentil.</p>
-                              <p class="small">Referenzgruppe: n = {{ g.n }} · {{ g.scope === 'birth-year' ? 'eigener Jahrgang' : 'ganzes Team (alle Jahrgänge)' }} · Zeitraum {{ formatDate(g.from) }}–{{ formatDate(g.to) }}{{ ref.mean !== null ? ' · Mittelwert ' + valueText(ref.mean, entry.protocol) + ' ' + entry.result.unit + ' · SD ' + valueText(ref.sd ?? 0, entry.protocol) + ' ' + entry.result.unit : '' }} · Regeln Version {{ g.rulesVersion }}</p>
-                              <p class="small muted">Filter: {{ g.criteria.join(' · ') }}</p>
-                              <p class="small muted">Nicht berücksichtigt: {{ g.notConsidered.join(' · ') }}</p>
-                              <p class="small muted">z-Wert und Index ab {{ minZ }} Spielern, Perzentil ab {{ minPercentile }} Spielern.</p>
-                              </tk-disclosure>
-                            } @else {
-                              <p class="small">{{ ref.zMissing }}</p>
-                            }
-                            @for (hint of ref.hints; track $index) {
-                              <p class="small warning" role="note">Hinweis: {{ hint }}</p>
-                            }
-                            @if (reference.failed() > 0) {
-                              <p class="small warning" role="note">Hinweis: Für {{ reference.failed() }} Spieler konnten die Daten nicht geladen werden – sie fehlen im Vergleich.</p>
-                            }
-                            <p class="small muted">Ein Vergleich ist kein Talentwert.</p>
-                          }
-                        </div>
-                      }
-                      @if (entry.comparison; as comparison) {
-                        @if (comparison.delta !== null) {
-                          <p class="small" [attr.data-improved]="comparison.improved">{{ deltaText(entry, group) }}</p>
-                        }
-                        @for (warning of comparison.warnings; track $index) {
-                          <p class="small warning" role="note">Achtung: {{ warning }}</p>
-                        }
-                      }
-                    </div>
-                    @if (canEdit()) {
-                      <div class="row-actions">
-                        <button tkButton size="sm" type="button" class="danger" (click)="askDelete(entry, group)" [attr.aria-label]="'Feldtest löschen: ' + group.name + ' vom ' + formatDate(entry.result.date)">Löschen</button>
-                      </div>
-                    }
-                  </li>
+                @for (entry of folded() ? group.entries.slice(0, 1) : group.entries; track entry.result.id) {
+                  <ng-container [ngTemplateOutlet]="entryRow" [ngTemplateOutletContext]="{ $implicit: entry, group, first: $first }" />
                 }
               </ul>
+              @if (folded() && group.entries.length > 1) {
+                <tk-disclosure summary="Ältere Ergebnisse" [count]="group.entries.length - 1" data-testid="field-test-older">
+                  <ul class="ft-list">
+                    @for (entry of group.entries.slice(1); track entry.result.id) {
+                      <ng-container [ngTemplateOutlet]="entryRow" [ngTemplateOutletContext]="{ $implicit: entry, group, first: false }" />
+                    }
+                  </ul>
+                </tk-disclosure>
+              }
             </div>
           }
         </tk-card>
       }
     </section>
+
+    <ng-template #entryRow let-entry let-group="group" let-first="first">
+      <li>
+        <div>
+          <strong>{{ formatDate(entry.result.date) }}: {{ resultText(entry) }}</strong>
+          <p class="small">{{ entry.outcome.missing || entry.outcome.rule + usedText(entry) }}</p>
+          <p class="small">Versuche: {{ attemptsText(entry) }}</p>
+          <p class="small method">{{ metaText(entry) }}</p>
+          @if (showDetails() && detailsText(entry)) { <p class="small muted">{{ detailsText(entry) }}</p> }
+          @if (first && referenceVisible()) {
+            @if (folded()) {
+              <tk-disclosure summary="Vergleich im Team" hint="nur Trainer"><ng-container [ngTemplateOutlet]="referenceRow" [ngTemplateOutletContext]="{ $implicit: entry }" /></tk-disclosure>
+            } @else {
+              <ng-container [ngTemplateOutlet]="referenceRow" [ngTemplateOutletContext]="{ $implicit: entry }" />
+            }
+          }
+          @if (entry.comparison; as comparison) {
+            @if (comparison.delta !== null) {
+              <p class="small" [attr.data-improved]="comparison.improved">{{ deltaText(entry, group) }}</p>
+            }
+            @for (warning of comparison.warnings; track $index) {
+              <p class="small warning" role="note">Achtung: {{ warning }}</p>
+            }
+          }
+        </div>
+        @if (canEdit()) {
+          <div class="row-actions">
+            <button tkButton size="sm" type="button" class="danger" (click)="askDelete(entry, group)" [attr.aria-label]="'Feldtest löschen: ' + group.name + ' vom ' + formatDate(entry.result.date)">Löschen</button>
+          </div>
+        }
+      </li>
+    </ng-template>
+
+    <ng-template #referenceRow let-entry>
+      <div class="ref" data-testid="field-test-reference">
+        <p class="ref-title"><strong>Vergleich im Team</strong> <span class="muted">(nur für Trainer sichtbar)</span></p>
+        @if (referenceBlocked()) {
+          <p class="small">{{ referenceBlocked() }}</p>
+        } @else if (reference.state() === 'loading' || reference.state() === 'idle') {
+          <p class="small muted">Vergleich wird geladen …</p>
+        } @else if (reference.state() === 'error') {
+          <p class="small error" role="alert">Vergleich konnte nicht geladen werden. Bitte lade die Seite neu.</p>
+        } @else {
+          @let ref = compare(entry);
+          @if (ref.group; as g) {
+            <dl class="ref-facts">
+              <div>
+                <dt>Abstand zum Schnitt (z-Wert)</dt>
+                <dd>{{ ref.z === null ? ref.zMissing : zText(ref.z) + ' – positiv heißt besser als der Schnitt' }}</dd>
+              </div>
+              <div>
+                <dt>Index (50 = Schnitt der Gruppe, kein Rang)</dt>
+                <dd>{{ ref.index === null ? '–' : indexText(ref.index) }}</dd>
+              </div>
+              <div>
+                <dt>Rang in der Gruppe (Perzentil)</dt>
+                <dd>{{ ref.percentile === null ? ref.percentileMissing : percentileText(ref.percentile) }}</dd>
+              </div>
+            </dl>
+            <p class="small" data-testid="reference-limits">Verglichen mit {{ g.scope === 'birth-year' ? 'dem eigenen Jahrgang' : 'dem ganzen Team (alle Jahrgänge)' }}, zusammen {{ g.n }} Spieler. Nicht berücksichtigt: {{ notConsideredShort(g) }}.</p>
+            <tk-disclosure summary="So wird verglichen" data-testid="reference-method">
+            <p class="small">Der z-Wert zählt so, dass plus immer besser heißt. Der Index ist 50 + 10 · z, ohne Grenze nach oben oder unten – kein Perzentil.</p>
+            <p class="small">Referenzgruppe: n = {{ g.n }} · {{ g.scope === 'birth-year' ? 'eigener Jahrgang' : 'ganzes Team (alle Jahrgänge)' }} · Zeitraum {{ formatDate(g.from) }}–{{ formatDate(g.to) }}{{ ref.mean !== null ? ' · Mittelwert ' + valueText(ref.mean, entry.protocol) + ' ' + entry.result.unit + ' · SD ' + valueText(ref.sd ?? 0, entry.protocol) + ' ' + entry.result.unit : '' }} · Regeln Version {{ g.rulesVersion }}</p>
+            <p class="small muted">Filter: {{ g.criteria.join(' · ') }}</p>
+            <p class="small muted">Nicht berücksichtigt: {{ g.notConsidered.join(' · ') }}</p>
+            <p class="small muted">z-Wert und Index ab {{ minZ }} Spielern, Perzentil ab {{ minPercentile }} Spielern.</p>
+            </tk-disclosure>
+          } @else {
+            <p class="small">{{ ref.zMissing }}</p>
+          }
+          @for (hint of ref.hints; track $index) {
+            <p class="small warning" role="note">Hinweis: {{ hint }}</p>
+          }
+          @if (reference.failed() > 0) {
+            <p class="small warning" role="note">Hinweis: Für {{ reference.failed() }} Spieler konnten die Daten nicht geladen werden – sie fehlen im Vergleich.</p>
+          }
+          <p class="small muted">Ein Vergleich ist kein Talentwert.</p>
+        }
+      </div>
+    </ng-template>
 
     <!-- Nur solange ein Löschen offen ist: sonst stünde eine zweite Bestätigung neben der der Messwerte im Profil. -->
     @if (canEdit() && deleting() !== null) {
@@ -145,6 +167,8 @@ export class FieldTestCard {
   readonly canEdit = input(false);
   /** Tester und Bedingungen (Trainer und Medizin). */
   readonly showDetails = input(false);
+  /** Trainerprofil (SCRUM-326): nur das neueste Ergebnis je Test offen; Vergleich und ältere Ergebnisse auf Tippen. */
+  readonly folded = input(false);
 
   protected readonly directionLabels = DIRECTION_LABELS;
   protected readonly formatDate = formatDate;

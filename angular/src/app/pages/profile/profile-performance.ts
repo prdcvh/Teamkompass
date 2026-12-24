@@ -3,7 +3,8 @@ import { duplicateItemsHint } from '../../core/analysis/counted-sessions';
 import type { Player } from '../../core/player/player';
 import { lastStepLabel } from '../../core/profile/development';
 import { type EventRating, type GradedEvent, type ProfileFigures, availability, numberLabel } from '../../core/profile/profile';
-import { type RatingScale, scoreWithWord } from '../../core/ratings/rating-scale';
+import { stepForAverage } from '../../core/ratings/grade-steps';
+import { type RatingScale, scoreLabel, scoreWithWord } from '../../core/ratings/rating-scale';
 import { Card } from '../../ui/card/card';
 import { SectionHead } from '../../ui/section-head/section-head';
 import { Stat } from '../../ui/stat/stat';
@@ -26,7 +27,7 @@ import { ViewRows } from './view-rows';
         @if (recorded()) {
           <tk-stat-group label="Wichtigste Werte">
             @for (entry of main(); track entry.label) {
-              <tk-stat [label]="entry.label" [value]="entry.value" />
+              <tk-stat [label]="entry.label" [value]="entry.value" [note]="entry.note ?? ''" />
             }
           </tk-stat-group>
           <dl class="more" data-testid="stats-more">
@@ -46,7 +47,7 @@ import { ViewRows } from './view-rows';
         <!-- Ohne gewerteten Termin keine Balken mit „0“ (SCRUM-482). -->
         <tk-section-head heading="Verfügbarkeit" headingId="attendance-title" [status]="attended() ? '' : 'Noch keine Anwesenheit eingetragen'" />
         @if (attended()) {
-          <ul class="bars">
+          <ul class="bars attendance">
             @for (row of attendance(); track row.label) {
               <li>
                 <div><strong>{{ row.label }}</strong><span>{{ row.display }}</span></div>
@@ -83,14 +84,14 @@ export class ProfilePerformance {
   protected readonly duplicateHint = computed(() => (this.trainer() ? duplicateItemsHint(this.items(), this.today()) : ''));
   protected readonly rows = computed(() => [{ view: 'historie' as const, note: this.graded().length ? `${this.graded().length} bewertete Termine` : 'Noch keine Bewertung' }]);
 
-  protected readonly main = computed(() => {
+  protected readonly main = computed<{ label: string; value: string | null; note?: string }[]>(() => {
     const f = this.figures();
     const g = f.games;
     return [
-      { label: this.scale() === 'levels' ? 'Stufe im Schnitt' : 'Notenschnitt', value: this.grade(f.average) },
+      { label: this.scale() === 'levels' ? 'Stufe im Schnitt' : 'Notenschnitt', ...this.average(f.average) },
       { label: 'Teilnahmen', value: String(f.attendances) },
-      { label: 'Einsatzquote', value: g.games ? `${g.appearanceRate}%` : '–' },
-      { label: 'Tore + Vorlagen', value: g.games ? `${g.goals} + ${g.assists}` : '–' },
+      { label: 'Einsatzquote', value: g.games ? `${g.appearanceRate} %` : null },
+      { label: 'Tore + Vorlagen', value: g.games ? `${g.goals} + ${g.assists}` : null },
     ];
   });
   protected readonly more = computed(() => {
@@ -109,6 +110,13 @@ export class ProfilePerformance {
       { label: 'Min./Scorerpunkt', value: g.minutesPerScorer === null ? '–' : String(g.minutesPerScorer) },
     ];
   });
+
+  /** Große Zahl kurz, das Wort dazu darunter; eine Stufe ist schon ein Wort. */
+  private average(value: number | null): { value: string | null; note?: string } {
+    if (value === null) return { value: null };
+    const word = this.scale() === 'levels' ? '' : stepForAverage(Math.round(value * 10) / 10).word;
+    return { value: scoreLabel(value, this.scale()), note: word };
+  }
 
   private grade(value: number | null): string {
     return scoreWithWord(value, this.scale());

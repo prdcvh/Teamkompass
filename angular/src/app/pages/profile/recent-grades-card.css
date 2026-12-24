@@ -37,7 +37,7 @@ tk-recent-grades-card .track {
 
 tk-recent-grades-card .track > span {
   background: color-mix(in srgb, var(--tk-red-fill) 35%, var(--tk-surface));
-  border-radius: var(--tk-radius-sm, 6px);
+  border-radius: var(--tk-radius-sm);
 }
 
 tk-recent-grades-card .latest .track > span {

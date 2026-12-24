@@ -134,3 +134,13 @@ app-profile .empty {
   padding: var(--tk-space-5);
   color: var(--tk-muted);
 }
+
+/* Ohne Beschwerde-Hinweis keine Lücke. */
+app-profile tk-complaint-signal:empty {
+  display: none;
+}
+
+/* Allein auf der Karte: ohne den Abstand zu einem Abschnitt darüber. */
+app-profile .area-panel > tk-card > tk-learning-summary > h2:first-child {
+  margin-top: 0;
+}

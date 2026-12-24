@@ -183,13 +183,13 @@
   }
 
   <!-- Feldtests (SCRUM-263): gleiche Sammlung und Sichtbarkeit wie die Messwerte; löschen nur Trainer. -->
-  @if (shows('fieldTests') && modules.isVisible('fieldTests')) { <tk-field-test-card [canEdit]="canEdit()" [showDetails]="showDetails()" /> }
+  @if (shows('fieldTests') && modules.isVisible('fieldTests')) { <tk-field-test-card [canEdit]="canEdit()" [showDetails]="showDetails()" [folded]="part() === 'fieldTests'" /> }
 
   <!-- Wachstumsgeschwindigkeit (SCRUM-254): gleiche Sichtbarkeit wie das Messwertdiagramm. -->
   @if (shows('velocity')) { <tk-growth-velocity-card /> }
 
   <!-- Reife-Kompass (SCRUM-190): nur Trainer und Medizin; die Karte blendet sich für andere Rollen selbst aus. -->
-  @if (shows('maturity') && modules.isVisible('reifekompass')) { <tk-maturity-card [editable]="canEdit()" [healthLocked]="healthLocked()" /> }
+  @if (shows('reife') && modules.isVisible('reifekompass')) { <tk-maturity-card [editable]="canEdit()" [healthLocked]="healthLocked()" /> }
   }
   }
 }

@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { type EventRating, type GradedEvent, gradedHistory, noteWord } from '../../core/profile/profile';
 import { LEGACY_GRADE_HINT, isLegacyGrade, ratingScaleOf } from '../../core/ratings/rating';
@@ -6,7 +7,6 @@ import { formatDate } from '../../core/shared/dates';
 import { Card } from '../../ui/card/card';
 import { Disclosure } from '../../ui/disclosure/disclosure';
 import { SectionHead } from '../../ui/section-head/section-head';
-import { NgTemplateOutlet } from '@angular/common';
 
 /** So viele stehen sofort da; mehr würden die Ansicht am Handy zu lang machen. */
 const SHOWN = 10;

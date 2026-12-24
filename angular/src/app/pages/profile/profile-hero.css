@@ -33,3 +33,8 @@ tk-profile-hero .steps > [aria-disabled='true'] {
 tk-profile-hero .steps > [aria-disabled='true'] > tk-icon {
   opacity: 0.35;
 }
+
+/* So hoch wie der Inhalt: Das Profil soll ohne langes Scrollen auskommen. */
+tk-profile-hero tk-coach-backdrop[data-image] {
+  min-height: 0;
+}
