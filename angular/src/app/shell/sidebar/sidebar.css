@@ -108,15 +108,16 @@ tk-sidebar .season strong {
   font-size: var(--tk-text-md);
 }
 
-/* Weniger Rand und Lücke: Sonst drückt der Schalter neben „Dunkelmodus“ die Liste breiter als die übrigen Gruppen. */
+/* Weniger Rand rechts und weniger Lücke vor dem Schalter: Sonst macht „Dunkelmodus“ die Liste breiter als die übrigen
+   Gruppen. */
 tk-sidebar .toggle {
-  gap: var(--tk-space-2);
   padding-inline-end: var(--tk-space-1);
   cursor: pointer;
 }
 
 tk-sidebar .toggle span {
   flex: 1;
+  margin-inline-end: calc(-1 * var(--tk-space-2));
 }
 
 /* Früher stand hier `.danger { color: red }` für „Abmelden“. Mit der Emulated-Encapsulation war `ul a` spezifischer,
