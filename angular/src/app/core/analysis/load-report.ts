@@ -8,7 +8,8 @@
  * - Einheiten außerhalb des Teams (SCRUM-463) zählen wie im Profil mit und stehen in einer eigenen Tabelle. Für sie gilt
  *   dieselbe Einwilligung wie für Gesundheitsdaten (SCRUM-274, PO-Antwort 4): Ohne Häkchen oder bei Widerruf bleiben sie
  *   draußen, und der Bericht nennt die Belastung dann „nur dieses Team“.
- * - Spielerangaben und Befindensfragen (SCRUM-138) gibt es in dieser Version noch nicht: die Abschnitte entfallen.
+ * - Die eigene Angabe zur Anstrengung (SCRUM-138) zählt wie im Profil statt des Trainerwerts, der Bericht kennzeichnet
+ *   sie (SCRUM-499). Befindensfragen enthält er nicht.
  * - Den druckbaren Bericht baut `loadReportHtml` (load-report-html.ts); jeder Nutzertext wird maskiert (SCRUM-13).
  */
 import type { TeamEvent } from '../events/event';
@@ -76,6 +77,8 @@ export interface LoadReportRow {
   /** Grund der Schätzung als Text, z. B. „keine Minuten eingetragen“; leer bei eingetragenen Minuten. */
   readonly minutesNote: string;
   readonly exertion: number | null;
+  /** Anstrengung ist die eigene Angabe (Spieler/Eltern), nicht der Trainerwert (SCRUM-499). */
+  readonly selfExertion: boolean;
   readonly load: number | null;
   /** Doppelt eingetragen (SCRUM-454): Die Zeile bleibt sichtbar, zählt aber in keiner Summe (`load` null). */
   readonly duplicate: boolean;
@@ -136,6 +139,8 @@ export interface LoadReport {
   readonly created: string;
   readonly createdBy: string;
   readonly includeHealth: boolean;
+  /** Mindestens ein Termin bis zum Ende des Zeitraums rechnet mit der eigenen Angabe – auch einer davor, denn Stufe und Vergleich nutzen ihn (SCRUM-499). */
+  readonly selfExertion: boolean;
   readonly assessment: Pick<InjuryRisk, 'level' | 'status' | 'meaning' | 'action' | 'reasons' | 'reason' | 'coverage' | 'trigger' | 'dataNotes' | 'rulesVersion' | 'signals' | 'loadScopeText'> & LoadShare & {
     /** Kurzfassung in Alltagssprache wie im Profil (SCRUM-276). */
     readonly explanation: LoadExplanation;
@@ -234,6 +239,7 @@ export function buildLoadReport(input: LoadReportInput): LoadReport {
         minutesEstimated: exposure?.source === 'estimated',
         minutesNote: exposure ? estimateNote(exposure.reasons) : '',
         exertion: exposure ? event.exertion : null,
+        selfExertion: Boolean(exposure && item.selfExertion),
         load: exposure && !dropped.has(item) ? Math.round(sessionLoad(event, rating)) : null,
         duplicate: dropped.has(item),
       };
@@ -318,6 +324,7 @@ export function buildLoadReport(input: LoadReportInput): LoadReport {
     created: today,
     createdBy: input.createdBy,
     includeHealth,
+    selfExertion: past.some((item) => item.selfExertion),
     assessment: {
       level: risk.level,
       status: risk.status,
