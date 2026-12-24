@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, type ElementRef, afterRenderEffect, computed, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
 import { formatDate } from '../../core/events/event';
 import type { Player } from '../../core/player/player';
 import { type AbsenceComment, HealthReasonsService } from '../../core/records/health-reasons.service';
@@ -24,7 +24,7 @@ const SHOWN = 8;
       <ul>
         @for (entry of shown(); track entry.event.id) {
           <li>
-            <span class="when">{{ label(entry) }}:</span> „{{ entry.note }}“<br />
+            <span><span class="when">{{ label(entry) }}:</span> „{{ entry.note }}“</span>
             <button tkButton size="sm" type="button" class="danger" [attr.aria-label]="'Kommentar entfernen: ' + label(entry)" (click)="ask(entry)">Kommentar entfernen</button>
           </li>
         }
@@ -36,10 +36,8 @@ const SHOWN = 8;
 
     <tk-dialog [open]="selected() !== null" title="Kommentar entfernen?" (closed)="cancel()">
       <p>{{ dialogText() }}</p>
-      @if (result() === 'changed') {
-        <p class="error" role="alert">Der Kommentar wurde inzwischen geändert. Nichts wurde entfernt.</p>
-      } @else if (result() === 'failed') {
-        <p class="error" role="alert">Nicht entfernt. Bitte Verbindung prüfen und erneut versuchen.</p>
+      @if (result(); as outcome) {
+        <p #message class="error" role="alert">{{ outcome === 'changed' ? 'Der Kommentar wurde inzwischen geändert. Nichts wurde entfernt.' : 'Nicht entfernt. Bitte Verbindung prüfen und erneut versuchen.' }}</p>
       }
       <div class="confirm-actions">
         <button tkButton type="button" [disabled]="busy()" (click)="cancel()">Abbrechen</button>
@@ -65,8 +63,15 @@ export class HealthCommentsCheck {
   protected readonly dialogText = computed(() => {
     const entry = this.selected();
     if (!entry) return '';
-    return `Bei ${this.player().name} wird nur dieser Kommentar entfernt (${this.label(entry)}): „${entry.note}“. Anwesenheit und alles Weitere an der Bewertung bleiben. Das lässt sich nicht rückgängig machen.`;
+    return `Bei ${this.player().name} wird nur dieser Kommentar entfernt, die Bewertung bleibt sonst gleich: „${entry.note}“ (${this.label(entry)}). Das lässt sich nicht rückgängig machen.`;
   });
+
+  private readonly message = viewChild<ElementRef<HTMLElement>>('message');
+
+  constructor() {
+    // Bei großer Schrift scrollt das Blatt: Die Meldung soll trotzdem zu sehen sein.
+    afterRenderEffect(() => this.message()?.nativeElement.scrollIntoView?.({ block: 'center' }));
+  }
 
   protected label({ event }: AbsenceComment): string {
     return `${formatDate(event.date)} ${event.title}`;
