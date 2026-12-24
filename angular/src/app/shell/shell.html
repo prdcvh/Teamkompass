@@ -6,7 +6,6 @@
     <router-outlet />
   </main>
   @if (variant() === 'mobile') {
-    <tk-tab-bar [moreActive]="moreActive()" (moreRequested)="moreOpen.set(true)" />
-    <tk-more-sheet [open]="moreOpen()" (closed)="moreOpen.set(false)" />
+    <tk-tab-bar />
   }
 </div>

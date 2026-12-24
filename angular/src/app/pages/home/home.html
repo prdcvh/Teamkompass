@@ -1,5 +1,5 @@
 <section class="page" [attr.data-variant]="mobile() ? 'mobile' : 'desktop'">
-  <tk-page-head heading="Start">
+  <tk-page-head heading="Heute" search>
     <p headEyebrow class="tk-eyebrow">{{ teamName() }}</p>
   </tk-page-head>
 
@@ -92,8 +92,8 @@
         <tk-card>
           <div class="panel">
             <div class="panel-head">
-              <h2>Nächste Events</h2>
-              <a class="more" routerLink="/events">Alle Events</a>
+              <h2>Nächste Termine</h2>
+              <a class="more" routerLink="/events">Alle Termine</a>
             </div>
             @if (upcoming().length === 0) {
               <div class="empty">

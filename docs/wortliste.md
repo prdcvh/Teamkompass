@@ -27,7 +27,9 @@ dürfen in keinem sichtbaren Text mehr vorkommen. Begründete Ausnahmen stehen i
 
 | Sache | So heißt es | Nicht mehr verwenden |
 | --- | --- | --- |
-| Erste Seite nach dem Anmelden | Start, Startseite | „Dashboard“ |
+| Erste Seite nach dem Anmelden (Trainer) | Heute | „Dashboard“, „Startseite“ |
+| Seite mit allen Terminen (Tab, Titel, Suche, Verweise) | Termine | – |
+| Dunkle Darstellung | Dunkelmodus | „Darkmode“ |
 | Neuen Eintrag anlegen (Spieler, Event, Serie, Gegner, Zugang …) | … anlegen | „Zugang erzeugen“, „Gegner erfassen“ |
 | Etwas zu einem Spieler eintragen (Messung, Abwesenheit, Beobachtung, Feldtest) | … eintragen | – |
 | Stand ist beim Team gespeichert | in der Kopfzeile nur ein Haken (vorgelesen: „Gespeichert“) | Uhrzeit („Stand 14:36 Uhr“), „Cloud“, „Cloud synchronisiert“, „synchronisiert“ |
@@ -51,8 +53,9 @@ dürfen in keinem sichtbaren Text mehr vorkommen. Begründete Ausnahmen stehen i
 
 ## Bewusst verschieden
 
-- **Events / Termine – offen, Entscheidung des Product Owners (SCRUM-339).** Bis dahin bleibt es, wie es ist: Trainer
-  sehen „Events“, Spieler und Eltern „Termine“. In Trainertexten heißt ein einzelner Tag einer Serie weiter „Termin“.
-- **Profile / Spielerprofile:** In der schmalen Leiste am Handy steht die Kurzform „Profile“.
+- **Events / Termine:** Der Bereich heißt für alle „Termine“ (Entscheidung des Product Owners, SCRUM-318). In den übrigen
+  Trainertexten steht noch „Event“ („Event anlegen“); das stellt SCRUM-339 um.
+- **Analyse / Teamanalyse:** Der Tab heißt kurz „Analyse“, die Seite und das Modul „Teamanalyse“.
+- **Einstellungen / Einstellungen & Datenschutz:** im Menü kurz, als Seitentitel vollständig.
 - **Belastungsprotokoll** ist der Name des PDFs, **Protokoll** bei Feldtests die Testvorschrift.
 - **Check-in** ist die freiwillige Angabe von Spielern nach einem Termin.

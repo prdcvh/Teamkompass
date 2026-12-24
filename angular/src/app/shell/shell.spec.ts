@@ -7,7 +7,6 @@ import { provideRouter, Router } from '@angular/router';
 import { AuthService } from '../core/auth/auth.service';
 import { FakeFirebase, provideFakeFirebase } from '../core/testing/fake-firebase';
 import { LayoutService } from '../core/shell/layout.service';
-import { ADMIN_ITEMS } from '../core/shell/navigation';
 import { ThemeService } from '../core/device/theme.service';
 import type { Role } from '../core/auth/role';
 import { SessionService } from '../core/auth/session.service';
@@ -18,17 +17,18 @@ import { App } from '../app';
 describe('Shell (in der App)', () => {
   const isMobile = signal(false);
 
-  async function render(role: Role = 'trainer') {
+  async function render(role: Role = 'trainer', firebase = new FakeFirebase()) {
     await TestBed.configureTestingModule({
       imports: [App],
       providers: [
         provideRouter(routes),
         { provide: LayoutService, useValue: { isMobile } },
-        ...provideFakeFirebase(new FakeFirebase()),
+        ...provideFakeFirebase(firebase),
         { provide: AuthService, useValue: { whenResolved: () => Promise.resolve(), status: () => 'ready', notice: signal('') } },
       ],
     }).compileComponents();
     TestBed.inject(SessionService).role.set(role);
+    TestBed.inject(SessionService).uid.set('u1');
     const fixture = TestBed.createComponent(App);
     await TestBed.inject(Router).navigateByUrl('/export');
     await fixture.whenStable();
@@ -39,25 +39,38 @@ describe('Shell (in der App)', () => {
 
   beforeEach(() => isMobile.set(false));
 
-  it('zeigt am PC die Sidebar mit allen Bereichen', async () => {
+  const texts = (root: ParentNode, selector: string) => [...root.querySelectorAll(selector)].map((a) => a.textContent?.replace(/\s+/g, ' ').trim());
+
+  it('zeigt am PC die Seitenleiste: Suche, dieselben Hauptbereiche wie die Tab-Leiste, dann die Gruppen von „Mehr“', async () => {
     const root = el(await render());
-    expect(root.querySelector('tk-sidebar')).not.toBeNull();
     expect(root.querySelector('tk-tab-bar')).toBeNull();
-    const labels = [...root.querySelectorAll('tk-sidebar ul.main a')].map((a) => a.textContent?.trim());
-    expect(labels).toEqual([
-      'Start', 'Kader', 'Events', 'Planung', 'Wissen', 'Spielerprofile', 'Teamanalyse', 'Gegneranalyse', 'Aufstellung', 'Messplan', 'Feldtests',
-    ]);
+    expect(texts(root, 'tk-sidebar ul.main a')).toEqual(['Suche', 'Heute', 'Termine', 'Kader', 'Analyse']);
+    expect(texts(root, 'tk-sidebar .group')).toEqual(['Training und Wissen', 'Mannschaft', 'Analyse', 'Verwaltung', 'App']);
+    expect(texts(root, 'tk-sidebar ul.app a, tk-sidebar ul.app label')).toEqual(['Einstellungen', 'Anpassung', 'Dunkelmodus', 'Abmelden']);
   });
 
-  it('zeigt am PC auch Verwaltung und App-Einträge, dieselben wie am Handy', async () => {
-    const root = el(await render());
-    const admin = [...root.querySelectorAll('tk-sidebar ul.admin a')].map((a) => a.textContent?.trim());
-    expect(admin).toEqual(ADMIN_ITEMS.map((item) => item.label));
-    const app = [...root.querySelectorAll('tk-sidebar ul.app a, tk-sidebar ul.app label')].map((a) => a.textContent?.replace(/\s+/g, ' ').trim());
-    expect(app).toEqual(['Einstellungen & Datenschutz', 'Anpassung', 'Darkmode', 'Abmelden']);
+  it.each([false, true])('jede Seite der Seitenleiste ist am Handy in höchstens zwei Tipps erreichbar (Vereinsadmin: %s)', async (clubAdmin) => {
+    const firebase = new FakeFirebase();
+    if (clubAdmin) firebase.registration.adminClubs = [{ clubId: 'c1', name: 'FC Beispiel', logoUrl: null }];
+    const fixture = await render('trainer', firebase);
+    const root = el(fixture);
+    const links = (selector: string) => [...root.querySelectorAll(selector)].map((a) => [a.textContent?.trim(), a.getAttribute('href')]);
+    if (clubAdmin) await vi.waitFor(() => expect(links('tk-sidebar a')).toContainEqual(['Verein', '/verein']));
+    else expect(links('tk-sidebar a')).not.toContainEqual(['Verein', '/verein']);
+    const [search, ...sidebar] = links('tk-sidebar a');
+    expect(search).toEqual(['Suche', '/suche']);
+
+    isMobile.set(true);
+    await TestBed.inject(Router).navigateByUrl('/mehr');
+    await fixture.whenStable();
+    const tabs = links('tk-tab-bar a');
+    expect(tabs.at(-1)).toEqual(['Mehr', '/mehr']);
+    // Gleiche Namen und gleiche Reihenfolge: erst die Tabs, dann „Mehr“ von oben nach unten.
+    expect([...tabs.slice(0, -1), ...links('app-more a.tk-row')]).toEqual(sidebar);
+    expect(root.querySelector('app-more input[type="search"]')).not.toBeNull();
   });
 
-  it('schaltet den Darkmode am PC um', async () => {
+  it('schaltet den Dunkelmodus am PC um', async () => {
     const fixture = await render();
     const root = el(fixture);
     const theme = TestBed.inject(ThemeService);
@@ -103,8 +116,8 @@ describe('Shell (in der App)', () => {
     const root = el(await render());
     expect(root.querySelector('tk-sidebar')).toBeNull();
     const tabs = [...root.querySelectorAll('tk-tab-bar a, tk-tab-bar button')].map((a) => a.textContent?.trim());
-    expect(tabs).toEqual(['Start', 'Kader', 'Events', 'Profile', 'Mehr']);
-    expect(root.querySelector('tk-tab-bar a.active')).toBeNull(); // der Export liegt unter „Mehr“, kein Tab ist aktiv
+    expect(tabs).toEqual(['Heute', 'Termine', 'Kader', 'Analyse', 'Mehr']);
+    expect(texts(root, 'tk-tab-bar a.active')).toEqual(['Mehr']); // der Export liegt unter „Mehr“
   });
 
   it('wechselt die Variante live, ohne die Seite neu zu laden', async () => {
@@ -118,18 +131,24 @@ describe('Shell (in der App)', () => {
     expect(root.querySelector('app-export')).toBe(page);
   });
 
-  it('öffnet das Mehr-Sheet über den Tab „Mehr“', async () => {
+  it('„Mehr“ ist eine Seite mit Suchfeld; die Eingabe ersetzt die Liste durch Treffer', async () => {
     isMobile.set(true);
     const fixture = await render();
     const root = el(fixture);
-    const dialog = root.querySelector('tk-more-sheet dialog') as HTMLDialogElement;
-    expect(dialog.open).toBe(false);
-    (root.querySelector('tk-tab-bar button') as HTMLButtonElement).click();
-    await fixture.whenStable();
-    expect(root.querySelector('tk-more-sheet h2')?.textContent).toBe('Weitere Bereiche');
-    expect([...root.querySelectorAll('tk-more-sheet h3')].map((h) => h.textContent)).toEqual([
-      'Bereiche', 'Verwaltung', 'App',
-    ]);
+    (root.querySelector('tk-tab-bar a[href="/mehr"]') as HTMLAnchorElement).click();
+    await vi.waitFor(() => expect(texts(root, 'app-more h2')).toEqual(['Training und Wissen', 'Mannschaft', 'Analyse', 'Verwaltung', 'App']));
+    const field = root.querySelector('app-more input[type="search"]') as HTMLInputElement;
+    expect(document.activeElement).not.toBe(field); // sonst ginge beim Öffnen die Tastatur auf
+    const type = async (value: string) => {
+      field.value = value;
+      field.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+    };
+    await type('aufst');
+    expect(root.querySelector('app-more a.tk-row')).toBeNull();
+    expect([...root.querySelectorAll('app-more a.hit')].map((a) => a.getAttribute('href'))).toEqual(['/aufstellung']);
+    await type('');
+    expect(root.querySelector('app-more a.tk-row')).not.toBeNull();
   });
 
   it.each<Role>(['player', 'parent', 'physio', 'scout'])('zeigt %s keine Navigation', async (role) => {

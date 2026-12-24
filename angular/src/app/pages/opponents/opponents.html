@@ -1,5 +1,5 @@
 <section class="page" [attr.data-variant]="mobile() ? 'mobile' : 'desktop'">
-  <tk-page-head heading="Gegneranalyse" [eyebrow]="trainerArea()" parent="/start">
+  <tk-page-head heading="Gegneranalyse" [eyebrow]="trainerArea()" parent="/mehr">
     <p class="meta">{{ opponents.opponents().length }} Gegner</p>
     @if (opponents.canEdit() && !mobile()) {
       <button headActions tkButton variant="primary" type="button" (click)="openNew()">Gegner anlegen</button>

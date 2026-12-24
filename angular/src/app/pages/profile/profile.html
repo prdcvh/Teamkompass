@@ -1,5 +1,5 @@
 <section class="page" [attr.data-variant]="mobile() ? 'mobile' : 'desktop'">
-  <tk-page-head heading="Spielerprofil" [eyebrow]="trainerArea()" [parent]="routeId() ? '/kader' : ''">
+  <tk-page-head heading="Spielerprofil" [eyebrow]="trainerArea()" parent="/kader">
     @if (players().length > 0) {
       <label headExtra class="picker">
         <span class="tk-sr-only">Spieler wählen</span>

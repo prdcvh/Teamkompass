@@ -83,13 +83,13 @@ describe('Anpassung (SCRUM-479)', () => {
   });
 
   it('am Handy: „Mehr“ zeigt nur eingeblendete Bereiche, Verwaltung vollständig und immer „Anpassung“', async () => {
-    const fixture = await open('/anpassung', { mobile: true, hidden: ['reifekompass', 'opponents', 'knowledge', 'teamAnalysis', 'fieldTests'] });
-    [...root(fixture).querySelectorAll<HTMLButtonElement>('tk-tab-bar button')].at(-1)!.click();
-    await settle(fixture);
-    const entries = labels(fixture, 'tk-more-sheet a strong');
+    const fixture = await open('/mehr', { mobile: true, hidden: ['reifekompass', 'opponents', 'knowledge', 'teamAnalysis', 'fieldTests'] });
+    // Kein toter Tab: Ohne Teamanalyse fällt „Analyse“ aus der Leiste.
+    expect(labels(fixture, 'tk-tab-bar a')).toEqual(['Heute', 'Termine', 'Kader', 'Mehr']);
+    const entries = labels(fixture, 'app-more a.tk-row');
     for (const label of ['Wissen', 'Gegneranalyse', 'Teamanalyse', 'Feldtests']) expect(entries).not.toContain(label);
-    for (const label of ['Planung', 'Aufstellung', 'Messplan', 'Anpassung', 'Einstellungen & Datenschutz']) expect(entries).toContain(label);
-    for (const list of root(fixture).querySelectorAll('tk-more-sheet ul')) expect(list.children.length).toBeGreaterThan(0);
+    for (const label of ['Planung', 'Aufstellung', 'Messplan', 'Zugänge', 'Daten exportieren', 'Einstellungen', 'Anpassung']) expect(entries).toContain(label);
+    for (const list of root(fixture).querySelectorAll('app-more .rows')) expect(list.children.length).toBeGreaterThan(0);
   });
 
   it('Speichern fehlgeschlagen: Haken springt zurück, Meldung erscheint', async () => {

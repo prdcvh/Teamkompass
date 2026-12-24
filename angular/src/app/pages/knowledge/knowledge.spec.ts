@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { SessionService } from '../../core/auth/session.service';
-import { MORE_GROUPS, SIDEBAR_ITEMS } from '../../core/shell/navigation';
+import { MORE_GROUPS } from '../../core/shell/navigation';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
 import { Knowledge } from './knowledge';
 
@@ -150,8 +150,7 @@ describe('Wissen (Seite, SCRUM-106)', () => {
     await vi.waitFor(() => expect(firebase.knowledge.knowledge['b']).toBeUndefined());
   });
 
-  it('der Wissen-Eintrag steht in Sidebar und Mehr-Menü', () => {
-    expect(SIDEBAR_ITEMS.map((item) => item.path)).toContain('/wissen');
+  it('der Wissen-Eintrag steht in Seitenleiste und „Mehr“', () => {
     expect(MORE_GROUPS.flatMap((group) => group.items).map((item) => item.path)).toContain('/wissen');
   });
 });

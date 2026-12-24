@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { SessionService } from '../../core/auth/session.service';
 import { trainerGuard } from '../../core/auth/auth.guard';
-import { MORE_GROUPS, SIDEBAR_ITEMS } from '../../core/shell/navigation';
+import { MORE_GROUPS } from '../../core/shell/navigation';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
 import { routes } from '../../app.routes';
 import { addMonthsIso, isoWeekday } from '../../core/planning/planning';
@@ -292,8 +292,7 @@ describe('Planung: Pausen (Seite, SCRUM-148)', () => {
 });
 
 describe('Planung: Zugang nur für Trainer', () => {
-  it('liegt in der Navigation (Sidebar und Mehr-Blatt) und hinter dem Trainer-Wächter', () => {
-    expect(SIDEBAR_ITEMS.map((item) => item.path)).toContain('/planung');
+  it('liegt in der Navigation (Seitenleiste und „Mehr“) und hinter dem Trainer-Wächter', () => {
     expect(MORE_GROUPS.flatMap((group) => group.items).map((item) => item.path)).toContain('/planung');
     const trainerArea = routes.flatMap((route) => route.children ?? []).find((route) => route.canActivateChild?.includes(trainerGuard));
     expect(trainerArea?.children?.some((route) => route.path === 'planung')).toBe(true);

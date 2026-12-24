@@ -21,7 +21,7 @@
         <p>Ein Training oder Spiel mit Datum und Uhrzeit. Danach kannst du dort Anwesenheit und Leistung bewerten.</p>
       </div>
       <a class="action" routerLink="/events" [queryParams]="hasEvent() ? {} : { neu: 1 }">
-        {{ hasEvent() ? 'Zu den Events' : 'Termin anlegen' }}
+        {{ hasEvent() ? 'Zu den Terminen' : 'Termin anlegen' }}
       </a>
     </li>
   </ol>

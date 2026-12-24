@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { SessionService } from '../../core/auth/session.service';
-import { MORE_GROUPS, SIDEBAR_ITEMS } from '../../core/shell/navigation';
+import { MORE_GROUPS } from '../../core/shell/navigation';
 import { CurrentTeam } from '../../core/team/current-team.service';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
 import { visibleText } from '../../core/testing/visible-text';
@@ -150,8 +150,7 @@ describe('Feldtests (Seite, SCRUM-263)', () => {
     }
   });
 
-  it('die Feldtests stehen in Sidebar und Mehr-Menü', () => {
-    expect(SIDEBAR_ITEMS.map((item) => item.path)).toContain('/feldtests');
+  it('die Feldtests stehen in Seitenleiste und „Mehr“', () => {
     expect(MORE_GROUPS.flatMap((group) => group.items).map((item) => item.path)).toContain('/feldtests');
   });
 });
