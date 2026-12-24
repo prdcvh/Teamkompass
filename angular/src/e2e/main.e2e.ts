@@ -310,6 +310,13 @@ if (new URLSearchParams(location.search).get('leer') === '1') {
   fake.players.players.set('p15', { name: 'Nico Neu', positions: ['ZM'], number: 15, birthdate: '2013-02-05', status: 'Fit', consentStatus: 'granted' });
 }
 if (new URLSearchParams(location.search).get('verein') === 'aus') fake.comparison.enabled.clear();
+// Seite „Heute“ (SCRUM-319): ?heute=spiel macht aus dem Training heute ein Spiel, ?termine=keine lässt alles ab heute weg.
+if (new URLSearchParams(location.search).get('heute') === 'spiel') {
+  fake.events.events.set('e5', { type: 'Spiel', title: 'Auswärtsspiel beim Tabellenführer', date: today(), intensity: 3, opponent: 'SG Oberursel', location: 'Platz 1', startTime: '18:00', matchDuration: 70 });
+}
+if (new URLSearchParams(location.search).get('termine') === 'keine') {
+  for (const [id, event] of fake.events.events) if (String(event['date']) >= today()) fake.events.events.delete(id);
+}
 if (new URLSearchParams(location.search).get('as') === 'fresh') {
   fake.players.players.clear();
   fake.events.events.clear();

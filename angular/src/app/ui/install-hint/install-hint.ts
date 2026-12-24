@@ -5,7 +5,8 @@ import { Dialog } from '../dialog/dialog';
 import { Icon } from '../icon/icon';
 
 /**
- * Hinweis „Zum Startbildschirm hinzufügen“ für die Startseiten (Trainer und Spieler). Er steht im Seitenfluss
+ * Hinweis „Zum Startbildschirm hinzufügen“ für die Startseiten (Trainer und Spieler): eine schmale, schließbare Zeile
+ * (SCRUM-319), Anleitung und „Nicht mehr anzeigen“ stehen im Dialog dahinter. Er steht im Seitenfluss
  * (nicht über dem Inhalt), verdeckt also weder Bedienelemente noch die untere Navigation.
  */
 @Component({
@@ -17,6 +18,11 @@ import { Icon } from '../icon/icon';
 export class InstallHint {
   protected readonly hint = inject(InstallHintService);
   protected readonly steps = signal(false);
+
+  protected install(): void {
+    this.steps.set(false);
+    void this.hint.install();
+  }
 
   protected later(): void {
     this.steps.set(false);

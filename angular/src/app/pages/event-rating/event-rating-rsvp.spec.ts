@@ -42,7 +42,7 @@ describe('EventRating: Zu-/Absagen (SCRUM-205)', () => {
 
   it('Desktop: Zählung über der Matrix und Schild je Spieler; die Absage steht schon auf „Fehlt“', async () => {
     const { fixture, root, firebase } = await render(false);
-    expect([...root.querySelectorAll('.rsvp-summary tk-chip')].map(text)).toEqual(['1 zugesagt', '1 abgesagt', '1 offen']);
+    expect([...root.querySelectorAll('.rsvp-summary tk-chip')].map(text)).toEqual(['1 zugesagt', '1 abgesagt', '1 ohne Antwort']);
     const rows = [...root.querySelectorAll('tbody tr')].map((row) => text(row.querySelector('.rsvp-badge')));
     expect(rows).toEqual(['Zugesagt', 'Abgesagt (Eltern): <b>Schule</b>', 'Offen']);
     expect(root.querySelector('tbody b')).toBeNull(); // Grund wird nie als HTML ausgegeben

@@ -1,116 +1,91 @@
-import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { environment } from '../../../environments/environment';
-import { LayoutService } from '../../core/shell/layout.service';
-import { berlinTodayIso } from '../../core/events/warmup';
-import { todayIso } from '../../core/shared/dates';
 import { SessionService } from '../../core/auth/session.service';
-import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
-import { Home } from './home';
+import { berlinTodayIso } from '../../core/events/warmup';
+import { RankingService } from '../../core/points/ranking.service';
+import { CurrentTeam } from '../../core/team/current-team.service';
+import type { FakeFirebase } from '../../core/testing/fake-firebase';
+import { day, ready, renderHome, root, text } from './testing/home-fixture';
 
-describe('Home (Start-Dashboard)', () => {
-  let firebase: FakeFirebase;
-  const isMobile = signal(false);
-  const day = (offset: number) => {
-    const date = new Date();
-    date.setDate(date.getDate() + offset);
-    return todayIso(date);
-  };
+describe('Home (Seite „Heute“, SCRUM-319)', () => {
+  const stats = (fixture: { nativeElement: unknown }) =>
+    [...root(fixture).querySelectorAll('.glance > tk-stat')].map((el) => `${el.querySelector('.stat-label')?.textContent} ${el.querySelector('.stat-value')?.textContent?.trim()}`);
 
-  async function render(role: 'trainer' | 'player' = 'trainer', mobile = false, lineup: Record<string, unknown> | null = null, mutate?: (firebase: FakeFirebase) => void) {
-    isMobile.set(mobile);
-    firebase = new FakeFirebase();
-    firebase.lineup.lineup = lineup;
-    firebase.players.players.set('p1', { name: 'Ali Adler', positions: ['ST'], number: 9, birthdate: '2012-05-05', status: 'Fit' });
-    firebase.players.players.set('p2', { name: '<b>Ben</b>', positions: ['IV'], number: 4, birthdate: '2012-06-06', status: 'Verletzt' });
-    firebase.events.events.set('e1', { type: 'Spiel', title: 'Heimspiel', date: day(-3), goalsFor: 3, goalsAgainst: 1, matchDuration: 70 });
-    firebase.events.events.set('e2', { type: 'Spiel', title: '<img src=x onerror=alert(1)>', date: day(4), opponent: 'SV Nord', location: 'Kunstrasen' });
-    firebase.ratings.ratings.set('e1', new Map([['p1', { attendance: 'present', effort: 2, technique: 2, tactics: 2, comprehension: 2, playerId: 'p1' }]]));
-    mutate?.(firebase);
-    TestBed.configureTestingModule({
-      providers: [provideRouter([]), ...provideFakeFirebase(firebase), { provide: LayoutService, useValue: { isMobile } }],
-    });
-    TestBed.inject(SessionService).role.set(role);
-    const fixture = TestBed.createComponent(Home);
-    await fixture.whenStable();
-    return fixture;
-  }
-
-  const root = (fixture: { nativeElement: unknown }) => fixture.nativeElement as HTMLElement;
-  const text = (fixture: { nativeElement: unknown }) => root(fixture).textContent?.replace(/\s+/g, ' ') ?? '';
-  const ready = (fixture: { detectChanges: () => void; nativeElement: unknown }) =>
-    vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(root(fixture).querySelector('.stats')).not.toBeNull();
-    });
-
-  it('zeigt Kennzahlen, nächstes Event und Bestenliste', async () => {
-    const fixture = await render();
+  it('zeigt drei Kennzahlen, die übrigen aufklappbar – mit denselben Werten wie bisher', async () => {
+    const fixture = await renderHome();
     await ready(fixture);
-    const stats = [...root(fixture).querySelectorAll('.stat')].map((el) => `${el.querySelector('span')?.textContent} ${el.querySelector('strong')?.textContent}`);
-    expect(stats).toEqual(['Kader 2', 'Fit 1', 'Events 2', 'Teamnote 2', 'Bilanz (S-U-N) 1-0-0', 'Tore 3:1', 'Belastung überprüfen 0', 'Belastung: Daten fehlen 2']);
+    expect(stats(fixture)).toEqual(['Verfügbar 1/2', 'Ø Teamnote 2', 'Bilanz 1-0-0']);
+    const more = [...root(fixture).querySelectorAll('.more-figures > div')].map((el) => `${el.querySelector('dt')?.textContent} ${el.querySelector('dd')?.textContent}`);
+    expect(more).toEqual(['Kader 2', 'Fit 1', 'Termine 2', 'Bilanz (Siege-Unentschieden-Niederlagen) 1-0-0', 'Tore 3:1', 'Belastung überprüfen 0', 'Belastung: Daten fehlen 2']);
+    expect(root(fixture).querySelector('.others .figures')?.getAttribute('data-expanded')).toBe('false');
     expect(text(fixture)).toContain('Ali Adler');
     // SCRUM-488: dasselbe Kürzel wie im Kader.
     expect(root(fixture).querySelector('.board .avatar')?.textContent).toBe('AlAdl');
     expect(text(fixture)).toContain('Ø 2');
-    expect(text(fixture)).toContain('vs. SV Nord');
-    expect(text(fixture)).toContain('Kunstrasen');
-    expect(text(fixture)).toContain('in 4 Tagen');
     expect(text(fixture)).toContain('1 Einsatz');
     expect(text(fixture)).not.toContain('1 Einsätze');
-    expect(root(fixture).querySelector('.next')?.getAttribute('href')).toBe('/events/e2');
     expect(root(fixture).querySelector('.board .spark')?.getAttribute('aria-label')).toBe('Letzte Noten: 2,0');
   });
 
-  it('gibt Namen und Titel nie als HTML aus', async () => {
-    const fixture = await render();
+  it('Kopf und Schnellzugriff: Begrüßung, Team, Datum und drei Ziele; „Team-ID“ steht nirgends', async () => {
+    const fixture = await renderHome();
     await ready(fixture);
-    expect(root(fixture).querySelector('img')).toBeNull();
+    expect(root(fixture).querySelector('h1')?.textContent).toBe('Hallo!');
+    expect(root(fixture).querySelector('.team')?.textContent).toBe(TestBed.inject(CurrentTeam).title());
+    TestBed.inject(SessionService).displayName.set('max.muster');
+    fixture.detectChanges();
+    expect(root(fixture).querySelector('h1')?.textContent).toBe('Hallo, Max!');
+    expect([...root(fixture).querySelectorAll('.quick a')].map((a) => [a.textContent?.trim(), a.getAttribute('href')])).toEqual([['Kader', '/kader'], ['Aufgaben', '/aufgaben'], ['Anpassen', '/anpassung']]);
+    expect(text(fixture)).not.toContain('Team-ID');
+  });
+
+  it('gibt Namen und Titel nie als HTML aus', async () => {
+    const fixture = await renderHome();
+    await ready(fixture);
+    expect(root(fixture).querySelector('img[src=x]')).toBeNull();
+    expect(root(fixture).querySelector('.hero-title')?.textContent).toBe('<img src=x onerror=alert(1)>');
     expect(root(fixture).querySelector('b')).toBeNull();
     expect(text(fixture)).toContain('<img src=x onerror=alert(1)>');
   });
 
-  it('zeigt am Handy höchstens fünf Plätze in der Bestenliste und zwei Spalten Kennzahlen', async () => {
-    const fixture = await render('trainer', true);
+  it('zeigt am Handy höchstens fünf Plätze in der Bestenliste', async () => {
+    const fixture = await renderHome('trainer', true);
     await ready(fixture);
     expect(root(fixture).querySelector('.page')?.getAttribute('data-variant')).toBe('mobile');
     expect(root(fixture).querySelectorAll('.board li').length).toBeLessThanOrEqual(5);
   });
 
-  it('zeigt die Startelf als Kurzansicht, die zur Aufstellung führt', async () => {
-    const fixture = await render('trainer', false, { assignments: { ST: ['p1'], IV: ['p2'], TW: [] } });
-    await ready(fixture);
+  it('zeigt die Aufstellung als eine Zeile mit Formation und Zahl der Spieler', async () => {
+    const fixture = await renderHome('trainer', false, { assignments: { ST: ['p1'], IV: ['p2'], TW: [] } });
+    const row = () => root(fixture).querySelector<HTMLAnchorElement>('.others a.lineup')!;
     await vi.waitFor(() => {
       fixture.detectChanges();
-      expect(root(fixture).querySelector('.lineup-link')).not.toBeNull();
+      expect(row().textContent?.replace(/\s+/g, ' ').trim()).toBe('Aufstellung 1-1 · 2 Spieler');
     });
-    const link = root(fixture).querySelector<HTMLAnchorElement>('.lineup-link')!;
-    expect(link.getAttribute('href')).toBe('/aufstellung');
-    expect(link.getAttribute('aria-label')).toBe('Aufstellung öffnen, Formation 1-1');
-    const markers = [...link.querySelectorAll('.marker')].map((el) => el.textContent?.replace(/\s+/g, ' ').trim());
-    expect(markers).toEqual(['4<b>Ben</b>', '9Ali']);
-    expect(link.querySelector('b')).toBeNull();
-    const rows = [...root(fixture).querySelectorAll('.lineup-rows li')].map((li) => li.textContent?.replace(/\s+/g, ' ').trim());
-    expect(rows).toEqual(['AngriffAli Adler', 'Abwehr<b>Ben</b>']);
-    expect(text(fixture)).toContain('1-1');
+    expect(row().getAttribute('href')).toBe('/aufstellung');
+    expect(root(fixture).querySelector('app-home-lineup')).toBeNull();
   });
 
   it('weist ohne gespeicherte Aufstellung auf die Aufstellung hin', async () => {
-    const fixture = await render();
-    await ready(fixture);
+    const fixture = await renderHome();
     await vi.waitFor(() => {
       fixture.detectChanges();
-      expect(text(fixture)).toContain('Noch keine Aufstellung gespeichert.');
+      expect(root(fixture).querySelector('a[href="/aufstellung"]')?.textContent).toContain('Aufstellung anlegen');
     });
-    expect(root(fixture).querySelector('a[href="/aufstellung"]')?.textContent).toContain('Aufstellung anlegen');
+  });
+
+  it('Leeres nimmt keinen Platz ein: ohne Punkte, Noten und Training keine Zeile dafür', async () => {
+    const fixture = await renderHome('trainer', false, null, (fb) => fb.ratings.ratings.clear());
+    await ready(fixture);
+    const rows = [...root(fixture).querySelectorAll('.others tk-disclosure .summary')].map((el) => el.textContent);
+    expect(rows).toEqual(['Weitere Kennzahlen']);
   });
 
   it('lädt für Spieler keine Teamauswertung', async () => {
-    const fixture = await render('player');
+    const fixture = await renderHome('player');
+    const { firebase } = fixture;
     fixture.detectChanges();
-    expect(text(fixture)).toContain(environment.teamName);
-    expect(root(fixture).querySelector('.stats')).toBeNull();
+    expect(root(fixture).querySelector('.team')?.textContent).toBe(TestBed.inject(CurrentTeam).title());
+    expect(root(fixture).querySelector('.glance, .quick')).toBeNull();
     expect(firebase.calls).not.toContain('watchPlayers');
     expect(firebase.lineup.lineupWatchers).toBe(0);
   });
@@ -120,7 +95,7 @@ describe('Home (Start-Dashboard)', () => {
     const panel = (fixture: { nativeElement: unknown }) => root(fixture).querySelector('[data-testid=warmup-panel]')!;
 
     it('zeigt die Wochenquote der laufenden Woche und keinen Hinweis, wenn ein Programm gemacht wurde', async () => {
-      const fixture = await render('trainer', false, null, (fb) => {
+      const fixture = await renderHome('trainer', false, null, (fb) => {
         fb.events.events.set('w1', { type: 'Training', title: 'Training A', date: today, warmup: '11+ Kids' });
       });
       await ready(fixture);
@@ -132,7 +107,7 @@ describe('Home (Start-Dashboard)', () => {
     });
 
     it('weist auf ein Training ohne Programm hin', async () => {
-      const fixture = await render('trainer', false, null, (fb) => {
+      const fixture = await renderHome('trainer', false, null, (fb) => {
         fb.events.events.set('w1', { type: 'Training', title: 'Training A', date: today });
       });
       await ready(fixture);
@@ -140,12 +115,10 @@ describe('Home (Start-Dashboard)', () => {
       expect(panel(fixture).querySelector('[data-testid=warmup-hint-current]')).not.toBeNull();
     });
 
-    it('zeigt in einer Woche ohne Training keinen Hinweis', async () => {
-      const fixture = await render();
+    it('zeigt in einer Woche ohne Training nichts', async () => {
+      const fixture = await renderHome();
       await ready(fixture);
-      expect(panel(fixture).querySelector('[data-testid=warmup-quote]')).toBeNull();
-      expect(panel(fixture).querySelector('.warmup-hint')).toBeNull();
-      expect(panel(fixture).textContent).toContain('noch kein Training');
+      expect(panel(fixture)).toBeNull();
     });
   });
 
@@ -157,7 +130,7 @@ describe('Home (Start-Dashboard)', () => {
     const lists = (fixture: { nativeElement: unknown }) => [...root(fixture).querySelectorAll('app-home-ranking .panel')];
 
     it('zeigt zwei Ranglisten mit Platz, Name und Punkten; Gleichstand teilt sich Platz 1 und beide sind MVP', async () => {
-      const fixture = await render('trainer', false, null, withPoints);
+      const fixture = await renderHome('trainer', false, null, withPoints);
       await vi.waitFor(() => {
         fixture.detectChanges();
         expect(lists(fixture)).toHaveLength(2);
@@ -170,20 +143,17 @@ describe('Home (Start-Dashboard)', () => {
       expect(root(fixture).querySelector('app-home-ranking b')).toBeNull();
     });
 
-    it('zeigt ohne Punkte einen freundlichen Leerzustand', async () => {
-      const fixture = await render();
-      await vi.waitFor(() => {
-        fixture.detectChanges();
-        expect(lists(fixture)).toHaveLength(1);
-      });
-      // Ein gemeinsamer Leerzustand statt zweimal desselben Satzes (SCRUM-339).
-      expect(lists(fixture)[0].textContent?.match(/Noch keine Punkte/g)).toHaveLength(1);
-      expect(lists(fixture)[0].querySelector('h2')?.textContent).toBe('MVP der Woche und des Monats');
-      expect(root(fixture).querySelector('app-home-ranking li')).toBeNull();
+    it('ohne Punkte keine Zeile, bei einem Ladefehler schon', async () => {
+      const fixture = await renderHome();
+      await ready(fixture);
+      expect(root(fixture).querySelector('app-home-ranking')).toBeNull();
+      TestBed.inject(RankingService).load.set('error');
+      fixture.detectChanges();
+      expect(root(fixture).querySelector('app-home-ranking [role=alert]')).not.toBeNull();
     });
 
     it('stapelt die Listen am Handy untereinander', async () => {
-      const fixture = await render('trainer', true, null, withPoints);
+      const fixture = await renderHome('trainer', true, null, withPoints);
       await vi.waitFor(() => {
         fixture.detectChanges();
         expect(lists(fixture)).toHaveLength(2);
@@ -197,9 +167,9 @@ describe('Home (Start-Dashboard)', () => {
     const notice = (fixture: { nativeElement: unknown }) => root(fixture).querySelector('[data-testid="break-notice"]')?.textContent?.trim();
 
     async function withBreak(role: 'trainer' | 'player', start: number, end: number) {
-      const fixture = await render(role);
-      firebase.planning.breaksDoc = { breaks: { b1: { name: 'Herbstferien', startDate: day(start), endDate: day(end) } } };
-      firebase.planning.emitBreaks();
+      const fixture = await renderHome(role);
+      fixture.firebase.planning.breaksDoc = { breaks: { b1: { name: 'Herbstferien', startDate: day(start), endDate: day(end) } } };
+      fixture.firebase.planning.emitBreaks();
       await vi.waitFor(() => {
         fixture.detectChanges();
         expect(notice(fixture)).toBeDefined();
@@ -219,9 +189,9 @@ describe('Home (Start-Dashboard)', () => {
       const fixture = await withBreak('player', -2, 5);
       expect(notice(fixture)).toBe(`Herbstferien bis ${short(day(5))}`);
       TestBed.resetTestingModule();
-      const far = await render('trainer');
-      firebase.planning.breaksDoc = { breaks: { b1: { name: 'Sommerpause', startDate: day(30), endDate: day(60) } } };
-      firebase.planning.emitBreaks();
+      const far = await renderHome('trainer');
+      fixture.firebase.planning.breaksDoc = { breaks: { b1: { name: 'Sommerpause', startDate: day(30), endDate: day(60) } } };
+      fixture.firebase.planning.emitBreaks();
       far.detectChanges();
       await far.whenStable();
       expect(notice(far)).toBeUndefined();

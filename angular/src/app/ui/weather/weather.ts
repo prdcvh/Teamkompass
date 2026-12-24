@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, booleanAttribute, computed, effect, inject, input, signal } from '@angular/core';
 import { type TeamEvent, eventStart } from '../../core/events/event';
 import { TEAM_HOME_SHORT_NAME, weatherLocation } from '../../core/team-settings/team-settings';
@@ -6,6 +7,8 @@ import { weatherKind, weatherParts, weatherSpokenText } from '../../core/weather
 import { WeatherService } from '../../core/weather/weather.service';
 import { Clothing } from '../clothing/clothing';
 import { Icon, type IconName } from '../icon/icon';
+
+let nextId = 0;
 
 type State =
   | { readonly kind: 'hidden' | 'no-time' | 'loading' | 'unavailable' }
@@ -17,15 +20,19 @@ type State =
  */
 @Component({
   selector: 'tk-weather',
-  imports: [Icon, Clothing],
+  imports: [NgTemplateOutlet, Icon, Clothing],
   template: `
     @switch (clothingOnly() ? '' : state().kind) {
       @case ('ok') {
-        <span class="line" role="img" [attr.aria-label]="spoken()"
-          ><tk-icon [name]="icon()" /><span aria-hidden="true"
-            >@for (part of parts(); track $index) {@if ($index > 0) { · }<span class="part">{{ part }}</span>}</span
-          >@if (usesHome()) {<span class="home" aria-hidden="true">· {{ homeName }}</span>}</span
-        >
+        @if (collapsible()) {
+          <button type="button" class="fold" [attr.aria-expanded]="open()" [attr.aria-controls]="panelId" (click)="open.set(!open())">
+            <ng-container [ngTemplateOutlet]="line" />
+            <span class="tk-sr-only">, Kleidung und Quelle</span>
+            <tk-icon class="chevron" name="chevron-right" />
+          </button>
+        } @else {
+          <ng-container [ngTemplateOutlet]="line" />
+        }
       }
       @case ('loading') {
         <span class="line muted" role="status">Wetter wird geladen …</span>
@@ -37,12 +44,32 @@ type State =
         <span class="line muted">Keine Startzeit für Wetter</span>
       }
     }
-    @if (showClothing() && snapshot(); as snap) {
-      <tk-clothing [snapshot]="snap" [dayLabel]="dayLabel()" />
+    @if (collapsible()) {
+      <div class="fold-panel" [id]="panelId" [hidden]="!open()">
+        <ng-container [ngTemplateOutlet]="details" />
+      </div>
+    } @else {
+      <ng-container [ngTemplateOutlet]="details" />
     }
-    @if (showSource() && !clothingOnly() && state().kind === 'ok') {
-      <a class="source" [href]="source.url" target="_blank" rel="noopener noreferrer">{{ source.text }}</a>
-    }
+
+    <ng-template #line>
+      <span class="line" role="img" [attr.aria-label]="spoken()"
+        ><tk-icon [name]="icon()" /><span aria-hidden="true"
+          >@for (part of parts(); track $index) {@if ($index > 0) { · }<span class="part">{{ part }}</span>}</span
+        >@if (usesHome() && !collapsible()) {<span class="home" aria-hidden="true">· {{ homeName }}</span>}</span
+      >
+    </ng-template>
+    <ng-template #details>
+      @if (collapsible() && usesHome() && snapshot()) {
+        <p class="place">Wetter für {{ homeName }}</p>
+      }
+      @if (showClothing() && snapshot(); as snap) {
+        <tk-clothing [snapshot]="snap" [dayLabel]="dayLabel()" />
+      }
+      @if (showSource() && !clothingOnly() && state().kind === 'ok') {
+        <a class="source" [href]="source.url" target="_blank" rel="noopener noreferrer">{{ source.text }}</a>
+      }
+    </ng-template>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[attr.data-state]': 'state().kind', '[hidden]': "state().kind === 'hidden'" },
@@ -57,6 +84,11 @@ export class Weather {
 
   /** Nur die Kleidungsempfehlung, ohne Wetterzeile: wenn das Wetter auf der Seite schon an anderer Stelle steht. */
   readonly clothingOnly = input(false, { transform: booleanAttribute });
+
+  /** Nur die Wetterzeile; Kleidungsempfehlung und Quelle klappen auf Tipp darunter auf (Seite „Heute“, SCRUM-319). */
+  readonly collapsible = input(false, { transform: booleanAttribute });
+  protected readonly open = signal(false);
+  protected readonly panelId = `tk-weather-${++nextId}`;
 
   private readonly service = inject(WeatherService);
   protected readonly homeName = TEAM_HOME_SHORT_NAME;

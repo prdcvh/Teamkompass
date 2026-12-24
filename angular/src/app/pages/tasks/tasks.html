@@ -1,0 +1,25 @@
+<section class="page">
+  <tk-page-head heading="Zu erledigen" parent="/start" search>
+    @if (summary(); as text) {
+      <p class="meta" data-testid="tasks-count">{{ text }}</p>
+    }
+  </tk-page-head>
+
+  @if (team.error()) {
+    <div class="notice" role="alert">
+      <p>{{ team.error() }}</p>
+      <button tkButton type="button" (click)="team.retry()">Erneut versuchen</button>
+    </div>
+  } @else {
+    @if (up.toRate(); as open) {
+      @if (open.length) {
+        <tk-list-group heading="Heute bewerten" data-testid="tasks-today">
+          @for (entry of open; track entry.event.id) {
+            <a tkRow [routerLink]="['/events', entry.event.id]" [note]="entry.open + ' offen'" (click)="rate(entry.event.id)">{{ entry.event.title || entry.event.type }}</a>
+          }
+        </tk-list-group>
+      }
+    }
+    <tk-alerts-panel />
+  }
+</section>

@@ -252,7 +252,7 @@ describe('Ausgeblendete Module auf den Seiten (SCRUM-479)', () => {
     expect(searchTeam({ areas: NAV_ITEMS, players: [], events: [], opponents: [] }, 'wissen')).toHaveLength(1);
   });
 
-  it('Start: Einstieg „App anpassen“; ohne Teamanalyse steht „Belastung im Blick“ auf der Startseite', async () => {
+  it('Heute: Einstieg „Anpassen“; ohne Teamanalyse steht „Belastung im Blick“ auf der Startseite', async () => {
     configure((firebase) => {
       firebase.players.players.set('p1', { name: 'Ali Adler', positions: ['ST'], number: 9, birthdate: '2012-05-05', status: 'Fit', consentStatus: 'granted' });
       // Schnelles Wachstum: 4 cm in 92 Tagen → „Genauer hinschauen“.
@@ -262,7 +262,11 @@ describe('Ausgeblendete Module auf den Seiten (SCRUM-479)', () => {
         firebase.ratings.ratings.set(`t${offset}`, new Map([['p1', { attendance: 'present', playerId: 'p1' }]]));
       }
     });
-    const fixture = await render(Home, '.stats');
+    const fixture = await render(Home, '.quick');
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(q(fixture, '.others .figures')).not.toBeNull();
+    });
     expect(q(fixture, 'a.customize')?.getAttribute('href')).toBe('/anpassung');
     expect(q(fixture, '[data-testid="home-load-watch"]')).toBeNull();
     await show(fixture, 'teamAnalysis', false);
@@ -270,8 +274,11 @@ describe('Ausgeblendete Module auf den Seiten (SCRUM-479)', () => {
       fixture.detectChanges();
       expect(text(q(fixture, '[data-testid="home-load-watch"]'))).toContain('Ali Adler');
     });
-    expect(q(fixture, 'tk-alerts-panel')).not.toBeNull();
+    // Aufgaben bleiben; der Weg in die ausgeblendete Teamanalyse verschwindet.
+    expect(q(fixture, 'app-home-tasks')).not.toBeNull();
+    expect(q(fixture, 'a[href="/teamanalyse"]')).toBeNull();
     await show(fixture, 'teamAnalysis', true);
+    expect(q(fixture, 'a[href="/teamanalyse"]')).not.toBeNull();
     expect(q(fixture, '[data-testid="home-load-watch"]')).toBeNull();
   });
 

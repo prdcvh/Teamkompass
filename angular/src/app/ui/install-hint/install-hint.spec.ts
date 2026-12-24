@@ -71,6 +71,9 @@ describe('InstallHint (Hinweis auf der Startseite)', () => {
   const button = (fixture: { nativeElement: unknown }, label: string) =>
     [...root(fixture).querySelectorAll('button')].find((b) => b.textContent?.trim() === label) as HTMLButtonElement | undefined;
 
+  const open = (fixture: { nativeElement: unknown }) => root(fixture).querySelector<HTMLButtonElement>('aside .open')!.click();
+  const later = (fixture: { nativeElement: unknown }) => root(fixture).querySelector<HTMLButtonElement>('aside .later')!.click();
+
   beforeEach(() => vi.spyOn(Date, 'now').mockReturnValue(NOW));
   afterEach(() => {
     vi.restoreAllMocks();
@@ -80,10 +83,9 @@ describe('InstallHint (Hinweis auf der Startseite)', () => {
   it('iPhone: zeigt den Hinweis höflich (role=status) und die Anleitung mit Teilen-Schritten', () => {
     const fixture = setup(IPHONE_SAFARI);
     expect(root(fixture).querySelector('aside[role="status"]')).not.toBeNull();
-    expect(button(fixture, 'Anleitung')).toBeDefined();
-    expect(button(fixture, 'Später')).toBeDefined();
-    expect(button(fixture, 'Nicht mehr anzeigen')).toBeDefined();
-    button(fixture, 'Anleitung')?.click();
+    // Eine schmale Zeile (SCRUM-319): öffnen und schließen; alles Weitere im Dialog.
+    expect(root(fixture).querySelectorAll('aside button')).toHaveLength(2);
+    open(fixture);
     fixture.detectChanges();
     const text = root(fixture).textContent ?? '';
     expect(text).toContain('Teilen-Symbol');
@@ -93,7 +95,7 @@ describe('InstallHint (Hinweis auf der Startseite)', () => {
 
   it('Android ohne Angebot: Anleitung mit Menü und „Zum Startbildschirm hinzufügen“', () => {
     const fixture = setup(ANDROID_CHROME);
-    button(fixture, 'Anleitung')?.click();
+    open(fixture);
     fixture.detectChanges();
     const text = root(fixture).textContent ?? '';
     expect(text).toContain('Menü');
@@ -111,7 +113,9 @@ describe('InstallHint (Hinweis auf der Startseite)', () => {
     window.dispatchEvent(event);
     fixture.detectChanges();
     expect(event.defaultPrevented).toBe(true);
-    expect(button(fixture, 'Anleitung')).toBeUndefined();
+    open(fixture);
+    fixture.detectChanges();
+    expect(root(fixture).querySelector('.steps')).toBeNull();
     button(fixture, 'Installieren')?.click();
     await fixture.whenStable();
     fixture.detectChanges();
@@ -131,6 +135,8 @@ describe('InstallHint (Hinweis auf der Startseite)', () => {
 
   it('„Nicht mehr anzeigen“ wird im Gerät gemerkt, auch für eine neue Sitzung', () => {
     const fixture = setup(IPHONE_SAFARI);
+    open(fixture);
+    fixture.detectChanges();
     button(fixture, 'Nicht mehr anzeigen')?.click();
     fixture.detectChanges();
     expect(root(fixture).querySelector('aside')).toBeNull();
@@ -141,9 +147,9 @@ describe('InstallHint (Hinweis auf der Startseite)', () => {
     expect(root(again).querySelector('aside')).toBeNull();
   });
 
-  it(`„Später“ blendet für ${LATER_DAYS} Tage aus, danach kommt der Hinweis wieder`, () => {
+  it(`Schließen blendet für ${LATER_DAYS} Tage aus, danach kommt der Hinweis wieder`, () => {
     const fixture = setup(IPHONE_SAFARI);
-    button(fixture, 'Später')?.click();
+    later(fixture);
     fixture.detectChanges();
     expect(root(fixture).querySelector('aside')).toBeNull();
     const stored = localStorage.getItem(INSTALL_HINT_KEY) ?? '';
@@ -163,7 +169,7 @@ describe('InstallHint (Hinweis auf der Startseite)', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new Error('gesperrt');
     });
-    button(fixture, 'Später')?.click();
+    later(fixture);
     fixture.detectChanges();
     expect(root(fixture).querySelector('aside')).toBeNull();
     expect(TestBed.inject(InstallHintService).mode()).toBeNull();

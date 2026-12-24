@@ -131,3 +131,15 @@ tk-alerts-panel .log-list li {
   font-size: var(--tk-text-sm);
   overflow-wrap: anywhere;
 }
+
+/* Trainer: Der ganze Hinweis ist die Tippfläche des Links darin. */
+tk-alerts-panel .hint:has(a.subject) {
+  position: relative;
+  min-height: var(--tk-touch);
+}
+
+tk-alerts-panel a.subject::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
