@@ -1,0 +1,6 @@
+/* Globale Styles von <tk-health-comments-check> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“.
+ * Listen, Fehlertext und Rückfrage-Knöpfe kommen von <tk-health-reasons-task>, in dem die Komponente steht. */
+tk-health-comments-check { display: grid; gap: var(--tk-space-2); justify-items: start; min-width: 0; }
+tk-health-comments-check:empty { display: none; }
+tk-health-comments-check h5 { margin: 0; font-size: var(--tk-text-sm); font-weight: 700; }
+tk-health-comments-check ul { justify-self: stretch; }

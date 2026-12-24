@@ -20,6 +20,7 @@ import { checkSquadList } from './squad-checks.mjs';
 import { checkKeyboard, checkSquadMetrics, checkTouchTargets } from './ui-checks.mjs';
 import { checkCoachCards, checkCoachContrast } from './coach-checks.mjs';
 import { checkAttendance } from './attendance-checks.mjs';
+import { checkCoachFocus, checkCoachImages, checkCoachViews, checkCoachWays } from './coach-views-checks.mjs';
 
 const root = resolve(fileURLToPath(import.meta.url), '..', '..');
 const angular = join(root, 'angular');
@@ -51,7 +52,7 @@ export const ROUTES = [
   '/profile/p15?leer=1', '/teamanalyse?verein=aus', '/teamanalyse?as=fresh',
 ];
 
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.avif': 'image/avif', '.webp': 'image/webp', '.json': 'application/json', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 
 function serve(headers = {}) {
   const server = createServer((req, res) => {
@@ -241,14 +242,33 @@ test('Kaderliste: keine überlappenden Texte, Zeilen höchstens 64 px, Wischen u
 test('Spielerprofil: jede Ansicht passt aufs Handy, höchstens 2,5 Bildschirme, Kopf, Pfeile und Sprungziele (SCRUM-326)', { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
   buildOnce();
   const problems = [];
-  const shownProblems = async (page, checks) =>
-    (await page.evaluate(measureDesign, { checks })).filter((problem) => !SHORTENED.some((rule) => rule.test(problem)));
   await withCleanup(async (cleanup) => {
     const { base, browser } = await startServerAndBrowser(cleanup);
     const env = { base, browser, cleanup, openPage };
     problems.push(...await checkProfileWays(env), ...await checkProfileViews(env, measure, shownProblems));
   });
   assert.deepEqual(problems, [], `Spielerprofil:\n${problems.join('\n')}`);
+});
+
+test('Coach-Ansichten: Zustände bei 320/360/390 px hell und dunkel, ganze Wörter, keine toten Tippflächen (SCRUM-489)', { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
+  buildOnce();
+  let problems = [];
+  await withCleanup(async (cleanup) => {
+    const { base, browser } = await startServerAndBrowser(cleanup);
+    problems = await checkCoachViews({ base, browser, cleanup, openPage }, measure, shownProblems);
+  });
+  assert.deepEqual(problems, [], `Coach-Ansichten:\n${problems.join('\n')}`);
+});
+
+test('Coach-Ansichten: Weg Heute → Kader → Profil → Reiter → zurück, sichtbarer Fokus, Fotos verschieben nichts (SCRUM-489)', { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
+  buildOnce();
+  const problems = [];
+  await withCleanup(async (cleanup) => {
+    const { base, browser } = await startServerAndBrowser(cleanup);
+    const env = { base, browser, cleanup, openPage };
+    problems.push(...await checkCoachWays(env), ...await checkCoachFocus(env), ...await checkCoachImages(env));
+  });
+  assert.deepEqual(problems, [], `Coach-Ansichten:\n${problems.join('\n')}`);
 });
 
 test('Kader-Statusübersicht: keine Gruppe überlappt, bis 200 % Schrift (SCRUM-533)', { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
@@ -770,6 +790,11 @@ const SHORTENED = [
   // Ein Auswahlfeld kann nicht umbrechen: Diese langen Einträge haben schon die volle Zeile und enden bei großer Schrift mit „…“.
   /^Auswahl abgeschnitten: [^„]*„(Allgemeine Startelf|Eigene Aufstellung|Hypothese Aufbaubereich|Einwilligung dokumentiert|Bitte wählen …|nicht angegeben)/,
 ];
+
+/** Befunde aus {@link measureDesign} ohne die gewollten Kürzungen aus {@link SHORTENED}. */
+async function shownProblems(page, checks) {
+  return (await page.evaluate(measureDesign, { checks })).filter((problem) => !SHORTENED.some((rule) => rule.test(problem)));
+}
 
 /**
  * Öffnet alle Seiten (drei Fenster nebeneinander) und misst mit {@link measureDesign}. `text` = Schriftgröße in Prozent,
