@@ -62,7 +62,7 @@ describe('Profile (Spielerprofil)', () => {
       },
     });
     expect(stats(fixture)).toMatchObject({ 'Bewertete Events': '2', Teilnahmen: '2', 'Tore + Vorlagen': '2 + 1', 'Min./Spiel': '80' });
-    expect(text(q(fixture, '[data-testid="stats-duplicate-hint"]'))).toBe('Möglicher Doppeleintrag (Spiel am 08.09.2026, 15:00 Uhr): nur einmal gezählt. Unter „Events“ prüfen, ob ein Termin doppelt angelegt ist, und den überzähligen löschen.');
+    expect(text(q(fixture, '[data-testid="stats-duplicate-hint"]'))).toBe('Möglicher Doppeleintrag (Spiel am 08.09.2026, 15:00 Uhr): nur einmal gezählt. Unter „Termine“ prüfen, ob ein Termin doppelt angelegt ist, und den überzähligen löschen.');
     expect(text(q(fixture, '.history-fold summary'))).toBe('Eventhistorie · 3');
   });
 

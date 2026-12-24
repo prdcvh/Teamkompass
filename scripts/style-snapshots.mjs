@@ -33,10 +33,10 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(fileURLToPath(import.meta.url), '..', '..');
 const angular = join(root, 'angular');
 
-/** Seiten wie in tests/responsive.test.mjs (ROUTES), dazu geöffnete Dialoge und das „Mehr“-Blatt. */
+/** Seiten wie in tests/responsive.test.mjs (ROUTES) und geöffnete Dialoge. */
 const SHOTS = [
   '/start', '/kader', '/events', '/events/e1', '/events/e1/live', '/events/e2', '/events/e3', '/events/e4', '/planung', '/wissen', '/profile', '/profile/p1',
-  '/teamanalyse', '/gegneranalyse', '/aufstellung', '/suche', '/zugaenge', '/trainer-konto', '/scout-zugang', '/medizin-zugang', '/export',
+  '/teamanalyse', '/gegneranalyse', '/aufstellung', '/mehr', '/suche', '/zugaenge', '/trainer-konto', '/scout-zugang', '/medizin-zugang', '/export',
   '/einstellungen', '/styleguide', '/anmelden?as=none', '/ansicht?as=player', '/ansicht?as=player-email', '/ansicht?as=physio', '/ansicht?as=scout',
   '/registrieren?as=none&code=ABCDEFGHJKLMNPQR', '/team-waehlen?as=multi', '/willkommen?as=fresh', '/feldtests',
 ].map((path) => ({ path }))
@@ -52,7 +52,6 @@ const SHOTS = [
     { name: 'dialog-eintrag', path: '/wissen', click: { role: 'button', name: 'Eintrag anlegen' } },
     { name: 'dialog-lernpfad-bearbeiten', path: '/wissen', click: { role: 'button', name: 'Lernpfad bearbeiten:' } },
     { name: 'dialog-raetsel-bearbeiten', path: '/wissen', click: { role: 'button', name: 'Rätsel bearbeiten:' } },
-    { name: 'mehr-blatt', path: '/start', only: 'mobile', click: { role: 'button', name: 'Mehr', exact: true } },
     // SCRUM-459: Dialoge und Rückfragen im Spielerprofil.
     { name: 'profil-foerderplan', path: '/profile/p1', click: { role: 'button', name: '+ Förderplan' } },
     { name: 'profil-foerderplan-loeschen', path: '/profile/p1', click: { role: 'button', name: 'Förderplan löschen:' } },

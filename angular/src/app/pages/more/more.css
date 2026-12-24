@@ -1,0 +1,33 @@
+/* Globale Styles von <app-more> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+app-more {
+  display: block;
+}
+
+app-more > .page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--tk-space-4);
+  max-width: 45rem;
+}
+
+app-more .areas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--tk-space-4);
+}
+
+app-more .team {
+  display: flex;
+  gap: var(--tk-space-2);
+  align-items: center;
+  margin: 0;
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+}
+
+app-more .team > .logo {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  object-fit: contain;
+}

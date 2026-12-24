@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, ElementRef, booleanAttribute, computed, inject, input, signal, viewChild } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { type BackTarget, PageOrigin } from '../../core/shell/page-origin.service';
 import { SyncService } from '../../core/shell/sync.service';
 import { Icon } from '../icon/icon';
@@ -12,6 +13,7 @@ import { SyncStatus, syncSentence } from '../sync-status/sync-status';
  * - `parent`: übergeordnete Seite. Gesetzt = Unterseite mit „‹ Herkunft“; das Ziel ist nur der Ersatz, wenn man nicht aus der
  *   App kam. Am Computer gibt es dafür die Seitenleiste; `backOnDesktop` zeigt den Weg zurück auch dort (Event, Verein).
  * - `sync`: Speicher-Anzeige; aus, wenn die Seite sie woanders zeigt (Eventbewertung am Computer).
+ * - `search`: Lupe rechts in der Leiste am Handy, auf jedem Hauptbereich (SCRUM-318). Zählt als eine der zwei Aktionen.
  *
  * Inhalt: ohne Kennzeichen unter dem Titel (Zähler, Einleitung). `headEyebrow` = Rubrik, die auch am Handy bleibt,
  * `headInfo` = „?“ neben dem Titel, `headExtra` = Auswahl unter bzw. am Computer neben dem Titel, `headActions` = höchstens
@@ -19,7 +21,7 @@ import { SyncStatus, syncSentence } from '../sync-status/sync-status';
  */
 @Component({
   selector: 'tk-page-head',
-  imports: [Icon, SyncStatus],
+  imports: [Icon, RouterLink, SyncStatus],
   templateUrl: './page-head.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -36,6 +38,8 @@ export class PageHead {
   readonly parent = input('');
   readonly backOnDesktop = input(false, { transform: booleanAttribute });
   readonly sync = input(true);
+  /** Lupe zur Suche, nur am Handy; am Computer steht sie in der Seitenleiste. */
+  readonly search = input(false, { transform: booleanAttribute });
 
   private readonly origin = inject(PageOrigin);
   private readonly syncService = inject(SyncService);

@@ -125,6 +125,11 @@ tk-page-head > .head-note[data-state='error'] {
   font-weight: 600;
 }
 
+/* Lupe: nur am Handy, am Computer steht die Suche in der Seitenleiste. */
+tk-page-head > .head-bar > .head-tools > .find {
+  display: none;
+}
+
 /* „Serie anlegen“: am Computer Text, am Handy ein „+“. */
 tk-page-head .create > tk-icon {
   display: none;
@@ -264,6 +269,21 @@ tk-page-head .create > tk-icon {
 
   tk-page-head > .head-bar > .head-tools > .tk-button[data-size='sm'] {
     font-size: min(var(--tk-text-sm), 16px);
+  }
+
+  tk-page-head > .head-bar > .head-tools > .find {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: var(--tk-touch);
+    height: var(--tk-touch);
+    margin-inline-end: calc(-1 * var(--tk-space-2));
+    color: var(--tk-red-dark);
+  }
+
+  tk-page-head > .head-bar > .head-tools > .find > tk-icon {
+    width: min(1.5rem, 32px);
+    height: min(1.5rem, 32px);
   }
 
   /* Graue Schrift wäre über durchlaufendem Inhalt zu schwach. */

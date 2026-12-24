@@ -1,5 +1,5 @@
 <section class="page" [attr.data-variant]="mobile() ? 'mobile' : 'desktop'">
-  <tk-page-head heading="Zugänge" [eyebrow]="trainerArea()" parent="/start">
+  <tk-page-head heading="Zugänge" [eyebrow]="trainerArea()" parent="/mehr">
     <p class="meta">{{ tabRows().length }} {{ tabRows().length === 1 ? 'Zugang' : 'Zugänge' }}</p>
     @if (isTrainer() && !mobile()) {
       <div headActions>

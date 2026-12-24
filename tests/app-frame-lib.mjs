@@ -3,10 +3,10 @@
 
 /** Übergeordnete Seite je Seite, wenn man sie direkt über einen Link öffnet; null = kein „Zurück“. */
 export const PARENTS = {
-  '/start': null, '/kader': null, '/events': null, '/profile': null, '/ansicht?as=player': null, '/ansicht?as=physio': null, '/ansicht?as=scout': null,
-  '/events/e1': '/events', '/events/e2': '/events', '/profile/p1': '/kader', '/verein': '/start', '/verein/U14': '/verein', '/verein?as=player': '/ansicht',
-  '/planung': '/start', '/wissen': '/start', '/teamanalyse': '/start', '/gegneranalyse': '/start', '/aufstellung': '/start', '/messplan': '/start', '/feldtests': '/start',
-  '/suche': '/start', '/zugaenge': '/start', '/export': '/start', '/anpassung': '/start', '/einstellungen': '/start', '/willkommen?as=fresh': '/start',
+  '/start': null, '/kader': null, '/events': null, '/profile': '/kader', '/teamanalyse': null, '/mehr': null, '/ansicht?as=player': null, '/ansicht?as=physio': null, '/ansicht?as=scout': null,
+  '/events/e1': '/events', '/events/e2': '/events', '/profile/p1': '/kader', '/verein': '/mehr', '/verein/U14': '/verein', '/verein?as=player': '/ansicht',
+  '/planung': '/mehr', '/wissen': '/mehr', '/gegneranalyse': '/mehr', '/aufstellung': '/mehr', '/messplan': '/mehr', '/feldtests': '/mehr',
+  '/suche': '/mehr', '/zugaenge': '/mehr', '/export': '/mehr', '/anpassung': '/mehr', '/einstellungen': '/mehr', '/willkommen?as=fresh': '/start',
   '/trainer-konto': '/zugaenge', '/scout-zugang': '/zugaenge', '/medizin-zugang': '/zugaenge',
 };
 
@@ -203,11 +203,26 @@ export async function checkWays(env) {
   expect(Math.abs(y - 400) < 60, `Zurück zum Kader an Stelle ${y} statt 400`);
   await page.locator('tk-tab-bar a').filter({ hasText: 'Kader' }).click();
   await page.waitForFunction(() => scrollY === 0, null, { timeout: 5000 }).catch(() => failures.push('Tipp auf den aktiven Tab scrollt nicht nach oben'));
-  // „Mehr“ → Planung nennt die Seite, von der man kam.
-  await page.locator('tk-tab-bar button').click();
-  await page.locator('tk-more-sheet a', { hasText: 'Planung' }).click();
+  // „Mehr“ → Planung: „Zurück“ führt wieder zu „Mehr“ (SCRUM-318).
+  await page.locator('tk-tab-bar a', { hasText: 'Mehr' }).click();
+  await page.locator('app-more a', { hasText: 'Planung' }).click();
   await page.waitForURL('**/planung');
-  expect(await label() === 'Kader', `Planung aus dem Kader: „${await label()}“`);
+  expect(await label() === 'Mehr', `Planung aus „Mehr“: „${await label()}“`);
+  // Auf jedem Hauptbereich: Suche mit einem Tipp (Lupe, auf „Mehr“ das Suchfeld), Tab markiert.
+  for (const [route, tab] of [['/start', 'Heute'], ['/events', 'Termine'], ['/kader', 'Kader'], ['/teamanalyse', 'Analyse']]) {
+    await open(page, env.base + route);
+    const marked = await page.locator('tk-tab-bar a.active').allTextContents();
+    expect(marked.length === 1 && marked[0].trim() === tab, `${route}: markiert „${marked}“`);
+    await page.locator('.head-bar .find').click();
+    await page.waitForURL('**/suche');
+    expect(await page.locator('app-search input').evaluate((el) => new Promise((done) => setTimeout(() => done(el === document.activeElement), 100))), `${route}: Suchfeld nach der Lupe nicht aktiv`);
+    expect(await label() === tab, `Suche von ${route}: „${await label()}“`);
+  }
+  await open(page, `${env.base}/mehr`);
+  await page.locator('app-more input[type="search"]').tap();
+  await page.keyboard.type('export');
+  await page.locator('app-more a.hit').first().click();
+  await page.waitForURL('**/export');
   // Direkt geöffnet: Zurück ersetzt den Eintrag durch die übergeordnete Seite.
   await open(page, `${env.base}/events/e1`);
   await page.locator('.back').click();

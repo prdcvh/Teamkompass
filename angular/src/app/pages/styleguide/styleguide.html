@@ -81,5 +81,16 @@
       </label>
       <button tkButton variant="primary" (click)="dialogOpen.set(false)">Speichern</button>
     </tk-dialog>
+    <!-- Länger als der Bildschirm, mit sofort wirkendem Schalter und Link: Daran prüft tests/sheet-checks.mjs Scrollen und Wegziehen. -->
+    <button tkButton (click)="longOpen.set(true)">Langes Blatt öffnen</button>
+    <tk-dialog title="Langes Blatt" [open]="longOpen()" (closed)="longOpen.set(false)">
+      <tk-list-group heading="Auswahl" [level]="3" flat>
+        <a tkRow routerLink="/wissen" (click)="longOpen.set(false)">Wissen öffnen</a>
+        <label tkRow>Sofort wirkender Schalter <input tkSwitch /></label>
+        @for (row of longRows; track row) {
+          <div tkRow>Zeile {{ row }}</div>
+        }
+      </tk-list-group>
+    </tk-dialog>
   </section>
 </main>

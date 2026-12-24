@@ -149,11 +149,11 @@ export async function checkPhoneSheet(page, base, check) {
   check((await settled(page)) === null, 'Esc schließt nicht');
   check(await isFocused(trigger), 'Fokus nach Esc nicht am auslösenden Knopf');
 
-  // „Mehr“: Inhalt scrollt zuerst; am Anfang angekommen, folgt das Blatt im selben Zug.
-  await visit('/start');
-  await openSheet(page, 'Mehr');
+  // Langes Blatt: Inhalt scrollt zuerst; am Anfang angekommen, folgt das Blatt im selben Zug.
+  await visit('/styleguide');
+  await openSheet(page, 'Langes Blatt öffnen');
   now = await settled(page);
-  check(now.height === 'tall', '„Mehr“ nicht hoch');
+  check(now.height === 'tall', 'langes Blatt nicht hoch');
   const top = now.sheet.top;
   await hand.drag(195, 700, 450, { hold: 200 });
   now = await settled(page);
@@ -167,20 +167,20 @@ export async function checkPhoneSheet(page, base, check) {
   check(now.scroll === 0 && now.sheet.top > top + 60, `am oberen Ende übernimmt das Blatt nicht (Scroll ${now.scroll}, Blatt +${now.sheet.top - top})`);
   await hand.up();
   await settled(page);
-  if (!(await readSheet(page))) await openSheet(page, 'Mehr');
+  if (!(await readSheet(page))) await openSheet(page, 'Langes Blatt öffnen');
   await settled(page);
   // Schalter wirken sofort und sind keine ungespeicherte Eingabe; Link schließt und wechselt die Seite.
-  const darkmode = page.getByRole('switch', { name: 'Darkmode' });
-  await darkmode.tap();
-  await darkmode.tap();
-  await darkmode.tap();
+  const toggle = page.getByRole('switch', { name: 'Sofort wirkender Schalter' });
+  await toggle.tap();
+  await toggle.tap();
+  await toggle.tap();
   await hand.drag(195, top + 12, top + 160, { ms: 60, steps: 5 });
-  check((await settled(page)) === null, '„Mehr“ schließt nach Umschalten von Darkmode nicht durch Wegziehen');
-  await openSheet(page, 'Mehr');
+  check((await settled(page)) === null, 'langes Blatt schließt nach Umschalten eines Schalters nicht durch Wegziehen');
+  await openSheet(page, 'Langes Blatt öffnen');
   await settled(page);
-  await page.getByRole('link', { name: /Wissen/ }).tap();
+  await page.getByRole('link', { name: 'Wissen öffnen' }).tap();
   await page.waitForURL('**/wissen');
-  check((await settled(page)) === null, '„Mehr“ bleibt nach der Auswahl offen');
+  check((await settled(page)) === null, 'langes Blatt bleibt nach der Auswahl offen');
 
   // Formular: hoch, Rückfrage nur bei geänderten Eingaben, keine Rückfrage nach dem Speichern.
   await visit('/kader');

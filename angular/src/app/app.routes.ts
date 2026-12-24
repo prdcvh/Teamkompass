@@ -69,6 +69,7 @@ export const routes: Routes = [
           { path: 'teamanalyse', canActivate: [moduleGuard('teamAnalysis')], loadComponent: () => import('./pages/team-analysis/team-analysis').then((m) => m.TeamAnalysis) },
           { path: 'gegneranalyse', canActivate: [moduleGuard('opponents')], loadComponent: () => import('./pages/opponents/opponents').then((m) => m.Opponents) },
           { path: 'aufstellung', loadComponent: () => import('./pages/lineup/lineup').then((m) => m.Lineup) },
+          { path: 'mehr', loadComponent: () => import('./pages/more/more').then((m) => m.More) },
           { path: 'suche', loadComponent: () => import('./pages/search/search').then((m) => m.Search) },
           { path: 'zugaenge', loadComponent: () => import('./pages/access/access').then((m) => m.Access) },
           { path: 'trainer-konto', loadComponent: () => import('./pages/staff-account/staff-account').then((m) => m.StaffAccount), data: { role: 'trainer' } },

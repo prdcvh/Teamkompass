@@ -1,6 +1,6 @@
 <section class="page">
-  <tk-page-head heading="Planung" eyebrow="Mannschaft" parent="/start">
-    <p class="muted">Für feste Trainingstage: Aus einer Serie entstehen die Trainings in der Eventliste.</p>
+  <tk-page-head heading="Planung" eyebrow="Mannschaft" parent="/mehr">
+    <p class="muted">Für feste Trainingstage: Aus einer Serie entstehen die Trainings unter „Termine“.</p>
     @if (planning.load() === 'ready') {
       <button headActions tkButton variant="primary" type="button" class="create" (click)="openNew()"><tk-icon name="plus" /><span>Serie anlegen</span></button>
     }

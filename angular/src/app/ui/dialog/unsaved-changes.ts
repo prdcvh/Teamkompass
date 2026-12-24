@@ -48,7 +48,7 @@ export class UnsavedChanges {
     return [...this.dialog.querySelectorAll<Control>(CONTROLS)].filter((control) => control.closest('dialog') === this.dialog && this.counts(control));
   }
 
-  /** Schalter außerhalb eines Formulars (z. B. „Darkmode“ im Mehr-Menü) wirken sofort; Suchfelder speichern nichts. */
+  /** Schalter außerhalb eines Formulars (z. B. „Dunkelmodus“) wirken sofort; Suchfelder speichern nichts. */
   private counts(control: Control): boolean {
     if (control instanceof HTMLInputElement && (NEVER.includes(control.type) || control.readOnly)) return false;
     const form = control.closest('form');

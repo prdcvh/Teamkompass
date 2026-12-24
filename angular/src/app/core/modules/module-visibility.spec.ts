@@ -13,6 +13,7 @@ import { EventsService } from '../events/events.service';
 import { SquadService } from '../player/squad.service';
 import { addDays, todayIso } from '../shared/dates';
 import { LayoutService } from '../shell/layout.service';
+import { NAV_ITEMS } from '../shell/navigation';
 import { searchTeam } from '../shell/search';
 import { CurrentTeam } from '../team/current-team.service';
 import { FakeFirebase, provideFakeFirebase } from '../testing/fake-firebase';
@@ -248,7 +249,7 @@ describe('Ausgeblendete Module auf den Seiten (SCRUM-479)', () => {
     expect(type('analyse')).not.toContain('Gegneranalyse');
     expect(q<HTMLInputElement>(fixture, 'input[type="search"]')!.placeholder).not.toContain('Gegner');
     // Ohne Auswahl unverändert.
-    expect(searchTeam({ players: [], events: [], opponents: [] }, 'wissen')).toHaveLength(1);
+    expect(searchTeam({ areas: NAV_ITEMS, players: [], events: [], opponents: [] }, 'wissen')).toHaveLength(1);
   });
 
   it('Start: Einstieg „App anpassen“; ohne Teamanalyse steht „Belastung im Blick“ auf der Startseite', async () => {
