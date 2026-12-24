@@ -125,6 +125,11 @@ tk-page-head > .head-note[data-state='error'] {
   font-weight: 600;
 }
 
+/* Lupe: nur am Handy, am Computer steht die Suche in der Seitenleiste. */
+tk-page-head > .head-bar > .head-tools > .find {
+  display: none;
+}
+
 /* „Serie anlegen“: am Computer Text, am Handy ein „+“. */
 tk-page-head .create > tk-icon {
   display: none;
@@ -245,17 +250,6 @@ tk-page-head .create > tk-icon {
     padding-top: var(--tk-head-room);
   }
 
-  /* Der Titel steht schon in der Leiste; für Vorleseprogramme bleibt er die Hauptüberschrift. */
-  tk-page-head.title-in-bar > .head-titles > .head-line > h1 {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    min-height: 0;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
   tk-page-head > .head-bar > .head-tools {
     flex-wrap: nowrap;
     grid-row: 1;
@@ -282,6 +276,20 @@ tk-page-head .create > tk-icon {
     font-size: min(var(--tk-text-sm), 16px);
   }
 
+  tk-page-head > .head-bar > .head-tools > .find {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: var(--tk-touch);
+    height: var(--tk-touch);
+    color: var(--tk-red-dark);
+  }
+
+  tk-page-head > .head-bar > .head-tools > .find > tk-icon {
+    width: min(1.5rem, 32px);
+    height: min(1.5rem, 32px);
+  }
+
   /* Graue Schrift wäre über durchlaufendem Inhalt zu schwach. */
   tk-page-head > .head-bar > .head-tools > tk-sync-status[data-state='syncing'] {
     color: var(--tk-ink);
@@ -303,6 +311,10 @@ tk-page-head .create > tk-icon {
   tk-page-head > .head-titles > .head-line > h1 {
     min-height: var(--tk-headbar);
     align-content: center;
+  }
+
+  tk-page-head > .head-titles > .head-line > h1.tk-sr-only {
+    min-height: 0;
   }
 
   tk-page-head > [headExtra] {
@@ -330,6 +342,27 @@ tk-page-head .create > tk-icon {
     padding: 0;
     color: var(--tk-red-dark);
     background: transparent;
+  }
+}
+
+/* Neben Meldung und Lupe ist am Handy kein Platz für den großen Titel: Er rückt unter die Leiste (die Meldung steht dort ohnehin
+   noch einmal ganz). „Speichert …“ kommt und geht, dabei darf nichts springen: Neben langen Titeln bleibt nur das Zeichen. */
+@media (max-width: 30em) {
+  tk-page-head:not([data-back]):has(.find):has(> .head-note) {
+    padding-top: var(--tk-head-room);
+  }
+}
+
+@media (max-width: 25em) {
+  tk-page-head.long:has(.find) > .head-bar .sync[data-state='syncing'] > .text {
+    display: none;
+  }
+}
+
+/* Ganz schmal mit „+“ und Lupe (Kader): Dasselbe schon neben kurzen Titeln. */
+@media (max-width: 21em) {
+  tk-page-head:has(.find):has(.create) > .head-bar .sync[data-state='syncing'] > .text {
+    display: none;
   }
 }
 

@@ -8,7 +8,7 @@ import { PageHead } from './page-head';
 @Component({
   imports: [PageHead],
   template: `
-    <tk-page-head heading="Planung" eyebrow="Mannschaft" [parent]="parent()" [sync]="sync()" [small]="small()" [titleInBar]="inBar()">
+    <tk-page-head heading="Planung" eyebrow="Mannschaft" [parent]="parent()" [sync]="sync()" [search]="search()" [small]="small()" [titleInBar]="inBar()">
       <p class="lead">Einleitung</p>
       <button headActions type="button" class="create">Serie anlegen</button>
     </tk-page-head>
@@ -19,6 +19,7 @@ class Host {
   readonly sync = signal(true);
   readonly small = signal('');
   readonly inBar = signal(false);
+  readonly search = signal(false);
 }
 
 describe('PageHead (Seitenkopf, SCRUM-317)', () => {
@@ -43,11 +44,21 @@ describe('PageHead (Seitenkopf, SCRUM-317)', () => {
     const { fixture, root } = render();
     const back = root.querySelector('a.back')!;
     expect(back.getAttribute('href')).toBe('/start');
-    expect(back.getAttribute('aria-label')).toBe('Zurück: Start');
-    expect(text(back)).toBe('Start');
+    expect(back.getAttribute('aria-label')).toBe('Zurück: Heute');
+    expect(text(back)).toBe('Heute');
     fixture.componentInstance.parent.set('');
     fixture.detectChanges();
     expect(root.querySelector('a.back')).toBeNull();
+  });
+
+  it('Lupe zur Suche nur, wo sie gewünscht ist (Hauptbereiche, SCRUM-318)', () => {
+    const { fixture, root } = render();
+    expect(root.querySelector('.find')).toBeNull();
+    fixture.componentInstance.search.set(true);
+    fixture.detectChanges();
+    const find = root.querySelector('.head-tools > a.find')!;
+    expect(find.getAttribute('href')).toBe('/suche');
+    expect(find.getAttribute('aria-label')).toBe('Suche');
   });
 
   it('Tipp auf „Zurück“ geht über den Verlauf; mit Strg/⌘ bleibt es ein normaler Link', () => {
@@ -57,7 +68,7 @@ describe('PageHead (Seitenkopf, SCRUM-317)', () => {
     const plain = new MouseEvent('click', { bubbles: true, cancelable: true });
     back.dispatchEvent(plain);
     expect(plain.defaultPrevented).toBe(true);
-    expect(go).toHaveBeenCalledWith({ url: '/start', label: 'Start', steps: 0 });
+    expect(go).toHaveBeenCalledWith({ url: '/start', label: 'Heute', steps: 0 });
     root.addEventListener('click', (event) => { expect(event.defaultPrevented).toBe(false); event.preventDefault(); });
     back.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ctrlKey: true }));
     expect(go).toHaveBeenCalledTimes(1);
@@ -101,7 +112,7 @@ describe('PageHead (Seitenkopf, SCRUM-317)', () => {
     fixture.componentInstance.small.set('8 · Anton Acht');
     fixture.detectChanges();
     expect(root.querySelector('tk-page-head')!.classList.contains('title-in-bar')).toBe(true);
-    expect(text(root.querySelector('h1'))).toBe('Planung');
+    expect(text(root.querySelector('h1.tk-sr-only'))).toBe('Planung');
     expect(text(root.querySelector('.head-small'))).toBe('8 · Anton Acht');
     fixture.componentInstance.small.set('');
     fixture.detectChanges();

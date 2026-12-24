@@ -12,6 +12,9 @@
       <tk-sync-status />
     }
     <ng-content select="[headActions]" />
+    @if (search()) {
+      <a class="find" routerLink="/suche" aria-label="Suche"><tk-icon name="search" /></a>
+    }
   </div>
 </div>
 <div class="head-titles">
@@ -20,7 +23,7 @@
   }
   <ng-content select="[headEyebrow]" />
   <div class="head-line">
-    <h1 #title>{{ heading() }}</h1>
+    <h1 #title [class.tk-sr-only]="titleInBar()">{{ heading() }}</h1>
     <ng-content select="[headInfo]" />
   </div>
   <ng-content />

@@ -1,5 +1,5 @@
 <section class="page">
-  <tk-page-head heading="Einstellungen &amp; Datenschutz" eyebrow="TeamKompass" parent="/start">
+  <tk-page-head heading="Einstellungen &amp; Datenschutz" eyebrow="TeamKompass" parent="/mehr">
     <p class="muted">
       „Darstellung“ und „Daten auf diesem Gerät“ gelten nur für dieses Gerät.
     </p>
@@ -9,7 +9,7 @@
     <div class="panel">
       <h2>Darstellung</h2>
       <label class="row">
-        <span>Darkmode</span>
+        <span>Dunkelmodus</span>
         <input tkSwitch [checked]="theme.dark()" (change)="theme.toggle()" />
       </label>
     </div>
@@ -104,9 +104,9 @@
       <div class="panel" id="hinweise" data-testid="alert-rules">
         <h2>Automatische Hinweise für das Team</h2>
         <div class="muted">
-          Trifft eine eingeschaltete Regel zu, erscheint auf der Startseite ein Hinweis.
+          Trifft eine eingeschaltete Regel zu, erscheint unter „Heute“ ein Hinweis.
           <tk-info topic="Automatische Hinweise">
-            <p>Bei jeder Regel steht hinter dem „?“, wann der Hinweis erscheint. Frühere Hinweise findest du auf der Startseite unter „Verlauf“.</p>
+            <p>Bei jeder Regel steht hinter dem „?“, wann der Hinweis erscheint. Frühere Hinweise findest du unter „Heute“ bei „Verlauf“.</p>
             <p>Wer einen Medizin-Zugang hat, sieht die Hinweise zu Beschwerden, Schmerz und Befinden in seiner Ansicht.</p>
             <p>E-Mails dazu gibt es noch nicht. Später stehen darin keine Gesundheitsdaten, nur: „{{ alertEmailText }}“</p>
           </tk-info>

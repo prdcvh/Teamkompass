@@ -2,7 +2,7 @@
  * Optionale App-Module (SCRUM-479): Bereiche, die ein Trainer für sich ausblenden kann. Das ist nur eine Anzeigewahl –
  * Rollen, Zugriffsrechte und gespeicherte Daten bleiben unverändert.
  *
- * Bewusst NICHT abwählbar (immer sichtbar): Start, Kader, Events mit Bewertung, Planung, Spielerprofile, Aufstellung,
+ * Bewusst NICHT abwählbar (immer sichtbar): Heute, Termine mit Bewertung, Kader mit Spielerprofilen, Planung, Aufstellung,
  * Messplan (seine Termine speisen die Wachstums- und Belastungshinweise), Belastung und automatische Hinweise,
  * Einwilligungen, Suche, Zugänge, Export, Einstellungen und die Seite „Anpassung“ selbst.
  *

@@ -1,6 +1,6 @@
 <section class="page" [attr.data-variant]="mobile() ? 'mobile' : 'desktop'">
-  <tk-page-head heading="Spielerprofil" titleInBar [small]="heroGone() ? shortName() : ''" [eyebrow]="trainerArea()" [parent]="routeId() ? '/kader' : ''">
-    <!-- Am Handy nur auf der Seite ohne „‹ Kader“; sonst wechseln die Pfeile im Kopf oder der Weg über den Kader. -->
+  <tk-page-head heading="Spielerprofil" [titleInBar]="mobile()" [small]="heroGone() ? shortName() : 'Profil'" [eyebrow]="trainerArea()" parent="/kader">
+    <!-- Am Handy wechseln die Pfeile im Kopf; die Auswahl steht dort nur, wenn die Seite ohne bestimmten Spieler geöffnet ist. -->
     @if (players().length > 0 && !(mobile() && routeId())) {
       <label headExtra class="picker">
         <span class="tk-sr-only">Spieler wählen</span>

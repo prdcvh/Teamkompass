@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { type TeamEvent } from '../events/event';
 import { type Opponent } from '../opponents/opponent';
 import type { Player } from '../player/player';
+import { NAV_ITEMS } from './navigation';
 import { MAX_SEARCH_HITS, searchTeam } from './search';
 
 const player = (id: string, name: string, number: number): Player => ({
@@ -20,6 +21,7 @@ const event = (id: string, title: string, type: 'Training' | 'Spiel', date: stri
 const opponent = (id: string, name: string, formation = '') => ({ id, name, formation }) as Opponent;
 
 const source = {
+  areas: NAV_ITEMS,
   players: [player('p1', 'Anna Beispiel', 7), player('p2', 'Ben Muster', 10)],
   events: [event('e1', 'Spiel gegen Eppstein', 'Spiel', '2026-10-03'), event('e2', 'Techniktraining', 'Training', '2026-10-05')],
   opponents: [opponent('o1', 'SG Eppstein', '4-4-2'), opponent('o2', 'TSG Kelkheim')],
@@ -44,6 +46,10 @@ describe('searchTeam', () => {
 
   it('findet Bereiche und nennt bei Gegnern die Formation', () => {
     expect(searchTeam(source, 'kader').map((hit) => hit.link)).toEqual([['/kader']]);
+    expect(searchTeam(source, 'termine').map((hit) => hit.link)).toEqual([['/events']]);
+    // Heißt die Seite anders als der Tab, findet man sie unter ihrer Überschrift; auch die Verwaltung ist dabei.
+    expect(searchTeam(source, 'teamanalyse').map((hit) => [hit.label, hit.link])).toEqual([['Teamanalyse', ['/teamanalyse']]]);
+    expect(searchTeam(source, 'export').map((hit) => hit.link)).toEqual([['/export']]);
     expect(searchTeam(source, '4-4-2')[0].meta).toBe('Gegner · 4-4-2');
   });
 

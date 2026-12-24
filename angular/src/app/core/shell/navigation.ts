@@ -1,94 +1,111 @@
 import type { IconName } from '../../ui/icon/icon';
 
+/**
+ * Die eine Quelle für alle Menüs (SCRUM-318): Leiste unten und „Mehr“ am Handy, Seitenleiste am Computer, Suche und
+ * „‹ …“ in der Kopfzeile. Was hier steht, heißt überall gleich. Was davon gerade sichtbar ist, entscheidet `AppMenu`.
+ */
 export interface NavItem {
   readonly path: string;
   readonly label: string;
   readonly icon: IconName;
-  readonly hint?: string;
+  /** Überschrift der Seite, wenn sie anders heißt als der Menüeintrag; unter diesem Namen findet sie auch die Suche. */
+  readonly title?: string;
 }
 
-/** Hauptnavigation des Trainers (Desktop: Sidebar „Mannschaft“). */
-export const SIDEBAR_ITEMS: readonly NavItem[] = [
-  { path: '/start', label: 'Start', icon: 'grid' },
-  { path: '/kader', label: 'Kader', icon: 'users' },
-  { path: '/events', label: 'Events', icon: 'calendar' },
-  { path: '/planung', label: 'Planung', icon: 'calendar' },
-  { path: '/wissen', label: 'Wissen', icon: 'book' },
-  { path: '/profile', label: 'Spielerprofile', icon: 'user' },
-  { path: '/teamanalyse', label: 'Teamanalyse', icon: 'chart' },
-  { path: '/gegneranalyse', label: 'Gegneranalyse', icon: 'target' },
-  { path: '/aufstellung', label: 'Aufstellung', icon: 'diamond' },
-  { path: '/messplan', label: 'Messplan', icon: 'calendar' },
-  { path: '/feldtests', label: 'Feldtests', icon: 'chart' },
-];
-
-/** Tab-Leiste am Handy: vier feste Bereiche, „Mehr“ öffnet das Sheet. */
-export const TAB_ITEMS: readonly NavItem[] = [
-  { path: '/start', label: 'Start', icon: 'grid' },
-  { path: '/kader', label: 'Kader', icon: 'users' },
-  { path: '/events', label: 'Events', icon: 'calendar' },
-  { path: '/profile', label: 'Profile', icon: 'user' },
-];
-
-/** Verwaltungsbereiche: Quelle für Handy-„Mehr“-Blatt und Desktop-Sidebar, damit beide nicht auseinanderlaufen. */
-export const ADMIN_ITEMS: readonly NavItem[] = [
-  { path: '/suche', label: 'Suche', icon: 'search', hint: 'Spieler, Events, Bereiche' },
-  { path: '/zugaenge', label: 'Spieler-Zugänge', icon: 'key', hint: 'Einladungscodes verwalten' },
-  { path: '/trainer-konto', label: 'Trainer-Konto anlegen', icon: 'user-plus' },
-  { path: '/scout-zugang', label: 'Scout-Zugang anlegen', icon: 'user-plus', hint: 'Leistungsdaten, keine Gesundheitsdaten' },
-  { path: '/medizin-zugang', label: 'Medizin-Zugang anlegen', icon: 'medical', hint: 'Status, Verletzungen, Messwerte' },
-  { path: '/export', label: 'Daten exportieren', icon: 'download', hint: 'Sicherung als Datei' },
-];
-
-export interface MoreGroup {
+export interface NavGroup {
   readonly title: string;
   readonly items: readonly NavItem[];
 }
 
-/** Inhalt des „Weitere Bereiche“-Sheets (Reihenfolge wie in Figma). */
-export const MORE_GROUPS: readonly MoreGroup[] = [
+export const MORE_PATH = '/mehr';
+export const SEARCH_PATH = '/suche';
+/** Nur für Vereinsadmins im Menü. */
+export const CLUB_PATH = '/verein';
+
+/** Hauptbereiche: Leiste unten am Handy (dazu „Mehr“) und oben in der Seitenleiste. */
+export const TAB_ITEMS: readonly NavItem[] = [
+  { path: '/start', label: 'Heute', icon: 'grid' },
+  { path: '/events', label: 'Termine', icon: 'calendar' },
+  { path: '/kader', label: 'Kader', icon: 'users' },
+  { path: '/teamanalyse', label: 'Analyse', icon: 'chart', title: 'Teamanalyse' },
+];
+
+/** Alles Weitere, am Handy auf der Seite „Mehr“, am Computer in der Seitenleiste. */
+export const MORE_GROUPS: readonly NavGroup[] = [
   {
-    title: 'Bereiche',
+    title: 'Training und Wissen',
     items: [
-      { path: '/planung', label: 'Planung', icon: 'calendar', hint: 'Trainingsserien verwalten' },
-      { path: '/wissen', label: 'Wissen', icon: 'book', hint: 'Videos, Dokumente, Glossar' },
-      { path: '/gegneranalyse', label: 'Gegneranalyse', icon: 'target', hint: 'Matchplan & Gegnerprofile' },
-      { path: '/teamanalyse', label: 'Teamanalyse', icon: 'chart', hint: 'Form, Kennzahlen, Positionen' },
-      { path: '/aufstellung', label: 'Aufstellung', icon: 'diamond', hint: 'Startelf & Formation planen' },
-      { path: '/messplan', label: 'Messplan', icon: 'calendar', hint: 'Wer wann wieder gemessen wird' },
-      { path: '/feldtests', label: 'Feldtests', icon: 'chart', hint: 'Sprint, Sprung, Ausdauer, Technik' },
+      { path: '/planung', label: 'Planung', icon: 'calendar' },
+      { path: '/wissen', label: 'Wissen', icon: 'book' },
     ],
   },
   {
+    title: 'Mannschaft',
+    items: [
+      { path: '/aufstellung', label: 'Aufstellung', icon: 'diamond' },
+      { path: '/messplan', label: 'Messplan', icon: 'calendar' },
+      { path: '/feldtests', label: 'Feldtests', icon: 'chart' },
+    ],
+  },
+  { title: 'Analyse', items: [{ path: '/gegneranalyse', label: 'Gegneranalyse', icon: 'target' }] },
+  {
     title: 'Verwaltung',
-    items: ADMIN_ITEMS,
+    items: [
+      { path: '/zugaenge', label: 'Zugänge', icon: 'key' },
+      { path: '/trainer-konto', label: 'Trainer-Konto anlegen', icon: 'user-plus' },
+      { path: '/scout-zugang', label: 'Scout-Zugang anlegen', icon: 'user-plus' },
+      { path: '/medizin-zugang', label: 'Medizin-Zugang anlegen', icon: 'medical' },
+      { path: '/export', label: 'Daten exportieren', icon: 'download' },
+      { path: CLUB_PATH, label: 'Verein', icon: 'shield', title: 'Vereinsübersicht' },
+    ],
   },
 ];
 
-/** Eigene Seite zum Ein- und Ausblenden optionaler Module (SCRUM-479); selbst nie ausblendbar. */
-export const CUSTOMIZE_ITEM: NavItem = { path: '/anpassung', label: 'Anpassung', icon: 'edit' };
+/** Gruppe „App“; „Team wechseln“, Dunkelmodus und „Abmelden“ kommen in den Vorlagen dazu. Nie ausblendbar (SCRUM-479). */
+export const APP_ITEMS: readonly NavItem[] = [
+  { path: '/einstellungen', label: 'Einstellungen', icon: 'shield', title: 'Einstellungen & Datenschutz' },
+  { path: '/anpassung', label: 'Anpassung', icon: 'edit' },
+];
 
-export const PRIVACY_ITEM: NavItem = { path: '/einstellungen', label: 'Einstellungen & Datenschutz', icon: 'shield' };
+/** Alle Menüeinträge in der Reihenfolge der Menüs. */
+export const NAV_ITEMS: readonly NavItem[] = [...TAB_ITEMS, ...MORE_GROUPS.flatMap((group) => group.items), ...APP_ITEMS];
 
-/** Kurze Namen für „‹ …“ in der Kopfzeile, wo der Name aus der Navigation zu lang wäre oder die Seite dort nicht steht. */
+/** Kurze Namen für „‹ …“ in der Kopfzeile, wo der Menüname zu lang wäre oder die Seite nicht im Menü steht. */
 const SHORT_LABELS: Readonly<Record<string, string>> = {
-  '/profile': 'Profile',
-  '/zugaenge': 'Zugänge',
+  [MORE_PATH]: 'Mehr',
+  [SEARCH_PATH]: 'Suche',
+  '/profile': 'Profil',
   '/trainer-konto': 'Trainer-Konto',
   '/scout-zugang': 'Scout-Zugang',
   '/medizin-zugang': 'Medizin-Zugang',
   '/export': 'Export',
-  '/einstellungen': 'Einstellungen',
-  '/verein': 'Verein',
   '/ansicht': 'Ansicht',
   '/willkommen': 'Willkommen',
 };
 
+const pathOf = (url: string): string => url.split(/[?#]/)[0];
+const isWithin = (path: string, parent: string): boolean => path === parent || path.startsWith(`${parent}/`);
+
 /** Name einer Seite für „‹ …“ (SCRUM-317); `path` ohne Parameter. */
 export function pageLabel(path: string): string {
-  if (path.startsWith('/events/')) return 'Event';
+  if (path.startsWith('/events/')) return 'Termin';
   if (path.startsWith('/profile/')) return 'Profil';
   if (path.startsWith('/verein/')) return 'Team';
-  const items = [...SIDEBAR_ITEMS, ...ADMIN_ITEMS, CUSTOMIZE_ITEM];
-  return SHORT_LABELS[path] ?? items.find((item) => item.path === path)?.label ?? 'Zurück';
+  return SHORT_LABELS[path] ?? NAV_ITEMS.find((item) => item.path === path)?.label ?? 'Zurück';
+}
+
+/** Seiten ohne eigenen Menüeintrag, die zu einem anderen gehören. */
+const BELONGS_TO: Readonly<Record<string, string>> = { '/profile': '/kader', '/willkommen': '/start' };
+
+/** Menüeintrag, zu dem eine Adresse gehört (Profil → Kader, Event → Termine); ohne Eintrag die Seite selbst. */
+export function activePath(url: string): string {
+  const path = pathOf(url);
+  const owner = Object.keys(BELONGS_TO).find((page) => isWithin(path, page));
+  return owner ? BELONGS_TO[owner] : (NAV_ITEMS.find((item) => isWithin(path, item.path))?.path ?? path);
+}
+
+/** Markierter Tab am Handy: einer der Hauptbereiche, sonst „Mehr“. */
+export function activeTab(url: string): string {
+  const path = activePath(url);
+  return TAB_ITEMS.some((item) => item.path === path) ? path : MORE_PATH;
 }

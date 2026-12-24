@@ -1,9 +1,9 @@
 <section class="page">
-  <tk-page-head heading="Anpassung" [eyebrow]="team.title() || team.name()" parent="/start">
+  <tk-page-head heading="Anpassung" [eyebrow]="team.title() || team.name()" parent="/mehr">
     <tk-info headInfo topic="Anpassung">
       <p>Die Auswahl gilt nur für dich und dieses Team. Ausgeblendete Module behalten ihre Daten.</p>
       <p>
-        Immer sichtbar bleiben Start, Kader, Events und Bewertung, Planung, Spielerprofile, Aufstellung, Messplan, alle
+        Immer sichtbar bleiben Heute, Termine mit Bewertung, Kader mit Spielerprofilen, Planung, Aufstellung, Messplan, alle
         Hinweise zu Belastung und Gesundheit, Einwilligungen, Verwaltung und Einstellungen.
       </p>
     </tk-info>
@@ -50,7 +50,7 @@
   </p>
 
   <div class="actions">
-    <a tkButton variant="primary" routerLink="/start">Zur Startseite</a>
+    <a tkButton variant="primary" routerLink="/start">Weiter zu „Heute“</a>
     <button tkButton type="button" [disabled]="!ready() || allVisible()" (click)="modules.reset()">Auf Standard zurücksetzen</button>
   </div>
 </section>

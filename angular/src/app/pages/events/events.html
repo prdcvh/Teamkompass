@@ -1,6 +1,6 @@
 <section class="page" [attr.data-variant]="mobile() ? 'mobile' : 'desktop'">
-  <tk-page-head heading="Events" [eyebrow]="trainerArea()">
-    <p class="meta">{{ events.events().length }} Events</p>
+  <tk-page-head heading="Termine" [eyebrow]="trainerArea()" search>
+    <p class="meta">{{ events.events().length }} {{ events.events().length === 1 ? 'Termin' : 'Termine' }}</p>
     @if (events.canEdit() && !mobile()) {
       <div headActions>
         <button tkButton type="button" (click)="importOpen.set(true)">Spielplan importieren</button>

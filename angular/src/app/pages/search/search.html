@@ -1,50 +1,11 @@
 <section class="page">
-  <tk-page-head heading="Suche" eyebrow="TeamKompass" parent="/start">
-    <p class="muted">{{ withOpponents() ? 'Bereiche, Spieler, Events und Gegner' : 'Bereiche, Spieler und Events' }}. Tastenkürzel: Strg/⌘ + K.</p>
+  <tk-page-head heading="Suche" eyebrow="TeamKompass" parent="/mehr">
+    <p class="muted">{{ withOpponents() ? 'Bereiche, Spieler, Termine und Gegner' : 'Bereiche, Spieler und Termine' }}. Tastenkürzel: Strg/⌘ + K.</p>
   </tk-page-head>
 
-  @if (!isTrainer()) {
-    <p class="muted">Die Suche ist nur für Trainer verfügbar.</p>
+  @if (isTrainer()) {
+    <app-search-box />
   } @else {
-    <label class="search">
-      <span class="tk-sr-only">TeamKompass durchsuchen</span>
-      <input
-        class="tk-input"
-        type="search"
-        [placeholder]="withOpponents() ? 'Bereich, Spieler, Event oder Gegner …' : 'Bereich, Spieler oder Event …'"
-        autocomplete="off"
-        #field
-        [value]="query()"
-        (input)="query.set(valueOf($event))"
-      />
-    </label>
-
-    @if (loading()) {
-      <p class="muted" role="status">Daten werden geladen …</p>
-    }
-
-    @if (groups().length === 0 && !loading()) {
-      <tk-card>
-        <p class="empty" role="status">Kein Treffer.</p>
-      </tk-card>
-    } @else {
-      @for (group of groups(); track group.kind) {
-        <tk-card>
-          <div class="group">
-            <h2>{{ group.title }}</h2>
-            <ul class="hits">
-              @for (hit of group.hits; track hit.id) {
-                <li>
-                  <a class="hit" [routerLink]="hit.link" [queryParams]="hit.queryParams">
-                    <strong>{{ hit.label }}</strong>
-                    <span class="muted">{{ hit.meta }}</span>
-                  </a>
-                </li>
-              }
-            </ul>
-          </div>
-        </tk-card>
-      }
-    }
+    <p class="muted">Die Suche ist nur für Trainer verfügbar.</p>
   }
 </section>

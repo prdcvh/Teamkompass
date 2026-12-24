@@ -44,7 +44,7 @@ tk-sidebar small {
 }
 
 tk-sidebar .group {
-  margin: var(--tk-space-4) 0 0;
+  margin: var(--tk-space-2) 0 0;
   color: var(--tk-muted);
   font-size: var(--tk-text-xs);
   font-weight: 600;
@@ -65,7 +65,7 @@ tk-sidebar .toggle {
   display: flex;
   gap: var(--tk-space-3);
   align-items: center;
-  min-height: 46px;
+  min-height: 44px;
   padding: 0 var(--tk-space-3);
   color: var(--tk-muted);
   border-radius: 9px;
@@ -108,7 +108,8 @@ tk-sidebar .season strong {
   font-size: var(--tk-text-md);
 }
 
-/* Weniger Rand rechts: Sonst drückt der Schalter die Liste breiter als die übrigen Gruppen. */
+/* Weniger Rand rechts und weniger Lücke vor dem Schalter: Sonst macht „Dunkelmodus“ die Liste breiter als die übrigen
+   Gruppen. */
 tk-sidebar .toggle {
   padding-inline-end: var(--tk-space-1);
   cursor: pointer;
@@ -116,6 +117,7 @@ tk-sidebar .toggle {
 
 tk-sidebar .toggle span {
   flex: 1;
+  margin-inline-end: calc(-1 * var(--tk-space-2));
 }
 
 /* Früher stand hier `.danger { color: red }` für „Abmelden“. Mit der Emulated-Encapsulation war `ul a` spezifischer,

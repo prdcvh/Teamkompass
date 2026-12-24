@@ -1,5 +1,4 @@
 /* Bereich „shell“: globale Komponenten-Styles (SCRUM-236), eingebunden über angular.json → styles. */
-@import '../app/shell/more-sheet/more-sheet.css';
 @import '../app/shell/shell.css';
 @import '../app/shell/sidebar/sidebar.css';
 @import '../app/shell/tab-bar/tab-bar.css';

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import type { Role } from '../auth/role';
 import { SessionService } from '../auth/session.service';
-import { MORE_GROUPS, SIDEBAR_ITEMS } from '../shell/navigation';
+import { MORE_GROUPS, NAV_ITEMS, TAB_ITEMS } from '../shell/navigation';
 import { CurrentTeam } from '../team/current-team.service';
 import { FakeFirebase, provideFakeFirebase } from '../testing/fake-firebase';
 import { APP_MODULES, MODULE_IDS, groupsWithoutHidden, hiddenModulesFromDoc, withoutHidden } from './app-modules';
@@ -217,13 +217,14 @@ describe('AppModulesService (persönliche Modulauswahl, SCRUM-479)', () => {
 
   it('Navigation: nur die gewählten Module fallen weg, Pflichtbereiche nie, leere Gruppen verschwinden', () => {
     const all = new Set(MODULE_IDS);
-    expect(withoutHidden(SIDEBAR_ITEMS, new Set())).toBe(SIDEBAR_ITEMS);
-    expect(withoutHidden(SIDEBAR_ITEMS, all).map((item) => item.path)).toEqual(['/start', '/kader', '/events', '/planung', '/profile', '/aufstellung', '/messplan']);
+    expect(withoutHidden(NAV_ITEMS, new Set())).toBe(NAV_ITEMS);
+    expect(withoutHidden(TAB_ITEMS, all).map((item) => item.path)).toEqual(['/start', '/events', '/kader']);
     const groups = groupsWithoutHidden(MORE_GROUPS, all);
-    expect(groups.map((group) => group.title)).toEqual(['Bereiche', 'Verwaltung']);
-    expect(groups[1]).toEqual(MORE_GROUPS[1]);
+    expect(groups.map((group) => group.title)).toEqual(['Training und Wissen', 'Mannschaft', 'Verwaltung']);
+    expect(groups.slice(0, 2).flatMap((group) => group.items.map((item) => item.path))).toEqual(['/planung', '/aufstellung', '/messplan']);
+    expect(groups[2]).toEqual(MORE_GROUPS[3]);
     expect(groupsWithoutHidden([{ title: 'Nur Wissen', items: [{ path: '/wissen' }] }, { title: 'Rest', items: [{ path: '/kader' }] }], all).map((group) => group.title)).toEqual(['Rest']);
     // Jede Moduladresse gibt es wirklich in der Navigation.
-    for (const { path } of APP_MODULES) if (path) expect(SIDEBAR_ITEMS.some((item) => item.path === path)).toBe(true);
+    for (const { path } of APP_MODULES) if (path) expect(NAV_ITEMS.some((item) => item.path === path)).toBe(true);
   });
 });

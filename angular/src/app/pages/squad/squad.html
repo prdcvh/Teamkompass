@@ -1,5 +1,5 @@
 <section class="page" [attr.data-variant]="mobile() ? 'mobile' : 'desktop'">
-  <tk-page-head heading="Kader" [eyebrow]="trainerArea()">
+  <tk-page-head heading="Kader" [eyebrow]="trainerArea()" search>
     <p class="meta">{{ squad.players().length }} Spieler · {{ teamName() }}</p>
     @if (squad.canEdit()) {
       <button headActions tkButton class="create" variant="primary" type="button" (click)="actions()?.create()"><tk-icon name="plus" /><span>Spieler anlegen</span></button>

@@ -1,0 +1,60 @@
+/* Globale Styles von <app-search-box> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“.
+   Kindkombinator „>“: Auf „Mehr“ steht fremder Inhalt darin. */
+app-search-box {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--tk-space-4);
+}
+
+app-search-box > .muted,
+app-search-box > tk-card :is(h2, p) {
+  margin: 0;
+}
+
+app-search-box > tk-card h2 {
+  font-size: var(--tk-text-lg);
+}
+
+app-search-box > .muted,
+app-search-box > tk-card .muted {
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+}
+
+app-search-box > .search .tk-input {
+  width: 100%;
+}
+
+app-search-box > tk-card .group {
+  display: grid;
+  gap: var(--tk-space-3);
+}
+
+app-search-box > tk-card .hits {
+  display: grid;
+  gap: var(--tk-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+app-search-box > tk-card .hit {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--tk-space-3);
+  min-height: 44px;
+  padding: var(--tk-space-2) var(--tk-space-3);
+  border-radius: var(--tk-radius-md);
+  color: inherit;
+  text-decoration: none;
+}
+
+app-search-box > tk-card .hit:hover,
+app-search-box > tk-card .hit:focus-visible {
+  background: var(--tk-surface-2);
+}
+
+app-search-box > tk-card .empty {
+  color: var(--tk-muted);
+}

@@ -1,5 +1,5 @@
 <section class="page" [attr.data-variant]="mobile() ? 'mobile' : 'desktop'">
-  <tk-page-head heading="Aufstellung" [eyebrow]="trainerArea()" parent="/start">
+  <tk-page-head heading="Aufstellung" [eyebrow]="trainerArea()" parent="/mehr">
     @if (ready()) {
       <p class="meta">
         @if (format() === '11:11' || onPitchCount() === max()) { {{ name() }} · }{{ onPitchCount() }}/{{ max() }} auf dem Feld@if (format() !== '11:11') { ({{ format() }}) } ·
