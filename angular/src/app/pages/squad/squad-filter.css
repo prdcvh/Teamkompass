@@ -1,0 +1,22 @@
+/* Globale Styles von <tk-squad-filter> (SCRUM-325): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-squad-filter section {
+  display: grid;
+  gap: var(--tk-space-1);
+}
+
+tk-squad-filter h3 {
+  margin: 0;
+  font-size: var(--tk-text-md);
+}
+
+tk-squad-filter .confirm-actions {
+  display: flex;
+  gap: var(--tk-space-2);
+  justify-content: flex-end;
+}
+
+@media (max-width: 45em) {
+  tk-squad-filter .confirm-actions > .tk-button {
+    min-height: var(--tk-touch);
+  }
+}

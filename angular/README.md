@@ -83,7 +83,7 @@ core/            fachliche Logik und Dienste, nur Fachordner (keine losen Dateie
                  (Ordner `testing/` gehören nicht zum App-Build, siehe tsconfig.app.json)
 pages/<seite>/   eine Komponente je Seite (Template, Styles, Test daneben); große Seiten haben
                  mehrere Stylesheets (`styleUrls`, Reihenfolge = Kaskade) und mehrere Specs
-shell/           Rahmen: Seitenleiste, Tab-Leiste, Mehr-Menü
+shell/           Rahmen: Seitenleiste, Tab-Leiste
 ui/              wiederverwendbare Basis-Bausteine (Button, Karte, Dialog, …)
 ```
 
@@ -190,7 +190,7 @@ Seiten; Teil 5 (SCRUM-462) hat die CSP umgestellt. Neue Komponenten bekommen **k
    - **Durchgereichte Inhalte** (`<ng-content>`, `<router-outlet>`): `tk-dialog header` träfe auch
      einen `<header>` im Dialog-Inhalt. Dort mit Kindkombinator entlang des Templates eingrenzen:
      `tk-dialog > dialog > .panel > header`.
-   - **Kind-Komponenten**: `tk-more-sheet a` trifft auch Links *in* Kind-Komponenten. Prüfen,
+   - **Kind-Komponenten**: `tk-sidebar a` trifft auch Links *in* Kind-Komponenten. Prüfen,
      ob die Kinder passende Elemente/Klassen haben; sonst `>` nutzen.
    - Wo `>` nicht reicht (Seiten mit vielen Kind-Komponenten, SCRUM-460): das Innere der Kinder
      ohne Spezifitätsänderung ausnehmen, z. B.
@@ -246,7 +246,7 @@ Seiten; Teil 5 (SCRUM-462) hat die CSP umgestellt. Neue Komponenten bekommen **k
 node scripts/style-move.mjs <bereich> angular/src/app/pages/<ordner> [--dry]
 
 # Vorher/Nachher-Bildvergleich (Build -c e2e mit Beispieldaten, Handy 390 px und Desktop 1280 px,
-# hell und dunkel, dazu Dialoge und das „Mehr“-Blatt). Bilder unter angular/dist/style-snapshots/
+# hell und dunkel, dazu Dialoge). Bilder unter angular/dist/style-snapshots/
 # (nicht committen). Vorher-Aufnahme auf dem Stand vor dem Umzug machen (oder mit --dist einen
 # kopierten alten e2e-Build fotografieren).
 node scripts/style-snapshots.mjs shoot vorher
@@ -295,6 +295,9 @@ CSS-Dateien, `tests/responsive.test.mjs` misst die fertigen Seiten.
   aus `<tk-sync-status>` (`ui/sync-status`; `wide` zeigt den ganzen Satz). Der runde „+“-Knopf steht als letztes in der
   Seite in `<tk-fab>` (`ui/fab`). Festes am unteren Rand richtet sich nach `--tk-dock` (`shell.css`), sichere Ränder
   kommen aus `--tk-safe-*`, Höhen aus `100dvh` statt `100vh`.
+- **Menüs (SCRUM-318):** Namen, Gruppen und Reihenfolge stehen einmal in `core/shell/navigation.ts`; `AppMenu`
+  (`core/shell/app-menu.service.ts`) blendet Module und „Verein“ aus und weiß, welcher Eintrag offen ist. Tab-Leiste, Seite
+  „Mehr“ (`/mehr`), Seitenleiste und Suche lesen nur daraus. Hauptbereiche setzen am Seitenkopf `search` (Lupe am Handy).
 - **Flächen:** Hintergrund, Karte (`--tk-shadow-card`), schwebend (`--tk-shadow-float`). Keine Karte in einer Karte:
   Abschnitte mit Trennlinie `--tk-line`. Ränder von Feldern und Knöpfen: `--tk-line-strong` (3:1).
 - **Farben:** Neue Text-/Flächenpaare in `pages/styleguide/contrast.ts` eintragen; der Test rechnet hell und dunkel nach.
@@ -322,7 +325,11 @@ Schalter baut; die Nutzung steht als Beispiel über jeder Klasse.
 | Leere Liste oder Seite | `<tk-empty icon="…">`; ohne `icon` die kleine Zeile |
 | „Gespeichert“, „Gelöscht – Rückgängig“ | `ToastService.show()`, erst nachdem ein Dialog zu ist |
 | Seltene Aktionen | `<tk-menu>` neben der Zeile |
-| Abzeichen, Status, Fortschritt | `<tk-chip>`, `<tk-status>`, `<tk-progress>` |
+| Abzeichen, Status, Fortschritt | `<tk-chip>`, `<tk-status>` (`pill` = farbiges Schild), `<tk-progress>` |
+| Foto-Karte oben auf der Seite (nächster Termin, Kader, Profil) | `<tk-hero>` mit `tkHeroAction` für die eine Hauptaktion und `tkHeroAside` für das Kürzel |
+| Kompakte Kennzahlen | `<tk-stat>` in `<tk-stat-group>` |
+| Verteilung auf Statusgruppen | `<tk-status-bar>`; Rückmeldung, Anwesenheit und Fitness nie in einem Balken mischen |
+| Platzhalter beim Laden | `<tk-skeleton>`; `tk-hero` und `tk-stat` haben `loading` und `error` schon eingebaut |
 
 „Gedrückt“ und „Mit Fokus“ im CSS als `:is(:active, [data-show='pressed'])` und `:is(:focus-visible, [data-show='focus'])`
 schreiben: `data-show` setzt nur der Styleguide (`sgShow`). `tests/ui-checks.mjs` prüft im Browser Tippflächen (44 × 44 px),

@@ -36,10 +36,6 @@ html[data-large-text] tk-info > .trigger {
 }
 
 /* Kacheln und Tasten nebeneinander: weniger je Zeile. */
-html[data-large-text] app-squad .metrics {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
 html[data-large-text] app-event-rating .stepper-nav {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -105,16 +101,20 @@ html[data-large-text] main tk-player-initials {
   min-height: 2.25rem;
 }
 
-/* Namen vollständig zeigen. */
-html[data-large-text] app-squad .who strong {
-  display: block;
+/* Kaderzeile (SCRUM-325): Name und Angaben vollständig, die Zeile darf wachsen. */
+html[data-large-text] app-squad .player-row .facts {
+  flex-wrap: wrap;
 }
 
-html[data-large-text] app-squad .who .meta-part {
-  white-space: normal;
+html[data-large-text] app-squad .player-row .badge-col {
+  min-width: max-content;
 }
 
-html[data-large-text] :is(app-squad .player-card, app-squad .access-card, app-lineup .bench button, app-lineup .pick button) {
+html[data-large-text] tk-swipe-row > .swipe-actions > button {
+  padding: 0;
+}
+
+html[data-large-text] :is(app-lineup .bench button, app-lineup .pick button) {
   column-gap: var(--tk-space-2);
 }
 
@@ -210,7 +210,7 @@ html[data-large-text] tk-player-dialog .segmented {
 }
 
 /* Auswahlfelder brechen nicht um: volle Zeile, wenig Innenabstand; was dann noch zu lang ist, endet mit „…“. */
-html[data-large-text] :is(app-squad, app-events, app-knowledge) .filters,
+html[data-large-text] :is(app-events, app-knowledge) .filters,
 html[data-large-text] app-event-rating .rating-card .field.attendance {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -257,6 +257,7 @@ html[data-large-text] tk-segmented {
 }
 
 html[data-large-text] .tk-row {
+  display: flex;
   flex-wrap: wrap;
   row-gap: var(--tk-space-1);
 }
@@ -273,6 +274,40 @@ html[data-large-text] .tk-row > .value {
   max-width: 100%;
 }
 
+/* „Mehr“: Symbol neben dem Namen statt darüber, ohne Pfeil; so bleibt die Liste kurz und jedes Wort ganz. */
+html[data-large-text] app-more a.tk-row {
+  flex-wrap: nowrap;
+}
+
+html[data-large-text] app-more .tk-row > .lead {
+  min-width: 36px;
+  height: 36px;
+}
+
+html[data-large-text] app-more .tk-row > .lead > tk-icon {
+  width: 24px;
+  height: 24px;
+}
+
+html[data-large-text] app-more .tk-row > .arrow {
+  display: none;
+}
+
 html[data-large-text] .tk-button > .tk-loading {
   flex: none;
+}
+
+/* Hero-Karte (SCRUM-487): schmalere Ränder, damit Wörter im Knopf und im Statusfeld ganz bleiben. */
+html[data-large-text] tk-hero > tk-coach-backdrop > .content {
+  padding: var(--tk-space-2);
+}
+
+html[data-large-text] tk-hero .hero-panel {
+  margin-inline: calc(var(--tk-space-2) * -1);
+  padding-inline: var(--tk-space-2);
+}
+
+html[data-large-text] tk-hero .tk-button {
+  gap: var(--tk-space-1);
+  padding-inline: var(--tk-space-2);
 }

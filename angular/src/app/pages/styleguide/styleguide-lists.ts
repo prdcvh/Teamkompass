@@ -7,6 +7,7 @@ import { ListRow } from '../../ui/list-row/list-row';
 import { Menu, type MenuItem } from '../../ui/menu/menu';
 import { Progress } from '../../ui/progress/progress';
 import { Status } from '../../ui/status/status';
+import { SwipeRow } from '../../ui/swipe-row/swipe-row';
 import { Switch } from '../../ui/switch/switch';
 import { ToastService } from '../../ui/toast/toast.service';
 import { StateDemo } from './state-demo';
@@ -14,7 +15,7 @@ import { StateDemo } from './state-demo';
 /** Styleguide: Listen, Menü, Kurzmeldung, Status und Leerzustand (SCRUM-314). Alle Namen sind erfunden. */
 @Component({
   selector: 'tk-styleguide-lists',
-  imports: [Button, Chip, EmptyState, ListGroup, ListRow, Menu, Progress, StateDemo, Status, Switch],
+  imports: [Button, Chip, EmptyState, ListGroup, ListRow, Menu, Progress, StateDemo, Status, SwipeRow, Switch],
   templateUrl: './styleguide-lists.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -30,6 +31,8 @@ export class StyleguideLists {
     { label: 'Herunterladen', icon: 'download', disabled: true, run: () => undefined },
     { label: 'Löschen', icon: 'trash', danger: true, run: () => this.remove() },
   ];
+
+  protected readonly swipeActions = this.actions.slice(0, 2);
 
   protected readonly retry = () => this.toast.show('Gespeichert');
 

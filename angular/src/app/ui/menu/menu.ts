@@ -87,7 +87,8 @@ export class Menu {
     });
   }
 
-  protected show(event?: Event): void {
+  /** Öffnet das Menü; öffentlich, damit auch langes Drücken auf die Zeile es öffnen kann (`<tk-swipe-row>`). */
+  show(event?: Event): void {
     event?.preventDefault();
     if (this.open()) return;
     this.open.set(true);

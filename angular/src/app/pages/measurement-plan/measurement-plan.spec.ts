@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { SessionService } from '../../core/auth/session.service';
-import { MORE_GROUPS, SIDEBAR_ITEMS } from '../../core/shell/navigation';
+import { MORE_GROUPS } from '../../core/shell/navigation';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
 import { visibleText } from '../../core/testing/visible-text';
 import { MeasurementPlan } from './measurement-plan';
@@ -137,8 +137,7 @@ describe('Messplan (Seite, SCRUM-255)', () => {
     expect(firebase.records.playerRecords.get('p2/measurements')).toBeUndefined();
   });
 
-  it('der Messplan steht in Sidebar und Mehr-Menü', () => {
-    expect(SIDEBAR_ITEMS.map((item) => item.path)).toContain('/messplan');
+  it('der Messplan steht in Seitenleiste und „Mehr“', () => {
     expect(MORE_GROUPS.flatMap((group) => group.items).map((item) => item.path)).toContain('/messplan');
   });
 });

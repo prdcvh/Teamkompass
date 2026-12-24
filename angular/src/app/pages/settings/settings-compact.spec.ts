@@ -33,7 +33,7 @@ describe('Settings: kompakte Darstellung (SCRUM-453)', () => {
       expect(infoText(rule)).toContain('Wenn:');
     }
     const visible = visibleText(section(page, 'hinweise'));
-    expect(visible).toContain('erscheint auf der Startseite ein Hinweis');
+    expect(visible).toContain('erscheint unter „Heute“ ein Hinweis');
     expect(visible).not.toContain('E-Mails dazu');
     expect(infoText(section(page, 'hinweise'))).toContain('E-Mails dazu gibt es noch nicht. Später stehen darin keine Gesundheitsdaten');
     expect(infoText(section(page, 'hinweise'))).toContain('Wer einen Medizin-Zugang hat, sieht');

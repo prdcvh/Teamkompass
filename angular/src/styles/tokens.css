@@ -40,6 +40,17 @@
   --tk-blue-fill: #1f4f72;
   --tk-amber-fill: #b0741a;
 
+  /* Foto-Karten (SCRUM-487), in Hell und Dunkel gleich: Fläche ohne Bild (Verlauf von bg nach bg-2), Feld für farbige Schrift
+     über dem Motiv und die Statustöne darauf (als Schrift, Balken oder gefülltes Schild) */
+  --tk-photo-bg: #10171f;
+  --tk-photo-bg-2: #26333f;
+  --tk-photo-panel: #06090bb3;
+  --tk-photo-green: #6ee7b7;
+  --tk-photo-amber: #ffd98a;
+  --tk-photo-red: #ff9aae;
+  --tk-photo-blue: #a5d0f5;
+  --tk-photo-neutral: #d3d7de;
+
   /* Diagrammfarben (SCRUM-94) */
   --tk-chart-1: #3f6c99;
   --tk-chart-2: #2c8579;

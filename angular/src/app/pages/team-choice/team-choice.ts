@@ -9,7 +9,7 @@ import { CurrentTeam, type TeamChoice as Choice } from '../../core/team/current-
 
 /**
  * Teamauswahl (SCRUM-181): Wer in mehreren Teams ist, wählt hier – nach der Anmeldung oder später über „Team
- * wechseln“ in der Seitenleiste bzw. im Mehr-Menü. Seit SCRUM-182 ohne Neuladen: {@link TeamSwitch} baut das alte
+ * wechseln“ in der Seitenleiste bzw. auf „Mehr“. Seit SCRUM-182 ohne Neuladen: {@link TeamSwitch} baut das alte
  * Team vollständig ab (Rolle, Daten, Seiten) und öffnet das neue mit der Rolle, die das Konto dort hat.
  */
 @Component({

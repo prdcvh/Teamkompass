@@ -65,7 +65,7 @@ describe('Events (Events-Seite)', () => {
       expect(rows[2]).toContain('10.10.2026');
       expect(rows[2]).toContain('vs. SV Nord');
       expect(rows[2]).toContain('3:1');
-      expect(text(q(fixture, '.meta'))).toBe('3 Events');
+      expect(text(q(fixture, '.meta'))).toBe('3 Termine');
       expect(q(fixture, '.sync')?.getAttribute('data-state')).toBe('saved');
     });
 

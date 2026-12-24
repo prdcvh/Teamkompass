@@ -35,7 +35,7 @@ describe('Events (Saison-Auswahl)', () => {
   it('zeigt standardmäßig nur die laufende Saison und lädt ältere auf Knopfdruck nach', async () => {
     const fixture = await render();
     expect(firebase.events.lastFromDate).toMatch(/^\d{4}-07-01$/);
-    expect(text(root(fixture).querySelector('.meta'))).toBe('1 Events');
+    expect(text(root(fixture).querySelector('.meta'))).toBe('1 Termin');
     expect(text(root(fixture).querySelector('.seasons'))).toContain('Ältere Saisons laden');
 
     root(fixture).querySelector<HTMLButtonElement>('.seasons button')!.click();
@@ -44,12 +44,12 @@ describe('Events (Saison-Auswahl)', () => {
       expect(text(root(fixture).querySelector('.seasons'))).toMatch(/^Alle Saisons/);
     });
     expect(firebase.events.lastFromDate).toBeNull();
-    expect(text(root(fixture).querySelector('.meta'))).toBe('2 Events');
+    expect(text(root(fixture).querySelector('.meta'))).toBe('2 Termine');
 
     root(fixture).querySelector<HTMLButtonElement>('.seasons button')!.click();
     await vi.waitFor(() => {
       fixture.detectChanges();
-      expect(text(root(fixture).querySelector('.meta'))).toBe('1 Events');
+      expect(text(root(fixture).querySelector('.meta'))).toBe('1 Termin');
     });
   });
 });

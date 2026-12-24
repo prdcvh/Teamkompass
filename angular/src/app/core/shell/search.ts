@@ -4,8 +4,8 @@
  * Beachtung der Groß-/Kleinschreibung, höchstens 12 Treffer, Reihenfolge Bereiche → Spieler → Events → Gegner.
  */
 import { type TeamEvent } from '../events/event';
-import { SIDEBAR_ITEMS } from './navigation';
-import { type ModuleId, withoutHidden } from '../modules/app-modules';
+import type { NavItem } from './navigation';
+import type { ModuleId } from '../modules/app-modules';
 import { type Opponent } from '../opponents/opponent';
 import type { Player } from '../player/player';
 
@@ -24,10 +24,12 @@ export interface SearchHit {
 }
 
 export interface SearchSource {
+  /** Sichtbare Menüeinträge (`AppMenu.areas`). */
+  readonly areas: readonly NavItem[];
   readonly players: readonly Player[];
   readonly events: readonly TeamEvent[];
   readonly opponents: readonly Opponent[];
-  /** Vom Trainer ausgeblendete Module (SCRUM-479): weder ihr Bereich noch ihre Inhalte erscheinen als Treffer. */
+  /** Vom Trainer ausgeblendete Module (SCRUM-479): auch ihre Inhalte erscheinen nicht als Treffer. */
   readonly hidden?: ReadonlySet<ModuleId>;
 }
 
@@ -36,7 +38,7 @@ export function searchTeam(source: SearchSource, query: string, limit = MAX_SEAR
   const opponents = hidden.has('opponents') ? [] : source.opponents;
   const needle = query.trim().toLowerCase();
   const hits: SearchHit[] = [
-    ...withoutHidden(SIDEBAR_ITEMS, hidden).map<SearchHit>((item) => ({ kind: 'view', id: item.path, label: item.label, meta: 'Bereich', link: [item.path] })),
+    ...source.areas.map<SearchHit>((item) => ({ kind: 'view', id: item.path, label: item.title ?? item.label, meta: 'Bereich', link: [item.path] })),
     ...source.players.map<SearchHit>((player) => ({
       kind: 'player',
       id: player.id,
