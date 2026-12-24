@@ -198,6 +198,9 @@ describe('EventRating (Event bewerten)', () => {
       const fixture = await render();
       pick(q<HTMLSelectElement>(fixture, 'select[aria-label="Anwesenheit: Jonas Keller"]')!, 'absent');
       fixture.detectChanges();
+      // Erst nach der Rückfrage (SCRUM-535).
+      q<HTMLButtonElement>(fixture, 'tk-rating-area tk-attendance-clear-dialog button.danger')!.click();
+      fixture.detectChanges();
       expect(text(qa(fixture, 'tbody tr')[0].querySelector('.grade-total'))).toBe('–');
       await vi.waitFor(() => expect(firebase.ratings.ratings.get('e1')?.get('p1')).toMatchObject({ attendance: 'absent', effort: '', grade: '', minutes: '' }));
     });
