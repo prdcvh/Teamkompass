@@ -213,7 +213,8 @@ describe('Squad (Kader-Seite)', () => {
       const fixture = await render('trainer', true);
       expect(q(fixture, 'h2.group')).toBeNull();
       for (const title of ['Tor', 'Abwehr', 'Mittelfeld', 'Angriff', 'Weitere']) expect(qa(fixture, 'h2').map(text).join('|')).not.toMatch(new RegExp(`^${title} ·|\\|${title} ·`));
-      expect(qa(fixture, '.player-card')).toHaveLength(3);
+      // Drei Karten; die vier Zähler stehen am Handy als 2 × 2 (SCRUM-533).
+      expect([qa(fixture, '.player-card').length, q<HTMLElement>(fixture, '.metrics')!.style.getPropertyValue('--metric-count')]).toEqual([3, '2']);
       expect(text(qa(fixture, '.player-card')[0])).toContain('Jonas Keller');
       expect(text(qa(fixture, '.player-card')[0])).toContain('TW · 14 J.');
       expect(q(fixture, 'table')).toBeNull();
