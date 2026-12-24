@@ -172,9 +172,9 @@ tk-page-head .create > tk-icon {
     grid-template-columns: minmax(0, 1fr) auto;
   }
 
-  /* Mit Meldung („Nicht gespeichert“) wird es eng: Sie bleibt ganz lesbar, der kleine Titel und notfalls „Zurück“ kürzen. */
+  /* Mit Meldung („Nicht gespeichert“) wird es eng: Erst kürzt der kleine Titel, dann bricht die Meldung in zwei Zeilen um. */
   tk-page-head[data-back]:has(.sync > .text) > .head-bar {
-    grid-template-columns: fit-content(45vw) minmax(0, 1fr) max-content;
+    grid-template-columns: fit-content(45vw) minmax(0, 1fr) auto;
   }
 
   /* Durchscheinende Fläche, die unten weich ausläuft statt mit einer Linie zu enden. 82 %: Auch über ganz hellem oder dunklem
@@ -257,7 +257,9 @@ tk-page-head .create > tk-icon {
 
   tk-page-head > .head-bar > .head-tools > tk-sync-status {
     font-size: min(var(--tk-text-sm), 16px);
-    white-space: nowrap;
+    line-height: var(--tk-leading-tight);
+    overflow-wrap: break-word;
+    hyphens: manual;
   }
 
   tk-page-head > .head-bar > .head-tools > .tk-button[data-size='sm'] {
@@ -312,6 +314,13 @@ tk-page-head .create > tk-icon {
     padding: 0;
     color: var(--tk-red-dark);
     background: transparent;
+  }
+}
+
+/* Schmales Handy oder große Schrift: Neben einer Meldung bliebe vom kleinen Titel nur ein Buchstabe. */
+@media (max-width: 22.5em) {
+  tk-page-head:has(.sync > .text) > .head-bar > .head-small {
+    visibility: hidden;
   }
 }
 
