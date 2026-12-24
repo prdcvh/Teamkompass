@@ -297,7 +297,7 @@ describe('Minuten im Belastungsprotokoll: eingetragen oder geschätzt (SCRUM-271
 describe('Herkunft der Anstrengung im Belastungsprotokoll (SCRUM-499)', () => {
   const own = (id: string, exertion: number): [string, SelfReport] => [id, { eventId: id, date: '', exertion, updatedAt: null }];
   const trainerFooter = 'Die Werte beruhen auf Einschätzungen des Trainers und sind keine medizinische Diagnose.';
-  const ownFooter = 'haben der Spieler oder die Eltern nach dem Termin selbst einen Wert angegeben, zählt dieser („eigene Angabe“)';
+  const ownFooter = 'Es zählt die eigene Angabe von Spieler oder Eltern („eigene Angabe“), sonst die Einschätzung des Trainers.';
   const list = () => [item('e1', 1), item('e2', 3), item('e3', 5, 'absent'), item('alt', 40)];
   const merged = (...reports: [string, SelfReport][]) => withSelfExertion(list(), new Map(reports));
   const header = (html: string) => /<th>(Anstrengung[^]*?)<\/th><th>Belastung/.exec(html.slice(html.indexOf('Termine im Zeitraum</h2>')))![1];

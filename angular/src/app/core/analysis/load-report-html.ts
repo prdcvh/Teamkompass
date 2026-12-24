@@ -83,7 +83,7 @@ export function exertionSourceNote(selfExertion: boolean, withExtras: boolean): 
   if (!selfExertion) {
     return `${withExtras ? 'Bei den Terminen dieses Teams beruhen die Werte' : 'Die Werte beruhen'} auf Einschätzungen des Trainers und sind keine medizinische Diagnose.`;
   }
-  return 'Anstrengung bei Terminen dieses Teams: Einschätzung des Trainers; haben der Spieler oder die Eltern nach dem Termin selbst einen Wert angegeben, zählt dieser („eigene Angabe“). Alle Werte sind Einschätzungen und keine medizinische Diagnose.';
+  return 'Anstrengung bei Terminen dieses Teams: Es zählt die eigene Angabe von Spieler oder Eltern („eigene Angabe“), sonst die Einschätzung des Trainers. Die Werte sind keine medizinische Diagnose.';
 }
 
 export function loadReportHtml(report: LoadReport, logoUrl = ''): string {
