@@ -3,6 +3,11 @@ import { CurrentTeam } from '../team/current-team.service';
 import { FirebaseConnection } from './firebase-connection';
 import type { RawDoc } from './types';
 
+export interface ResponseRead {
+  readonly data: Readonly<Record<string, unknown>> | null;
+  readonly confirmed: boolean;
+}
+
 /**
  * Zu- und Absagen (SCRUM-205, Datenablage wie SCRUM-175): `teams/{teamId}/events/{eventId}/responses/{playerId}`.
  * Der Trainer liest je Event die ganze Unterkollektion, Spieler und Eltern nur das eigene Dokument (gezielter Get –
@@ -41,13 +46,17 @@ export class RsvpApi {
     );
   }
 
-  /** Einmaliges Lesen der Rückmeldung eines Spielers zu einem Event (nur Trainer, SCRUM-248); null = keine. */
-  async readResponse(eventId: string, playerId: string): Promise<Readonly<Record<string, unknown>> | null> {
+  /**
+   * Einmaliges Lesen der Rückmeldung eines Spielers zu einem Event (nur Trainer, SCRUM-248); `data` null = keine.
+   * `confirmed` = die Antwort kam vom Server (SCRUM-525). Ohne Verbindung liefert Firestore ein gespeichertes Dokument
+   * aus dem Zwischenspeicher (`confirmed` false) und wirft `unavailable`, wenn dort keins liegt.
+   */
+  async readResponse(eventId: string, playerId: string): Promise<ResponseRead> {
     const teamId = this.team.id(); // beim Aufruf, nicht erst nach dem Warten (SCRUM-523)
     const { db } = await this.connection.get();
     const { doc, getDoc } = await import('firebase/firestore');
     const snapshot = await getDoc(doc(db, 'teams', teamId, 'events', eventId, 'responses', playerId));
-    return snapshot.exists() ? snapshot.data() : null;
+    return { data: snapshot.exists() ? snapshot.data() : null, confirmed: !snapshot.metadata.fromCache };
   }
 
   /**

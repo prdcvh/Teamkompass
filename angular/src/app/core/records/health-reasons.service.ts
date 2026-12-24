@@ -1,4 +1,4 @@
-import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { SessionScope } from '../auth/session-scope.service';
 import { SessionService } from '../auth/session.service';
 import type { TeamEvent } from '../events/event';
@@ -50,7 +50,12 @@ export class HealthReasonsService {
 
   /** Spieler, für den die Absagen gelesen wurden bzw. werden. */
   private readonly playerId = signal<string | null>(null);
-  readonly responseState = signal<'idle' | 'loading' | 'ready' | 'error'>('idle');
+  readonly responseState = signal<'idle' | 'loading' | 'ready'>('idle');
+  /** Events, deren Absage der Server beantwortet hat bzw. für die ein Lesen begonnen wurde (SCRUM-525). */
+  private readonly checked = signal<ReadonlySet<string>>(new Set());
+  private readonly requested = new Set<string>();
+  /** Mindestens eine Absage ließ sich nicht vom Server lesen. */
+  readonly responsesFailed = signal(false);
   readonly responses = signal<readonly ResponseReason[]>([]);
   private generation = 0;
   /** `stamp()` beim Lesen: Die Absagen gelten nur für dieses Team und Konto (SCRUM-523). */
@@ -62,9 +67,26 @@ export class HealthReasonsService {
       if (this.session.role() !== null) return;
       this.generation += 1;
       this.playerId.set(null);
-      this.responses.set([]);
+      this.reset();
       this.responseState.set('idle');
     });
+    // Termine, die der Server erst nach dem Lesen nachliefert, werden ebenfalls geprüft (SCRUM-525).
+    effect(() => {
+      const events = this.events.events();
+      const playerId = this.playerId();
+      if (playerId === null || this.responseState() !== 'ready') return;
+      untracked(() => {
+        const added = events.filter((event) => !this.requested.has(event.id));
+        if (added.length > 0 && this.scope.isCurrent(this.loadedFor)) void this.read(playerId, added);
+      });
+    });
+  }
+
+  private reset(): void {
+    this.responses.set([]);
+    this.checked.set(new Set());
+    this.requested.clear();
+    this.responsesFailed.set(false);
   }
 
   /** Bewertungen des im Profil geladenen Spielers mit einem erkannten Grund im Kommentar (neueste zuerst). */
@@ -89,41 +111,67 @@ export class HealthReasonsService {
   /** false = ohne Antwort des Servers: Es können Notizen fehlen. */
   readonly privateNotesConfirmed = computed(() => this.profile.playerId() === this.playerId() && this.profile.privateNotesConfirmed());
 
+  /**
+   * Hat der Server alles bestätigt, woraus „keine Gründe gespeichert“ besteht – Terminliste, Bewertungen, interne
+   * Notizen und Absagen (SCRUM-525)? Sonst kann ein Eintrag fehlen.
+   */
+  readonly confirmed = computed(
+    () => this.events.confirmed() && this.profileConfirmed() && this.events.events().every((event) => this.checked().has(event.id)),
+  );
+  private readonly profileConfirmed = computed(() => this.privateNotesConfirmed() && this.profile.ratingsConfirmed());
+
   readonly ready = computed(() => !this.profile.loading() && this.responseState() !== 'loading' && this.responseState() !== 'idle');
 
   /** Liest die Absagen mit Grund des Spielers über alle Termine (einmal je Spieler; `force` liest neu). */
   async load(playerId: string, force = false): Promise<void> {
     if (this.session.role() !== 'trainer') return;
     const startedAt = this.scope.stamp();
-    if (!force && this.loadedFor === startedAt && this.playerId() === playerId && this.responseState() !== 'error') return;
+    if (!force && this.loadedFor === startedAt && this.playerId() === playerId) return;
     const generation = ++this.generation;
     const current = () => generation === this.generation && this.scope.isCurrent(startedAt);
     this.loadedFor = startedAt;
     this.playerId.set(playerId);
-    this.responses.set([]);
+    this.reset();
     this.responseState.set('loading');
-    try {
-      const events = await this.events.whenLoaded();
-      if (!current()) return;
-      const found = await Promise.all(
-        events.map(async (event) => {
-          const response = responseFromDoc(await this.rsvpApi.readResponse(event.id, playerId));
-          return response?.status === 'no' && response.reason.trim() ? { event, reason: response.reason } : null;
-        }),
-      );
-      if (!current()) return;
-      this.responses.set(found.filter((entry): entry is ResponseReason => entry !== null).sort((a, b) => b.event.date.localeCompare(a.event.date)));
-      this.responseState.set('ready');
-    } catch (error) {
-      if (!current()) return;
-      console.error(error);
-      this.responseState.set('error');
-    }
+    const events = await this.events.whenLoaded();
+    if (!current()) return;
+    await this.read(playerId, events);
+    if (current()) this.responseState.set('ready');
   }
 
-  /** Liest die Bewertungen und Trainer-Dokumente neu (SCRUM-542). */
-  retryPrivateNotes(): void {
-    this.profile.retry();
+  /** Jede Absage für sich: Scheitert eine (ohne Internet, abgelehnt), bleiben die gefundenen sichtbar. */
+  private async read(playerId: string, events: readonly TeamEvent[]): Promise<void> {
+    const generation = this.generation;
+    const startedAt = this.loadedFor;
+    const current = () => generation === this.generation && this.scope.isCurrent(startedAt);
+    events.forEach((event) => this.requested.add(event.id));
+    let failure: unknown;
+    const found = await Promise.all(
+      events.map(async (event) => {
+        try {
+          const { data, confirmed } = await this.rsvpApi.readResponse(event.id, playerId);
+          return { event, response: responseFromDoc(data), confirmed };
+        } catch (error) {
+          failure = error;
+          return { event, response: null, confirmed: false };
+        }
+      }),
+    );
+    if (!current()) return;
+    if (failure !== undefined) {
+      console.error(failure);
+      this.responsesFailed.set(true);
+    }
+    this.checked.update((set) => new Set([...set, ...found.filter((entry) => entry.confirmed).map((entry) => entry.event.id)]));
+    const reasons = found.flatMap(({ event, response }) => (response?.status === 'no' && response.reason.trim() ? [{ event, reason: response.reason }] : []));
+    this.responses.update((list) => [...list, ...reasons].sort((a, b) => b.event.date.localeCompare(a.event.date)));
+  }
+
+  /** „Erneut versuchen“: liest die Absagen neu und, falls unbestätigt, auch Bewertungen und Notizen. */
+  retry(playerId: string): void {
+    const profileMissing = !this.profileConfirmed();
+    void this.load(playerId, true);
+    if (profileMissing) this.profile.retry();
   }
 
   /** Leert genau diesen Kommentar, nur nach Rückfrage und nur, solange dort noch `note` steht (SCRUM-536). */

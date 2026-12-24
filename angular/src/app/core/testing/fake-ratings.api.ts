@@ -286,6 +286,8 @@ export class FakeRatingsApi implements Pick<RatingsApi, keyof RatingsApi> {
   // --- Bewertung eines einzelnen Spielers je Event (Profil) ---
   ratingDocWatchers = 0;
   watchRatingDocError: unknown = null;
+  /** Antwort nur aus dem Zwischenspeicher (ohne Internet). */
+  ratingDocFromCache = false;
   private ratingDocListeners = new Map<string, { onData: (data: Readonly<Record<string, unknown>> | null, meta: SnapshotMeta) => void; onError: (error: unknown) => void }>();
 
   async watchRatingDoc(
@@ -299,7 +301,7 @@ export class FakeRatingsApi implements Pick<RatingsApi, keyof RatingsApi> {
     this.ratingDocWatchers += 1;
     const key = `${eventId}:${playerId}`;
     this.ratingDocListeners.set(key, { onData, onError });
-    onData(this.ratings.get(eventId)?.get(playerId) ?? null, { fromCache: false, hasPendingWrites: false });
+    onData(this.ratings.get(eventId)?.get(playerId) ?? null, { fromCache: this.ratingDocFromCache, hasPendingWrites: false });
     return () => {
       this.ratingDocWatchers -= 1;
       this.ratingDocListeners.delete(key);
