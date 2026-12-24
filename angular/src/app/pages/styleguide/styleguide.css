@@ -50,3 +50,11 @@ app-styleguide .muted {
 app-styleguide .framed {
   margin-top: var(--tk-space-4);
 }
+
+app-styleguide .motif-label {
+  margin: 0 0 var(--tk-space-2);
+  font-size: var(--tk-text-xs);
+  font-weight: 700;
+  letter-spacing: var(--tk-track-eyebrow);
+  text-transform: uppercase;
+}
