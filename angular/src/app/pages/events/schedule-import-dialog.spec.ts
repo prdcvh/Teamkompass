@@ -91,6 +91,20 @@ describe('Spielplan-Import (SCRUM-189)', () => {
     expect(firebase.calls.some((call) => call.startsWith('saveEventsBatch'))).toBe(false);
   });
 
+  it('SCRUM-521: abgebrochene Dateiauswahl lässt Fenster und Vorschau stehen', async () => {
+    const fixture = await render();
+    await chooseFile(fixture, `${header}\n07.03.2099;11:00;Heim;SV Nord;Platz\n`);
+    const input = root(fixture).querySelector<HTMLInputElement>('tk-schedule-import-dialog input[type="file"]')!;
+    input.dispatchEvent(new Event('cancel', { bubbles: true }));
+    // Manche Browser leeren das Feld und melden „change“ ohne Datei.
+    Object.defineProperty(input, 'files', { configurable: true, value: [] });
+    input.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(root(fixture).querySelector('tk-schedule-import-dialog [data-testid="import-summary"]')).not.toBeNull();
+    expect(rowsOf(fixture)).toHaveLength(1);
+    expect(createButton(fixture).disabled).toBe(false);
+  });
+
   it('legt die neuen Spiele in einem Schritt an und überspringt Dubletten', async () => {
     const fixture = await render();
     await chooseFile(fixture, `\ufeff${header}\r\n07.03.2099;11:00;Heim;SV Nord;Platz\r\n14.03.2099;11:00;Gast;"FC ""Süd""";Sportplatz\r\n21.03.2099;;;<b>TSV</b>;\r\n`);

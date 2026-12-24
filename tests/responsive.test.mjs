@@ -20,6 +20,7 @@ import { checkSquadList } from './squad-checks.mjs';
 import { checkKeyboard, checkSquadMetrics, checkTouchTargets } from './ui-checks.mjs';
 import { checkCoachCards, checkCoachContrast } from './coach-checks.mjs';
 import { checkAttendance } from './attendance-checks.mjs';
+import { checkFileCancel } from './file-dialog-checks.mjs';
 import { checkCoachFocus, checkCoachImages, checkCoachViews, checkCoachWays } from './coach-views-checks.mjs';
 
 const root = resolve(fileURLToPath(import.meta.url), '..', '..');
@@ -924,6 +925,8 @@ test('Blatt von unten: ziehen, umkehren, Rückfrage, Tastatur, Fokus; Desktop bl
       ['Handy', phone, checkPhoneSheet],
       ['Handy, Bewegung reduziert', { ...phone, reducedMotion: 'reduce' }, checkReducedMotion],
       ['Desktop', { viewport: { width: 1365, height: 900 } }, checkDesktopDialog],
+      ['Handy, Dateiauswahl (SCRUM-521)', phone, checkFileCancel],
+      ['Desktop, Dateiauswahl (SCRUM-521)', { viewport: { width: 1365, height: 900 } }, checkFileCancel],
     ];
     for (const [name, options, run] of runs) {
       const context = await browser.newContext({ ...options, serviceWorkers: 'block' });
