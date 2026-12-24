@@ -1,8 +1,8 @@
 <section class="page" [attr.data-variant]="mobile() ? 'mobile' : 'desktop'">
   <tk-page-head heading="Kader" [eyebrow]="trainerArea()">
-    <p class="meta">{{ squad.players().length }} Spieler</p>
-    @if (squad.canEdit() && !mobile()) {
-      <button headActions tkButton variant="primary" type="button" (click)="openNew()">Spieler anlegen</button>
+    <p class="meta">{{ squad.players().length }} Spieler · {{ teamName() }}</p>
+    @if (squad.canEdit()) {
+      <button headActions tkButton class="create" variant="primary" type="button" (click)="actions()?.create()"><tk-icon name="plus" /><span>Spieler anlegen</span></button>
     }
   </tk-page-head>
 
@@ -14,60 +14,29 @@
   } @else if (squad.load() !== 'ready') {
     <p class="muted" role="status">Kader wird geladen …</p>
   } @else {
-    <section class="metrics" aria-label="Verfügbarkeit" [style.--metric-count]="metricColumns()">
-      @for (metric of metrics(); track metric.status) {
-        <div><span class="count">{{ metric.count }}</span><span class="label"><span class="dot" [attr.data-tone]="metric.tone"></span>{{ metric.status }}</span></div>
-      }
-    </section>
+    @if (squad.players().length > 0) {
+      <tk-hero eyebrow="Verfügbarkeit" meta="Heute" [heading]="fitCount()" unit="fit" [motif]="motif" size="compact">
+        <!-- Jede Gruppe ist zugleich Filter; nochmals antippen hebt ihn auf. -->
+        <tk-status-bar tkHeroAction class="hero-panel" label="Nach Status filtern" selectable [groups]="groups()" [selected]="status()" (selectedChange)="status.set($event ?? 'all')" />
+      </tk-hero>
 
-    <div class="filters">
-      <label class="search">
-        <span class="tk-sr-only">Spieler suchen</span>
-        <input
-          class="tk-input"
-          type="search"
-          placeholder="Name, Position, Status"
-          [value]="query()"
-          (input)="query.set(valueOf($event))"
-        />
-      </label>
-      <label>
-        <span class="tk-sr-only">Position filtern</span>
-        <select class="tk-input" [value]="position()" (change)="position.set(valueOf($event))">
-          <option value="all" [selected]="position() === 'all'">Alle Positionen</option>
-          @for (option of positionFilterOptions(); track option) {
-            <option [value]="option" [selected]="position() === option">{{ option }}</option>
-          }
-        </select>
-      </label>
-      <label>
-        <span class="tk-sr-only">Status filtern</span>
-        <select class="tk-input" [value]="status()" (change)="status.set(valueOf($event))">
-          <option value="all" [selected]="status() === 'all'">Alle Status</option>
-          @for (option of statusOptions; track option) {
-            <option [value]="option" [selected]="status() === option">{{ option }}</option>
-          }
-        </select>
-      </label>
-      <label>
-        <span class="tk-sr-only">Sortieren nach</span>
-        <select class="tk-input" [value]="sort()" (change)="sort.set($any(valueOf($event)))">
-          @for (option of sortOptions; track option.key) {
-            <option [value]="option.key" [selected]="sort() === option.key">{{ option.label }}</option>
-          }
-        </select>
-      </label>
-      @if (squad.canWrite() && !mobile()) {
-        <a tkButton routerLink="/zugaenge">Zugänge verwalten</a>
-      }
-    </div>
+      <div class="tools">
+        <label class="search">
+          <span class="tk-sr-only">Spieler suchen</span>
+          <input class="tk-input" type="search" placeholder="Name, Position, Status" [value]="query()" (input)="query.set(valueOf($event))" />
+        </label>
+        <button #filterButton tkButton size="icon" type="button" class="filter-button" [attr.aria-label]="'Filtern und sortieren' + (inSheet() ? ', ' + inSheet() + ' aktiv' : '')" (click)="filterOpen.set(true)">
+          <tk-icon name="filter" />
+          @if (inSheet()) {<span class="badge">{{ inSheet() }}</span>}
+        </button>
+      </div>
 
-    @if (squad.canWrite() && mobile()) {
-      <a class="access-card" routerLink="/zugaenge">
-        <tk-icon name="key" />
-        <span><strong>Spieler-Zugänge verwalten</strong><small>Einladungscodes für Spieler und Eltern</small></span>
-        <tk-icon name="chevron-right" />
-      </a>
+      <div class="active" role="group" aria-label="Aktive Filter" [hidden]="active().length === 0">
+        @for (filter of active(); track filter.label) {
+          <button type="button" [attr.aria-label]="'Entfernen: ' + filter.label" (click)="remove(filter)"><span class="pill">{{ filter.label }}<tk-icon name="close" /></span></button>
+        }
+      </div>
+      <p class="tk-sr-only" role="status">{{ filtering() ? visible().length + ' von ' + squad.players().length + ' Spielern' : '' }}</p>
     }
 
     @if (visible().length === 0) {
@@ -76,7 +45,7 @@
           @if (squad.players().length === 0) {
             <p>Noch keine Spieler im Kader.</p>
             @if (squad.canWrite()) {
-              <button tkButton variant="primary" type="button" (click)="openNew()">Spieler anlegen</button>
+              <button tkButton variant="primary" type="button" (click)="actions()?.create()">Spieler anlegen</button>
             }
           } @else {
             <p>Kein Spieler passt zu den Filtern.</p>
@@ -89,20 +58,23 @@
         <ul class="cards">
           @for (player of visible(); track player.id) {
             <li>
-              <a class="player-card" [routerLink]="['/profile', player.id]" [attr.aria-label]="'Spielerprofil öffnen: ' + player.name">
-                <span class="badge-col">
-                  <tk-player-initials [name]="player.name" />
-                  <span class="number">{{ player.number }}</span>
-                </span>
-                <span class="who">
-                  <strong>{{ player.name }}</strong>
-                  <small><span class="meta-part">{{ positionText(player) }}</span> · <span class="meta-part">{{ age(player) }} J.</span>@if (injuryNote(player); as note) { · <span class="meta-part">{{ note }}</span>}</small>
-                  <tk-status [label]="statusOf(player)" />
-                </span>
-              </a>
-              @if (squad.canWrite()) {
-                <button type="button" class="edit-btn" (click)="openEdit(player)" [attr.aria-label]="'Bearbeiten: ' + player.name"><tk-icon name="edit" /></button>
-              }
+              <tk-swipe-row [label]="'Aktionen für ' + player.name" [actions]="rowActions().get(player.id) ?? noActions">
+                <a tkRow class="player-row" [routerLink]="['/profile', player.id]">
+                  <span tkRowLead class="badge-col">
+                    <tk-player-initials [name]="player.name" />
+                    <span class="number">{{ player.number }}</span>
+                  </span>
+                  {{ player.name }}
+                  <span tkRowNote class="facts">
+                    <span class="positions">{{ positionText(player) }}</span>
+                    <span class="age">{{ age(player) }} J.</span>
+                    @if (injuryNote(player, true); as note) {
+                      <span class="until">{{ note }}</span>
+                    }
+                  </span>
+                  <tk-status pill [label]="statusOf(player)" />
+                </a>
+              </tk-swipe-row>
             </li>
           }
         </ul>
@@ -144,8 +116,8 @@
                   @if (squad.canWrite()) {
                     <td>
                       <div class="actions">
-                        <button tkButton size="sm" type="button" (click)="openEdit(player)" [attr.aria-label]="'Bearbeiten: ' + player.name">Bearbeiten</button>
-                        <button tkButton size="sm" type="button" class="danger" (click)="askDelete(player)" [attr.aria-label]="'Löschen: ' + player.name">Löschen</button>
+                        <button tkButton size="sm" type="button" (click)="actions()?.edit(player)" [attr.aria-label]="'Bearbeiten: ' + player.name">Bearbeiten</button>
+                        <button tkButton size="sm" type="button" class="danger" (click)="actions()?.askDelete(player)" [attr.aria-label]="'Löschen: ' + player.name">Löschen</button>
                       </div>
                     </td>
                   }
@@ -157,26 +129,9 @@
       </tk-card>
     }
   }
-
-  @if (squad.canEdit() && mobile()) {
-    <tk-fab><button type="button" class="fab" aria-label="Spieler anlegen" (click)="openNew()"><tk-icon name="plus" /></button></tk-fab>
-  }
 </section>
 
 @if (squad.canWrite()) {
-  <tk-player-dialog [open]="dialogOpen()" [player]="editing()" (closed)="closeDialog()" (deleteRequested)="askDelete($event)" />
-
-  <tk-dialog [open]="deleting() !== null" title="Spieler löschen?" (closed)="cancelDelete()">
-    <p>
-      „{{ deleting()?.name }}“ wird mit allen Bewertungen, Förderplänen, Abwesenheiten und Messwerten gelöscht. Das lässt sich nicht
-      rückgängig machen.
-    </p>
-    @if (deleteFailed()) {
-      <p class="error" role="alert">Löschen fehlgeschlagen. Bitte Verbindung prüfen und erneut versuchen.</p>
-    }
-    <div class="confirm-actions">
-      <button tkButton type="button" (click)="cancelDelete()">Abbrechen</button>
-      <button tkButton type="button" variant="primary" [disabled]="deleteBusy()" (click)="confirmDelete()">{{ deleteBusy() ? 'Löscht …' : 'Endgültig löschen' }}</button>
-    </div>
-  </tk-dialog>
+  <tk-player-actions />
 }
+<tk-squad-filter [open]="filterOpen()" (closed)="filterOpen.set(false)" />

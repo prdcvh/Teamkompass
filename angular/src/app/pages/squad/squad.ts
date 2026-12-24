@@ -1,54 +1,48 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, OnInit, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ListFilters } from '../../core/shell/list-filters';
 import { LayoutService, injectNarrowViewport } from '../../core/shell/layout.service';
-import { ageFromBirthdate, formatDate } from '../../core/shared/dates';
-import { CONSENT_LABELS, type Player, STANDARD_POSITIONS, positionText } from '../../core/player/player';
+import { CoachMotifService } from '../../core/motif/coach-motif.service';
+import { ageFromBirthdate, formatDate, todayIso } from '../../core/shared/dates';
+import { CONSENT_LABELS, type Player, positionText } from '../../core/player/player';
 import { SORT_OPTIONS, SQUAD_STATUSES, type StatusOf, filterPlayers, sortPlayers, statusCounts } from '../../core/player/squad-list';
 import { SquadService } from '../../core/player/squad.service';
 import { activeAbsenceOn } from '../../core/records/absence';
-import { type EffectiveStatus, effectiveStatus } from '../../core/records/availability';
+import { effectiveStatus } from '../../core/records/availability';
 import { SquadAbsencesService } from '../../core/records/squad-absences.service';
-import { todayIso } from '../../core/shared/dates';
 import { CurrentTeam } from '../../core/team/current-team.service';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
-import { Dialog } from '../../ui/dialog/dialog';
+import { Hero } from '../../ui/hero/hero';
 import { Icon } from '../../ui/icon/icon';
-import { Status } from '../../ui/status/status';
-import { PlayerDialog } from './player-dialog';
+import { ListRow } from '../../ui/list-row/list-row';
+import type { MenuItem } from '../../ui/menu/menu';
 import { PageHead } from '../../ui/page-head/page-head';
-import { Fab } from '../../ui/fab/fab';
 import { PlayerInitials } from '../../ui/player-initials/player-initials';
+import { StatusBar } from '../../ui/status-bar/status-bar';
+import { Status, toneForStatus } from '../../ui/status/status';
+import { SwipeRow } from '../../ui/swipe-row/swipe-row';
+import { PlayerActions } from './player-actions';
+import { SquadFilter } from './squad-filter';
 
-const METRIC_TONES: Readonly<Record<EffectiveStatus, string>> = {
-  Fit: 'green',
-  Angeschlagen: 'amber',
-  Verletzt: 'red',
-  Abwesend: 'neutral',
-  Gesperrt: 'neutral',
-  Pause: 'neutral',
-};
-
-/** Kader (Figma: 03 Kader Desktop = Tabelle, 03 Kader Handy = Karten nach Mannschaftsteil). */
+/** Kader: am Computer Tabelle, am Handy Zeilen; die Zeile öffnet das Profil, Aktionen per Wischen oder Menü (SCRUM-325). */
 @Component({
   selector: 'app-squad',
-  imports: [PlayerInitials, RouterLink, Button, Card, Dialog, Icon, Status, PlayerDialog, PageHead, Fab],
+  imports: [PlayerInitials, RouterLink, Button, Card, Icon, Status, StatusBar, Hero, ListRow, SwipeRow, PlayerActions, SquadFilter, PageHead],
   templateUrl: './squad.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Squad implements OnInit {
-  protected readonly trainerArea = inject(CurrentTeam).trainerArea;
+  private readonly team = inject(CurrentTeam);
+  protected readonly trainerArea = this.team.trainerArea;
+  protected readonly teamName = computed(() => this.team.label() || this.team.name());
   protected readonly squad = inject(SquadService);
   private readonly absences = inject(SquadAbsencesService);
   protected readonly mobile = inject(LayoutService).isMobile;
   private readonly narrow = injectNarrowViewport();
-  /** Kartenliste statt Tabelle: auf dem Handy und überall, wo die Tabelle nicht neben das Seitenmenü passt (SCRUM-134). */
+  /** Zeilen statt Tabelle: auf dem Handy und überall, wo die Tabelle nicht neben das Seitenmenü passt (SCRUM-134). */
   protected readonly cards = computed(() => this.mobile() || this.narrow());
-
-  protected readonly positionOptions = STANDARD_POSITIONS;
-  protected readonly statusOptions = SQUAD_STATUSES;
-  protected readonly sortOptions = SORT_OPTIONS;
+  protected readonly motif = inject(CoachMotifService).motif('kader-verfuegbarkeit', { squad: true });
 
   // Suche/Filter/Sortierung liegen im ListFilters-Dienst und überstehen den Seitenwechsel (SCRUM-310).
   private readonly filters = inject(ListFilters);
@@ -56,12 +50,10 @@ export class Squad implements OnInit {
   protected readonly position = this.filters.squadPosition;
   protected readonly status = this.filters.squadStatus;
   protected readonly sort = this.filters.squadSort;
+  protected readonly filterOpen = signal(false);
 
-  /** Dialog-Zustand: `editing` = null und `dialogOpen` = true bedeutet „neuer Spieler“. */
-  protected readonly dialogOpen = signal(false);
-  protected readonly editing = signal<Player | null>(null);
-  protected readonly deleting = signal<Player | null>(null);
-  protected readonly deleteFailed = signal(false);
+  protected readonly actions = viewChild(PlayerActions);
+  private readonly filterButton = viewChild<unknown, ElementRef<HTMLElement>>('filterButton', { read: ElementRef });
 
   private readonly today = todayIso();
   /** Wirksamer Status je Spieler: eine heute laufende Abwesenheit überlagert den gespeicherten Status (SCRUM-164). */
@@ -74,27 +66,27 @@ export class Squad implements OnInit {
   protected readonly visible = computed(() =>
     sortPlayers(filterPlayers(this.squad.players(), { query: this.query(), position: this.position(), status: this.status() }, this.statusOf), this.sort(), this.statusOf),
   );
-  protected readonly counts = computed(() => statusCounts(this.squad.players(), this.statusOf));
-  /** Zähler: die vier festen immer, „Abwesend“ und „Gesperrt“ nur, wenn es solche Spieler gibt. */
-  protected readonly metrics = computed(() => {
-    const counts = this.counts();
-    const always: readonly EffectiveStatus[] = ['Fit', 'Angeschlagen', 'Verletzt', 'Pause'];
-    return SQUAD_STATUSES.filter((status) => always.includes(status) || counts[status] > 0).map((status) => ({ status, count: counts[status], tone: METRIC_TONES[status] }));
-  });
-  /** Spalten der Zähler: schmal (Handy/Karten) bei mehr als vier Zählern zwei Reihen à drei; vier passen am Handy nur als 2 × 2 (SCRUM-533). */
-  protected readonly metricColumns = computed(() => {
-    const count = this.metrics().length;
-    if (this.mobile() && count === 4) return 2;
-    return this.cards() && count > 4 ? 3 : count;
-  });
-  /** Positionen aus den Spielerdaten (auch eigene), damit sich jede vorhandene Position filtern lässt. */
-  protected readonly positionFilterOptions = computed(() => {
-    const own = this.squad.players().flatMap((player) => player.positions);
-    const selected = this.position() === 'all' ? [] : [this.position()]; // bleibt wählbar, auch wenn der letzte Spieler gelöscht wurde
-    return [...new Set([...STANDARD_POSITIONS, ...own, ...selected])];
-  });
-  protected readonly deleteBusy = signal(false);
+  private readonly counts = computed(() => statusCounts(this.squad.players(), this.statusOf));
+  protected readonly fitCount = computed(() => `${this.counts().Fit} / ${this.squad.players().length}`);
+  /** Alle vorkommenden Status als Filter; der gewählte bleibt abwählbar, auch wenn ihn inzwischen niemand mehr hat. */
+  protected readonly groups = computed(() =>
+    SQUAD_STATUSES.filter((status) => this.counts()[status] > 0 || status === this.status()).map((status) => ({ label: status, value: this.counts()[status], tone: toneForStatus(status) })),
+  );
   protected readonly filtering = computed(() => this.query().trim() !== '' || this.position() !== 'all' || this.status() !== 'all');
+  /** Aktive Filter und eine abweichende Sortierung; jede einzeln entfernbar. */
+  protected readonly active = computed(() => [
+    ...(this.status() === 'all' ? [] : [{ label: this.status(), clear: () => this.status.set('all') }]),
+    ...(this.position() === 'all' ? [] : [{ label: `Position ${this.position()}`, clear: () => this.position.set('all') }]),
+    ...(this.sort() === 'number' ? [] : [{ label: `Sortiert: ${SORT_OPTIONS.find((option) => option.key === this.sort())?.label}`, clear: () => this.sort.set('number') }]),
+  ]);
+  /** Was im Blatt eingestellt ist, für die Zahl am Filter-Symbol. */
+  protected readonly inSheet = computed(() => Number(this.position() !== 'all') + Number(this.sort() !== 'number'));
+
+  protected readonly rowActions = computed<ReadonlyMap<string, readonly MenuItem[]>>(() => {
+    const actions = this.actions();
+    return new Map(actions ? this.visible().map((player) => [player.id, actions.itemsFor(player, this.statusOf(player))]) : []);
+  });
+  protected readonly noActions: readonly MenuItem[] = [];
 
   /** Einstieg nach der Registrierung (SCRUM-181): /kader?neu=1 öffnet direkt „Spieler anlegen“, sobald der Kader geladen ist. */
   private readonly openOnLoad = inject(ActivatedRoute).snapshot.queryParamMap.get('neu') === '1';
@@ -102,9 +94,10 @@ export class Squad implements OnInit {
 
   constructor() {
     effect(() => {
-      if (!this.openOnLoad || this.openedOnLoad || !this.squad.canEdit()) return;
+      const actions = this.actions();
+      if (!this.openOnLoad || this.openedOnLoad || !actions || !this.squad.canEdit()) return;
       this.openedOnLoad = true;
-      untracked(() => this.openNew());
+      untracked(() => actions.create());
     });
   }
 
@@ -124,55 +117,27 @@ export class Squad implements OnInit {
     return CONSENT_LABELS[player.consentStatus];
   }
 
-  /** „bis 01.12.2026“ bei laufender Abwesenheit (oder „Ende offen“) und bei verletzten Spielern mit Datum. */
-  protected injuryNote(player: Player): string {
+  /** „bis 01.12.2026“ bei laufender Abwesenheit (oder „Ende offen“) und bei verletzten Spielern mit Datum; `short`: „bis 01.12.“ für die schmale Zeile. */
+  protected injuryNote(player: Player, short = false): string {
     const absence = activeAbsenceOn(this.absences.byPlayer().get(player.id) ?? [], this.today);
-    if (absence) return absence.to ? `bis ${formatDate(absence.to)}` : 'Ende offen';
-    return player.status === 'Verletzt' && player.injuryUntil ? `bis ${formatDate(player.injuryUntil)}` : '';
+    if (absence && !absence.to) return 'Ende offen';
+    const until = absence ? absence.to : player.status === 'Verletzt' ? player.injuryUntil : '';
+    if (!until) return '';
+    if (!short) return `bis ${formatDate(until)}`;
+    // Kurz: im nächsten Jahr reicht Tag und Monat, bei noch späterem Ende das Jahr; genau steht es im Profil.
+    const [year, month, day] = until.split('-');
+    const nextYear = `${Number(this.today.slice(0, 4)) + 1}${this.today.slice(4)}`;
+    return until < nextYear ? `bis ${day}.${month}.` : `bis ${year}`;
   }
 
   protected valueOf(event: Event): string {
-    return (event.target as HTMLInputElement | HTMLSelectElement).value;
+    return (event.target as HTMLInputElement).value;
   }
 
-  protected openNew(): void {
-    this.editing.set(null);
-    this.dialogOpen.set(true);
-  }
-
-  protected openEdit(player: Player): void {
-    if (!this.squad.canWrite()) return;
-    this.editing.set(player);
-    this.dialogOpen.set(true);
-  }
-
-  protected closeDialog(): void {
-    this.dialogOpen.set(false);
-  }
-
-  protected askDelete(player: Player): void {
-    this.dialogOpen.set(false);
-    this.deleteFailed.set(false);
-    this.deleting.set(player);
-  }
-
-  protected cancelDelete(): void {
-    this.deleting.set(null);
-  }
-
-  protected async confirmDelete(): Promise<void> {
-    const player = this.deleting();
-    if (!player) return;
-    if (this.deleteBusy()) return; // Doppelklick: nur ein Löschlauf
-    this.deleteBusy.set(true);
-    this.deleteFailed.set(false);
-    try {
-      const ok = await this.squad.remove(player.id);
-      if (ok) this.deleting.set(null);
-      else this.deleteFailed.set(true);
-    } finally {
-      this.deleteBusy.set(false);
-    }
+  protected remove(filter: { clear: () => void }): void {
+    filter.clear();
+    // Der Knopf verschwindet mit dem Filter; der Fokus bleibt in der Nähe.
+    this.filterButton()?.nativeElement.focus({ preventScroll: true });
   }
 
   protected resetFilters(): void {

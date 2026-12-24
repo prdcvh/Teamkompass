@@ -27,4 +27,19 @@ describe('tk-status-bar (SCRUM-487)', () => {
     expect(host.querySelector('ul')).toBeNull();
     expect(host.textContent!.trim()).toBe('Rückmeldungen: Noch keine Angaben');
   });
+
+  it('als Filter: jede Gruppe ist ein Umschalter mit gleicher Zahl; antippen wählt, nochmals hebt auf (SCRUM-325)', async () => {
+    const fixture = TestBed.createComponent(StatusBar);
+    const picked: (string | null)[] = [];
+    fixture.componentInstance.selectedChange.subscribe((label) => picked.push(label));
+    fixture.componentRef.setInput('label', 'Nach Status filtern');
+    fixture.componentRef.setInput('groups', [{ label: 'Fit', value: 7, tone: 'green' }, { label: 'Verletzt', value: 2, tone: 'red' }]);
+    fixture.componentRef.setInput('selectable', true);
+    fixture.componentRef.setInput('selected', 'Verletzt');
+    await fixture.whenStable();
+    const buttons = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')];
+    expect(buttons.map((button) => [button.textContent!.trim(), button.getAttribute('aria-pressed')])).toEqual([['7 Fit', 'false'], ['2 Verletzt', 'true']]);
+    buttons.forEach((button) => button.click());
+    expect(picked).toEqual(['Fit', null]);
+  });
 });

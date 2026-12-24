@@ -112,6 +112,7 @@ tk-hero .hero-panel {
   background: linear-gradient(transparent, var(--tk-photo-panel) var(--tk-space-3) calc(100% - var(--tk-space-3)), transparent);
 
   /* Die Bausteine darin nehmen ihre Statusfarben von hier: helle Töne statt der Töne für Karten. */
+  --tk-surface: var(--tk-photo-bg);
   --tk-muted: var(--tk-photo-neutral);
   --tk-line-strong: var(--tk-photo-neutral);
   --tk-green: var(--tk-photo-green);

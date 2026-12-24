@@ -161,26 +161,31 @@ export async function checkKeyboard(browser, base, openPage) {
   return problems;
 }
 
-/** Läuft in der Seite: Texte und Punkte der Kader-Zähler (SCRUM-533) – jede Gruppe bleibt in ihrem Feld und bricht kein Wort um. */
+/** Läuft in der Seite: Kader-Zähler, zugleich Filter (SCRUM-533, SCRUM-325) – jeder ganz lesbar, 44 px, ohne Überlappen. */
 function measureSquadMetrics() {
   const problems = [];
-  const groups = [...document.querySelectorAll('app-squad .metrics > div')];
-  for (const group of groups) {
-    const label = group.querySelector('.label');
-    const name = label.textContent.trim();
+  const buttons = [...document.querySelectorAll('app-squad .bar-legend button')];
+  const card = document.querySelector('app-squad .hero-panel').getBoundingClientRect();
+  const boxes = buttons.map((button) => button.getBoundingClientRect());
+  buttons.forEach((button, i) => {
+    const name = button.textContent.trim();
+    const box = boxes[i];
+    const pill = button.querySelector('.pill').getBoundingClientRect();
     const range = document.createRange();
-    range.selectNodeContents([...label.childNodes].filter((node) => node.nodeType === 3 && node.textContent.trim()).pop());
-    const lines = [...range.getClientRects()].filter((r) => r.width > 0);
-    const dot = label.querySelector('.dot').getBoundingClientRect();
-    const box = group.getBoundingClientRect();
-    if (lines.length !== 1) problems.push(`„${name}“ bricht um`);
-    if (dot.width < dot.height - 0.5 || dot.width < 4) problems.push(`„${name}“: Punkt zusammengedrückt (${dot.width.toFixed(1)} px)`);
-    for (const [kind, rect] of [...lines.map((r) => ['Text', r]), ['Punkt', dot]]) {
-      if (rect.left < box.left - 0.5 || rect.right > box.right + 0.5) problems.push(`„${name}“: ${kind} ragt aus seinem Feld (${Math.round(Math.max(box.left - rect.left, rect.right - box.right))} px)`);
+    range.selectNodeContents(button.querySelector('.pill > span'));
+    const text = [...range.getClientRects()].filter((r) => r.width > 0);
+    if (text.length !== 1) problems.push(`„${name}“ bricht um`);
+    if (box.width < 43.5 || box.height < 43.5) problems.push(`„${name}“: Tippfläche ${Math.round(box.width)} × ${Math.round(box.height)} px`);
+    for (const r of [...text, pill]) {
+      if (r.left < box.left - 0.5 || r.right > box.right + 0.5 || r.top < box.top - 0.5 || r.bottom > box.bottom + 0.5) problems.push(`„${name}“ ragt aus seinem Knopf`);
     }
-  }
+    if (box.left < card.left - 0.5 || box.right > card.right + 0.5) problems.push(`„${name}“ ragt aus der Karte`);
+    for (const other of boxes.slice(i + 1)) {
+      if (box.left < other.right - 0.5 && other.left < box.right - 0.5 && box.top < other.bottom - 0.5 && other.top < box.bottom - 0.5) problems.push(`„${name}“ überlappt einen anderen Zähler`);
+    }
+  });
   if (document.documentElement.scrollWidth > document.documentElement.clientWidth) problems.push('Seite scrollt seitlich');
-  return { problems, count: groups.length };
+  return { problems, count: buttons.length };
 }
 
 /** Kader-Statusübersicht am Handy mit sechs und vier Zählern, zweistelligen Zahlen und bis zu 200 % Schrift (SCRUM-533). */
@@ -191,13 +196,13 @@ export async function checkSquadMetrics(browser, base, openPage) {
     const page = await openPage(context);
     for (const [query, expected] of [['', 6], ['?abwesend=aus', 4]]) {
       await page.goto(`${base}/kader${query}`);
-      await page.locator('app-squad .metrics').waitFor();
+      await page.locator('app-squad .bar-legend').waitFor();
       await settle(page);
       for (const percent of [100, 125, 150, 200]) {
         await page.evaluate((size) => {
           document.documentElement.style.fontSize = `${size}%`;
           dispatchEvent(new Event('resize'));
-          for (const count of document.querySelectorAll('app-squad .metrics .count')) count.textContent = '28';
+          for (const text of document.querySelectorAll('app-squad .bar-legend .pill > span')) text.textContent = text.textContent.replace(/\d+/, '28');
         }, percent);
         await page.waitForTimeout(150);
         const result = await page.evaluate(measureSquadMetrics);

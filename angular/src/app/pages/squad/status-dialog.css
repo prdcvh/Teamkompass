@@ -1,0 +1,45 @@
+/* Globale Styles von <tk-status-dialog> (SCRUM-325): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-status-dialog form {
+  display: grid;
+  gap: var(--tk-space-4);
+}
+
+tk-status-dialog form > p {
+  margin: 0;
+}
+
+tk-status-dialog .player-name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+tk-status-dialog .overlay {
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+}
+
+/* Zwei mal zwei: „Angeschlagen“ bleibt auch auf schmalen Handys ein ganzes Wort. */
+tk-status-dialog tk-segmented {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+tk-status-dialog form > .error {
+  color: var(--tk-red);
+  font-size: var(--tk-text-sm);
+}
+
+tk-status-dialog menu {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tk-space-2);
+  justify-content: flex-end;
+  margin: 0;
+  padding: 0;
+}
+
+@media (max-width: 45em) {
+  tk-status-dialog menu > .tk-button {
+    min-height: var(--tk-touch);
+  }
+}
