@@ -14,6 +14,7 @@ import { checkDesktopDialog, checkPhoneSheet, checkReducedMotion } from './sheet
 import { measureDesign } from './design-measure-lib.mjs';
 import { checkPages, checkStates, checkWays } from './app-frame-lib.mjs';
 import { checkKeyboard, checkTouchTargets } from './ui-checks.mjs';
+import { checkAttendance } from './attendance-checks.mjs';
 
 const root = resolve(fileURLToPath(import.meta.url), '..', '..');
 const angular = join(root, 'angular');
@@ -610,6 +611,14 @@ test('Event-Seite am Handy: erste Eingabe ohne Scrollen, Bereiche ohne Umbruch, 
     }
   });
   assert.deepEqual(failures, [], `Event-Seite am Handy:\n${failures.join('\n')}`);
+});
+
+test('Anwesenheit am Handy: 9 Zeilen auf einen Blick, Tippflächen, kein seitliches Scrollen (SCRUM-322)', { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
+  buildOnce();
+  await withCleanup(async (cleanup) => {
+    const { base, browser } = await startServerAndBrowser(cleanup);
+    assert.deepEqual(await checkAttendance(browser, base, openPage), []);
+  });
 });
 
 // SCRUM-472: Bei stark vergrößerter Schrift darf die Karte „Entwicklungsraster“ die Seite nicht verbreitern. Die Schriftgrößen

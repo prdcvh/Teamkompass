@@ -110,3 +110,4 @@
   }
 </div>
 <tk-attendance-reason-dialog [details]="details()" (closed)="close()" (saved)="saveReason($event)" />
+<tk-attendance-clear-dialog [pending]="clear()" (closed)="keepEntries()" (confirmed)="confirmClear()" />

@@ -326,3 +326,17 @@ tk-attendance-area .consent-note {
     width: auto;
   }
 }
+
+tk-attendance-reason-dialog menu,
+tk-attendance-clear-dialog menu {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--tk-space-2);
+  margin: 0;
+  padding: 0;
+}
+
+tk-attendance-clear-dialog p {
+  margin: 0 0 var(--tk-space-3);
+}

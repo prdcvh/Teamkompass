@@ -278,4 +278,32 @@ describe('Anwesenheit in einem Rutsch (SCRUM-322)', () => {
     expect(row(page, 1).querySelector('button.who')).not.toBeNull();
   });
 
+
+  it.each([
+    ['absent', 'Fehlt', { effort: 2, minutes: 40 }],
+    ['excluded', 'Nicht im Kader', { goals: 1 }],
+  ] as const)('„%s“ löscht Eingetragenes erst nach einer Rückfrage', async (value, label, entries) => {
+    setup({ type: 'Spiel', stored: { p1: { attendance: 'present', ...entries } } });
+    const page = await open();
+    const ask = () => q(page, 'tk-attendance-clear-dialog')!;
+    const inDialog = (name: string) => [...ask().querySelectorAll<HTMLButtonElement>('menu button')].find((item) => text(item) === name)!;
+    tap(page, button(page, 1, value));
+    expect(text(ask().querySelector('p'))).toContain(`Mit „${label}“ werden Noten, Minuten, Tore und Vorlagen`);
+    tap(page, inDialog('Abbrechen'));
+    expect(pressed(page, 1)).toEqual(['present']);
+    expect(firebase.calls.filter((call) => call.startsWith('saveRating'))).toEqual([]);
+    tap(page, button(page, 1, value));
+    tap(page, inDialog(`Löschen und „${label}“ eintragen`));
+    expect(pressed(page, 1)).toEqual([value]);
+    await vi.waitFor(() => expect(firebase.ratings.ratings.get('e1')?.get('p1')).toMatchObject({ attendance: value, effort: '', minutes: '', goals: '' }));
+  });
+
+  it('„Teilweise“ und „Offen“ fragen nicht nach und behalten die Noten', async () => {
+    setup({ stored: { p1: { attendance: 'present', effort: 2 } } });
+    const page = await open();
+    tap(page, button(page, 1, 'limited'));
+    tap(page, button(page, 1, 'limited'));
+    expect(pressed(page, 1)).toEqual([]);
+    await vi.waitFor(() => expect(firebase.ratings.ratings.get('e1')?.get('p1')).toMatchObject({ attendance: 'open', effort: 2 }));
+  });
 });
