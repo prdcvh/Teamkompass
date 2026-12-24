@@ -3,7 +3,7 @@ import type { TeamEvent } from '../events/event';
 import type { Player } from '../player/player';
 import { BLANK_RATING, type Rating } from '../ratings/rating';
 import { type DevelopmentPeriod, developmentPeriod, developmentSummary, lastStep, lastStepLabel, spanText } from './development';
-import { LEVEL_LABEL_LEFT } from './grade-chart';
+import { NARROW_LEVELS, labelLines } from './grade-chart';
 import { type EventRating, gradedEvents, plotChart, profileFigures, trendChart } from './profile';
 import { profileReportHtml } from './profile-report';
 import { buildSeasonReport } from './season-report';
@@ -183,16 +183,22 @@ describe('Entwicklung über die Zeit (SCRUM-265)', () => {
   });
 
   describe('Zeitachse im Diagramm', () => {
-    it('Kompetenzstufen auf schmalen Geräten: Kurve und Raster beginnen rechts vom längeren Beschriftungsrand (SCRUM-399)', () => {
+    it('Kompetenzstufen auf schmalen Geräten: mehr Rand und Höhe, lange Stufen zweizeilig, Werte unverändert (SCRUM-399, SCRUM-477)', () => {
       const period = { from: '2026-07-01', to: '2026-10-20' };
-      const levels = gradedEvents(series([['2026-07-01', 3], ['2026-10-20', 2]]), TODAY);
-      // Standard (Desktop) bleibt unverändert: Rand 54.
-      expect(trendChart(levels, 'levels', period).plotLeft).toBe(54);
-      const narrow = trendChart(levels, 'levels', period, { leftMargin: LEVEL_LABEL_LEFT });
-      expect(narrow.plotLeft).toBe(LEVEL_LABEL_LEFT);
-      expect(narrow.points.map((point) => point.x)).toEqual([LEVEL_LABEL_LEFT, 760 - 24]);
-      // Die Stufenbeschriftung („sicher“, 20 Einheiten) passt in den Rand, ohne die erste Markierung zu berühren.
-      expect(LEVEL_LABEL_LEFT).toBeGreaterThanOrEqual(70);
+      const levels = gradedEvents(series([['2026-07-01', 2], ['2026-10-20', 3]]), TODAY);
+      const wide = trendChart(levels, 'levels', period);
+      const narrow = trendChart(levels, 'levels', period, NARROW_LEVELS);
+      // Standard (Desktop) bleibt unverändert.
+      expect([wide.plotLeft, wide.height, wide.compactLabels]).toEqual([54, 260, false]);
+      expect(wide.points.map((point) => point.valueLines)).toEqual(wide.points.map((point) => [point.valueLabel]));
+      expect([narrow.plotLeft, narrow.height, narrow.compactLabels]).toEqual([NARROW_LEVELS.leftMargin, NARROW_LEVELS.height, true]);
+      expect(narrow.points.map((point) => point.x)).toEqual([NARROW_LEVELS.leftMargin, 760 - 24]);
+      expect(narrow.points.map((point) => [point.grade, point.valueLabel])).toEqual(wide.points.map((point) => [point.grade, point.valueLabel]));
+      expect(narrow.points.map((point) => point.valueLines.join(' '))).toEqual(wide.points.map((point) => point.valueLabel));
+    });
+
+    it('nur Stufennamen mit mehr als zwei Wörtern brechen um (SCRUM-477)', () => {
+      expect(['lernt es noch', 'kann es', 'kann es sicher', '2,4'].map(labelLines)).toEqual([['lernt es', 'noch'], ['kann es'], ['kann es', 'sicher'], ['2,4']]);
     });
 
     it('gleiche Kalenderabstände ergeben gleiche X-Abstände', () => {

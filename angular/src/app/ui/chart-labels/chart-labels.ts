@@ -1,4 +1,5 @@
 import { DestroyRef, Directive, ElementRef, afterNextRender, inject } from '@angular/core';
+import { arrangeLabels, resetLabels } from './arrange-labels';
 
 /** Beschriftungen der Datumsleiste unter der Zeichnung. */
 const DATES = ':is(.axis.small, .axis[text-anchor="middle"]:not(.empty-text))';
@@ -8,6 +9,7 @@ const DATES = ':is(.axis.small, .axis[text-anchor="middle"]:not(.empty-text))';
  * am Handy blieben von 12 px gut 6 px. Die Direktive misst, wie stark die Zeichnung verkleinert ist, und gibt den Kehrwert
  * als `--tk-chart-unit` an das CSS (`font-size: var(--tk-chart-text)`, styles/base.css). Achsen-Beschriftungen, die sich dadurch
  * berühren würden, werden ausgelassen; der Text für Vorleseprogramme steht im `aria-label` und bleibt vollständig.
+ * Mit `data-place-labels` ordnet sie außerdem Werte und Markierungen überschneidungsfrei an (SCRUM-477).
  */
 @Directive({ selector: 'svg[appChartLabels]' })
 export class ChartLabels {
@@ -19,6 +21,8 @@ export class ChartLabels {
       if (typeof ResizeObserver !== 'function') return;
       const size = new ResizeObserver(() => this.fit());
       size.observe(this.svg);
+      // Die Schrift kann nach dem ersten Messen nachladen; dann ändern sich nur die Textbreiten.
+      void document.fonts?.ready.then(() => this.fit());
       const content = new MutationObserver(() => this.fit());
       content.observe(this.svg, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['x', 'viewBox'] });
       destroyRef.onDestroy(() => {
@@ -49,8 +53,10 @@ export class ChartLabels {
       if (box.x < 0) label.style.setProperty('text-anchor', 'start');
       else if (box.x + box.width > width) label.style.setProperty('text-anchor', 'end');
     }
+    resetLabels(this.svg);
+    const placing = this.svg.hasAttribute('data-place-labels');
     // Notenwert am ersten Punkt: rechts daneben beginnen statt auf der Skala liegen.
-    for (const value of this.svg.querySelectorAll<SVGTextElement>('text.value')) {
+    for (const value of placing ? [] : this.svg.querySelectorAll<SVGTextElement>('text.value')) {
       value.style.removeProperty('text-anchor');
       const box = value.getBBox();
       if (scale.some((other) => box.x < other.x + other.width)) value.style.setProperty('text-anchor', 'start');
@@ -63,5 +69,6 @@ export class ChartLabels {
       if (hit) label.style.visibility = 'hidden';
       else shown.push(box);
     }
+    if (placing) arrangeLabels(this.svg);
   }
 }
