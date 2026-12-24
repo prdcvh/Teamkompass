@@ -58,7 +58,8 @@ export async function checkTouchTargets(browser, base, openPage) {
     await page.goto(`${base}/${width < 768 ? 'mehr' : 'start'}`);
     await settle(page);
     await page.locator(width < 768 ? 'app-more' : 'tk-sidebar').getByRole('switch', { name: 'Dunkelmodus' }).waitFor();
-    if (width < 768) await targets(page, 'app-more', `Mehr ${width} px`, problems, 18);
+    // Suchfeld, 12 Bereiche (als Vereinsadmin mit „Verein“), Einstellungen, Anpassung, Dunkelmodus, Abmelden.
+    if (width < 768) await targets(page, 'app-more', `Mehr ${width} px`, problems, 17);
     else await targets(page, 'tk-sidebar label', `Dunkelmodus ${width} px`, problems);
     await context.close();
   }
