@@ -90,9 +90,25 @@ tk-swipe-row > tk-menu:has(> :is(:focus-visible, [aria-expanded='true'])) {
   pointer-events: auto;
 }
 
+/* „…“ ist breiter als der Pfeil darunter: Die Zeile rückt so weit ein, dass es nichts Lesbares verdeckt. */
+tk-swipe-row:has(> tk-menu > :is(:focus-visible, [aria-expanded='true'])) > .swipe-content {
+  padding-inline-end: var(--tk-space-3);
+}
+
+/* Innen, weil die Zeile alles abschneidet, was über sie hinausragt. */
+tk-swipe-row > tk-menu > button:focus-visible {
+  outline: 2px solid currentcolor;
+  outline-offset: -4px;
+  box-shadow: none;
+}
+
 @media (hover: hover) and (pointer: fine) {
   tk-swipe-row:hover > tk-menu {
     opacity: 1;
     pointer-events: auto;
+  }
+
+  tk-swipe-row:hover:has(> tk-menu) > .swipe-content {
+    padding-inline-end: var(--tk-space-3);
   }
 }
