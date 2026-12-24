@@ -189,7 +189,7 @@ export async function checkWays(env) {
   await open(page, `${env.base}/kader`);
   await page.evaluate(() => scrollTo(0, 400));
   await page.waitForTimeout(200);
-  await page.locator('app-squad .who').filter({ visible: true }).nth(6).click();
+  await page.locator('app-squad .player-row').filter({ visible: true }).nth(6).click();
   await page.waitForURL('**/profile/**');
   expect(await label() === 'Kader', `Profil aus dem Kader: „${await label()}“`);
   // Am Profil einen anderen Spieler wählen: Die Herkunft bleibt.
@@ -251,7 +251,7 @@ export async function checkStates(env) {
     const { page } = await openPhone(env, phone);
     for (const [state, short, note] of [['syncing', 'Speichert …', ''], ['offline', 'Offline', 'Offline – Änderungen werden erst gespeichert'], ['error', 'Nicht gespeichert', 'Testspieler konnte nicht gespeichert werden.'], ['load', 'Laden fehlgeschlagen', 'Der Kader konnte nicht geladen werden.']]) {
       for (const route of ['/kader', '/planung', '/ansicht?as=player']) {
-        await open(page, `${env.base}${route}${route.includes('?') ? '&' : '?'}sync=${state}`, '.sync .text');
+        await open(page, `${env.base}${route}${route.includes('?') ? '&' : '?'}sync=${state}`, `.head-bar .sync[data-state="${state === 'load' ? 'error' : state}"]`);
         const seen = await page.evaluate(() => {
           const text = document.querySelector('.sync .text');
           const title = document.querySelector('main h1');
@@ -269,6 +269,11 @@ export async function checkStates(env) {
             overlap: [...range.getClientRects()].some((t) => t.left < r.right && t.right > r.left && t.top < r.bottom - 4 && t.bottom > r.top + 4),
           };
         });
+        // Neben „+“ und Lupe bleibt am ganz schmalen Handy von „Speichert …“ nur das Zeichen (Vorleseprogramme hören den Satz).
+        if (state === 'syncing' && route === '/kader' && !(await page.locator('.head-bar .sync .text').isVisible())) {
+          expect(seen.row && await page.locator('.head-bar .sync > tk-icon').isVisible(), `${phone.name} ${route}: weder Text noch Zeichen beim Speichern`);
+          continue;
+        }
         expect(seen.short === short && seen.row && seen.words && seen.full && !seen.overlap && seen.note.includes(note) && !!seen.note === !!note, `${phone.name} ${route} ${state}: ${JSON.stringify(seen)}`);
       }
     }

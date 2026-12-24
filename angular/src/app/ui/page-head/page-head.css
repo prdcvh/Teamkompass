@@ -350,6 +350,13 @@ tk-page-head .create > tk-icon {
   }
 }
 
+/* Ganz schmal mit „+“ und Lupe (Kader): Dasselbe schon neben kurzen Titeln. */
+@media (max-width: 21em) {
+  tk-page-head:has(.find):has(.create) > .head-bar .sync[data-state='syncing'] > .text {
+    display: none;
+  }
+}
+
 /* Schmales Handy oder große Schrift: Neben einer Meldung bliebe vom kleinen Titel nur ein Buchstabe. */
 @media (max-width: 22.5em) {
   tk-page-head:has(.sync > .text) > .head-bar > .head-small {

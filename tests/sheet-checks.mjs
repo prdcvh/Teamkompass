@@ -220,7 +220,9 @@ export async function checkPhoneSheet(page, base, check) {
   await prompt(page).getByRole('button', { name: 'Verwerfen' }).tap();
   check((await settled(page)) === null, '„Verwerfen“ schließt nicht');
   check(await isFocused(trigger), 'Fokus nach „Verwerfen“ nicht am auslösenden Knopf');
-  await openSheet(page, /^Bearbeiten/);
+  // Über das Menü „…“ der Zeile, das am Handy nur per Tastatur, Vorleseprogramm oder langem Drücken erscheint (SCRUM-325).
+  await page.getByRole('button', { name: /^Aktionen für/ }).first().press('Enter');
+  await page.getByRole('menuitem', { name: 'Bearbeiten' }).tap();
   await settled(page);
   await name.fill('Test Person');
   await page.locator('tk-player-dialog').getByRole('button', { name: 'Speichern' }).tap();

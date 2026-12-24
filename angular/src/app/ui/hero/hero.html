@@ -1,0 +1,65 @@
+<tk-coach-backdrop [motif]="motif()" [size]="size()">
+  @if (loading()) {
+    <div class="hero-main">
+      <p class="tk-sr-only" role="status">Wird geladen …</p>
+      @if (eyebrow()) {
+        <p class="hero-eyebrow">{{ eyebrow() }}</p>
+      }
+      <p class="hero-title"><tk-skeleton width="70%" /></p>
+      <p class="hero-note"><tk-skeleton width="45%" /></p>
+    </div>
+  } @else if (error()) {
+    <div class="hero-main">
+      @if (eyebrow()) {
+        <p class="hero-eyebrow">{{ eyebrow() }}</p>
+      }
+      <p class="hero-error" role="status">{{ error() }}</p>
+    </div>
+    <button tkButton class="hero-retry" (click)="retry.emit()">Erneut versuchen</button>
+  } @else {
+    <div class="hero-head">
+      <div class="hero-main">
+        @if (number() || number() === 0 || eyebrow() || status() || meta()) {
+          <div class="hero-top">
+            <div class="hero-lead">
+              @if (number() || number() === 0) {
+                <span class="hero-number"><span class="tk-sr-only">Rückennummer </span><span aria-hidden="true">#</span>{{ number() }}</span>
+              }
+              @if (eyebrow()) {
+                <p class="hero-eyebrow">{{ eyebrow() }}</p>
+              }
+              @if (status()) {
+                <tk-status pill [label]="status()" [tone]="statusTone()" />
+              }
+            </div>
+            @if (meta()) {
+              <p class="hero-meta">{{ meta() }}</p>
+            }
+          </div>
+        }
+        @switch (level()) {
+          @case (1) {
+            <h1 class="hero-title" [class.figure]="unit()">{{ heading() }}@if (unit()) {{{ ' ' }}<small>{{ unit() }}</small>}</h1>
+          }
+          @case (3) {
+            <h3 class="hero-title" [class.figure]="unit()">{{ heading() }}@if (unit()) {{{ ' ' }}<small>{{ unit() }}</small>}</h3>
+          }
+          @default {
+            <h2 class="hero-title" [class.figure]="unit()">{{ heading() }}@if (unit()) {{{ ' ' }}<small>{{ unit() }}</small>}</h2>
+          }
+        }
+        @if (note()) {
+          <p class="hero-note">{{ note() }}</p>
+        }
+        @if (detail()) {
+          <p class="hero-detail">{{ detail() }}</p>
+        }
+      </div>
+      <ng-content select="[tkHeroAside]" />
+    </div>
+    @if (groups(); as list) {
+      <tk-status-bar class="hero-panel" [label]="groupsLabel() || eyebrow() || heading()" [groups]="list" [total]="total()" />
+    }
+    <ng-content select="[tkHeroAction]" />
+  }
+</tk-coach-backdrop>

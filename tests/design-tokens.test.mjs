@@ -49,6 +49,8 @@ const PAIRS = [
   ['Balken, Punkte und Diagrammlinien', 'green-fill', ['surface'], 3],
   ['Balken, Punkte und Diagrammlinien', 'blue-fill', ['surface'], 3],
   ['Balken, Punkte und Diagrammlinien', 'amber-fill', ['surface'], 3],
+  ['Weiße Schrift auf der Hero-Karte ohne Bild', 'on-red', ['photo-bg', 'photo-bg-2'], 4.5],
+  ['Schrift im Statusschild der Hero-Karte', 'photo-bg', ['photo-green', 'photo-amber', 'photo-red', 'photo-blue', 'photo-neutral'], 4.5],
   ...[1, 2, 3, 4].map((n) => ['Diagrammlinie', `chart-${n}`, ['surface'], 3]),
 ];
 

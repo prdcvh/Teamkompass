@@ -1,0 +1,97 @@
+<section data-testid="sg-hero">
+  <h2>Hero-Karten</h2>
+  <div class="stack">
+    <p class="coach-note">Nächster Termin</p>
+    <tk-hero eyebrow="Nächster Termin" heading="Mannschaftstraining" [level]="3" meta="Heute · 18:00–20:00" note="Kunstrasen · Musterstadt" [motif]="training" groupsLabel="Rückmeldungen" [groups]="answers">
+      <button tkButton variant="primary" tkHeroAction (click)="toast.show('Aktion ausgelöst')">Anwesenheit erfassen<tk-icon name="chevron-right" /></button>
+    </tk-hero>
+    <p class="coach-note">Kader-Verfügbarkeit</p>
+    <tk-hero size="compact" eyebrow="Verfügbarkeit" heading="22 / 25" unit="fit" [level]="3" meta="Heute" [motif]="squad" groupsLabel="Fitness" [groups]="fitness" [total]="25" />
+    <p class="coach-note">Spielerprofil: Kürzel statt Foto</p>
+    <tk-hero size="compact" [number]="8" status="Fit" heading="Max Muster" [level]="3" note="ZM · OM · 13 Jahre" detail="Musterverein · U14">
+      <tk-player-initials tkHeroAside name="Max Muster" size="lg" />
+    </tk-hero>
+  </div>
+</section>
+
+<section data-testid="sg-hero-states">
+  <h2>Hero-Karten: Sonderfälle</h2>
+  <div class="stack">
+    <p class="coach-note">Bild nicht ladbar: gleiche Größe, gleicher Inhalt</p>
+    <tk-hero eyebrow="Nächster Termin" heading="Mannschaftstraining" [level]="3" meta="Heute · 18:00–20:00" note="Kunstrasen · Musterstadt" [motif]="broken" groupsLabel="Rückmeldungen" [groups]="answers">
+      <button tkButton variant="primary" tkHeroAction (click)="toast.show('Aktion ausgelöst')">Anwesenheit erfassen<tk-icon name="chevron-right" /></button>
+    </tk-hero>
+    <p class="coach-note">Lange Texte, Zahlen fehlen</p>
+    <tk-hero eyebrow="Nächstes Spiel" heading="SG Sehr-Lange-Vereinsnamen-Gemeinschaft Oberursel/Steinbach" [level]="3" meta="Samstag, 16. Januar · 10:30–12:15" note="Sportanlage am Waldrand, Platz 2 (Naturrasen)" [motif]="matchday" groupsLabel="Rückmeldungen" [groups]="[{ label: 'zugesagt', value: 9, tone: 'green' }, { label: 'abgesagt', value: null, tone: 'red' }]" [total]="25">
+      <button tkButton variant="primary" tkHeroAction (click)="toast.show('Aktion ausgelöst')">Aufstellung und Treffpunkt bearbeiten<tk-icon name="chevron-right" /></button>
+    </tk-hero>
+    <p class="coach-note">Status eines Spielers</p>
+    <tk-hero size="compact" [number]="6" status="Angeschlagen" heading="Jan van der Beispielhausen" [level]="3" note="ZDM">
+      <tk-player-initials tkHeroAside name="Jan van der Beispielhausen" size="lg" />
+    </tk-hero>
+    <tk-hero size="compact" status="Verletzt" heading="Ben Probe" [level]="3" note="Ohne Trikotnummer" />
+    <p class="coach-note">Daten laden</p>
+    <tk-hero eyebrow="Nächster Termin" heading="" loading [motif]="training" />
+    <p class="coach-note">Daten nicht geladen</p>
+    <tk-hero eyebrow="Verfügbarkeit" heading="22 / 25" unit="fit" [level]="3" size="compact" [motif]="squad" [error]="failed() ? 'Kader konnte nicht geladen werden.' : ''" (retry)="failed.set(false)" />
+  </div>
+</section>
+
+<section data-testid="sg-stats">
+  <h2>Kompakte Kennzahlen</h2>
+  <div class="stack">
+    <tk-stat-group label="Auf einen Blick">
+      <tk-stat label="Verfügbar" value="22/25" tone="green" />
+      <tk-stat label="Ø Teamnote" value="2,3" />
+      <tk-stat label="Bilanz" value="5–1–2" />
+    </tk-stat-group>
+    <p class="coach-note">Farben, Zusatz, 0 und fehlender Wert</p>
+    <tk-stat-group label="Weitere Kennzahlen">
+      <tk-stat label="Angeschlagen" [value]="2" tone="amber" />
+      <tk-stat label="Verletzt" [value]="1" tone="red" />
+      <tk-stat label="Beobachten" [value]="3" tone="blue" />
+      <tk-stat label="Tore" [value]="0" note="letzte 5 Spiele" />
+      <tk-stat label="Einsatzquote" [value]="null" />
+    </tk-stat-group>
+    <p class="coach-note">Laden und Fehler</p>
+    <tk-stat-group label="Zustände">
+      <tk-stat label="Min./Spiel" loading />
+      <tk-stat label="Ø-Note" error="Nicht geladen" />
+    </tk-stat-group>
+  </div>
+</section>
+
+<section data-testid="sg-status-bar">
+  <h2>Statusbalken</h2>
+  <p class="coach-note">Rückmeldung, Anwesenheit und Fitness sind drei verschiedene Angaben: je Balken nur eine davon.</p>
+  <tk-card>
+    <div class="stack bars">
+      @for (bar of bars; track bar.note) {
+        <div class="stack">
+          <p class="coach-note">{{ bar.note }}</p>
+          <tk-status-bar [label]="bar.label" [groups]="bar.groups" [total]="bar.total" />
+        </div>
+      }
+    </div>
+  </tk-card>
+</section>
+
+<section data-testid="sg-coach-rows">
+  <h2>Zeilen mit Pfeil und Statusschild</h2>
+  <div class="stack bars">
+    <tk-list-group heading="Spieler" [level]="3">
+      @for (player of players; track player.name) {
+        <button tkRow [note]="player.note"><tk-player-initials [name]="player.name" />{{ player.name }}<tk-status pill [label]="player.status" /></button>
+      }
+    </tk-list-group>
+    <tk-list-group heading="Zu erledigen" [level]="3">
+      <button tkRow icon="check" note="2 vergangene Termine">Bewertungen offen</button>
+      <button tkRow icon="check" note="3 Spieler · Angaben prüfen">Belastung prüfen</button>
+    </tk-list-group>
+    <div class="row">
+      @for (status of ['Fit', 'Angeschlagen', 'Beobachten', 'Verletzt', 'Abwesend']; track status) {
+        <tk-status pill [label]="status" />
+      }
+    </div>
+  </div>
+</section>

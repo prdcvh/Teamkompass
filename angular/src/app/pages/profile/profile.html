@@ -10,6 +10,10 @@
         </select>
       </label>
     }
+    @if (trainer() && ready() && player()) {
+      <!-- Dieselben Aktionen wie in der Kaderliste, dazu die Zugänge (SCRUM-325). -->
+      <tk-player-actions headActions [menuFor]="player()" [menuStatus]="status()" (deleted)="leave()" />
+    }
   </tk-page-head>
 
   @if (failed()) {

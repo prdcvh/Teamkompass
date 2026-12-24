@@ -1,0 +1,10 @@
+/* Globale Styles von <tk-player-actions> (SCRUM-325): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-player-actions > tk-dialog .error {
+  color: var(--tk-red);
+}
+
+tk-player-actions > tk-dialog .confirm-actions {
+  display: flex;
+  gap: var(--tk-space-2);
+  justify-content: flex-end;
+}

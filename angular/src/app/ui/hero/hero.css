@@ -1,0 +1,168 @@
+/* Globale Styles von <tk-hero> (SCRUM-487): Regel in angular/README.md, „Styles: global statt in der Komponente“.
+   Die Karte ist in Hell und Dunkel gleich dunkel. Schrift direkt auf dem Motiv ist immer weiß (Kontrast sichert der Verlauf
+   in coach-backdrop.css); farbige Schrift steht nur auf dem Feld --tk-photo-panel oder auf einem gefüllten Schild. */
+tk-hero {
+  display: block;
+
+  --tk-focus-ring: 0 0 0 2px var(--tk-photo-bg), 0 0 0 4px var(--tk-on-red);
+}
+
+tk-hero > tk-coach-backdrop > .content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--tk-space-3);
+  align-content: space-between;
+  padding: var(--tk-space-4);
+}
+
+/* Ohne Bild: gleiche Größe und Tiefe wie ein Foto, nur als Verlauf. */
+tk-hero > tk-coach-backdrop[data-image='none'] {
+  background: linear-gradient(120deg, var(--tk-photo-bg), var(--tk-photo-bg-2));
+}
+
+tk-hero .hero-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tk-space-3);
+  align-items: center;
+}
+
+tk-hero .hero-main {
+  display: grid;
+  flex: 1 1 10rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--tk-space-1);
+  min-width: 0;
+}
+
+tk-hero .hero-top,
+tk-hero .hero-lead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tk-space-2);
+  align-items: center;
+}
+
+tk-hero .hero-top {
+  justify-content: space-between;
+  margin-bottom: var(--tk-space-1);
+}
+
+tk-hero :is(.hero-eyebrow, .hero-meta, .hero-title, .hero-note, .hero-detail, .hero-error) {
+  margin: 0;
+  color: inherit;
+}
+
+tk-hero .hero-eyebrow {
+  font-size: var(--tk-text-xs);
+  font-weight: 700;
+  letter-spacing: var(--tk-track-eyebrow);
+  text-transform: uppercase;
+}
+
+tk-hero .hero-number {
+  font-size: var(--tk-text-lg);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+tk-hero .hero-meta {
+  padding: var(--tk-space-1) var(--tk-space-3);
+  background: var(--tk-photo-panel);
+  border-radius: var(--tk-radius-pill);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 20%);
+  font-size: var(--tk-text-xs);
+  font-weight: 600;
+}
+
+tk-hero .hero-title {
+  font-size: var(--tk-text-xl);
+  font-weight: 700;
+  letter-spacing: var(--tk-track-heading);
+  line-height: var(--tk-leading-tight);
+}
+
+tk-hero .hero-title.figure {
+  font-size: var(--tk-text-title);
+  font-variant-numeric: tabular-nums;
+}
+
+tk-hero .hero-title > small {
+  font-size: var(--tk-text-md);
+  font-weight: 600;
+}
+
+tk-hero .hero-note {
+  font-size: var(--tk-text-sm);
+}
+
+tk-hero .hero-detail {
+  font-size: var(--tk-text-xs);
+}
+
+tk-hero .hero-error {
+  font-weight: 600;
+}
+
+/* Dunkles Band von Rand zu Rand statt eines Kastens (keine Karte in der Karte). Es läuft nur im oberen und unteren
+   Innenabstand aus; hinter Balken und Schrift ist es voll deckend. */
+tk-hero .hero-panel {
+  margin-inline: calc(var(--tk-space-4) * -1);
+  padding: var(--tk-space-3) var(--tk-space-4);
+  background: linear-gradient(transparent, var(--tk-photo-panel) var(--tk-space-3) calc(100% - var(--tk-space-3)), transparent);
+
+  /* Die Bausteine darin nehmen ihre Statusfarben von hier: helle Töne statt der Töne für Karten. */
+  --tk-surface: var(--tk-photo-bg);
+  --tk-muted: var(--tk-photo-neutral);
+  --tk-line-strong: var(--tk-photo-neutral);
+  --tk-green: var(--tk-photo-green);
+  --tk-green-fill: var(--tk-photo-green);
+  --tk-amber: var(--tk-photo-amber);
+  --tk-amber-fill: var(--tk-photo-amber);
+  --tk-red: var(--tk-photo-red);
+  --tk-red-fill: var(--tk-photo-red);
+  --tk-blue: var(--tk-photo-blue);
+  --tk-blue-fill: var(--tk-photo-blue);
+}
+
+/* Statusschild deckend: dunkle Schrift auf hellem Ton, unabhängig vom Motiv. */
+tk-hero .hero-lead > tk-status {
+  color: var(--tk-photo-bg);
+  background: var(--tk-photo-neutral);
+}
+
+tk-hero .hero-lead > tk-status[data-tone='green'] {
+  background: var(--tk-photo-green);
+}
+
+tk-hero .hero-lead > tk-status[data-tone='amber'] {
+  background: var(--tk-photo-amber);
+}
+
+tk-hero .hero-lead > tk-status[data-tone='red'] {
+  background: var(--tk-photo-red);
+}
+
+tk-hero .hero-lead > tk-status[data-tone='blue'] {
+  background: var(--tk-photo-blue);
+}
+
+/* Hauptaktion über die ganze Breite, Pfeil rechts. */
+tk-hero .tk-button[tkHeroAction] {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 2.75rem;
+  text-align: start;
+}
+
+tk-hero .hero-retry {
+  justify-self: start;
+  min-height: 2.75rem;
+}
+
+@media (forced-colors: active) {
+  tk-hero > tk-coach-backdrop {
+    outline: 1px solid;
+  }
+}
