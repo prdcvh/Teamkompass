@@ -7,6 +7,9 @@
  * - Termine ohne Uhrzeit werden nie zusammengefasst.
  * - Spiele gegen verschiedene (eingetragene) Gegner zählen alle, z. B. ein Turnier, bei dem jedes Spiel mit der
  *   Turnier-Anfangszeit angelegt ist. Der Trainer sieht trotzdem den Hinweis.
+ *   Ein Spiel ohne Gegner zur selben Zeit ist dann der Doppeleintrag eines davon, auch mit der höheren Belastung
+ *   (SCRUM-510). Ausnahme: Nur beim Eintrag ohne Gegner steht eine Teilnahme – dann bleibt sie erhalten. Welche Gegner
+ *   es gibt, zeigen alle übergebenen Einträge, auch solche ohne Teilnahme (gleich für Belastung und Statistik).
  * - Einheiten außerhalb des Teams (extra-sessions.ts) haben ihre eigene Doppelregel und bleiben hier außen vor.
  * Spielstatistik, Anwesenheit und Noten nutzen dieselbe Regel (counted-sessions.ts, SCRUM-497).
  * „Zwei sehr harte Einheiten“ (hard-sessions.ts) bekommt weiter alle Einträge und behandelt gleichzeitige als einen Block.
@@ -30,22 +33,29 @@ const sameOpponent = (a: TeamEvent, b: TeamEvent) => !opponent(a) || !opponent(b
 /** @param measure Belastung und Minuten eines Eintrags; `null`, wenn er ohnehin nicht zählt (z. B. ohne Teilnahme). */
 export function findDuplicateSessions<T extends { readonly event: TeamEvent }>(items: readonly T[], measure: (item: T) => { load: number; minutes: number } | null): DuplicateSessions<T> {
   const bySlot = new Map<string, { item: T; load: number; minutes: number }[]>();
+  const opponents = new Map<string, Set<string>>();
   for (const item of items) {
     const { date, startTime, type } = item.event;
-    const measured = startTime ? measure(item) : null;
-    if (!measured) continue;
+    if (!startTime) continue;
     const key = `${date}|${startTime}|${type}`;
+    if (opponent(item.event)) opponents.set(key, (opponents.get(key) ?? new Set()).add(opponent(item.event)));
+    const measured = measure(item);
+    if (!measured) continue;
     bySlot.set(key, [...(bySlot.get(key) ?? []), { item, ...measured }]);
   }
   const replacedBy = new Map<T, T>();
   const slots: DuplicateSessions['slots'][number][] = [];
-  for (const entries of bySlot.values()) {
+  for (const [key, entries] of bySlot) {
     if (entries.length < 2) continue;
-    const kept: T[] = [];
-    for (const { item } of [...entries].sort((a, b) => b.load - a.load || b.minutes - a.minutes || a.item.event.id.localeCompare(b.item.event.id))) {
-      const same = kept.find((other) => sameOpponent(other.event, item.event));
-      if (same) replacedBy.set(item, same);
-      else kept.push(item);
+    // Bei mehreren Gegnern zuerst die Spiele mit Gegner, sonst würde der Eintrag ohne Gegner alle aufnehmen.
+    const several = (opponents.get(key)?.size ?? 0) > 1;
+    const last = (item: T) => Number(several && !opponent(item.event));
+    const kept: { item: T; load: number }[] = [];
+    for (const { item, load } of [...entries].sort((a, b) => last(a.item) - last(b.item) || b.load - a.load || b.minutes - a.minutes || a.item.event.id.localeCompare(b.item.event.id))) {
+      // Ein negatives Maß heißt „ohne Teilnahme“ (counted-sessions.ts); so ein Eintrag ersetzt nie eine Teilnahme.
+      const same = kept.find((other) => sameOpponent(other.item.event, item.event) && (other.load >= 0 || load < 0));
+      if (same) replacedBy.set(item, same.item);
+      else kept.push({ item, load });
     }
     const { type, date, startTime } = entries[0].item.event;
     slots.push({ type, date, startTime: startTime!, merged: kept.length < entries.length });

@@ -14,6 +14,8 @@ import { DUPLICATE_CHECK, type DuplicateSessions, duplicateSessionsText, findDup
 import { sessionLoad, sessionMinutes } from './risk';
 
 const tookPart = (rating: Rating | null) => rating?.attendance === 'present' || rating?.attendance === 'limited';
+/** Fallen zwei Bewertungen auf denselben Termin: Teilnahme vor Fehlzeit vor „Offen“ (zählt nirgends). */
+const precedence = (rating: Rating) => (tookPart(rating) ? 2 : rating.attendance === 'open' ? 0 : 1);
 
 function findForPlayer(items: readonly EventRating[]) {
   return findDuplicateSessions(items, ({ event, rating }) => {
@@ -75,20 +77,25 @@ export function countedSchedule(events: readonly TeamEvent[], ratings: Ratings):
   if (!replacedBy.size) return { events, ratings };
   const groups = new Map<TeamEvent, TeamEvent[]>();
   for (const [dropped, kept] of replacedBy) groups.set(kept.event, [...(groups.get(kept.event) ?? []), dropped.event]);
-  const droppedIds = new Set([...replacedBy.keys()].map(({ event }) => event.id));
-  const merged = new Map([...ratings].filter(([eventId]) => !droppedIds.has(eventId)));
-  for (const [kept, others] of groups) {
-    const group = [kept, ...others];
-    const byPlayer = new Map<string, Rating>();
-    for (const playerId of new Set(group.flatMap((event) => [...(ratings.get(event.id)?.keys() ?? [])]))) {
-      const items = group.map((event) => ({ event, rating: ratings.get(event.id)?.get(playerId) ?? null })).filter(({ rating }) => rating);
-      const counted = countedItems(items);
-      // „Offen“ zählt nirgends; es steht nur dann beim gezählten Termin, wenn es nichts anderes gibt.
-      byPlayer.set(playerId, (counted.find(({ rating }) => rating!.attendance !== 'open') ?? counted[0]).rating!);
+  const targets = new Map([...replacedBy].map(([dropped, kept]) => [dropped.event.id, kept.event.id]));
+  const merged = new Map([...ratings].filter(([eventId]) => !targets.has(eventId)));
+  const slotOf = ({ date, startTime, type }: TeamEvent) => `${date}|${startTime}|${type}`;
+  for (const key of new Set([...replacedBy.keys()].map(({ event }) => slotOf(event)))) {
+    const slot = events.filter((event) => slotOf(event) === key);
+    const byEvent = new Map(slot.filter((event) => !targets.has(event.id)).map((event) => [event.id, new Map<string, Rating>()]));
+    for (const playerId of new Set(slot.flatMap((event) => [...(ratings.get(event.id)?.keys() ?? [])]))) {
+      // Je Spieler über alle Einträge des Zeitpunkts zusammenführen wie im Spielerprofil (SCRUM-510): Bei verschiedenen
+      // Gegnern kann der Eintrag ohne Gegner für ihn zu einem anderen Spiel gehören als im Terminplan des Teams.
+      for (const { event, rating } of countedItems(slot.map((event) => ({ event, rating: ratings.get(event.id)?.get(playerId) ?? null })))) {
+        if (!rating) continue;
+        const byPlayer = byEvent.get(targets.get(event.id) ?? event.id)!;
+        const current = byPlayer.get(playerId);
+        if (!current || precedence(rating) > precedence(current)) byPlayer.set(playerId, rating);
+      }
     }
-    merged.set(kept.id, byPlayer);
+    for (const [eventId, byPlayer] of byEvent) merged.set(eventId, byPlayer);
   }
-  return { events: events.filter((event) => !droppedIds.has(event.id)).map((event) => (groups.get(event) ?? []).reduce(fillEvent, event)), ratings: merged };
+  return { events: events.filter((event) => !targets.has(event.id)).map((event) => (groups.get(event) ?? []).reduce(fillEvent, event)), ratings: merged };
 }
 
 /** Nur Zusammengefasstes nennen: Spiele gegen verschiedene Gegner zählen in der Statistik ohnehin alle. */

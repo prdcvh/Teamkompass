@@ -6,7 +6,8 @@ import { type Attendance, BLANK_RATING } from '../ratings/rating';
 import type { ExtraSession } from './extra-sessions';
 import { loadReportHtml } from './load-report-html';
 import { buildLoadReport } from './load-report';
-import { injuryRisk, loadSpike, playerLoadCurve } from './risk';
+import { countedItems, countedSchedule } from './counted-sessions';
+import { countedSessions, duplicateSessions, injuryRisk, loadSpike, playerLoadCurve } from './risk';
 
 /** Doppelt eingetragene Termine zählen in der Belastung nur einmal (SCRUM-454). */
 const TODAY = '2026-10-16';
@@ -99,5 +100,54 @@ describe('Doppelt eingetragene Termine in der Belastung (SCRUM-454)', () => {
     const html = loadReportHtml(report);
     expect(html).toContain('doppelt, zählt nicht');
     expect(html).toContain('Möglicher Doppeleintrag (Spiel am 15.10.2026, 15:00 Uhr)');
+  });
+});
+
+describe('Spiel ohne Gegner neben verschiedenen Gegnern (SCRUM-510)', () => {
+  const nord = game('nord', { opponent: 'SV Nord' }, 40);
+  const sued = game('sued', { opponent: 'FC Süd' }, 30);
+  const ohne = game('ohne', { opponent: '' }, 90);
+  const ids = (items: Iterable<EventRating>) => [...items].map((item) => item.event.id).sort();
+
+  it.each([[[ohne, nord, sued]], [[nord, ohne, sued]], [[sued, nord, ohne]]])('beide Gegner zählen, auch wenn der Eintrag ohne Gegner die höchste Belastung hat', (items) => {
+    const { dropped, replacedBy, slots } = duplicateSessions(items);
+    expect(ids(dropped)).toEqual(['ohne']);
+    expect(replacedBy.get(ohne)).toBe(nord);
+    expect(slots.map((slot) => slot.merged)).toEqual([true]);
+    expect(load(...items)).toBe(320 + 240);
+    expect(ids(countedItems(items))).toEqual(['nord', 'sued']);
+  });
+
+  it('zweimal gegen A, einmal gegen B, einmal ohne Gegner: je Gegner einmal, der mit der höchsten Belastung', () => {
+    const items = [ohne, game('nord2', { opponent: ' sv nord ' }, 20), nord, sued];
+    expect(ids(countedSessions(items))).toEqual(['nord', 'sued']);
+    expect(ids(countedItems(items))).toEqual(['nord', 'sued']);
+  });
+
+  it('bei nur einem eingetragenen Gegner zählt weiter der Eintrag mit der höchsten Belastung', () => {
+    expect(ids(countedSessions([nord, ohne]))).toEqual(['ohne']);
+    expect(ids(countedItems([nord, ohne]))).toEqual(['ohne']);
+  });
+
+  it.each(['present', 'absent', 'excluded', 'open'] as const)('Belastung und Statistik zählen dieselben Teilnahmen, auch wenn ein Gegner „%s“ ist', (attendance) => {
+    const items = [ohne, nord, game('sued', { opponent: 'FC Süd' }, null, attendance)];
+    const played = (list: readonly EventRating[]) => ids(list.filter(({ rating }) => rating!.attendance === 'present'));
+    expect(played(countedItems(items))).toEqual(played(countedSessions(items)));
+  });
+
+  it('Teilnahme steht nur beim Eintrag ohne Gegner: sie geht nicht in einer Fehlzeit unter', () => {
+    const items = [ohne, game('nord', { opponent: 'SV Nord' }, null, 'absent'), game('sued', { opponent: 'FC Süd' }, null, 'excluded')];
+    expect(ids(countedSessions(items))).toEqual(['nord', 'ohne', 'sued']);
+    expect(ids(countedItems(items))).toEqual(['nord', 'ohne', 'sued']);
+  });
+
+  it.each(['nord', 'sued'])('Teamzahlen wie im Spielerprofil, wenn er nur eines der beiden Spiele gespielt hat (%s)', (missed) => {
+    const items = [ohne, nord, sued].map((item) => (item.event.id === missed ? { event: item.event, rating: { ...item.rating!, attendance: 'absent' as const } } : item));
+    const ratings = new Map(items.map(({ event, rating }) => [event.id, new Map([['p', rating!]])]));
+    const team = countedSchedule(items.map((item) => item.event), ratings);
+    expect(team.events.map((event) => event.id).sort()).toEqual(['nord', 'sued']);
+    const attendance = team.events.map((event) => [event.id, team.ratings.get(event.id)!.get('p')!.attendance]).sort();
+    expect(attendance).toEqual(countedItems(items).map(({ event, rating }) => [event.id, rating!.attendance]).sort());
+    expect(team.ratings.has('ohne')).toBe(false);
   });
 });

@@ -42,6 +42,11 @@ app-home .quick > a {
   text-decoration: none;
 }
 
+/* Der Schatten der Kachel darf den Fokusring nicht überdecken (SCRUM-489). */
+app-home .quick > a:focus-visible {
+  box-shadow: var(--tk-focus-ring);
+}
+
 app-home .quick > a > tk-icon {
   flex: none;
   width: 1.25rem;
@@ -151,10 +156,6 @@ app-home .others > .rows > tk-disclosure {
 app-home .others > .rows > tk-disclosure > .toggle {
   row-gap: 0;
   min-height: 3.25rem;
-}
-
-app-home .others > .rows > tk-disclosure > .toggle > .head {
-  flex-basis: 7rem;
 }
 
 app-home .others .form-note {

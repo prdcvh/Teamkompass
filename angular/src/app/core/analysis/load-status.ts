@@ -86,7 +86,7 @@ export const LOAD_STATUS_RANK: Readonly<Record<LoadStatusKey, number>> = { revie
  * - 2.1 (SCRUM-454): doppelt eingetragene Termine zählen in der Belastung nur einmal (Info `duplicate-entry`);
  *   Schwellen und Kombinationen unverändert.
  */
-export const LOAD_RULES_VERSION = '2.1';
+export const LOAD_RULES_VERSION = '2.2';
 
 /**
  * Hinweis oder Info der Belastungseinschätzung, je Bereich ein Schlüssel (SCRUM-272):
