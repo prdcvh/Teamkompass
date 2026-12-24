@@ -37,6 +37,11 @@ class Host {
   clothing = false;
 }
 
+@Component({ imports: [Weather], template: '<tk-weather [event]="event" [showSource]="true" [showClothing]="true" clothingOnly />' })
+class ClothingHost {
+  event = makeEvent();
+}
+
 class FakeProvider extends WeatherProvider {
   mode: 'ok' | 'fail' | 'pending' = 'ok';
   calls = 0;
@@ -82,6 +87,16 @@ describe('tk-weather', () => {
     expect(el.querySelector('tk-icon')?.getAttribute('data-icon')).toBe('weather-rain');
     expect(el.querySelector('[role="img"]')?.getAttribute('aria-label')).toBe('Wetter: Regen, 14 Grad Celsius, Regenwahrscheinlichkeit 60 Prozent');
     expect(el.querySelector('a')?.textContent).toContain('Open-Meteo');
+  });
+
+  it('mit „clothingOnly“ steht nur die Kleidung da, ohne Wetterzeile und Quelle (SCRUM-321)', async () => {
+    provider = new FakeProvider();
+    TestBed.configureTestingModule({ imports: [ClothingHost], providers: [{ provide: WeatherProvider, useValue: provider }] });
+    TestBed.inject(WeatherService).now = () => NOW;
+    const f = TestBed.createComponent(ClothingHost);
+    await settle(f);
+    expect(host(f).querySelector('tk-clothing')).not.toBeNull();
+    expect(host(f).querySelector('.line, a.source')).toBeNull();
   });
 
   it('zeigt beim Laden einen dezenten Hinweis und blockiert nichts', async () => {
