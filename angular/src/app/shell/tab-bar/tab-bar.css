@@ -48,7 +48,11 @@ tk-tab-bar button {
 
 tk-tab-bar .pill {
   display: flex;
-  padding: var(--tk-space-1) var(--tk-space-4);
+  /* Nie breiter als der Tab, sonst läge die Markierung bei großer Schrift über den Nachbarn. */
+  justify-content: center;
+  box-sizing: border-box;
+  width: min(100%, 3.5rem);
+  padding: var(--tk-space-1) 0;
   border-radius: var(--tk-radius-pill);
 }
 

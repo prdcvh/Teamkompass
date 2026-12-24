@@ -17,8 +17,8 @@ tk-sync-status > tk-icon {
 tk-sync-status[data-state='offline']::before,
 tk-sync-status[data-state='error']::before {
   flex: none;
-  width: 0.5rem;
-  height: 0.5rem;
+  width: 0.6em;
+  height: 0.6em;
   content: '';
   background: currentColor;
   border-radius: 50%;

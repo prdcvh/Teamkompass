@@ -17,12 +17,13 @@ const PHONES = [
   { name: 'quer mit Aussparung', width: 667, height: 375, insets: { top: 0, left: 44, right: 44, bottom: 21 } },
 ];
 
-async function openPhone({ browser, cleanup, openPage }, { width, height, insets, name = `${width}`, features = [] }) {
-  const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+async function openPhone({ browser, cleanup, openPage }, { width, height, insets, name = `${width}`, features = [], colorScheme = 'light', font }) {
+  const context = await browser.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, serviceWorkers: 'block', colorScheme });
   cleanup.add(`Handy ${name}`, () => context.close());
   const page = await openPage(context);
   const session = await context.newCDPSession(page);
   if (insets) await session.send('Emulation.setSafeAreaInsetsOverride', { insets });
+  if (font) await session.send('Page.setFontSizes', { fontSizes: { standard: font, fixed: 13 } });
   if (features.length) await session.send('Emulation.setEmulatedMedia', { features });
   return { context, page };
 }
@@ -59,6 +60,9 @@ function measureTop({ insets, parent }) {
   }
   const title = document.querySelector('main h1');
   if (box(title).left < frame.left || box(title).top < frame.top) problems.push('Titel im unsicheren Rand');
+  // Leiste und Seite beginnen an derselben Kante.
+  const edge = parseFloat(getComputedStyle(bar).paddingLeft);
+  if (Math.abs(box(title).left - edge) > 1) problems.push(`Titel beginnt bei ${Math.round(box(title).left)} px, die Leiste bei ${Math.round(edge)} px`);
   // Der große Titel darf nicht unter Zeichen und Knöpfen der Leiste liegen.
   const range = document.createRange();
   range.selectNodeContents(title);
@@ -117,6 +121,34 @@ function measureScrolled() {
   if (getComputedStyle(title).opacity !== '1' || title.getBoundingClientRect().width < 24) problems.push('kleiner Titel nicht sichtbar');
   const tabs = document.querySelector('tk-tab-bar');
   if (tabs && !getComputedStyle(tabs).backdropFilter.includes('blur')) problems.push('Tab-Leiste ohne Unschärfe');
+  return problems;
+}
+
+/**
+ * Läuft im Browser. Kontrast der Leisten im ungünstigsten Fall: Unter der durchscheinenden Fläche liegt reines Schwarz, Weiß
+ * oder eine reine Farbe. Schrift braucht 4,5:1, das Zeichen der Speicher-Anzeige 3:1.
+ */
+function measureContrast() {
+  const parse = (color) => {
+    const values = color.match(/[\d.]+/g).map(Number);
+    const scale = color.startsWith('rgb') ? 255 : 1;
+    return { rgb: values.slice(0, 3).map((value) => value / scale), alpha: values[3] ?? 1 };
+  };
+  const luminance = (rgb) => rgb.map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)).reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+  const ratio = (a, b) => (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05);
+  const under = Array.from({ length: 8 }, (_, i) => [i & 1, (i >> 1) & 1, (i >> 2) & 1]);
+  const problems = [];
+  const check = (surface, el, min) => {
+    const { rgb, alpha } = parse(surface);
+    const front = parse(getComputedStyle(el).color).rgb;
+    const worst = Math.min(...under.map((colour) => ratio(front, rgb.map((v, i) => v * alpha + colour[i] * (1 - alpha)))));
+    if (worst < min) problems.push(`${el.className || el.tagName} „${el.textContent.trim()}“ nur ${worst.toFixed(2)}:1`);
+  };
+  const tabs = document.querySelector('tk-tab-bar');
+  const bar = document.querySelector('.head-bar');
+  for (const tab of tabs.querySelectorAll('a, button')) check(getComputedStyle(tabs).backgroundColor, tab, 4.5);
+  for (const el of bar.querySelectorAll('.back, .head-small, .create, .sync .text')) check(getComputedStyle(bar, '::before').backgroundColor, el, 4.5);
+  for (const el of bar.querySelectorAll('.sync > tk-icon')) check(getComputedStyle(bar, '::before').backgroundColor, el, 3);
   return problems;
 }
 
@@ -189,7 +221,7 @@ export async function checkWays(env) {
 export async function checkStates(env) {
   const failures = [];
   const expect = (ok, what) => { if (!ok) failures.push(what); };
-  for (const phone of [PHONES[0], { ...PHONES[1], name: '390 Zustände' }]) {
+  for (const phone of [PHONES[0], { ...PHONES[0], name: '320 Schrift 200 %', font: 32 }, { ...PHONES[1], name: '390 Zustände' }, { ...PHONES[1], name: '390 Schrift 200 %', font: 32 }]) {
     const { page } = await openPhone(env, phone);
     for (const [state, short, note] of [['syncing', 'Speichert …', ''], ['offline', 'Offline', 'Offline – Änderungen werden erst gespeichert'], ['error', 'Nicht gespeichert', 'Testspieler konnte nicht gespeichert werden.']]) {
       for (const route of ['/kader', '/planung', '/ansicht?as=player']) {
@@ -200,13 +232,16 @@ export async function checkStates(env) {
           const range = document.createRange();
           range.selectNodeContents(title);
           const r = text.getBoundingClientRect();
+          // „Zurück“, Anzeige und Aktionen nebeneinander, nichts übereinander oder außerhalb des Bildschirms.
+          const parts = [...document.querySelectorAll('.head-bar > .back, .head-tools > *')].map((el) => el.getBoundingClientRect());
           return {
+            row: parts.every((part, i) => part.left >= (parts[i - 1]?.right ?? 0) - 0.5 && part.right <= innerWidth + 0.5),
             short: text.textContent.trim(), full: text.scrollWidth <= text.clientWidth + 1 && r.right <= innerWidth,
             note: document.querySelector('.head-note')?.textContent ?? '',
             overlap: [...range.getClientRects()].some((t) => t.left < r.right && t.right > r.left && t.top < r.bottom - 4 && t.bottom > r.top + 4),
           };
         });
-        expect(seen.short === short && seen.full && !seen.overlap && seen.note.includes(note) && !!seen.note === !!note, `${phone.name} ${route} ${state}: ${JSON.stringify(seen)}`);
+        expect(seen.short === short && seen.row && seen.full && !seen.overlap && seen.note.includes(note) && !!seen.note === !!note, `${phone.name} ${route} ${state}: ${JSON.stringify(seen)}`);
       }
     }
     for (const route of ['/kader', '/einstellungen', '/ansicht?as=player']) {
@@ -220,11 +255,22 @@ export async function checkStates(env) {
         });
       });
       expect(!overlap.length, `${phone.name} ${route}: Versionshinweis liegt auf ${overlap}`);
+      const wide = await page.evaluate(() => [...document.querySelectorAll('tk-tab-bar :is(a, button)')].some((tab) => tab.querySelector('.pill').getBoundingClientRect().width > tab.getBoundingClientRect().width + 0.5));
+      expect(!wide, `${phone.name} ${route}: Markierung breiter als ihr Tab`);
       await page.evaluate(() => scrollTo(0, 1e6));
       await page.waitForTimeout(200);
       failures.push(...(await page.evaluate(measureEnd, phone.insets.bottom)).map((problem) => `${phone.name} ${route} mit Versionshinweis: ${problem}`));
     }
   }
+  // Schrift auf den durchscheinenden Leisten: 4,5:1, egal was darunter durchläuft.
+  for (const colorScheme of ['light', 'dark']) {
+    const { page } = await openPhone(env, { ...PHONES[1], name: `Kontrast ${colorScheme}`, colorScheme });
+    for (const state of ['', 'syncing', 'offline', 'error']) {
+      await open(page, `${env.base}/planung${state && `?sync=${state}`}`, state ? '.sync .text' : '.sync > tk-icon');
+      failures.push(...(await page.evaluate(measureContrast)).map((problem) => `${colorScheme} ${state || 'gespeichert'}: ${problem}`));
+    }
+  }
+
   const { page: solid } = await openPhone(env, { ...PHONES[0], name: 'deckend', features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }] });
   await open(solid, `${env.base}/kader`);
   await solid.evaluate(() => scrollTo(0, 400));
