@@ -1,0 +1,37 @@
+<div class="next-card">
+  @if (error()) {
+    <tk-hero heading="Nächster Termin" eyebrow="Nächster Termin" size="compact" [error]="error()" (retry)="team.retry()" />
+  } @else if (loading()) {
+    <tk-hero heading="Nächster Termin" eyebrow="Nächster Termin" loading />
+  } @else {
+    @if (view(); as next) {
+      <tk-hero
+        [eyebrow]="next.eyebrow"
+        [heading]="next.heading"
+        [meta]="next.meta"
+        [note]="next.note"
+        [detail]="next.detail"
+        [groups]="next.groups"
+        [groupsLabel]="next.groupsLabel"
+        [motif]="next.motif"
+        [size]="next.paused ? 'compact' : 'hero'"
+      >
+        <a tkButton variant="primary" tkHeroAction class="next-action" [class.live-start]="next.action.live" [routerLink]="next.action.link" (click)="remember(next.event, next.action.rate)">
+          {{ next.action.label }}<tk-icon name="chevron-right" />
+        </a>
+      </tk-hero>
+      <div class="next-foot">
+        @if (next.phase !== 'after') {
+          <tk-weather [event]="next.event" [showSource]="true" [showClothing]="true" collapsible />
+        }
+        @if (next.action.live) {
+          <a class="next-details" [routerLink]="['/events', next.event.id]">Zum Termin</a>
+        }
+      </div>
+    } @else {
+      <tk-hero size="compact" [eyebrow]="pause()" heading="Kein Termin geplant" [motif]="emptyMotif()">
+        <a tkButton variant="primary" tkHeroAction class="next-action" routerLink="/events" [queryParams]="{ neu: 1 }">Termin anlegen<tk-icon name="chevron-right" /></a>
+      </tk-hero>
+    }
+  }
+</div>

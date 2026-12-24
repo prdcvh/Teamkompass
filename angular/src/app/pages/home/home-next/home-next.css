@@ -1,0 +1,59 @@
+/* Globale Styles von <app-home-next> (SCRUM-319): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+app-home-next {
+  display: block;
+  min-width: 0;
+}
+
+/* Eine Karte: oben das Motiv bis an den Rand, darunter eine Zeile für das Wetter. */
+app-home-next > .next-card {
+  overflow: hidden;
+  background: var(--tk-surface);
+  border-radius: var(--tk-radius-xl);
+  box-shadow: var(--tk-shadow-card);
+}
+
+app-home-next tk-hero > tk-coach-backdrop {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+app-home-next .next-action > tk-icon {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+app-home-next .next-foot {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--tk-space-4);
+  align-items: flex-start;
+  justify-content: space-between;
+  padding-inline: var(--tk-space-4);
+}
+
+app-home-next .next-foot > tk-weather {
+  flex: 1 1 11rem;
+  min-width: 0;
+  min-height: var(--tk-touch);
+}
+
+app-home-next .next-details {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tk-touch);
+  color: var(--tk-red);
+  font-size: var(--tk-text-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+app-home-next .next-details:hover {
+  text-decoration: underline;
+}
+
+@media (forced-colors: active) {
+  app-home-next > .next-card {
+    outline: 1px solid;
+  }
+}

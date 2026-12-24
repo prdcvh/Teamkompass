@@ -21,6 +21,8 @@ const MONTH_NAMES = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli
 export class HomeRanking implements OnInit {
   protected readonly ranking = inject(RankingService);
   readonly mobile = input(false);
+  /** Aus, wenn die Seite selbst lädt (sonst würde ein Ladefehler beim Einblenden sofort neu laden). */
+  readonly autoStart = input(true);
 
   protected readonly lists = computed(() => {
     const today = todayIso();
@@ -36,7 +38,7 @@ export class HomeRanking implements OnInit {
   protected readonly empty = computed(() => this.lists().every((list) => list.entries.length === 0));
 
   ngOnInit(): void {
-    void this.ranking.start();
+    if (this.autoStart()) void this.ranking.start();
   }
 
   protected isMvp(entry: RankingEntry): boolean {
