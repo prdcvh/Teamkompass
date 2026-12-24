@@ -71,7 +71,7 @@ describe('Profil: Kurzkarten', () => {
       });
       expect(levels[0][0]).toBe(levels[1][0]);
       expect(levels[0][1]).toBe('Verfügbarkeit (getrennt von der Belastung): Fit');
-      expect(levels[1][1]).toContain('Verletzt');
+      expect(levels[1][1]).toContain('Verletzt – Nicht einsetzen');
     });
 
     it('solange nichts geladen ist, steht keine Stufe da', () => {

@@ -1,5 +1,6 @@
 import { type TeamEvent, exertionFromLegacyIntensity } from '../events/event';
 import type { Player } from '../player/player';
+import { effectiveStatus } from '../records/availability';
 import { type EventRating } from '../profile/profile';
 import { BLANK_RATING, type Attendance } from '../ratings/rating';
 import type { Absence } from '../records/absence';
@@ -301,6 +302,50 @@ describe('risk (Belastungsampel)', () => {
     const running = risk([], player(), [absence({ kind: 'injury', label: 'Verletzung', from: '2026-10-01', to: '' })]);
     expect(running.availability.key).toBe('verletzt');
     expect(running.signalStage).toBe('continue');
+  });
+
+  describe('Verfügbarkeit zeigt denselben Zustand wie der Kader (SCRUM-540)', () => {
+    const today = dayAgo(0);
+    const onlyToday = { from: today, to: today };
+    const cases: [string, Player, Absence[]][] = [
+      ['Fit', player(), []],
+      ['Angeschlagen', player({ status: 'Angeschlagen' }), []],
+      ['Verletzt', player({ status: 'Verletzt' }), []],
+      ['Verletzt', player(), [absence({ kind: 'injury', label: 'Verletzung', detail: 'Bänderriss', from: dayAgo(3), to: '' })]],
+      ['Pause', player({ status: 'Pause' }), []],
+      ['Gesperrt', player(), [absence({ label: 'Sperre', ...onlyToday })]],
+      ['Abwesend', player(), [absence({ label: 'Familienfeier', ...onlyToday })]],
+      ['Fit', player(), [absence({ label: 'Urlaub', from: dayAgo(5), to: dayAgo(1) })]],
+      ['Fit', player(), [absence({ label: 'Sperre', from: dayAgo(-1), to: dayAgo(-5) })]],
+    ];
+
+    it.each(cases)('%s', (label, who, absences) => {
+      const { availability } = risk([], who, absences);
+      expect(availability.label).toBe(label);
+      expect(availability.label).toBe(effectiveStatus(who, absences, today));
+      expect(availability.key).toBe(label.toLowerCase());
+      expect(availability.action === '').toBe(label === 'Fit');
+      // Nur der Zustand, nie Grund oder Art.
+      expect(availability.action).not.toMatch(/Bänderriss|Familienfeier|Urlaub/);
+    });
+
+    it('Status „Verletzt“ unter einer Sperre oder Abwesenheit: Zustand wie im Kader, der Verletzungshinweis bleibt', () => {
+      for (const label of ['Sperre', 'Urlaub']) {
+        const { availability } = risk([], player({ status: 'Verletzt' }), [absence({ label, ...onlyToday })]);
+        expect(availability.label).toBe(label === 'Sperre' ? 'Gesperrt' : 'Abwesend');
+        expect(availability.action).toContain('als verletzt gemeldet');
+        expect(availability.action).toContain('Nicht einsetzen');
+      }
+    });
+
+    it('ändert die Belastungsstufe nicht', () => {
+      const items = [...normalWeeks, entry(3, 9), entry(1, 9)];
+      const fit = risk(items);
+      for (const [, who, absences] of cases.slice(0, 7).filter(([, , list]) => !list.some((entryItem) => entryItem.kind === 'injury'))) {
+        const other = risk(items, who, absences);
+        expect([other.status, other.signalStage, other.reasons, other.load]).toEqual([fit.status, fit.signalStage, fit.reasons, fit.load]);
+      }
+    });
   });
 
   it('Rückkehr nach Verletzung ergibt einen Hinweis, kurz nach Abwesenheit nur eine Info', () => {

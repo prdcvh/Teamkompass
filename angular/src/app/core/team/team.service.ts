@@ -19,6 +19,7 @@ import { PlayerStatsMode } from './player-stats-mode';
 import { type SelfReport, selfReportFromDoc, withSelfExertion } from '../self-report/self-report';
 import { SelfReportsApi } from '../firebase/self-reports.api';
 import { ExtraSessionsApi } from '../firebase/extra-sessions.api';
+import { checkInDatesOf } from '../streaks/streak';
 import { EXTRA_SESSIONS_WINDOW_DAYS, type ExtraSession, extraSessionFromDoc } from '../analysis/extra-sessions';
 
 /**
@@ -90,7 +91,7 @@ export class TeamService {
    * „X Check-ins im Monat“ und verrät nichts über Einzelne. Geladen werden die letzten {@link MEASUREMENT_WINDOW_DAYS} Tage.
    */
   readonly checkInDates = computed<readonly string[]>(() =>
-    [...this.selfReports().values()].flatMap((reports) => [...reports.values()].map((report) => report.date)).filter((date) => date !== ''),
+    this.data().flatMap(({ player, items }) => checkInDatesOf(items, this.selfReports().get(player.id) ?? new Map())),
   );
   /** Je Spieler: alle Events mit seiner Bewertung, Abwesenheiten, Messwerte. */
   readonly data = computed<PlayerData[]>(() =>

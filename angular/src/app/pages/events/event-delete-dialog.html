@@ -4,16 +4,21 @@
       <p>
         „{{ event()?.title }}“ gehört zu einer Trainingsserie.
       </p>
-      <p><strong>Nur diesen Termin:</strong> wird mit allen Bewertungen und internen Notizen gelöscht und entsteht nicht neu.</p>
+      <p><strong>Nur diesen Termin:</strong> wird mit Anwesenheit, Bewertungen, internen Notizen, Zu-/Absagen und eigenen Angaben der Spieler (Anstrengung, Befinden) gelöscht und entsteht nicht neu.</p>
       @if (c.allAvailable) {
-        <p><strong>Alle Termine der Serie:</strong> die Serie wird gelöscht. Vergangene Termine bleiben immer bestehen.</p>
+        <p><strong>Alle Termine der Serie:</strong> die Serie wird gelöscht. Vergangene Termine bleiben immer bestehen. Bei entfernten Terminen gehen auch die Zu-/Absagen verloren.</p>
         <p class="preview" role="status" data-testid="series-delete-preview">{{ seriesPreview() ?? 'Es wird geprüft, welche Termine schon bewertet sind …' }}</p>
       } @else {
         <p class="hint" role="status">Ganze Serie gerade nicht löschbar: Planung noch nicht geladen oder Serie nicht mehr vorhanden.</p>
       }
     } @else {
       <p>
-        „{{ event()?.title }}“ wird mit allen Bewertungen und internen Notizen gelöscht. Das lässt sich nicht rückgängig machen.
+        „{{ event()?.title }}“ wird mit Anwesenheit, Bewertungen, internen Notizen, Zu-/Absagen und eigenen Angaben der Spieler (Anstrengung, Befinden) gelöscht. Das lässt sich nicht rückgängig machen.
+      </p>
+    }
+    @if (twin(); as t) {
+      <p class="hint" data-testid="delete-duplicate">
+        Zur selben Zeit gibt es {{ t.others }}. Zuerst prüfen, {{ t.which }} die Bewertungen enthält. Beim Löschen wird nichts übertragen. {{ t.rated }}
       </p>
     }
     @if (failed()) {

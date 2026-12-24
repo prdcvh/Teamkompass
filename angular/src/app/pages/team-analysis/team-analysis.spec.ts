@@ -96,7 +96,7 @@ describe('TeamAnalysis (Teamanalyse)', () => {
     await ready(fixture);
     const cards = Object.fromEntries([...root(fixture).querySelectorAll('.stat')].map((el) => [el.querySelector('span')?.textContent, el.querySelector('strong')?.textContent]));
     expect(cards).toMatchObject({ Spiele: '1', Bilanz: '1 S · 0 U · 0 N', Torverhältnis: '3:1', 'Ø Teamnote': '2,5', Teilnahmequote: '100%' });
-    expect(root(fixture).querySelector('[data-testid="stats-duplicate-hint"]')?.textContent?.trim()).toBe('Möglicher Doppeleintrag (Spiel am 08.09.2026, 15:00 Uhr): nur einmal gezählt. Unter „Termine“ prüfen, ob ein Termin doppelt angelegt ist, und den überzähligen löschen.');
+    expect(root(fixture).querySelector('[data-testid="stats-duplicate-hint"]')?.textContent?.trim()).toBe('Möglicher Doppeleintrag (Spiel am 08.09.2026, 15:00 Uhr): nur einmal gezählt. Unter „Termine“ prüfen, ob ein Termin doppelt angelegt ist. Vor dem Löschen des überzähligen prüfen, an welchem Eintrag die Bewertungen hängen.');
   });
 
   it('zeigt Kennzahlen, Teamform, Geburtsquartale, Positionsabdeckung und Trainingsfokus', async () => {

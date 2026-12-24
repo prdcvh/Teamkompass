@@ -17,6 +17,8 @@ import { type DevelopmentPeriodKey, type DevelopmentSummary, type StepChange, de
 export interface EventRating {
   readonly event: TeamEvent;
   readonly rating: Rating | null;
+  /** `event.exertion` ist die eigene Angabe (Spieler/Eltern) statt des Trainerwerts (`withSelfExertion`, SCRUM-499). */
+  readonly selfExertion?: boolean;
 }
 
 /** Freitext zu einem Spieler bei einem Event (Kommentar oder interne Notiz). */

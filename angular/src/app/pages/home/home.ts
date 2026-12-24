@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AlertsService } from '../../core/alerts/alerts.service';
+import { countedEvents } from '../../core/analysis/counted-sessions';
 import { loadWatchList } from '../../core/analysis/load-watch';
 import { injuryRisk } from '../../core/analysis/risk';
 import { SessionService } from '../../core/auth/session.service';
@@ -97,9 +98,10 @@ export class Home implements OnInit {
       })),
     );
   });
-  /** Aufwärmprogramm (SCRUM-178): Quote der laufenden Woche; Hinweise für laufende und vorige Woche, nur wenn Training war. */
+  /** Aufwärmprogramm (SCRUM-178): Quote der laufenden Woche; Hinweise für laufende und vorige Woche, nur wenn Training war.
+   * Ein doppelt eingetragenes Training zählt einmal (SCRUM-511). */
   protected readonly warmup = computed(() => {
-    const summary = warmupSummary(this.team.events(), berlinTodayIso());
+    const summary = warmupSummary(countedEvents(this.team.events()), berlinTodayIso());
     return {
       quote: warmupQuoteText(summary.current),
       hasTrainings: summary.current.total > 0,

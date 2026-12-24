@@ -358,3 +358,8 @@ html[data-large-text] tk-load-curve-card .legend strong {
   overflow-wrap: normal;
   white-space: nowrap;
 }
+
+/* Rückfrage „Termin löschen“ (SCRUM-544): Feste Knöpfe würden den Warntext verdecken – sie scrollen mit. */
+html[data-large-text] tk-event-delete-dialog .confirm-actions:last-child {
+  position: static;
+}
