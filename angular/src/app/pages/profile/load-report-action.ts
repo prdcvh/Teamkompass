@@ -23,7 +23,7 @@ import { Dialog } from '../../ui/dialog/dialog';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (allowed()) {
-      <button tkButton type="button" size="sm" class="open" (click)="openDialog()">Belastungsprotokoll (PDF)</button>
+      <button tkButton type="button" size="sm" class="open" (click)="openDialog()">Belastungs&shy;protokoll (PDF)</button>
       <tk-dialog [open]="open()" title="Belastungsprotokoll (PDF)" (closed)="open.set(false)">
         @if (open()) {
         <form (submit)="create($event)" novalidate>
