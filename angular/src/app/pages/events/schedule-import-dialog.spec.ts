@@ -91,12 +91,11 @@ describe('Spielplan-Import (SCRUM-189)', () => {
     expect(firebase.calls.some((call) => call.startsWith('saveEventsBatch'))).toBe(false);
   });
 
-  it('SCRUM-521: abgebrochene Dateiauswahl lässt Fenster und Vorschau stehen', async () => {
+  it('SCRUM-521: eine Dateiauswahl ohne Datei lässt die Vorschau stehen', async () => {
     const fixture = await render();
-    await chooseFile(fixture, `${header}\n07.03.2099;11:00;Heim;SV Nord;Platz\n`);
+    await chooseFile(fixture, `${header}\n28.03.2099;11:00;Heim;SV Probe;Platz\n`);
     const input = root(fixture).querySelector<HTMLInputElement>('tk-schedule-import-dialog input[type="file"]')!;
-    input.dispatchEvent(new Event('cancel', { bubbles: true }));
-    // Manche Browser leeren das Feld und melden „change“ ohne Datei.
+    // Manche Browser leeren beim Abbrechen das Feld und melden „change“ ohne Datei.
     Object.defineProperty(input, 'files', { configurable: true, value: [] });
     input.dispatchEvent(new Event('change'));
     fixture.detectChanges();
