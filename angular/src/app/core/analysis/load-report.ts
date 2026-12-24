@@ -21,6 +21,7 @@ import { type GrowthHintLevel, STATUS_LABELS, growthHintLevel, growthPoints, hin
 import { addDays, formatDate, isIsoDate } from '../shared/dates';
 import { EXTRA_SESSION_KIND_LABELS, EXTRA_SESSION_SETTING_LABELS, type ExtraSession, type LoadShare, extraHardEvents, extraLoads } from './extra-sessions';
 import { HARD_SESSIONS_CALENDAR_REASON, HARD_SESSIONS_REASON, hardSessionPairs } from './hard-sessions';
+import { loadAvailability } from './load-availability';
 import { type EstimateReason, type InjuryRisk, type LoadAvailability, duplicateSessions, injuryRisk, loadSpike, sessionExposure, sessionLoad } from './risk';
 import { type LoadExplanation, loadExplanation } from './load-explanation';
 
@@ -339,7 +340,8 @@ export function buildLoadReport(input: LoadReportInput): LoadReport {
       fatigue: risk.fatigue,
       fitness: risk.fitness,
       form: risk.form,
-      availability: includeHealth ? risk.availability : null,
+      // Immer der Stand von heute wie im Kader, auch wenn der Zeitraum früher endet; die Stufe gilt zum Ende des Zeitraums.
+      availability: includeHealth ? loadAvailability(player, absences, today) : null,
     },
     weeks,
     rows,

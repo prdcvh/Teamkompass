@@ -109,6 +109,15 @@ describe('buildLoadReport', () => {
     expect(LOAD_REPORT_CSS).toContain('body {');
   });
 
+  it('nennt die Verfügbarkeit von heute, auch wenn der Zeitraum früher endet (SCRUM-540)', () => {
+    const absences: Absence[] = [{ id: 'a1', kind: 'absence', label: 'Sperre', detail: '', from: TODAY, to: TODAY }];
+    const report = build({ absences }, 'custom', ago(30), ago(10));
+    expect(report.assessment.availability?.label).toBe('Gesperrt');
+    expect(loadReportHtml(report)).toContain(`Verfügbarkeit am ${formatDate(TODAY)}</span><strong>Gesperrt</strong>`);
+    expect(loadReportHtml(build({ absences }))).toContain('Verfügbarkeit</span><strong>Gesperrt</strong>');
+    expect(build({ absences, includeHealth: false }).assessment.availability).toBeNull();
+  });
+
   it('lässt ohne Häkchen Verletzungen, Abwesenheitsgründe und Verfügbarkeit weg', () => {
     const injured: Player = { ...player, status: 'Verletzt', injuryUntil: ago(-5) };
     const absences: Absence[] = [

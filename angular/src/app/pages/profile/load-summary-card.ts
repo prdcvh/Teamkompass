@@ -33,7 +33,7 @@ const TONES: Readonly<Record<LoadStatusKey, Tone>> = { continue: 'green', watch:
           <p>{{ text().reason }}</p>
           <p><b>Als Nächstes:</b> {{ text().next }}</p>
           <small>Hinweis zur Trainingssteuerung – keine Verletzungswahrscheinlichkeit und keine Einsatzfreigabe.</small>
-          <small class="availability">Verfügbarkeit (getrennt von der Belastung): <b>{{ r.availability.label }}</b></small>
+          <small class="availability">Verfügbarkeit (getrennt von der Belastung): <b>{{ r.availability.label }}</b>@if (r.availability.action) { – {{ r.availability.action }}}</small>
         } @else {
           <p role="status">Wird geladen …</p>
         }
