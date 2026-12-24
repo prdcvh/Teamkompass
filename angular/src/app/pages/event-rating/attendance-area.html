@@ -17,11 +17,6 @@
           <span class="number">{{ player.number }}</span>
           <div class="who">
             <strong>{{ player.name }}</strong>
-            @if (revoked(player)) {
-              <span class="consent-chip" [title]="revokedMessage(player)">⚠ Einwilligung widerrufen{{ mobile() ? ' – ' + revokedMessage(player) : '' }}</span>
-            } @else if (locked(player)) {
-              <a class="consent-chip" [routerLink]="['/profile', player.id]" fragment="einwilligung" [title]="lockedMessage(player)">⚠ Einwilligung fehlt{{ mobile() ? ' – bitte keine Gesundheitsangaben (zum Profil)' : '' }}</a>
-            }
             @if (badge(player); as badge) {
               <tk-chip class="rsvp-badge" [tone]="badge.tone">{{ badge.label }}</tk-chip>
             }
@@ -31,6 +26,12 @@
               <option [value]="option" [selected]="attendanceOf(player) === option">{{ attendanceLabels[option] }}</option>
             }
           </select>
+          <!-- Eigene Zeile über die ganze Breite: Der ausgeschriebene Hinweis passt nicht in die Namensspalte. -->
+          @if (revoked(player)) {
+            <span class="consent-chip" [title]="revokedMessage(player)">⚠ Einwilligung widerrufen{{ mobile() ? ' – ' + revokedMessage(player) : '' }}</span>
+          } @else if (locked(player)) {
+            <a class="consent-chip" [routerLink]="['/profile', player.id]" fragment="einwilligung" [title]="lockedMessage(player)">⚠ Einwilligung fehlt{{ mobile() ? ' – bitte keine Gesundheitsangaben (zum Profil)' : '' }}</a>
+          }
         </li>
       }
     </ul>

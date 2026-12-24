@@ -37,6 +37,11 @@ class Host {
   clothing = false;
 }
 
+@Component({ imports: [Weather], template: '<tk-weather [event]="event" [showSource]="true" [showClothing]="true" clothingOnly />' })
+class ClothingHost {
+  event = makeEvent();
+}
+
 class FakeProvider extends WeatherProvider {
   mode: 'ok' | 'fail' | 'pending' = 'ok';
   calls = 0;

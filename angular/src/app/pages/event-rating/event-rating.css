@@ -28,6 +28,13 @@ app-event-rating .area-bar {
   z-index: 5;
   padding: var(--tk-space-1) 0;
   background: var(--tk-bg);
+  /* Auch die Schatten der Karten daneben verschwinden unter der Leiste. */
+  box-shadow: -0.5rem 0 0 var(--tk-bg), 0.5rem 0 0 var(--tk-bg);
+}
+
+/* Spalten nach Wortlänge statt gleich breit: „Anwesenheit“ bliebe bei 320 px sonst nicht in einer Zeile. */
+app-event-rating .area-bar tk-segmented {
+  grid-auto-columns: auto;
 }
 
 app-event-rating .area-bar tk-segmented {
@@ -61,6 +68,18 @@ app-event-rating :is(tk-rating-area, tk-details-area):not([hidden]) {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--tk-space-3);
   align-content: start;
+}
+
+app-event-rating tk-details-area tk-clothing .box {
+  padding: var(--tk-space-4);
+  background: var(--tk-surface);
+  border: 0;
+  border-radius: var(--tk-radius-lg);
+  box-shadow: var(--tk-shadow-card);
+}
+
+app-event-rating tk-details-area tk-weather:not(:has(tk-clothing)) {
+  display: none;
 }
 
 app-event-rating :is(.rating-card, .attendance-list) :is(input, select, button) {

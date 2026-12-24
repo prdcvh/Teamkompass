@@ -54,3 +54,17 @@ tk-attendance-area select {
   min-width: 0;
   min-height: var(--tk-touch);
 }
+
+tk-attendance-area .consent-chip {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+/* Sehr große Schrift: die Auswahl unter den Namen. */
+html[data-large-text] tk-attendance-area li {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+html[data-large-text] tk-attendance-area select {
+  grid-column: 1 / -1;
+}
