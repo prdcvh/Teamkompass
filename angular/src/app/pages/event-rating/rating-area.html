@@ -1,0 +1,254 @@
+@if (mobile() && consistency(); as check) {
+  <tk-match-check [check]="check" />
+}
+
+<!-- Desktop: läuft beim Scrollen mit, direkt darunter bleiben die Spaltenüberschriften stehen (SCRUM-480). -->
+<div class="toolbar" #bar>
+  @if (!mobile()) {
+    <div class="columns" role="group" aria-label="Spalten der Tabelle">
+      @for (option of columnSets(); track option.key) {
+        <button type="button" [attr.aria-pressed]="columns() === option.key" (click)="columns.set(option.key)">{{ option.label }}</button>
+      }
+    </div>
+  }
+  <label class="view">
+    <span class="tk-sr-only">Ansicht</span>
+    <select class="tk-input" [value]="view()" (change)="setView(valueOf($event))">
+      @for (option of views; track option.key) {
+        <option [value]="option.key" [selected]="view() === option.key">{{ option.label }}</option>
+      }
+    </select>
+  </label>
+  @if (!mobile()) {
+    <tk-sync-status wide />
+    @if (consistency(); as check) {
+      <tk-match-check [check]="check" />
+    }
+  }
+</div>
+
+@if (allPlayers().length === 0) {
+  <tk-card><div class="empty"><p>Noch keine Spieler im Kader.</p><a tkButton routerLink="/kader">Zum Kader</a></div></tk-card>
+} @else if (players().length === 0) {
+  <tk-card><div class="empty"><p>Kein Spieler passt zur Ansicht.</p><button tkButton type="button" (click)="setView('all')">Alle Spieler zeigen</button></div></tk-card>
+} @else if (mobile()) {
+  @if (current(); as player) {
+    <div class="stepper-nav">
+      <label class="jump">
+        <span class="tk-sr-only">Zu Spieler springen</span>
+        <select class="tk-input" [value]="currentIndex()" (change)="jump(valueOf($event))">
+          @for (item of players(); track item.id; let i = $index) {
+            <option [value]="i" [selected]="i === currentIndex()">{{ item.number }} · {{ item.name }}</option>
+          }
+        </select>
+      </label>
+      <button tkButton type="button" [disabled]="currentIndex() === 0" (click)="previous()">‹ Zurück</button>
+      <p class="position" aria-live="polite">{{ currentIndex() + 1 }} / {{ players().length }}</p>
+      <button tkButton type="button" [disabled]="currentIndex() === players().length - 1" (click)="next()">Weiter ›</button>
+    </div>
+
+    <tk-card class="stepper-card">
+      <article class="rating-card" [attr.data-tone]="tone(player)">
+        <header class="card-head">
+          <span class="number">{{ player.number }}</span>
+          <div>
+            <strong>{{ player.name }}</strong>
+            @if (revoked(player)) {
+              <span class="consent-chip" role="alert" [title]="revokedMessage(player)">⚠ Einwilligung widerrufen – {{ revokedMessage(player) }}</span>
+            } @else if (locked(player)) {
+              <a class="consent-chip" [routerLink]="['/profile', player.id]" fragment="einwilligung" [title]="lockedMessage(player)">⚠ Einwilligung fehlt – bitte keine Gesundheitsangaben (zum Profil)</a>
+            }
+            @if (rsvpBadge(player); as badge) {
+              <tk-chip class="rsvp-badge" [tone]="badge.tone">{{ badge.label }}</tk-chip>
+            }
+            <span class="grade">Gesamtnote <strong>{{ total(player) }}</strong></span>
+            @if (legacyHint(player); as hint) {
+              <small class="legacy-grade">{{ hint }}</small>
+            }
+          </div>
+        </header>
+
+        <label class="field attendance">
+          <span class="label">Anwesenheit</span>
+          <select class="tk-input" [attr.aria-label]="'Anwesenheit: ' + player.name" [value]="attendanceOf(player)" (change)="set(player, 'attendance', valueOf($event))">
+            @for (option of attendances; track option) {
+              @if (option !== 'excluded' || isGame()) {
+                <option [value]="option" [selected]="attendanceOf(player) === option">{{ attendanceLabels[option] }}</option>
+              }
+            }
+          </select>
+        </label>
+
+        @for (field of gradeFields; track field) {
+          <div class="field" role="group" [attr.aria-label]="gradeLabels[field] + ': ' + player.name">
+            <span class="label">{{ gradeLabels[field] }}</span>
+            <div class="chips" [class.levels]="usesLevels(player)" [class.steps]="!usesLevels(player)">
+              <button type="button" class="chip none" [attr.aria-pressed]="ratings.ratingFor(player.id)[field] === null" [attr.aria-label]="gradeLabels[field] + ' nicht erfasst'" (click)="set(player, field, '')">–</button>
+              @for (option of optionsFor(player); track option.value) {
+                <button type="button" class="chip" [attr.aria-pressed]="ratings.ratingFor(player.id)[field] === option.value" [attr.aria-label]="gradeLabels[field] + ' ' + option.aria" (click)="set(player, field, '' + option.value)">{{ option.label }}</button>
+              }
+            </div>
+          </div>
+        }
+
+        @if (ratings.pointsActive()) {
+          <label class="field"><span class="label">Punkte</span>
+            <input class="tk-input" type="number" inputmode="numeric" step="1" placeholder="0" [attr.aria-label]="'Punkte: ' + player.name" [value]="pointsText(player)" (change)="setPoints(player, $event)" />
+          </label>
+        }
+
+        @if (isGame()) {
+          <div class="numbers">
+            <label class="field"><span class="label">Minuten</span>
+              <input class="tk-input" type="number" inputmode="numeric" min="0" [max]="ratings.minutesCap()" [value]="ratings.ratingFor(player.id).minutes ?? ''" (change)="setMinutes(player, $event)" />
+            </label>
+            <label class="field"><span class="label">Tore</span>
+              <input class="tk-input" type="number" inputmode="numeric" min="0" [max]="limits.goals" [value]="ratings.ratingFor(player.id).goals ?? ''" (change)="set(player, 'goals', valueOf($event))" />
+            </label>
+            <label class="field"><span class="label">Vorlagen</span>
+              <input class="tk-input" type="number" inputmode="numeric" min="0" [max]="limits.goals" [value]="ratings.ratingFor(player.id).assists ?? ''" (change)="set(player, 'assists', valueOf($event))" />
+            </label>
+          </div>
+        } @else {
+          <!-- Tatsächliche Trainingsminuten (SCRUM-271): leer = ganze Einheit bzw. bei „Teilweise“ 60 % (geschätzt). -->
+          <div class="numbers">
+            <label class="field"><span class="label">Minuten</span>
+              <input class="tk-input" type="number" inputmode="numeric" min="0" [max]="ratings.minutesCap()" [placeholder]="'max. ' + ratings.minutesCap()" [title]="trainingMinutesHint" [value]="ratings.ratingFor(player.id).minutes ?? ''" (change)="setMinutes(player, $event)" />
+            </label>
+          </div>
+        }
+
+        <label class="field"><span class="label">Kommentar (nur Trainer)</span>
+          <input class="tk-input" [attr.maxlength]="limits.note" placeholder="Kommentar (nur für Trainer)" [value]="ratings.ratingFor(player.id).note" (change)="set(player, 'note', valueOf($event))" />
+        </label>
+        <label class="field"><span class="label">Interne Notiz (nur Trainer)</span>
+          <input class="tk-input" [attr.maxlength]="limits.note" placeholder="Nur für Trainer" [value]="ratings.noteFor(player.id)" (change)="setNote(player, valueOf($event))" />
+        </label>
+      </article>
+    </tk-card>
+  }
+} @else {
+  <tk-card class="matrix">
+    @if (showLegend()) {
+      <p class="scale-legend muted">Kompetenzstufen: <b>lernt</b> = lernt es noch · <b>kann</b> = kann es · <b>sicher</b> = kann es sicher</p>
+    }
+    <table>
+      <thead>
+        <tr>
+          <th scope="col" class="col-player">Spieler</th>
+          <th scope="col" class="col-attendance">Anwesenheit</th>
+          <th scope="col" class="col-total">Gesamt&shy;note</th>
+          @if (columns() === 'grades') {
+            @for (field of gradeFields; track field) {
+              <th scope="col" class="col-grade">{{ gradeLabels[field] }}</th>
+            }
+          } @else {
+            @if (isGame()) {
+              <th scope="col" class="col-count">Min.</th>
+              <th scope="col" class="col-count">Tore</th>
+              <th scope="col" class="col-count">Vorlagen</th>
+            } @else {
+              <th scope="col" class="col-count" [title]="trainingMinutesHint">Min.</th>
+            }
+            @if (ratings.pointsActive()) {
+              <th scope="col" class="col-count" title="Trainingspunkte (nur für Trainer sichtbar)">Punkte</th>
+            }
+          }
+          <th scope="col" class="col-note" title="Kommentar und interne Notiz, nur für Trainer – Spieler und Eltern sehen beides nie">Notizen</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (player of players(); track player.id) {
+          <tr [attr.data-tone]="tone(player)">
+            <td>
+              <span class="number">{{ player.number }}</span> <strong>{{ player.name }}</strong>
+              @if (revoked(player)) {
+                <span class="consent-chip" [title]="revokedMessage(player)">⚠ Einwilligung widerrufen</span>
+              } @else if (locked(player)) {
+                <a class="consent-chip" [routerLink]="['/profile', player.id]" fragment="einwilligung" [title]="lockedMessage(player)">⚠ Einwilligung fehlt</a>
+              }
+              @if (rsvpBadge(player); as badge) {
+                <tk-chip class="rsvp-badge" [tone]="badge.tone">{{ badge.label }}</tk-chip>
+              }
+            </td>
+            <td>
+              <select class="tk-input" [attr.aria-label]="'Anwesenheit: ' + player.name" [value]="attendanceOf(player)" (change)="setAttendance(player, valueOf($event))">
+                @for (option of attendances; track option) {
+                  @if (option !== 'excluded' || isGame()) {
+                    <option [value]="option" [selected]="attendanceOf(player) === option">{{ attendanceLabels[option] }}</option>
+                  }
+                }
+              </select>
+            </td>
+            <td>
+              <span class="grade-total">{{ total(player) }}</span>
+              @if (legacyHint(player); as hint) {
+                <small class="legacy-grade" [title]="hint">historisch</small>
+              }
+            </td>
+            @if (fieldsHidden(player)) {
+              <!-- Nicht dabei: eine schmale Zelle statt leerer Felder; Gespeichertes bleibt lesbar und unverändert. -->
+              <td class="not-needed" [attr.colspan]="valueColumns()">
+                <span>{{ absentText(player) }}</span>
+                <button type="button" class="link" [attr.aria-label]="'Trotzdem eintragen: ' + player.name" (click)="showFields(player, $event)">Trotzdem eintragen</button>
+              </td>
+            } @else if (columns() === 'grades') {
+              @for (field of gradeFields; track field) {
+                <td>
+                  <select class="tk-input grade-select" [attr.aria-label]="gradeLabels[field] + ': ' + player.name" [value]="ratings.ratingFor(player.id)[field] ?? ''" (change)="set(player, field, valueOf($event))">
+                    <option value="" [selected]="ratings.ratingFor(player.id)[field] === null">–</option>
+                    @for (option of optionsFor(player); track option.value) {
+                      <option [value]="option.value" [title]="option.aria" [selected]="ratings.ratingFor(player.id)[field] === option.value">{{ option.short }}</option>
+                    }
+                  </select>
+                </td>
+              }
+            } @else {
+              @if (isGame()) {
+                <td><input class="tk-input small" type="number" min="0" [max]="ratings.minutesCap()" [attr.aria-label]="'Minuten: ' + player.name" [value]="ratings.ratingFor(player.id).minutes ?? ''" (change)="setMinutes(player, $event)" /></td>
+                <td><input class="tk-input small" type="number" min="0" [max]="limits.goals" [attr.aria-label]="'Tore: ' + player.name" [value]="ratings.ratingFor(player.id).goals ?? ''" (change)="set(player, 'goals', valueOf($event))" /></td>
+                <td><input class="tk-input small" type="number" min="0" [max]="limits.goals" [attr.aria-label]="'Vorlagen: ' + player.name" [value]="ratings.ratingFor(player.id).assists ?? ''" (change)="set(player, 'assists', valueOf($event))" /></td>
+              } @else {
+                <td><input class="tk-input small" type="number" min="0" [max]="ratings.minutesCap()" [attr.aria-label]="'Trainingsminuten: ' + player.name" [title]="trainingMinutesHint" [value]="ratings.ratingFor(player.id).minutes ?? ''" (change)="setMinutes(player, $event)" /></td>
+              }
+              @if (ratings.pointsActive()) {
+                <td><input class="tk-input small" type="number" step="1" placeholder="0" [attr.aria-label]="'Punkte: ' + player.name" [value]="pointsText(player)" (change)="setPoints(player, $event)" /></td>
+              }
+            }
+            <td>
+              <button
+                type="button"
+                class="note-toggle"
+                [id]="'note-toggle-' + player.id"
+                [class.has-note]="notes.marker(player.id) !== ''"
+                [title]="notes.marker(player.id) || 'Kommentar oder interne Notiz eintragen'"
+                [attr.aria-label]="'Notizen zu ' + player.name + (notes.marker(player.id) ? ' – ' + notes.marker(player.id) : '')"
+                [attr.aria-expanded]="notes.open().has(player.id)"
+                [attr.aria-controls]="notes.open().has(player.id) ? 'notes-' + player.id : null"
+                (click)="toggleNotes(player)"
+              ><span aria-hidden="true">{{ notes.marker(player.id) ? '●' : '+' }}</span> Notiz</button>
+            </td>
+          </tr>
+          @if (notes.open().has(player.id)) {
+            <tr class="notes-row" [id]="'notes-' + player.id" [attr.data-tone]="tone(player)" (keydown.escape)="closeNotes(player)">
+              <td [attr.colspan]="valueColumns() + 4">
+                <div class="notes-fields">
+                  @for (kind of noteKinds; track kind.key) {
+                    <label class="field"><span class="label">{{ kind.label }}</span>
+                      <input class="tk-input" [attr.maxlength]="limits.note" [attr.aria-label]="kind.aria + ' ' + player.name" [placeholder]="kind.placeholder" [value]="notes.text(player.id, kind.key)" (input)="notes.draft(player.id, kind.key, valueOf($event))" (change)="saveNote(player, kind.key, valueOf($event))" (blur)="notes.save(player.id, kind.key)" />
+                    </label>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </tk-card>
+}
+
+<!-- Taktikdiagnostik (SCRUM-267): Szenen mit getrennter Entscheidung/Ausführung, nur Trainer. -->
+@if (ratings.canWrite() && allPlayers().length > 0) {
+  <tk-tactic-scenes-panel [event]="event()" [players]="allPlayers()" />
+}

@@ -1,0 +1,49 @@
+@if (rsvpSummary(); as counts) {
+  <p class="rsvp-summary" aria-label="Rückmeldungen">
+    <strong>Rückmeldungen:</strong>
+    <tk-chip tone="green">{{ counts.yes }} zugesagt</tk-chip>
+    <tk-chip tone="red">{{ counts.no }} abgesagt</tk-chip>
+    <tk-chip>{{ counts.open }} offen</tk-chip>
+  </p>
+}
+
+@if (players().length === 0) {
+  <tk-card><div class="empty"><p>Noch keine Spieler im Kader.</p><a tkButton routerLink="/kader">Zum Kader</a></div></tk-card>
+} @else {
+  <tk-card class="attendance-card">
+    <ul class="attendance-list" aria-label="Anwesenheit">
+      @for (player of players(); track player.id) {
+        <li [attr.data-tone]="tone(player)">
+          <span class="number">{{ player.number }}</span>
+          <div class="who">
+            <strong>{{ player.name }}</strong>
+            @if (badge(player); as badge) {
+              <tk-chip class="rsvp-badge" [tone]="badge.tone">{{ badge.label }}</tk-chip>
+            }
+          </div>
+          <select class="tk-input" [attr.aria-label]="'Anwesenheit: ' + player.name" [value]="attendanceOf(player)" (change)="set(player, $event)">
+            @for (option of options(); track option) {
+              <option [value]="option" [selected]="attendanceOf(player) === option">{{ attendanceLabels[option] }}</option>
+            }
+          </select>
+          <!-- Eigene Zeile über die ganze Breite: Am Handy steht der Hinweis ausgeschrieben unter dem Kennzeichen. -->
+          @if (revoked(player)) {
+            <div class="consent">
+              <span class="consent-chip" [title]="revokedMessage(player)">⚠ Einwilligung widerrufen</span>
+              @if (mobile()) {
+                <p class="consent-note">{{ revokedMessage(player) }}</p>
+              }
+            </div>
+          } @else if (locked(player)) {
+            <div class="consent">
+              <a class="consent-chip" [routerLink]="['/profile', player.id]" fragment="einwilligung" [title]="lockedMessage(player)">⚠ Einwilligung fehlt{{ mobile() ? ' (zum Profil)' : '' }}</a>
+              @if (mobile()) {
+                <p class="consent-note">Bitte keine Gesundheitsangaben.</p>
+              }
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  </tk-card>
+}
