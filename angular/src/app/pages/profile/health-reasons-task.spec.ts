@@ -23,7 +23,7 @@ describe('Profil: Gründe in Bewertungen und Absagen entfernen (SCRUM-248)', () 
   it('listet automatisch eingetragene Gründe und Absagen mit Grund, Freitext nicht', async () => {
     const { fixture } = await revoked();
     const task = text(q(fixture, 'tk-health-reasons-task'));
-    expect(task).toContain('2 Bewertung(en) mit Grund in der Rückmeldung und 1 Absage(n) mit Grund.');
+    expect(task).toContain('2 Bewertung(en) mit Grund im Kommentar und 1 Absage(n) mit Grund.');
     expect(task).toContain('Bewertung: „Verletzt (ca. bis 12.12.2026)“');
     expect(task).toContain('Bewertung: „Abgesagt: krank“');
     expect(task).toContain('Absage: „krank“');

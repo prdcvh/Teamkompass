@@ -71,7 +71,7 @@ export interface Rating {
   readonly minutes: number | null;
   readonly goals: number | null;
   readonly assists: number | null;
-  /** Rückmeldung, die Spieler und Eltern in ihrem Profil sehen. */
+  /** Kommentar zur Bewertung, nur für Trainer: Er steht in keiner Kopie für Spieler und Eltern (`player-view.ts`). */
   readonly note: string;
   /** Von der Abwesenheits-Automatik gesetzt und seither nicht angefasst. Eine Handänderung nimmt die Markierung weg. */
   readonly autoAbsence: boolean;

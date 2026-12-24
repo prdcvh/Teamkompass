@@ -12,3 +12,8 @@ tk-health-reasons-task .hint { opacity: 0.85; }
 tk-health-reasons-task button { max-width: 100%; white-space: normal; line-height: var(--tk-leading-snug); text-align: left; padding-block: var(--tk-space-2); }
 tk-health-reasons-task .error { color: var(--tk-red-dark); }
 tk-health-reasons-task .confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--tk-space-2); margin-top: var(--tk-space-3); }
+tk-health-comments-check { display: grid; gap: var(--tk-space-2); justify-items: start; min-width: 0; }
+tk-health-comments-check:empty { display: none; }
+tk-health-reasons-task h5 { margin: 0; font-size: var(--tk-text-sm); font-weight: 700; }
+tk-health-comments-check li > button { margin-top: var(--tk-space-1); }
+tk-health-comments-check ul { gap: var(--tk-space-3); }

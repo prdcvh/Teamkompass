@@ -76,6 +76,18 @@ export class FakeRatingsApi implements Pick<RatingsApi, keyof RatingsApi> {
     this.pushCopies(eventId, playerId);
   }
 
+  async clearNote(eventId: string, playerId: string, expected: string, current: () => boolean = () => true): Promise<boolean> {
+    this.calls.push(`clearNote:${eventId}:${playerId}`);
+    if (this.saveRatingError) throw this.saveRatingError;
+    const store = this.ratings.get(eventId);
+    const doc = store?.get(playerId);
+    if (!current() || !doc || doc['note'] !== expected) return false;
+    store!.set(playerId, { ...doc, note: '' });
+    this.emitSub('ratings', eventId);
+    this.pushRatingDoc(eventId, playerId, store!.get(playerId)!);
+    return true;
+  }
+
   // --- Kopien für die Spieleransicht (SCRUM-115) ---
   /**
    * Werte- und Noten-Kopien je Event. Fehlt eine Kopie, leitet die Attrappe sie aus der Bewertung ab (wie nach der

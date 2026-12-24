@@ -148,6 +148,25 @@ export class RatingsApi {
     await batch.commit();
   }
 
+  /**
+   * Leert nur den Kommentar einer Bewertung (SCRUM-536), und nur, solange dort noch `expected` steht. Anwesenheit, Noten
+   * und Markierungen bleiben; die Kopien für Spieler und die Zusammenfassung enthalten den Kommentar nicht. Als
+   * Transaktion: Ohne Verbindung schlägt sie fehl, statt den Text nur auf diesem Gerät zu entfernen.
+   * false = nichts geschrieben (inzwischen anders, oder `current` sagt nach Abmelden bzw. Teamwechsel nein).
+   */
+  async clearNote(eventId: string, playerId: string, expected: string, current: () => boolean = () => true): Promise<boolean> {
+    const teamId = this.team.id(); // beim Aufruf, nicht erst nach dem Warten
+    const { db } = await this.connection.get();
+    const { doc, runTransaction } = await import('firebase/firestore');
+    const ref = doc(db, 'teams', teamId, 'events', eventId, 'ratings', playerId);
+    return runTransaction(db, async (transaction) => {
+      const snapshot = await transaction.get(ref);
+      if (!current() || !snapshot.exists() || snapshot.data()['note'] !== expected) return false;
+      transaction.update(ref, { note: '' });
+      return true;
+    });
+  }
+
   /** Echtzeit-Abo auf das Trainer-Dokument (Notiz und Punkte) eines Spielers in einem Event; null = es gibt keins. Nur Trainer. */
   async watchPrivateDoc(
     eventId: string,
