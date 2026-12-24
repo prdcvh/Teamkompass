@@ -44,7 +44,7 @@ tk-sidebar small {
 }
 
 tk-sidebar .group {
-  margin: var(--tk-space-4) 0 0;
+  margin: var(--tk-space-2) 0 0;
   color: var(--tk-muted);
   font-size: var(--tk-text-xs);
   font-weight: 600;
@@ -65,7 +65,7 @@ tk-sidebar .toggle {
   display: flex;
   gap: var(--tk-space-3);
   align-items: center;
-  min-height: 46px;
+  min-height: 44px;
   padding: 0 var(--tk-space-3);
   color: var(--tk-muted);
   border-radius: 9px;

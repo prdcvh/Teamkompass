@@ -218,6 +218,25 @@ html[data-large-text] .tk-row > .value {
   max-width: 100%;
 }
 
+/* „Mehr“: Symbol neben dem Namen statt darüber, ohne Pfeil; so bleibt die Liste kurz und jedes Wort ganz. */
+html[data-large-text] app-more a.tk-row {
+  flex-wrap: nowrap;
+}
+
+html[data-large-text] app-more .tk-row > .lead {
+  min-width: 36px;
+  height: 36px;
+}
+
+html[data-large-text] app-more .tk-row > .lead > tk-icon {
+  width: 24px;
+  height: 24px;
+}
+
+html[data-large-text] app-more .tk-row > .arrow {
+  display: none;
+}
+
 html[data-large-text] .tk-button > .tk-loading {
   flex: none;
 }

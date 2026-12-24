@@ -277,7 +277,6 @@ tk-page-head .create > tk-icon {
     place-items: center;
     width: var(--tk-touch);
     height: var(--tk-touch);
-    margin-inline-end: calc(-1 * var(--tk-space-2));
     color: var(--tk-red-dark);
   }
 

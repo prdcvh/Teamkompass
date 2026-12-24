@@ -3,7 +3,7 @@
   <input
     class="tk-input"
     type="search"
-    [placeholder]="withOpponents() ? 'Bereich, Spieler, Termin oder Gegner …' : 'Bereich, Spieler oder Termin …'"
+    [placeholder]="browse() ? 'Suchen' : withOpponents() ? 'Bereich, Spieler, Termin oder Gegner …' : 'Bereich, Spieler oder Termin …'"
     autocomplete="off"
     #field
     [value]="query()"
