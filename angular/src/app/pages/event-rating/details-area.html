@@ -1,0 +1,30 @@
+<tk-event-details [event]="event()" [canEdit]="canEdit()" [matchDuration]="ratings.matchDuration()" />
+
+<!-- Wetter steht kurz im Seitenkopf; hier folgt nur die Kleidung dazu (nur bei kommenden Terminen). -->
+<tk-weather [event]="event()" [showClothing]="true" clothingOnly />
+
+@if (lineupView(); as lineup) {
+  <tk-card>
+    <section class="lineup" aria-label="Aufstellung">
+      <h2>Aufstellung {{ lineup.name }}</h2>
+      <ul>
+        @for (row of lineup.rows; track row.zone) {
+          <li>
+            <strong>{{ row.zone }}</strong>
+            @for (player of row.players; track player.id; let last = $last) {
+              {{ player.number }} {{ player.name }}{{ last ? '' : ',' }}
+            }
+          </li>
+        }
+      </ul>
+      @if (lineup.bench.length) {
+        <p class="bench">
+          Bank:
+          @for (player of lineup.bench; track player.id; let last = $last) {
+            {{ player.number }} {{ player.name }}{{ last ? '' : ',' }}
+          }
+        </p>
+      }
+    </section>
+  </tk-card>
+}
