@@ -76,15 +76,15 @@
               }
             </div>
             <div class="field">
-              <label class="tk-label">
-                Passwort
+              <div class="tk-label">
+                <label for="register-password">Passwort</label>
                 <span class="password">
-                  <input class="tk-input" [type]="showPassword() ? 'text' : 'password'" name="password" [attr.autocomplete]="existing() ? 'current-password' : 'new-password'" required [(ngModel)]="password" [attr.aria-invalid]="reg.accountErrors().password ? 'true' : null" />
+                  <input id="register-password" class="tk-input" [type]="showPassword() ? 'text' : 'password'" name="password" [attr.autocomplete]="existing() ? 'current-password' : 'new-password'" required [(ngModel)]="password" [attr.aria-invalid]="reg.accountErrors().password ? 'true' : null" />
                   <button type="button" class="reveal" [attr.aria-pressed]="showPassword()" [attr.aria-label]="showPassword() ? 'Passwort verbergen' : 'Passwort anzeigen'" (click)="showPassword.set(!showPassword())">
                     {{ showPassword() ? 'Verbergen' : 'Anzeigen' }}
                   </button>
                 </span>
-              </label>
+              </div>
               @if (!existing()) {
                 <small class="muted">Mindestens {{ minLength }} Zeichen mit Groß- und Kleinbuchstaben und einer Ziffer.</small>
               }

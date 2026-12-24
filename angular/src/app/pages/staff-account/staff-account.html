@@ -27,10 +27,11 @@
         </div>
 
         <div class="field">
-          <label class="tk-label">
-            Passwort (mind. {{ minLength }} Zeichen, Groß-/Kleinbuchstaben und Ziffer)
+          <div class="tk-label">
+            <label for="staff-password">Passwort (mind. {{ minLength }} Zeichen, Groß-/Kleinbuchstaben und Ziffer)</label>
             <span class="password">
               <input
+                id="staff-password"
                 class="tk-input"
                 [type]="showPassword() ? 'text' : 'password'"
                 name="password"
@@ -42,7 +43,7 @@
                 {{ showPassword() ? 'Verbergen' : 'Anzeigen' }}
               </button>
             </span>
-          </label>
+          </div>
           @if (errors().password) {
             <span class="error" role="alert">{{ errors().password }}</span>
           }
