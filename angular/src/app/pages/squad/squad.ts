@@ -81,9 +81,10 @@ export class Squad implements OnInit {
     const always: readonly EffectiveStatus[] = ['Fit', 'Angeschlagen', 'Verletzt', 'Pause'];
     return SQUAD_STATUSES.filter((status) => always.includes(status) || counts[status] > 0).map((status) => ({ status, count: counts[status], tone: METRIC_TONES[status] }));
   });
-  /** Spalten der Zähler: schmal (Handy/Karten) bei mehr als vier Zählern zwei Reihen à drei, sonst eine Reihe. */
+  /** Spalten der Zähler: schmal (Handy/Karten) bei mehr als vier Zählern zwei Reihen à drei; vier passen am Handy nur als 2 × 2 (SCRUM-533). */
   protected readonly metricColumns = computed(() => {
     const count = this.metrics().length;
+    if (this.mobile() && count === 4) return 2;
     return this.cards() && count > 4 ? 3 : count;
   });
   /** Positionen aus den Spielerdaten (auch eigene), damit sich jede vorhandene Position filtern lässt. */

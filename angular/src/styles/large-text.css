@@ -36,8 +36,9 @@ html[data-large-text] tk-info > .trigger {
 }
 
 /* Kacheln und Tasten nebeneinander: weniger je Zeile. */
+/* Kader-Zähler (SCRUM-533): nur so viele Spalten, wie „Angeschlagen“ samt Punkt ungetrennt Platz hat. */
 html[data-large-text] app-squad .metrics {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.5rem), 1fr));
 }
 
 html[data-large-text] app-event-rating .stepper-nav {

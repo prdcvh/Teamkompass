@@ -13,7 +13,7 @@ import { closeServer, withCleanup, withTimeout } from './lifecycle-lib.mjs';
 import { checkDesktopDialog, checkPhoneSheet, checkReducedMotion } from './sheet-checks.mjs';
 import { measureDesign } from './design-measure-lib.mjs';
 import { checkPages, checkStates, checkWays } from './app-frame-lib.mjs';
-import { checkKeyboard, checkTouchTargets } from './ui-checks.mjs';
+import { checkKeyboard, checkSquadMetrics, checkTouchTargets } from './ui-checks.mjs';
 import { checkCoachCards, checkCoachContrast } from './coach-checks.mjs';
 
 const root = resolve(fileURLToPath(import.meta.url), '..', '..');
@@ -230,6 +230,16 @@ test('Kaderliste: keine überlappenden Texte, Name höchstens 2 Zeilen (320/360/
     }
   });
   assert.deepEqual(failures, [], `Kaderliste mit überlappenden oder umbrechenden Texten:\n${failures.join('\n')}`);
+});
+
+test('Kader-Statusübersicht: keine Gruppe überlappt, bis 200 % Schrift (SCRUM-533)', { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
+  buildOnce();
+  let problems = [];
+  await withCleanup(async (cleanup) => {
+    const { base, browser } = await startServerAndBrowser(cleanup);
+    problems = await checkSquadMetrics(browser, base, openPage);
+  });
+  assert.deepEqual(problems, [], `Kader-Zähler überlappen oder sind abgeschnitten:\n${problems.join('\n')}`);
 });
 
 // SCRUM-119/121, SCRUM-236/462: `style-src 'self'` ohne 'unsafe-inline' ist seit SCRUM-462 die echte CSP aller Targets in
