@@ -21,7 +21,7 @@ describe('Profil: Belastung, Wachstum und Reife kompakt (SCRUM-451)', () => {
 
   describe('Belastungskurve', () => {
     it('Werte, Diagramm und die Lesehilfe „Form unter 0“ sichtbar, die Berechnung hinter „?“', async () => {
-      const { fixture } = await renderProfile();
+      const { fixture } = await renderProfile({ view: 'kurve' });
       await settle(fixture);
       const card = q(fixture, 'tk-load-curve-card')!;
       expect(visible(card.querySelector('.legend'))).toMatch(/Müdigkeit \(7 Tage\) \d+/);
@@ -33,7 +33,7 @@ describe('Profil: Belastung, Wachstum und Reife kompakt (SCRUM-451)', () => {
     });
 
     it('ohne Belastung ein kurzer Status in Bernstein statt eines Absatzes', async () => {
-      const { fixture } = await renderProfile({ withData: false });
+      const { fixture } = await renderProfile({ view: 'kurve', withData: false });
       await settle(fixture);
       const head = q(fixture, 'tk-load-curve-card tk-section-head')!;
       expect(visible(head.querySelector('.status'))).toBe('Noch keine Belastung eingetragen');
@@ -56,7 +56,7 @@ describe('Profil: Belastung, Wachstum und Reife kompakt (SCRUM-451)', () => {
     };
 
     it('„keine Bewertung, keine Sperre“ und die Grenze „keine Angaben ≠ unauffällig“ sichtbar, Methodik hinter „?“', async () => {
-      const { fixture } = await renderProfileExtras('trainer', withLoad);
+      const { fixture } = await renderProfileExtras('trainer', withLoad, 'wachstum');
       await vi.waitFor(() => {
         TestBed.tick();
         fixture.detectChanges();
@@ -75,7 +75,7 @@ describe('Profil: Belastung, Wachstum und Reife kompakt (SCRUM-451)', () => {
     });
 
     it('Wachstumshinweis mit Rate sichtbar, Intervall und Aktualität aufklappbar; „Messung prüfen“ bleibt sichtbar', async () => {
-      const { fixture } = await renderProfileExtras('trainer', withLoad);
+      const { fixture } = await renderProfileExtras('trainer', withLoad, 'wachstum');
       await settle(fixture);
       const card = q(fixture, 'tk-growth-load-card')!;
       const hint = toggle(card, 'Wachstumshinweis:')!;
@@ -89,7 +89,7 @@ describe('Profil: Belastung, Wachstum und Reife kompakt (SCRUM-451)', () => {
     });
 
     it('Werte je Messintervall in einer Aufklappzeile mit Anzahl', async () => {
-      const { fixture } = await renderProfileExtras('trainer', withLoad);
+      const { fixture } = await renderProfileExtras('trainer', withLoad, 'wachstum');
       await settle(fixture);
       const card = q(fixture, 'tk-growth-load-card')!;
       const rows = toggle(card, 'Werte je Messintervall')!;
@@ -105,8 +105,7 @@ describe('Profil: Belastung, Wachstum und Reife kompakt (SCRUM-451)', () => {
         firebase.records.playerRecords.set('p1/measurements', new Map([
           ['me1', { date: '2026-01-01', height: '150' }],
           ['me2', { date: '2026-05-01', height: '153' }],
-        ])),
-      );
+        ])), 'wachstum');
       await settle(fixture);
       const status = q(fixture, 'tk-growth-load-card [data-testid="growth-no-hint"]')!;
       expect(visible(status)).toMatch(/^Kein aktueller Wachstumshinweis: Letzte gültige Messung \d+ Tage alt/);
@@ -126,7 +125,7 @@ describe('Profil: Belastung, Wachstum und Reife kompakt (SCRUM-451)', () => {
     const parents = { playerId: 'p1', sex: 'm', parentsConsent: true, motherHeight: 168, fatherHeight: 182, updatedAt: '2026-11-01T10:00:00.000Z' };
 
     it('mit Wert: Prozent, Einordnung, Fehlerbreite und Grenze zur Wachstumsspitze sichtbar; Methode, Datengrundlage und Verlauf auf Abruf', async () => {
-      const { fixture } = await renderProfile({
+      const { fixture } = await renderProfile({ view: 'reife',
         setup: (firebase) => {
           measurements(firebase);
           firebase.maturity.docs.set('p1', parents);
@@ -163,7 +162,7 @@ describe('Profil: Belastung, Wachstum und Reife kompakt (SCRUM-451)', () => {
     });
 
     it('ohne Angaben: „es fehlt …“ als Status in Bernstein, Datengrundlage mit Warnpunkt', async () => {
-      const { fixture } = await renderProfile({ setup: measurements });
+      const { fixture } = await renderProfile({ view: 'reife', setup: measurements });
       await vi.waitFor(() => {
         fixture.detectChanges();
         expect(q(fixture, '[data-test="maturity-missing"]')).not.toBeNull();
@@ -189,7 +188,7 @@ describe('Profil: Belastung, Wachstum und Reife kompakt (SCRUM-451)', () => {
     });
 
     it('Altersgrenze bleibt sichtbar', async () => {
-      const { fixture } = await renderProfile({
+      const { fixture } = await renderProfile({ view: 'reife',
         setup: (firebase) => {
           measurements(firebase);
           firebase.players.players.set('p1', { name: 'Jonas Keller', positions: ['TW'], number: 1, birthdate: '2010-05-05', status: 'Fit', consentStatus: 'granted' });

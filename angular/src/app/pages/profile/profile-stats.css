@@ -38,6 +38,11 @@
   background: var(--tk-muted);
 }
 
+tk-event-grades-card .scale {
+  color: var(--tk-muted);
+  font-size: var(--tk-text-xs);
+}
+
 tk-event-grades-card .limit {
   margin: var(--tk-space-2) 0 0;
   color: var(--tk-muted);

@@ -22,7 +22,7 @@ describe('Profil: Wachstumsspitze von Hand', () => {
   const submit = (fixture: { nativeElement: unknown }) => q<HTMLFormElement>(fixture, '.growth-spurt-form')!.dispatchEvent(new Event('submit'));
 
   it('Trainer: Begründung ist Pflicht; Speichern zeigt Name und Datum und ändert die Berechnung nicht', async () => {
-    const { fixture, firebase } = await renderProfile({ setup: (fb) => fb.maturity.docs.set('p1', parents) });
+    const { fixture, firebase } = await renderProfile({ view: 'reife', setup: (fb) => fb.maturity.docs.set('p1', parents) });
     await shown(fixture, 'growth-spurt-none');
     const before = text(q(fixture, 'tk-maturity-explanation'));
     element<HTMLButtonElement>(fixture, 'growth-spurt-edit')!.click();
@@ -50,7 +50,7 @@ describe('Profil: Wachstumsspitze von Hand', () => {
   });
 
   it('Speichern der Elterngrößen lässt die Einordnung stehen; die Einordnung lässt ungespeicherte Eingaben stehen', async () => {
-    const { fixture, firebase } = await renderProfile({ setup: (fb) => fb.maturity.docs.set('p1', { ...parents, growthSpurt: existing }) });
+    const { fixture, firebase } = await renderProfile({ view: 'reife', setup: (fb) => fb.maturity.docs.set('p1', { ...parents, growthSpurt: existing }) });
     await shown(fixture, 'growth-spurt-status');
     const mother = () => q<HTMLInputElement>(fixture, 'input[name="motherHeight"]')!;
     typeInto(mother(), '170');
@@ -71,7 +71,7 @@ describe('Profil: Wachstumsspitze von Hand', () => {
   });
 
   it('Medizin: ordnet ein, ändert den Eintrag des Trainers und entfernt ihn nach Rückfrage – ohne die übrigen Angaben', async () => {
-    const { fixture, firebase } = await renderProfileExtras('physio');
+    const { fixture, firebase } = await renderProfileExtras('physio', undefined, 'reife');
     TestBed.inject(SessionService).uid.set('uid-medic');
     TestBed.inject(SessionService).email.set('doc.muster@example.test');
     firebase.maturity.set('p1', { ...parents, growthSpurt: existing });
@@ -96,7 +96,7 @@ describe('Profil: Wachstumsspitze von Hand', () => {
   });
 
   it('Speichern scheitert: Meldung, Eingaben bleiben', async () => {
-    const { fixture, firebase } = await renderProfile({ setup: (fb) => (fb.maturity.saveError = Object.assign(new Error('denied'), { code: 'permission-denied' })) });
+    const { fixture, firebase } = await renderProfile({ view: 'reife', setup: (fb) => (fb.maturity.saveError = Object.assign(new Error('denied'), { code: 'permission-denied' })) });
     const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
     await shown(fixture, 'growth-spurt-none');
     element<HTMLButtonElement>(fixture, 'growth-spurt-edit')!.click();
@@ -114,14 +114,14 @@ describe('Profil: Wachstumsspitze von Hand', () => {
   });
 
   it('widerrufene Einwilligung: nichts anzeigen, nichts eintragen', async () => {
-    const { fixture } = await renderProfile({ id: 'p2', consent: 'revoked', setup: (fb: FakeFirebase) => fb.maturity.docs.set('p2', { ...parents, playerId: 'p2', growthSpurt: existing }) });
+    const { fixture } = await renderProfile({ view: 'reife', id: 'p2', consent: 'revoked', setup: (fb: FakeFirebase) => fb.maturity.docs.set('p2', { ...parents, playerId: 'p2', growthSpurt: existing }) });
     await shown(fixture, 'maturity-stopped');
     expect(element(fixture, 'growth-spurt')).toBeNull();
     expect(text(q(fixture, 'tk-maturity-card'))).not.toContain('Wachstumskurve angesehen');
   });
 
   it('fremder Verein ohne dokumentierte Einwilligung: eintragen gesperrt', async () => {
-    const { fixture } = await renderProfile({ id: 'p2', team: 'Xy7Fremd0000Verein01' });
+    const { fixture } = await renderProfile({ view: 'reife', id: 'p2', team: 'Xy7Fremd0000Verein01' });
     await shown(fixture, 'growth-spurt-locked');
     expect(element<HTMLButtonElement>(fixture, 'growth-spurt-edit')!.disabled).toBe(true);
   });

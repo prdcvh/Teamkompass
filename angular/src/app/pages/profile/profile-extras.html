@@ -183,7 +183,7 @@
   }
 
   <!-- Feldtests (SCRUM-263): gleiche Sammlung und Sichtbarkeit wie die Messwerte; löschen nur Trainer. -->
-  @if (shows('fieldTests') && modules.isVisible('fieldTests')) { <tk-field-test-card [canEdit]="canEdit()" [showDetails]="showDetails()" [folded]="part() === 'fieldTests'" /> }
+  @if (shows('fieldTests') && modules.isVisible('fieldTests')) { <tk-field-test-card [canEdit]="canEdit()" [showDetails]="showDetails()" [folded]="canEdit() && part() === 'fieldTests'" /> }
 
   <!-- Wachstumsgeschwindigkeit (SCRUM-254): gleiche Sichtbarkeit wie das Messwertdiagramm. -->
   @if (shows('velocity')) { <tk-growth-velocity-card /> }

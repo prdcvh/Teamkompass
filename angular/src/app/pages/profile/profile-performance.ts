@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { duplicateItemsHint } from '../../core/analysis/counted-sessions';
 import type { Player } from '../../core/player/player';
 import { lastStepLabel } from '../../core/profile/development';
-import { type EventRating, type GradedEvent, type ProfileFigures, availability, numberLabel } from '../../core/profile/profile';
+import { type EventRating, type GradedEvent, type ProfileFigures, availability, gradedHistory, numberLabel } from '../../core/profile/profile';
 import { stepForAverage } from '../../core/ratings/grade-steps';
 import { type RatingScale, scoreLabel, scoreWithWord } from '../../core/ratings/rating-scale';
 import { Card } from '../../ui/card/card';
@@ -82,7 +82,11 @@ export class ProfilePerformance {
   protected readonly recorded = computed(() => this.attended() || this.figures().ratedEvents > 0);
   /** Doppelt eingetragene Termine zählen einmal (SCRUM-497); nur der Trainer kann sie bereinigen. */
   protected readonly duplicateHint = computed(() => (this.trainer() ? duplicateItemsHint(this.items(), this.today()) : ''));
-  protected readonly rows = computed(() => [{ view: 'historie' as const, note: this.graded().length ? `${this.graded().length} bewertete Termine` : 'Noch keine Bewertung' }]);
+  protected readonly rows = computed(() => {
+    // Wie viele dort stehen; ein doppelt eingetragener Termin steht in der Historie zweimal.
+    const count = gradedHistory(this.items(), this.today()).length;
+    return [{ view: 'historie' as const, note: count === 0 ? 'Noch keine Bewertung' : `${count} ${count === 1 ? 'bewerteter Termin' : 'bewertete Termine'}` }];
+  });
 
   protected readonly main = computed<{ label: string; value: string | null; note?: string }[]>(() => {
     const f = this.figures();

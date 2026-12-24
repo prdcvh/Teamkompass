@@ -30,7 +30,7 @@ import { SectionHead } from '../../ui/section-head/section-head';
               <tk-info topic="Womit wird verglichen?" data-testid="cohort-basis">
                 <p>
                   Verglichen mit {{ v.others }} {{ v.others === 1 ? 'anderem Spieler' : 'anderen Spielern' }} des Jahrgangs aus
-                  {{ v.teams }} {{ v.teams === 1 ? 'Team' : 'Teams' }} deines Vereins ({{ v.otherTeamPlayers }} aus anderen Teams). Nur für Trainer sichtbar.
+                  {{ v.teams }} {{ v.teams === 1 ? 'Team' : 'Teams' }} deines Vereins ({{ v.otherTeamPlayers }} aus anderen Teams).
                 </p>
               </tk-info>
             }
@@ -60,7 +60,7 @@ import { SectionHead } from '../../ui/section-head/section-head';
               }
             </div>
           </dl>
-          <p class="muted">Noten vergibt jedes Trainerteam selbst – der Vergleich zeigt eine Richtung, keine genaue Rangfolge.</p>
+          <p class="muted">Noten vergibt jedes Trainerteam selbst – der Vergleich zeigt eine Richtung, keine genaue Rangfolge. Nur für Trainer sichtbar.</p>
           }
         </section>
       </tk-card>

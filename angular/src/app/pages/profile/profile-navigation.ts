@@ -105,9 +105,9 @@ export class ProfileNavigation {
   jumpToFragment(): void {
     const fragment = this.fragment();
     const key = `${this.routeId()}#${fragment}`;
-    if (!isJumpTarget(fragment) || key === this.jumped) return;
+    if (key === this.jumped) return;
     this.jumped = key;
-    this.focusSoon(fragment, true);
+    if (isJumpTarget(fragment)) this.focusSoon(fragment, true);
   }
 
   private navigate(view: ProfileView, how: { push: boolean; from: ProfileView; manual: boolean }): void {

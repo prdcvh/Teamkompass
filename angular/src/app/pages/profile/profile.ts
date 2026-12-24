@@ -53,6 +53,8 @@ import { TeamLoadCard } from './team-load-card';
 import { TrainingPointsCard } from './training-points-card';
 import { type ViewRow, ViewRows } from './view-rows';
 
+const EXTRAS_VIEWS: ReadonlySet<ProfileView> = new Set(['entwicklung', 'abwesenheiten', 'messwerte', 'wachstumstempo', 'reife', 'feldtests']);
+
 /**
  * Spielerprofil des Trainers (SCRUM-326): dunkler Kopf, drei Reiter, Unteransichten. Die Ansicht steht in der Adresse
  * (`?bereich=`), bleibt beim Spielerwechsel und ist mit „‹“ und der Zurück-Geste zu verlassen (profile-areas.ts).
@@ -212,6 +214,9 @@ export class Profile implements OnInit {
   private readonly hero = viewChild<unknown, ElementRef<HTMLElement>>('hero', { read: ElementRef });
   /** Der Name im großen Kopf ist weggescrollt: Er steht dann in der schmalen Leiste. */
   protected readonly heroGone = signal(false);
+
+  /** Zusatzdaten nicht lesbar: Ansichten mit `tk-profile-extras` melden das selbst an ihrer Stelle. */
+  protected readonly recordsError = computed(() => (EXTRAS_VIEWS.has(this.view()) ? null : this.records.error()));
 
   protected readonly developmentRows = computed(() =>
     this.open([

@@ -6,7 +6,7 @@ import { Card } from '../../ui/card/card';
 import { InfoButton } from '../../ui/info-button/info-button';
 import { SectionHead } from '../../ui/section-head/section-head';
 
-/** Schnitt der vier Eventnoten (SCRUM-266): bisheriges Modell, kein Entwicklungsraster. Einschränkungen hinter „?“ (SCRUM-268). */
+/** Schnitt der vier Eventnoten (SCRUM-266): bisheriges Modell, kein Entwicklungsraster. die Einschränkung steht dabei (SCRUM-268). */
 @Component({
   selector: 'tk-event-grades-card',
   imports: [Card, InfoButton, SectionHead],
@@ -15,12 +15,15 @@ import { SectionHead } from '../../ui/section-head/section-head';
       <section aria-labelledby="event-grades-title">
         <tk-section-head heading="Eventnoten im Schnitt" headingId="event-grades-title" [status]="graded().length === 0 ? 'Noch kein benoteter Termin' : ''">
           <tk-info topic="Eventnoten im Schnitt">
-            <p data-testid="legacy-model-note">Bisherige Bewertungsart: Es ist nicht festgelegt, wofür jede Note steht, und nicht bekannt, auf wie vielen Beobachtungen sie beruht.</p>
             <p data-testid="grades-uncalibrated">{{ modelLabel }} sind historisch/unkalibriert: Es gibt keine festen Beschreibungen je Note, und die Zahl der Beobachtungen fehlt.</p>
           </tk-info>
+          @if (graded().length > 0 && scale() !== 'levels') {
+            <small class="scale">1 = beste Note</small>
+          }
         </tk-section-head>
         @if (graded().length > 0) {
-          <p class="limit">Schnitt der Noten je Termin, kein Entwicklungsprofil.{{ scale() === 'levels' ? '' : ' 1 = beste Note.' }}</p>
+          <!-- Einschränkung ohne Tippen lesbar (SCRUM-268, SCRUM-339). -->
+          <p class="limit" data-testid="legacy-model-note">Schnitt der Noten je Termin, kein Entwicklungsprofil. Bisherige Bewertungsart: Es ist nicht festgelegt, wofür jede Note steht, und nicht bekannt, auf wie vielen Beobachtungen sie beruht.</p>
           <ul class="bars">
             @for (skill of skills(); track skill.field) {
               <li>

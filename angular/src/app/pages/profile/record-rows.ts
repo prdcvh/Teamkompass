@@ -36,7 +36,7 @@ export interface RecordRow {
             {{ row.title }}<span class="tk-sr-only"> bearbeiten</span>
             <span tkRowNote class="lines">
               @if (row.chip; as chip) {<span><tk-chip [tone]="chip.tone">{{ chip.label }}</tk-chip></span>}
-              @for (line of row.lines; track $index) {<span [attr.data-kind]="line.kind">@if (line.lead) {<b>{{ line.lead }}</b>{{ ' ' }}}{{ line.text }}</span>}
+              @for (line of row.lines; track $index) {<span [attr.data-kind]="line.kind">@if (line.lead) {<strong>{{ line.lead }}</strong>{{ ' ' }}}{{ line.text }}</span>}
             </span>
           </button>
         } @else {
@@ -44,7 +44,7 @@ export interface RecordRow {
             {{ row.title }}
             <span tkRowNote class="lines">
               @if (row.chip; as chip) {<span><tk-chip [tone]="chip.tone">{{ chip.label }}</tk-chip></span>}
-              @for (line of row.lines; track $index) {<span [attr.data-kind]="line.kind">@if (line.lead) {<b>{{ line.lead }}</b>{{ ' ' }}}{{ line.text }}</span>}
+              @for (line of row.lines; track $index) {<span [attr.data-kind]="line.kind">@if (line.lead) {<strong>{{ line.lead }}</strong>{{ ' ' }}}{{ line.text }}</span>}
             </span>
           </div>
         }

@@ -26,7 +26,10 @@ import { RecentGradesCard } from './recent-grades-card';
     </tk-stat-group>
 
     <tk-recent-grades-card [graded]="graded()" [scale]="scale()" />
-    <tk-load-summary-card [risk]="risk()" (opened)="opened.emit('belastung')" />
+    <!-- Ohne lesbare Zusatzdaten gibt es keine Aussage; die Meldung dazu steht oben im Profil. -->
+    @if (risk() || !records.error()) {
+      <tk-load-summary-card [risk]="risk()" (opened)="opened.emit('belastung')" />
+    }
 
     <tk-list-group heading="Weiter">
       @if (records.ready()) {

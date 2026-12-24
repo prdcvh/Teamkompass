@@ -7,7 +7,7 @@ describe('Profil: Aufgabe „prüfen und löschen“ nach Widerruf', () => {
 
   it('widerrufen: leer nur aus dem Zwischenspeicher meldet nicht „nichts gespeichert“, erst die Antwort vom Server (SCRUM-509)', async () => {
     let answer = (): void => undefined;
-    const { fixture } = await renderProfile({
+    const { fixture } = await renderProfile({ view: 'verwaltung',
       id: 'p2',
       consent: 'revoked',
       withData: false,
@@ -33,7 +33,7 @@ describe('Profil: Aufgabe „prüfen und löschen“ nach Widerruf', () => {
 
   it('widerrufen: Reife-Angaben leer nur aus dem Zwischenspeicher sind nicht geprüft (SCRUM-509)', async () => {
     let answer = (): void => undefined;
-    const { fixture } = await renderProfile({
+    const { fixture } = await renderProfile({ view: 'verwaltung',
       id: 'p2',
       consent: 'revoked',
       withData: false,
@@ -58,7 +58,7 @@ describe('Profil: Aufgabe „prüfen und löschen“ nach Widerruf', () => {
 
   it.each(['absences', 'measurements'])('widerrufen: lassen sich %s nicht laden, bleibt die Aufgabe nicht bei „Daten werden geladen“ (SCRUM-509)', async (broken) => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    const { fixture } = await renderProfile({
+    const { fixture } = await renderProfile({ view: 'verwaltung',
       id: 'p2',
       consent: 'revoked',
       withData: false,

@@ -19,7 +19,7 @@ describe('Profil: Wachstum, Belastung und Befinden', () => {
   };
 
   it('zeigt Zeitachse und je Messintervall Wachstum, Belastung und Befinden; fehlendes Befinden heißt „keine Angaben“', async () => {
-    const { fixture } = await renderProfileExtras('trainer', withLoad);
+    const { fixture } = await renderProfileExtras('trainer', withLoad, 'wachstum');
     const card = q(fixture, 'tk-growth-load-card')!;
     expect(card.querySelector('svg')).not.toBeNull();
     expect(text(card)).toContain('keine Bewertung');
@@ -35,7 +35,7 @@ describe('Profil: Wachstum, Belastung und Befinden', () => {
     const { fixture } = await renderProfileExtras('trainer', (firebase) => {
       withLoad(firebase);
       firebase.selfReports.set('p1', 'wellness', 'e1', { date: '2026-09-01', fatigue: 5, sleep: 5, soreness: 5, stress: 5 });
-    });
+    }, 'wachstum');
     await vi.waitFor(() => {
       TestBed.tick();
       fixture.detectChanges();
@@ -44,13 +44,13 @@ describe('Profil: Wachstum, Belastung und Befinden', () => {
   });
 
   it('ohne Belastung steht „keine Belastung erfasst“, nicht 0', async () => {
-    const { fixture } = await renderProfileExtras('trainer');
+    const { fixture } = await renderProfileExtras('trainer', undefined, 'wachstum');
     expect(text(q(fixture, 'tk-growth-load-card tbody tr'))).toContain('keine Belastung erfasst');
     expect(text(q(fixture, 'tk-growth-load-card tbody tr'))).not.toMatch(/Ø 0\b/);
   });
 
   it('die Titel aller drei Teildiagramme liegen im Bild, die oberste Zeile wird nicht abgeschnitten', async () => {
-    const { fixture } = await renderProfileExtras('trainer', withLoad);
+    const { fixture } = await renderProfileExtras('trainer', withLoad, 'wachstum');
     const titles = qa<SVGTextElement>(fixture, 'tk-growth-load-card svg.chart text.panel-title');
     expect(titles).toHaveLength(3);
     // Die Grundlinie steht 6 px über dem Teildiagramm; die Schrift reicht etwa 12 px darüber hinaus.
@@ -58,7 +58,7 @@ describe('Profil: Wachstum, Belastung und Befinden', () => {
   });
 
   it('der Wachstumshinweis lässt sich öffnen und nennt Intervall, Aktualität und Messqualität', async () => {
-    const { fixture } = await renderProfileExtras('trainer', withLoad);
+    const { fixture } = await renderProfileExtras('trainer', withLoad, 'wachstum');
     const details = q(fixture, 'tk-growth-load-card tk-disclosure[data-testid="growth-hint"]');
     expect(details).not.toBeNull();
     expect(text(details)).toContain('Aktualität');
@@ -88,7 +88,7 @@ describe('Profil: Wachstum, Belastung und Befinden', () => {
       });
 
     it('offener Hinweis: Prüfung mit Förderplan, Datum und Maßnahme dokumentieren; danach geprüft und ohne erneute Aufforderung', async () => {
-      const { fixture, firebase } = await renderProfileExtras('trainer', withSpike('verified'));
+      const { fixture, firebase } = await renderProfileExtras('trainer', withSpike('verified'), 'wachstum');
       const session = TestBed.inject(SessionService);
       session.uid.set('uid-trainer');
       session.email.set('trainer.test@example.com');
@@ -121,19 +121,19 @@ describe('Profil: Wachstum, Belastung und Befinden', () => {
     });
 
     it('ohne dokumentierte Messqualität zuerst „Messung prüfen“, ohne Knopf zum Dokumentieren', async () => {
-      const { fixture } = await renderProfileExtras('trainer', withSpike(null));
+      const { fixture } = await renderProfileExtras('trainer', withSpike(null), 'wachstum');
       await ready(fixture, '[data-testid="growth-load-check"]');
       expect(text(q(fixture, '[data-testid="growth-load-check"]'))).toMatch(/^Messung prüfen/);
       expect(qa<HTMLButtonElement>(fixture, 'tk-growth-load-card button').some((button) => text(button) === 'Prüfung dokumentieren')).toBe(false);
     });
 
     it('ohne Belastungshinweis kein Hinweis', async () => {
-      const { fixture } = await renderProfileExtras('trainer', withLoad);
+      const { fixture } = await renderProfileExtras('trainer', withLoad, 'wachstum');
       await ready(fixture, '[data-testid="growth-load-none"]');
     });
 
     it('Medizin sieht weder Hinweis noch Prüfungen', async () => {
-      const { fixture, firebase } = await renderProfileExtras('physio', withSpike('verified'));
+      const { fixture, firebase } = await renderProfileExtras('physio', withSpike('verified'), 'wachstum');
       await settle(fixture);
       expect(q(fixture, '[data-testid="growth-load-review"]')).toBeNull();
       expect(firebase.calls.some((call) => call.includes('growthReviews'))).toBe(false);

@@ -7,7 +7,7 @@ describe('Profil: Reife-Kompass, Team-Vergleich', () => {
   afterEach(() => vi.useRealTimers());
 
   it('zu wenige Vergleichswerte: nur die Prozentzahl und der Grund mit Anzahl (SCRUM-386)', async () => {
-    const { fixture, firebase } = await renderProfile({
+    const { fixture, firebase } = await renderProfile({ view: 'reife',
       setup: (fb) => {
         measurements(fb);
         fb.maturity.docs.set('p1', parents);
@@ -27,7 +27,7 @@ describe('Profil: Reife-Kompass, Team-Vergleich', () => {
   });
 
   it('nicht ladbare Vergleichswerte werden genannt und lassen sich erneut laden (SCRUM-386)', async () => {
-    const { fixture, firebase } = await renderProfile({
+    const { fixture, firebase } = await renderProfile({ view: 'reife',
       setup: (fb) => {
         measurements(fb);
         fb.maturity.docs.set('p1', parents);
@@ -50,7 +50,7 @@ describe('Profil: Reife-Kompass, Team-Vergleich', () => {
   });
 
   it('widerruft ein Mitspieler, zählt er sofort nicht mehr mit (SCRUM-386)', async () => {
-    const { fixture, firebase } = await renderProfile({
+    const { fixture, firebase } = await renderProfile({ view: 'reife',
       setup: (fb) => {
         measurements(fb);
         fb.maturity.docs.set('p1', parents);

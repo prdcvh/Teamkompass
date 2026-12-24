@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import type { FakeFirebase } from '../../core/testing/fake-firebase';
 import { SelfReportsService } from '../../core/self-report/self-reports.service';
-import { clickByText, q, qa, renderProfile, renderProfileExtras, settle, text } from './testing/profile-fixture';
+import { clickByText, q, qa, renderProfile, renderProfileExtras, settle, showView, text } from './testing/profile-fixture';
+import type { ProfileView } from './profile-areas';
 
 /** Profilabschnitte ohne Daten als Statuszeilen (SCRUM-482). */
 describe('Profil: Abschnitte ohne Daten', () => {
@@ -23,49 +24,66 @@ describe('Profil: Abschnitte ohne Daten', () => {
 
   it('neuer Spieler: jeder Abschnitt eine Zeile mit eigenem Status und höchstens einer Aktion, keine 0 und keine Entwarnung', async () => {
     const { fixture } = await renderProfile({ id: 'neu', setup: newPlayer });
-    const expected: Record<string, string> = {
-      Notenverlauf: 'Noch kein benoteter Termin',
-      'Eventnoten im Schnitt': 'Noch kein benoteter Termin',
-      Verfügbarkeit: 'Noch keine Anwesenheit eingetragen',
-      Entwicklungsraster: 'Noch keine Beobachtung · nur für Trainer sichtbar',
-      Taktikdiagnostik: 'Noch keine Szene erfasst',
-      'Beobachtungen mit Verhaltensankern': 'Noch keine Beobachtung · nur für Trainer sichtbar',
-      'Selbsteinschätzung des Spielers': 'Noch keine Antwort, das Beantworten ist freiwillig',
-      'Einheiten außerhalb des Teams': 'Noch keine Einheit eingetragen',
-      Belastungskurve: 'Noch keine Belastung eingetragen',
-      Statistik: 'Noch kein gewerteter Termin',
-      Trainingspunkte: 'Noch kein Termin mit Punkten · nur für Trainer sichtbar',
-      'Anstrengung und Befinden': 'Noch keine Angaben, das ist keine Entwarnung',
-      Eventhistorie: 'Noch keine Bewertung',
-      Förderpläne: 'Noch kein Förderplan angelegt',
-      'Abwesenheiten und Verletzungen': 'Noch nichts eingetragen',
-      Messwerte: 'Noch keine Messung von Größe und Gewicht',
-      Feldtests: 'Noch kein Feldtest eingetragen',
-      Wachstumsgeschwindigkeit: 'Noch keine Größenmessung',
-      'Reife-Kompass': 'Kein Wert, Angaben fehlen · nur für Trainer und Medizin sichtbar',
+    const expected: Partial<Record<ProfileView, Record<string, string>>> = {
+      uebersicht: { 'Letzte Bewertungen': 'Noch kein benoteter Termin' },
+      leistung: {
+        Notenverlauf: 'Noch kein benoteter Termin',
+        Verfügbarkeit: 'Noch keine Anwesenheit eingetragen',
+        Statistik: 'Noch kein gewerteter Termin',
+      },
+      historie: { Eventhistorie: 'Noch keine Bewertung' },
+      entwicklung: { 'Eventnoten im Schnitt': 'Noch kein benoteter Termin', Förderpläne: 'Noch kein Förderplan angelegt' },
+      raster: { Entwicklungsraster: 'Noch keine Beobachtung · nur für Trainer sichtbar' },
+      taktik: { Taktikdiagnostik: 'Noch keine Szene erfasst' },
+      beobachtungen: { 'Beobachtungen mit Verhaltensankern': 'Noch keine Beobachtung · nur für Trainer sichtbar' },
+      selbsteinschaetzung: { 'Selbsteinschätzung des Spielers': 'Noch keine Antwort, das Beantworten ist freiwillig' },
+      punkte: { Trainingspunkte: 'Noch kein Termin mit Punkten · nur für Trainer sichtbar' },
+      belastung: { 'Bekannte Belastung': 'Keine erfassten Termine in den letzten 4 Wochen' },
+      abwesenheiten: { 'Abwesenheiten und Verletzungen': 'Noch nichts eingetragen' },
+      befinden: { 'Anstrengung und Befinden': 'Noch keine Angaben, das ist keine Entwarnung' },
+      messwerte: { Messwerte: 'Noch keine Messung von Größe und Gewicht' },
+      wachstumstempo: { Wachstumsgeschwindigkeit: 'Noch keine Größenmessung' },
+      reife: { 'Reife-Kompass': 'Kein Wert, Angaben fehlen · nur für Trainer und Medizin sichtbar' },
+      feldtests: { Feldtests: 'Noch kein Feldtest eingetragen' },
+      einheiten: { 'Einheiten außerhalb des Teams': 'Noch keine Einheit eingetragen' },
+      kurve: { Belastungskurve: 'Noch keine Belastung eingetragen' },
     };
-    await until(fixture, () => {
-      for (const [heading, line] of Object.entries(expected)) expect(status(fixture, heading), heading).toBe(line);
-    });
-    for (const el of qa(fixture, 'tk-section-head')) expect(el.querySelectorAll(':scope > :is(button, a)').length, text(el)).toBeLessThanOrEqual(1);
-    expect(q(fixture, '.cards')).toBeNull();
-    expect(q(fixture, '.bars')).toBeNull();
-    expect(q(fixture, 'svg.chart')).toBeNull();
+    for (const [view, lines] of Object.entries(expected)) {
+      await showView(fixture, view as ProfileView);
+      await until(fixture, () => {
+        for (const [heading, line] of Object.entries(lines)) expect(status(fixture, heading), heading).toBe(line);
+      });
+      for (const el of qa(fixture, 'tk-section-head')) expect(el.querySelectorAll(':scope > :is(button, a)').length, text(el)).toBeLessThanOrEqual(1);
+      expect(q(fixture, 'tk-profile-performance tk-stat-group'), view).toBeNull();
+      expect(q(fixture, '.bars'), view).toBeNull();
+      expect(q(fixture, 'svg.chart'), view).toBeNull();
+    }
+    // Kennzahlen ohne Daten: „Keine Angabe“ statt einer 0.
+    await showView(fixture, 'uebersicht');
+    for (const stat of qa(fixture, 'tk-stat')) expect(text(stat)).toMatch(/^– ?.+Keine Angabe$/);
+    await showView(fixture, 'verwaltung');
     // Einwilligung bleibt vollständig sichtbar, nicht als Statuszeile.
     expect(text(q(fixture, 'tk-consent-panel'))).toContain('Einwilligung Gesundheitsdaten');
   });
 
   it('teilweise erhobene Daten: gefüllte Abschnitte wie gewohnt, nur die leeren als Zeile', async () => {
-    const { fixture } = await renderProfile();
+    const { fixture } = await renderProfile({ view: 'entwicklung' });
     await until(fixture, () => expect(status(fixture, 'Förderpläne')).toBe('Noch kein Förderplan angelegt'));
-    for (const heading of ['Notenverlauf', 'Eventnoten im Schnitt', 'Verfügbarkeit', 'Statistik']) expect(status(fixture, heading), heading).toBe('');
+    expect(status(fixture, 'Eventnoten im Schnitt')).toBe('');
+    expect(q(fixture, 'tk-event-grades-card .bars')).not.toBeNull();
+    await showView(fixture, 'leistung');
+    for (const heading of ['Notenverlauf', 'Verfügbarkeit', 'Statistik']) {
+      expect(head(fixture, heading), heading).toBeDefined();
+      expect(status(fixture, heading), heading).toBe('');
+    }
     expect(q(fixture, 'tk-grade-trend-card svg.chart')).not.toBeNull();
-    expect(qa(fixture, '.cards > *').length).toBeGreaterThan(5);
-    expect(q(fixture, '.history-fold')).not.toBeNull();
+    expect(qa(fixture, 'tk-profile-performance tk-stat, [data-testid="stats-more"] > div').length).toBeGreaterThan(5);
+    await showView(fixture, 'historie');
+    expect(qa(fixture, '.history li').length).toBeGreaterThan(0);
   });
 
   it('aktuelle Beschwerde: Der Abschnitt bleibt ausführlich, auch wenn alles andere leer ist', async () => {
-    const { fixture } = await renderProfile({
+    const { fixture } = await renderProfile({ view: 'befinden',
       id: 'neu',
       setup: (firebase) => {
         newPlayer(firebase);
@@ -79,7 +97,7 @@ describe('Profil: Abschnitte ohne Daten', () => {
   });
 
   it('solange das Befinden lädt, steht dort „wird geladen“ und nicht „keine Angaben“; nicht lesbar wird benannt', async () => {
-    const { fixture } = await renderProfile({ id: 'neu', setup: newPlayer });
+    const { fixture } = await renderProfile({ view: 'befinden', id: 'neu', setup: newPlayer });
     await until(fixture, () => expect(status(fixture, 'Anstrengung und Befinden')).not.toBe(''));
     const reports = TestBed.inject(SelfReportsService);
     reports.wellnessReadable.set(false);
@@ -93,18 +111,18 @@ describe('Profil: Abschnitte ohne Daten', () => {
   });
 
   it('widerrufene Einwilligung heißt „Nicht freigegeben“, nicht „keine Daten“; keine Aktion zum Erfassen', async () => {
-    const { fixture } = await renderProfile({ id: 'p2', consent: 'revoked' });
-    await until(fixture, () => {
-      for (const heading of ['Entwicklungsraster', 'Beobachtungen mit Verhaltensankern']) {
-        expect(status(fixture, heading)).toBe('Nicht freigegeben: Einwilligung widerrufen, keine neuen Beobachtungen');
-        expect(head(fixture, heading)!.querySelector(':scope > button')).toBeNull();
-      }
-    });
+    const { fixture } = await renderProfile({ view: 'raster', id: 'p2', consent: 'revoked' });
+    for (const [view, heading] of [['raster', 'Entwicklungsraster'], ['beobachtungen', 'Beobachtungen mit Verhaltensankern']] as const) {
+      await showView(fixture, view);
+      await until(fixture, () => expect(status(fixture, heading)).toBe('Nicht freigegeben: Einwilligung widerrufen, keine neuen Beobachtungen'));
+      expect(head(fixture, heading)!.querySelector(':scope > button')).toBeNull();
+    }
+    await showView(fixture, 'verwaltung');
     expect(text(q(fixture, 'tk-consent-panel'))).toContain('widerrufen');
   });
 
   it('erste Beobachtung über den Knopf der Statuszeile: Der Abschnitt füllt sich, der Knopf bleibt dasselbe Element', async () => {
-    const { fixture } = await renderProfile();
+    const { fixture } = await renderProfile({ view: 'beobachtungen' });
     await until(fixture, () => expect(status(fixture, 'Beobachtungen mit Verhaltensankern')).toContain('Noch keine Beobachtung'));
     const add = head(fixture, 'Beobachtungen mit Verhaltensankern')!.querySelector<HTMLButtonElement>(':scope > button')!;
     add.click();
@@ -121,7 +139,7 @@ describe('Profil: Abschnitte ohne Daten', () => {
   });
 
   it('Reife-Kompass aufgeklappt: begonnene Eingaben überstehen das Einklappen', async () => {
-    const { fixture } = await renderProfile({ id: 'neu', setup: newPlayer });
+    const { fixture } = await renderProfile({ view: 'reife', id: 'neu', setup: newPlayer });
     await until(fixture, () => expect(q(fixture, '[data-test="maturity-open"]')).not.toBeNull());
     clickByText(fixture, '[data-test="maturity-open"]', 'Angaben ergänzen');
     fixture.detectChanges();
@@ -141,7 +159,13 @@ describe('Profil: Abschnitte ohne Daten', () => {
       firebase.records.playerRecords.delete('p1/measurements');
     });
     await until(fixture, () => expect(status(fixture, 'Messwerte')).toBe('Noch keine Messung von Größe und Gewicht'));
-    expect(status(fixture, 'Abwesenheiten und Verletzungen')).toBe('Noch nichts eingetragen');
-    expect(qa(fixture, 'tk-section-head > button').map(text)).toEqual(['Details']); // Reife-Kompass: nur ansehen
+    const buttons: string[] = [];
+    for (const view of ['messwerte', 'abwesenheiten', 'wachstumstempo', 'feldtests', 'reife'] as const) {
+      await showView(fixture, view);
+      expect(q(fixture, 'tk-section-head'), view).not.toBeNull();
+      if (view === 'abwesenheiten') expect(status(fixture, 'Abwesenheiten und Verletzungen')).toBe('Noch nichts eingetragen');
+      buttons.push(...qa(fixture, 'tk-section-head > button').map(text));
+    }
+    expect(buttons).toEqual(['Details']); // Reife-Kompass: nur ansehen
   });
 });

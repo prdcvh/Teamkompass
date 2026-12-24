@@ -8,7 +8,7 @@ import { PageHead } from './page-head';
 @Component({
   imports: [PageHead],
   template: `
-    <tk-page-head heading="Planung" eyebrow="Mannschaft" [parent]="parent()" [sync]="sync()">
+    <tk-page-head heading="Planung" eyebrow="Mannschaft" [parent]="parent()" [sync]="sync()" [small]="small()" [titleInBar]="inBar()">
       <p class="lead">Einleitung</p>
       <button headActions type="button" class="create">Serie anlegen</button>
     </tk-page-head>
@@ -17,6 +17,8 @@ import { PageHead } from './page-head';
 class Host {
   readonly parent = signal('/start');
   readonly sync = signal(true);
+  readonly small = signal('');
+  readonly inBar = signal(false);
 }
 
 describe('PageHead (Seitenkopf, SCRUM-317)', () => {
@@ -90,5 +92,19 @@ describe('PageHead (Seitenkopf, SCRUM-317)', () => {
     sync.fail('x');
     fixture.detectChanges();
     expect(root.querySelector('.sync, .head-note')).toBeNull();
+  });
+
+  it('Titel nur in der Leiste (SCRUM-326): die Überschrift bleibt für Vorleseprogramme, der kurze Text wechselt für sich', () => {
+    const { fixture, root } = render();
+    expect(root.querySelector('tk-page-head')!.classList.contains('title-in-bar')).toBe(false);
+    fixture.componentInstance.inBar.set(true);
+    fixture.componentInstance.small.set('8 · Anton Acht');
+    fixture.detectChanges();
+    expect(root.querySelector('tk-page-head')!.classList.contains('title-in-bar')).toBe(true);
+    expect(text(root.querySelector('h1'))).toBe('Planung');
+    expect(text(root.querySelector('.head-small'))).toBe('8 · Anton Acht');
+    fixture.componentInstance.small.set('');
+    fixture.detectChanges();
+    expect(text(root.querySelector('.head-small'))).toBe('Planung');
   });
 });

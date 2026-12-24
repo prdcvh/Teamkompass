@@ -38,6 +38,13 @@
       }
       <tk-complaint-signal [player]="p" [absences]="records.absences()" />
 
+      @if (recordsError(); as message) {
+        <div class="notice" role="alert">
+          <p>{{ message }}</p>
+          <button tkButton type="button" (click)="records.retry()">Erneut versuchen</button>
+        </div>
+      }
+
       <!-- Bleibt beim Scrollen stehen; am Computer dann mit dem Namen, am Handy steht er in der Kopfzeile. -->
       <div class="area-bar">
         <tk-segmented label="Bereich" idPrefix="profile-area" panel="profile-area-panel" [options]="tabs" [value]="tab()" (valueChange)="show($event)" />
@@ -112,7 +119,7 @@
               <!-- Belastungsübersicht (SCRUM-512): Status, Grund, nächste Aktion; alles Weitere hinter „?“. -->
               <tk-card><tk-load-explanation [risk]="r" [trainer]="trainer()" [openEventId]="openEventId()" (growthRequested)="show('wachstum', 'gl-title')" /></tk-card>
               <tk-team-load-card [risk]="r" />
-            } @else {
+            } @else if (!records.error()) {
               <p class="muted" role="status">Belastung wird geladen …</p>
             }
             <tk-view-rows heading="Weiter" [rows]="loadRows()" (opened)="show($event)" />
