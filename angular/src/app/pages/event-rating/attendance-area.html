@@ -1,49 +1,113 @@
-@if (rsvpSummary(); as counts) {
-  <p class="rsvp-summary" aria-label="Rückmeldungen">
-    <strong>Rückmeldungen:</strong>
-    <tk-chip tone="green">{{ counts.yes }} zugesagt</tk-chip>
-    <tk-chip tone="red">{{ counts.no }} abgesagt</tk-chip>
-    <tk-chip>{{ counts.open }} offen</tk-chip>
-  </p>
-}
+<div class="attendance-body">
+  @if (players().length === 0) {
+    <tk-card><div class="empty"><p>Noch keine Spieler im Kader.</p><a tkButton routerLink="/kader">Zum Kader</a></div></tk-card>
+  } @else {
+    @if (rsvpSummary(); as summary) {
+      <p class="rsvp-summary" aria-label="Rückmeldungen">
+        <strong>Rückmeldungen:</strong>
+        <tk-chip tone="green">{{ summary.yes }} zugesagt</tk-chip>
+        <tk-chip tone="red">{{ summary.no }} abgesagt</tk-chip>
+        <tk-chip>{{ summary.open }} ohne Antwort</tk-chip>
+      </p>
+    }
+    <button tkButton type="button" class="all-present" [disabled]="counts().open === 0 || !ratings.canWrite()" (click)="allPresent()">Alle anwesend</button>
 
-@if (players().length === 0) {
-  <tk-card><div class="empty"><p>Noch keine Spieler im Kader.</p><a tkButton routerLink="/kader">Zum Kader</a></div></tk-card>
-} @else {
-  <tk-card class="attendance-card">
-    <ul class="attendance-list" aria-label="Anwesenheit">
-      @for (player of players(); track player.id) {
-        <li [attr.data-tone]="tone(player)">
-          <span class="number">{{ player.number }}</span>
-          <div class="who">
-            <strong>{{ player.name }}</strong>
-            @if (badge(player); as badge) {
-              <tk-chip class="rsvp-badge" [tone]="badge.tone">{{ badge.label }}</tk-chip>
-            }
-          </div>
-          <select class="tk-input" [attr.aria-label]="'Anwesenheit: ' + player.name" [value]="attendanceOf(player)" (change)="set(player, $event)">
-            @for (option of options(); track option) {
-              <option [value]="option" [selected]="attendanceOf(player) === option">{{ attendanceLabels[option] }}</option>
-            }
-          </select>
-          <!-- Eigene Zeile über die ganze Breite: Am Handy steht der Hinweis ausgeschrieben unter dem Kennzeichen. -->
-          @if (revoked(player)) {
-            <div class="consent">
-              <span class="consent-chip" [title]="revokedMessage(player)">⚠ Einwilligung widerrufen</span>
-              @if (mobile()) {
-                <p class="consent-note">{{ revokedMessage(player) }}</p>
+    <p class="choices-hint">Noch einmal tippen: wieder offen</p>
+
+    <!-- Bleibt beim Scrollen stehen: Zähler, Filter und die Überschriften der Knopfspalten. -->
+    <div class="attendance-head">
+      <p class="counts">
+        <span><strong>{{ counts().present }}</strong> anwesend </span>
+        @if (counts().limited) {
+          <span><strong>{{ counts().limited }}</strong> teilweise </span>
+        }
+        <span><strong>{{ counts().absent }}</strong> fehlt </span>
+        @if (counts().excluded) {
+          <span><strong>{{ counts().excluded }}</strong> nicht im Kader </span>
+        }
+        <span><strong>{{ counts().open }}</strong> offen</span>
+      </p>
+      <button tkButton type="button" class="only-open" [attr.aria-pressed]="onlyOpen()" (click)="toggleOnlyOpen()">
+        @if (onlyOpen()) {
+          <tk-icon name="check" />
+        }
+        Nur offene
+      </button>
+      <div class="choice-labels" aria-hidden="true">
+        @for (option of options(); track option) {
+          <span><tk-icon [name]="icons[option]" />{{ columnLabels[option] }}</span>
+        }
+      </div>
+    </div>
+
+    @if (shown().length === 0) {
+      <tk-card><div class="empty"><p>Niemand ist mehr offen.</p><button tkButton type="button" (click)="toggleOnlyOpen()">Alle Spieler zeigen</button></div></tk-card>
+    } @else {
+      <tk-card class="attendance-card">
+        <ul class="attendance-list" aria-label="Anwesenheit">
+          @for (player of shown(); track player.id) {
+            @let info = line(player);
+            <li [attr.data-tone]="tone(player)">
+              <span class="number">{{ player.number }}</span>
+              <ng-template #who>
+                <strong>{{ player.name }}</strong>
+                @if (info.reply; as reply) {
+                  <span class="reply" [attr.data-status]="reply.status">{{ reply.text }}</span>
+                }
+                @if (info.reason) {
+                  <span class="reason">
+                    @if (info.stored) {
+                      <span class="tk-sr-only">Grund oder Kommentar:&#32;</span>
+                    }
+                    {{ info.reason }}
+                  </span>
+                }
+              </ng-template>
+              @if (info.opens) {
+                <button type="button" class="who" aria-haspopup="dialog" (click)="open(player)"><ng-container [ngTemplateOutlet]="who" /></button>
+              } @else {
+                <div class="who"><ng-container [ngTemplateOutlet]="who" /></div>
               }
-            </div>
-          } @else if (locked(player)) {
-            <div class="consent">
-              <a class="consent-chip" [routerLink]="['/profile', player.id]" fragment="einwilligung" [title]="lockedMessage(player)">⚠ Einwilligung fehlt{{ mobile() ? ' (zum Profil)' : '' }}</a>
-              @if (mobile()) {
-                <p class="consent-note">Bitte keine Gesundheitsangaben.</p>
+              <div class="choices" role="group" [attr.aria-label]="'Anwesenheit: ' + player.name">
+                @for (option of options(); track option) {
+                  <button
+                    type="button"
+                    [attr.data-value]="option"
+                    [attr.aria-pressed]="attendanceOf(player) === option"
+                    [attr.aria-label]="player.name + ': ' + labels[option]"
+                    [title]="labels[option]"
+                    [disabled]="!ratings.canWrite()"
+                    (click)="choose(player, option)"
+                  >
+                    <tk-icon [name]="icons[option]" />
+                  </button>
+                }
+              </div>
+              @if (ratings.unsaved().has(player.id)) {
+                <p class="unsaved" role="alert">⚠ Nicht gespeichert – bitte noch einmal tippen</p>
               }
-            </div>
+              <!-- Eigene Zeile über die ganze Breite: Am Handy steht der Hinweis ausgeschrieben unter dem Kennzeichen. -->
+              @if (revoked(player)) {
+                <div class="consent">
+                  <span class="consent-chip" [title]="revokedMessage(player)">⚠ Einwilligung widerrufen</span>
+                  @if (mobile()) {
+                    <p class="consent-note">{{ revokedMessage(player) }}</p>
+                  }
+                </div>
+              } @else if (locked(player)) {
+                <div class="consent">
+                  <a class="consent-chip" [routerLink]="['/profile', player.id]" fragment="einwilligung" [title]="lockedMessage(player)">⚠ Einwilligung fehlt{{ mobile() ? ' (zum Profil)' : '' }}</a>
+                  @if (mobile()) {
+                    <p class="consent-note">Bitte keine Gesundheitsangaben.</p>
+                  }
+                </div>
+              }
+            </li>
           }
-        </li>
-      }
-    </ul>
-  </tk-card>
-}
+        </ul>
+      </tk-card>
+    }
+  }
+</div>
+<tk-attendance-reason-dialog [details]="details()" (closed)="close()" (saved)="saveReason($event)" />
+<tk-attendance-clear-dialog [pending]="clear()" (closed)="keepEntries()" (confirmed)="confirmClear()" />
