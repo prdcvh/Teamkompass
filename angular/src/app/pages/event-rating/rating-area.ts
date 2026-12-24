@@ -1,7 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { TeamEvent } from '../../core/events/event';
-import { LayoutService, TABLE_MIN_WIDTH, maxWidth } from '../../core/shell/layout.service';
 import { checkMatchConsistency } from '../../core/ratings/match-consistency';
 import { type Player, consentRevokedMessage, isConsentRevoked } from '../../core/player/player';
 import { CurrentTeam } from '../../core/team/current-team.service';
