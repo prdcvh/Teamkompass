@@ -20,6 +20,7 @@ describe('Gesundheitsgründe entfernen: Teamwechsel und Abmelden', () => {
       firebase.events.events.set(id, { type: 'Training', title: 'Training', date: '2026-09-01' });
       firebase.ratings.ratings.set(id, new Map([['p1', { attendance: 'absent', note: 'Verletzt (ca. bis 12.12.2026)', playerId: 'p1' }]]));
       firebase.rsvp.set(id, 'p1', { playerId: 'p1', status: 'no', reason: 'krank', by: 'parent' });
+      firebase.ratings.privateNotes.set(id, new Map([['p1', { playerId: 'p1', note: 'Asthma' }]]));
     }
     service = TestBed.inject(HealthReasonsService);
     await open();
@@ -85,6 +86,38 @@ describe('Gesundheitsgründe entfernen: Teamwechsel und Abmelden', () => {
     expect(await pending).toBe('failed');
     // Die Prüfung, die die Schreibklasse unmittelbar vor dem Schreiben fragt, sagt danach nein.
     expect(current()).toBe(false);
+  });
+
+  it.each(hows)('%s, während eine interne Notiz geleert wird: nicht als erledigt gemeldet (SCRUM-542)', async (how) => {
+    const held = hold(firebase.ratings, 'clearPrivateNote');
+    const pending = service.removePrivateNote('p1', 'e1', 'Asthma');
+    await held.reached();
+    const current = (vi.mocked(firebase.ratings.clearPrivateNote).mock.calls[0] as unknown[])[3] as () => boolean;
+    await leave[how]();
+    held.release();
+    expect(await pending).toBe('failed');
+    expect(current()).toBe(false);
+  });
+
+  it.each(hows)('%s: eine verspätete Antwort mit der alten Notiz erscheint nicht (SCRUM-542)', async (how) => {
+    const watch = vi.spyOn(firebase.ratings, 'watchPrivateDoc').mockImplementation(async () => () => undefined);
+    TestBed.inject(ProfileService).retry();
+    TestBed.tick();
+    await vi.waitFor(() => expect(watch).toHaveBeenCalled());
+    const late = watch.mock.calls[0][2];
+    await leave[how]();
+    late({ playerId: 'p1', note: 'Asthma' }, { fromCache: false, hasPendingWrites: false });
+    TestBed.tick();
+    await settled();
+    expect(service.privateNotes()).toEqual([]);
+  });
+
+  it.each(['Teamwechsel', 'Abmelden'] as const)('%s: gelesene Notizen bleiben nicht im Speicher (SCRUM-542)', async (how) => {
+    expect(service.privateNotes()).toHaveLength(2);
+    await leave[how]();
+    expect(service.privateNotes()).toEqual([]);
+    expect(await service.removePrivateNote('p1', 'e1', 'Asthma')).toBe('failed');
+    expect(firebase.calls.filter((call) => call.startsWith('clearPrivateNote'))).toEqual([]);
   });
 
   it('gibt der Bewertung die Prüfung unmittelbar vor dem Schreiben mit', async () => {

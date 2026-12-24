@@ -19,6 +19,12 @@ export interface EventRating {
   readonly rating: Rating | null;
 }
 
+/** Freitext zu einem Spieler bei einem Event (Kommentar oder interne Notiz). */
+export interface EventNote {
+  readonly event: TeamEvent;
+  readonly note: string;
+}
+
 /** Ein benotetes Event des Spielers. */
 export interface GradedEvent {
   readonly event: TeamEvent;

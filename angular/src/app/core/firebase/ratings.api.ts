@@ -155,10 +155,19 @@ export class RatingsApi {
    * false = nichts geschrieben (inzwischen anders, oder `current` sagt nach Abmelden bzw. Teamwechsel nein).
    */
   async clearNote(eventId: string, playerId: string, expected: string, current: () => boolean = () => true): Promise<boolean> {
+    return this.clearNoteIn('ratings', eventId, playerId, expected, current);
+  }
+
+  /** Wie {@link clearNote} für die interne Notiz (SCRUM-542): Punkte und Live-Änderungen im selben Dokument bleiben. */
+  async clearPrivateNote(eventId: string, playerId: string, expected: string, current: () => boolean = () => true): Promise<boolean> {
+    return this.clearNoteIn('privateNotes', eventId, playerId, expected, current);
+  }
+
+  private async clearNoteIn(name: 'ratings' | 'privateNotes', eventId: string, playerId: string, expected: string, current: () => boolean): Promise<boolean> {
     const teamId = this.team.id(); // beim Aufruf, nicht erst nach dem Warten
     const { db } = await this.connection.get();
     const { doc, runTransaction } = await import('firebase/firestore');
-    const ref = doc(db, 'teams', teamId, 'events', eventId, 'ratings', playerId);
+    const ref = doc(db, 'teams', teamId, 'events', eventId, name, playerId);
     return runTransaction(db, async (transaction) => {
       const snapshot = await transaction.get(ref);
       if (!current() || !snapshot.exists() || snapshot.data()['note'] !== expected) return false;
