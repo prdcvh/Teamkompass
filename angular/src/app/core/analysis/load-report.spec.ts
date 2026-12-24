@@ -8,6 +8,7 @@ import type { Measurement } from '../records/measurement';
 import { addDays, formatDate } from '../shared/dates';
 import { type LoadReportInput, buildLoadReport, canCreateLoadReport, loadReportRange } from './load-report';
 import { injuryRisk } from './risk';
+import { type SelfReport, withSelfExertion } from '../self-report/self-report';
 import { LOAD_REPORT_CSS, loadReportHtml } from './load-report-html';
 
 const TODAY = '2026-10-20';
@@ -290,5 +291,56 @@ describe('Minuten im Belastungsprotokoll: eingetragen oder geschätzt (SCRUM-271
     expect(html).toContain('<td>25</td>');
     expect(html).toContain('(bei 3 Einheiten geschätzt)');
     expect(html).toContain('Minuten „geschätzt“');
+  });
+});
+
+describe('Herkunft der Anstrengung im Belastungsprotokoll (SCRUM-499)', () => {
+  const own = (id: string, exertion: number): [string, SelfReport] => [id, { eventId: id, date: '', exertion, updatedAt: null }];
+  const trainerFooter = 'Die Werte beruhen auf Einschätzungen des Trainers und sind keine medizinische Diagnose.';
+  const ownFooter = 'Es zählt die eigene Angabe von Spieler oder Eltern („eigene Angabe“), sonst die Einschätzung des Trainers.';
+  const list = () => [item('e1', 1), item('e2', 3), item('e3', 5, 'absent'), item('alt', 40)];
+  const merged = (...reports: [string, SelfReport][]) => withSelfExertion(list(), new Map(reports));
+  const header = (html: string) => /<th>(Anstrengung[^]*?)<\/th><th>Belastung/.exec(html.slice(html.indexOf('Termine im Zeitraum</h2>')))![1];
+
+  it('ohne eigene Angabe: Trainer in Spaltenkopf und Fußtext', () => {
+    const html = loadReportHtml(build({ items: merged() }));
+    expect(header(html)).toBe('Anstrengung<br>(Trainer)');
+    expect(html).toContain(trainerFooter);
+    expect(html).not.toContain('eigene Angabe');
+  });
+
+  it('mit eigener Angabe: die Zeile ist gekennzeichnet, Kopf und Fußtext nennen nicht nur den Trainer', () => {
+    const report = build({ items: merged(own('e1', 8), own('e3', 9)) });
+    // Nur e1: bei „gefehlt“ zählt keine Angabe.
+    expect(report.rows.filter((row) => row.selfExertion).map((row) => row.title)).toEqual(['Training e1']);
+    const html = loadReportHtml(report);
+    expect(html).toContain('<td>8<br><span class="muted">eigene Angabe</span></td>');
+    expect(html).toContain('<td>5</td>');
+    expect(header(html)).toBe('Anstrengung');
+    expect(html).toContain(ownFooter);
+    expect(html).not.toContain(trainerFooter);
+  });
+
+  it('gleicher Wert wie der Trainer: trotzdem die eigene Angabe, die Zahlen bleiben gleich', () => {
+    const plain = build({ items: list() });
+    const same = build({ items: merged(own('e1', 5), own('e2', 5)) });
+    expect(same.rows.map((row) => row.selfExertion)).toEqual([false, true, true]);
+    const numbers = (report: ReturnType<typeof build>) => ({ totals: report.totals, weeks: report.weeks, rows: report.rows.map((row) => [row.exertion, row.load]), assessment: report.assessment });
+    expect(numbers(same)).toEqual(numbers(plain));
+  });
+
+  it('eigene Angabe nur vor dem Zeitraum: Tabelle bleibt „Trainer“, der Fußtext nennt sie, weil sie in die Stufe eingeht', () => {
+    const report = build({ items: merged(own('alt', 8)) });
+    expect(report.selfExertion).toBe(true);
+    const html = loadReportHtml(report);
+    expect(header(html)).toBe('Anstrengung<br>(Trainer)');
+    expect(html).not.toContain(trainerFooter);
+    expect(html).toContain(ownFooter);
+  });
+
+  it('mit Einheiten außerhalb des Teams gilt der Trainer-Satz nur für die Termine dieses Teams', () => {
+    const html = loadReportHtml(build({ items: list(), extraSessions: [] }));
+    expect(html).toContain('Bei den Terminen dieses Teams beruhen die Werte auf Einschätzungen des Trainers');
+    expect(html).not.toContain(trainerFooter);
   });
 });
