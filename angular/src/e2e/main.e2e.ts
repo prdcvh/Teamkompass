@@ -8,10 +8,9 @@ import { SyncService } from '../app/core/shell/sync.service';
 import { AuthApi } from '../app/core/firebase/auth.api';
 import { playerFromDoc } from '../app/core/player/player';
 import { ratingFromDoc } from '../app/core/ratings/rating';
-import { seasonStartIso } from '../app/core/shared/season';
-import { addDays, daysBetween } from '../app/core/shared/dates';
 import { buildScoutProfiles } from '../app/core/scout/scout-profile';
 import { FakeFirebase, provideFakeFirebase } from '../app/core/testing/fake-firebase';
+import { seedCourse } from './seed-course';
 import { WeatherProvider } from '../app/core/weather/weather-provider';
 
 /** Festes Beispielwetter (kalt, Regen), damit Wetter und Kleidungsgrafik mitgemessen werden. */
@@ -278,20 +277,7 @@ if (new URLSearchParams(location.search).get('skala') === 'stufen') {
     ['p1', { attendance: 'present', effort: 3, technique: 1.5, tactics: 3, comprehension: 1.5, grade: 2.4, scale: 'levels', note: 'Super mitgemacht', playerId: 'p1' }],
   ]));
 }
-// Notenverlauf (SCRUM-477): ?verlauf=sicher,note,kann ersetzt die Bewertungen von p1 durch genau diese Folge, gleichmäßig
-// vom Saisonbeginn bis gestern verteilt (lernt/kann/sicher = Kompetenzstufe, note = Schulnote davor oder danach).
-const verlauf = new URLSearchParams(location.search).get('verlauf')?.split(',');
-if (verlauf) {
-  for (const byPlayer of fake.ratings.ratings.values()) byPlayer.delete('p1');
-  const start = seasonStartIso(new Date());
-  const step = Math.max(daysBetween(start, today()) - 1, 0) / Math.max(verlauf.length - 1, 1);
-  verlauf.forEach((token, index) => {
-    const value = { lernt: 4.5, kann: 3, sicher: 1.5 }[token] ?? 2;
-    const id = `verlauf-${index}`;
-    fake.events.events.set(id, { type: 'Training', title: `Verlauf ${index + 1}`, date: addDays(start, Math.round(index * step)), intensity: 2 });
-    fake.ratings.ratings.set(id, new Map([['p1', { attendance: 'present', effort: 3, technique: value, tactics: value, comprehension: value, grade: value, ...(token === 'note' ? {} : { scale: 'levels' }), playerId: 'p1' }]]));
-  });
-}
+seedCourse(fake, new URLSearchParams(location.search).get('verlauf'));
 // Noten veröffentlicht (SCRUM-115): ?noten=frei gibt die Noten von p1 bis jetzt frei (unbefristet). Ohne den Parameter
 // sieht der Spieler nur seine Werte.
 if (new URLSearchParams(location.search).get('noten') === 'frei') {

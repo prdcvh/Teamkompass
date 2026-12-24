@@ -20,6 +20,8 @@ export interface LabelRequest {
 const GAP = 10;
 /** Seitlicher Versatz, wenn die Beschriftung am Punkt links- bzw. rechtsbündig steht. */
 const EDGE = 8;
+/** Seitlicher Mindestabstand zweier Beschriftungen, damit sie nicht wie ein Wort gelesen werden. */
+const SPACE = 12;
 
 /** Lagen eines Werts um seinen Punkt: darüber, darunter, daneben, zuletzt weiter weg darüber bzw. darunter. */
 export function valueCandidates(px: number, py: number, width: number, height: number): Box[] {
@@ -75,7 +77,7 @@ export function placeLabels(
     const free = candidates.filter((box) => cost(box) < 0.5);
     let best = free.find((box) => breakable.every((line) => overlapArea(box, line) === 0)) ?? free[0] ?? null;
     if (!best && required) best = candidates.reduce((a, b) => (cost(b) < cost(a) ? b : a));
-    if (best) taken.push(best);
+    if (best) taken.push({ ...best, x: best.x - SPACE, width: best.width + 2 * SPACE });
     return best;
   });
 }
