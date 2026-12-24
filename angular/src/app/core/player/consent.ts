@@ -39,7 +39,7 @@ export function mayGiveReason(player: Pick<Player, 'consentStatus'> | null | und
 
 /**
  * Bleibt der Grund einer Abwesenheit oder Absage aus dem Kommentar der Bewertung heraus (SCRUM-248)? Ja bei
- * widerrufener Einwilligung: Dann wird keine neue Gesundheitsangabe gespeichert, auch nicht in Feldern nur für Trainer.
+ * widerrufener Einwilligung: Dann schreibt die App keinen neuen Grund in die Bewertung, obwohl den nur Trainer lesen.
  */
 export function hidesHealthReason(player: Pick<Player, 'consentStatus'> | null | undefined): boolean {
   return player?.consentStatus === 'revoked';
