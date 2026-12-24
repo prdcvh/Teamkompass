@@ -5,7 +5,7 @@ import type { TeamEvent } from '../../core/events/event';
 import { healthLockedMessage, mayGiveReason, mayStoreHealth } from '../../core/player/consent';
 import { type Player, consentRevokedMessage, isConsentRevoked } from '../../core/player/player';
 import { SquadService } from '../../core/player/squad.service';
-import { ATTENDANCES, ATTENDANCE_LABELS, type Attendance, GRADE_FIELDS, type Rating, attendanceTone } from '../../core/ratings/rating';
+import { ATTENDANCES, ATTENDANCE_LABELS, type Attendance, attendanceTone } from '../../core/ratings/rating';
 import { RatingsService } from '../../core/ratings/ratings.service';
 import { rsvpCounts, rsvpReason } from '../../core/rsvp/rsvp';
 import { RsvpService } from '../../core/rsvp/rsvp.service';
@@ -15,7 +15,8 @@ import { Card } from '../../ui/card/card';
 import { Chip } from '../../ui/chip/chip';
 import { Icon, type IconName } from '../../ui/icon/icon';
 import { ToastService } from '../../ui/toast/toast.service';
-import { type AttendanceClear, AttendanceClearDialog } from './attendance-clear-dialog';
+import { attendanceClear } from './attendance-clear';
+import { AttendanceClearDialog } from './attendance-clear-dialog';
 import { type AttendanceDetails, AttendanceReasonDialog } from './attendance-reason-dialog';
 
 /** Die wählbaren Werte; „Offen“ ist „nichts gewählt“. */
@@ -28,10 +29,6 @@ const COLUMN_LABELS: Readonly<Record<Choice, string>> = { present: 'An\u00ADwese
 const PREVIEW_MAX = 24;
 /** Einträge ohne eigentlichen Grund: Hier fehlt er noch. */
 const NO_REASON: readonly string[] = ['', 'Fehlt', 'Abgesagt'];
-
-/** Gibt es zu diesem Termin schon etwas, das „Fehlt“ bzw. „Nicht im Kader“ löschen würde? */
-const hasEntries = (rating: Rating): boolean =>
-  GRADE_FIELDS.some((field) => rating[field] !== null) || rating.legacyGrade !== undefined || [rating.minutes, rating.goals, rating.assists].some((value) => !!value);
 
 /** Was die Zeile eines Spielers außer Name und Auswahl zeigt. */
 interface Line {
@@ -105,13 +102,7 @@ export class AttendanceArea {
     };
   });
 
-  /** Tipp, der erst nach einer Rückfrage geschrieben wird. */
-  private readonly asked = linkedSignal<string, { readonly id: string; readonly choice: Choice } | null>({ source: this.eventId, computation: () => null });
-  protected readonly clear = computed<AttendanceClear | null>(() => {
-    const asked = this.asked();
-    const player = asked && this.players().find((entry) => entry.id === asked.id);
-    return player ? { name: `${player.number} · ${player.name}`, label: ATTENDANCE_LABELS[asked.choice] } : null;
-  });
+  protected readonly clearing = attendanceClear(this.eventId, this.players, (id, attendance) => this.ratings.setField(id, 'attendance', attendance));
 
   protected revoked(player: Player): boolean {
     return isConsentRevoked(player);
@@ -162,18 +153,7 @@ export class AttendanceArea {
   protected choose(player: Player, choice: Choice): void {
     const again = this.attendanceOf(player) === choice && !this.ratings.unsaved().has(player.id);
     const next = again ? 'open' : choice;
-    if ((next === 'absent' || next === 'excluded') && hasEntries(this.ratings.ratingFor(player.id))) this.asked.set({ id: player.id, choice });
-    else this.ratings.setField(player.id, 'attendance', next);
-  }
-
-  protected confirmClear(): void {
-    const asked = this.asked();
-    if (asked) this.ratings.setField(asked.id, 'attendance', asked.choice);
-    this.keepEntries();
-  }
-
-  protected keepEntries(): void {
-    this.asked.set(null);
+    this.clearing.request(player.id, next);
   }
 
   protected toggleOnlyOpen(): void {
