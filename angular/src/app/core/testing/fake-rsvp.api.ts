@@ -1,4 +1,4 @@
-import type { RsvpApi } from '../firebase/rsvp.api';
+import type { ResponseRead, RsvpApi } from '../firebase/rsvp.api';
 import type { RawDoc } from '../firebase/types';
 
 type Listener = (docs: RawDoc[]) => void;
@@ -10,6 +10,9 @@ export class FakeRsvpApi implements Pick<RsvpApi, keyof RsvpApi> {
 
   responses = new Map<string, Map<string, Record<string, unknown>>>();
   saveError: unknown = null;
+  /** Ohne Internet: Gespeichertes kommt unbestätigt aus dem Zwischenspeicher, Unbekanntes wirft `unavailable`. */
+  offline = false;
+  readError: { eventId: string; error: unknown } | null = null;
   watchers = 0;
   private listeners = new Map<string, Set<Listener>>();
   private ownListeners = new Map<string, Set<OwnListener>>();
@@ -34,9 +37,12 @@ export class FakeRsvpApi implements Pick<RsvpApi, keyof RsvpApi> {
     this.set(eventId, playerId, { ...data, updatedAt: 'server-time' });
   }
 
-  async readResponse(eventId: string, playerId: string): Promise<Readonly<Record<string, unknown>> | null> {
+  async readResponse(eventId: string, playerId: string): Promise<ResponseRead> {
     this.calls.push(`readResponse:${eventId}:${playerId}`);
-    return this.responses.get(eventId)?.get(playerId) ?? null;
+    if (this.readError?.eventId === eventId) throw this.readError.error;
+    const data = this.responses.get(eventId)?.get(playerId) ?? null;
+    if (this.offline && !data) throw { code: 'unavailable' };
+    return { data, confirmed: !this.offline };
   }
 
   async clearReason(eventId: string, playerId: string): Promise<void> {

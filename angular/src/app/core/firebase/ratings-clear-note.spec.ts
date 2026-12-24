@@ -44,3 +44,33 @@ describe('RatingsApi.clearNote', () => {
     expect(store.writes).toEqual([]);
   });
 });
+
+/** SCRUM-542: Im Trainer-Dokument stehen auch die Punkte; geleert wird nur die Notiz. */
+describe('RatingsApi.clearPrivateNote', () => {
+  const clear = (current?: () => boolean) => TestBed.inject(RatingsApi).clearPrivateNote('e1', 'p1', 'Asthma', current);
+
+  beforeEach(() => {
+    store.doc = { playerId: 'p1', note: 'Asthma', points: 4, live: { c1: 2 } };
+    store.writes = [];
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: FirebaseConnection, useValue: { get: async () => ({ db: {} }) } },
+        { provide: CurrentTeam, useValue: { id: () => 'A' } },
+      ],
+    });
+  });
+
+  it('leert nur das Feld „note“ unter privateNotes', async () => {
+    expect(await clear()).toBe(true);
+    expect(store.writes).toEqual([['teams/A/events/e1/privateNotes/p1', { note: '' }]]);
+  });
+
+  it('schreibt nichts, wenn der Text inzwischen anders ist, das Dokument fehlt oder die Sitzung gewechselt hat', async () => {
+    expect(await clear(() => false)).toBe(false);
+    store.doc = { ...store.doc, note: 'Asthma und Allergie' };
+    expect(await clear()).toBe(false);
+    store.doc = null;
+    expect(await clear()).toBe(false);
+    expect(store.writes).toEqual([]);
+  });
+});

@@ -65,7 +65,7 @@ describe('Profile (Spielerprofil)', () => {
       },
     });
     expect(statValues(fixture)).toMatchObject({ 'Bewertete Events': '2', Teilnahmen: '2', 'Tore + Vorlagen': '2 + 1', 'Min./Spiel': '80' });
-    expect(text(q(fixture, '[data-testid="stats-duplicate-hint"]'))).toBe('Möglicher Doppeleintrag (Spiel am 08.09.2026, 15:00 Uhr): nur einmal gezählt. Unter „Termine“ prüfen, ob ein Termin doppelt angelegt ist, und den überzähligen löschen.');
+    expect(text(q(fixture, '[data-testid="stats-duplicate-hint"]'))).toBe('Möglicher Doppeleintrag (Spiel am 08.09.2026, 15:00 Uhr): nur einmal gezählt. Unter „Termine“ prüfen, ob ein Termin doppelt angelegt ist. Vor dem Löschen des überzähligen prüfen, an welchem Eintrag die Bewertungen hängen.');
     expect(text(q(fixture, '#open-historie'))).toBe('Eventhistorie 3 bewertete Termine');
     await showView(fixture, 'historie');
     expect(qa(fixture, '.history li')).toHaveLength(3);

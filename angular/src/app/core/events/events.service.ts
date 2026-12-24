@@ -45,6 +45,8 @@ export class EventsService {
   readonly events = signal<readonly TeamEvent[]>([]);
   readonly load = signal<EventsLoad>('idle');
   readonly error = signal('');
+  /** false = die Liste stammt (noch) nur aus dem Zwischenspeicher: Es können Termine fehlen (SCRUM-525). */
+  readonly confirmed = signal(false);
   readonly canWrite = computed(() => this.session.role() === 'trainer');
   readonly canEdit = computed(() => this.canWrite() && this.load() === 'ready');
 
@@ -81,6 +83,7 @@ export class EventsService {
           if (generation !== this.generation) return;
           this.events.set(docs.map((entry) => eventFromDoc(entry.id, entry.data)));
           this.load.set('ready');
+          this.confirmed.set(!meta.fromCache);
           this.flushWaiters();
           this.sync.applySnapshot(meta);
         },
@@ -118,6 +121,7 @@ export class EventsService {
     this.unsubscribe?.();
     this.unsubscribe = null;
     this.load.set('idle');
+    this.confirmed.set(false);
     this.start();
   }
 
@@ -126,6 +130,7 @@ export class EventsService {
     this.unsubscribe?.();
     this.unsubscribe = null;
     this.events.set([]);
+    this.confirmed.set(false);
     this.load.set('idle');
     this.error.set('');
     this.flushWaiters();

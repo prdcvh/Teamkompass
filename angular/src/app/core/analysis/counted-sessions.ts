@@ -4,8 +4,8 @@
  * Teilnahme mit der höchsten Belastung. Hier zählen auch Termine ohne Teilnahme, deshalb gilt zusätzlich: Teilnahme vor
  * „Fehlt“ vor „Nicht im Kader“; „Offen“ und fehlende Bewertungen bleiben außen vor.
  *
- * Steht eine Angabe (Minuten, Tore, Vorlagen, Note, Ergebnis) nur im anderen Eintrag, wird sie übernommen, damit nichts
- * Erfasstes verloren geht. Das passiert nur beim Rechnen; gespeicherte Daten und Terminlisten bleiben unverändert.
+ * Steht eine Angabe (Minuten, Tore, Vorlagen, Note, Ergebnis, Aufwärmprogramm) nur im anderen Eintrag, wird sie übernommen,
+ * damit nichts Erfasstes verloren geht. Das passiert nur beim Rechnen; gespeicherte Daten und Terminlisten bleiben unverändert.
  */
 import { type TeamEvent, plannedMinutes } from '../events/event';
 import type { EventRating } from '../profile/profile';
@@ -17,9 +17,11 @@ const tookPart = (rating: Rating | null) => rating?.attendance === 'present' || 
 /** Fallen zwei Bewertungen auf denselben Termin: Teilnahme vor Fehlzeit vor „Offen“ (zählt nirgends). */
 const precedence = (rating: Rating) => (tookPart(rating) ? 2 : rating.attendance === 'open' ? 0 : 1);
 
-function findForPlayer(items: readonly EventRating[]) {
+/** @param unrated Auch Einträge ohne Bewertung oder „Offen“ zusammenfassen (ersetzen nie eine Teilnahme oder Fehlzeit). */
+function findForPlayer(items: readonly EventRating[], unrated = false) {
   return findDuplicateSessions(items, ({ event, rating }) => {
-    if (!event.date || !rating || rating.attendance === 'open') return null;
+    if (!event.date) return null;
+    if (!rating || rating.attendance === 'open') return unrated ? { load: -3, minutes: 0 } : null;
     if (tookPart(rating)) return { load: sessionLoad(event, rating), minutes: sessionMinutes(event, rating) };
     return { load: rating.attendance === 'absent' ? -1 : -2, minutes: 0 };
   });
@@ -35,11 +37,13 @@ function findForTeam(events: readonly TeamEvent[]) {
 function fillEvent(event: TeamEvent, other: TeamEvent): TeamEvent {
   const noResult = event.goalsFor === null || event.goalsAgainst === null;
   const noOpponent = event.type === 'Spiel' && !event.opponent?.trim() && !event.opponentId;
-  if (!noResult && !noOpponent) return event;
+  const noWarmup = !event.warmup && !!other.warmup;
+  if (!noResult && !noOpponent && !noWarmup) return event;
   return {
     ...event,
     ...(noResult ? { goalsFor: other.goalsFor, goalsAgainst: other.goalsAgainst } : {}),
     ...(noOpponent ? { opponent: other.opponent, ...(other.opponentId ? { opponentId: other.opponentId } : {}) } : {}),
+    ...(noWarmup ? { warmup: other.warmup } : {}),
   };
 }
 
@@ -64,9 +68,25 @@ export function countedItems(items: readonly EventRating[]): readonly EventRatin
   return items.filter((item) => !replacedBy.has(item)).map((item) => filled.get(item) ?? item);
 }
 
+/**
+ * Für Angaben, die an der Termin-ID hängen (Check-ins, SCRUM-511): ID eines doppelten Eintrags → ID des Termins, der für ihn
+ * zählt; andere IDs stehen nicht darin. Hier gehören auch unbewertete Einträge dazu, weil die Angabe bei ihnen stehen kann.
+ */
+export function countedEventIds(items: readonly EventRating[]): ReadonlyMap<string, string> {
+  return new Map([...findForPlayer(items, true).replacedBy].map(([dropped, kept]) => [dropped.event.id, kept.event.id]));
+}
+
 /** Termine des Teams für Kennzahlen (Spiele, Bilanz, Trainings): Doppeleinträge einmal. */
 export function countedEvents(events: readonly TeamEvent[]): readonly TeamEvent[] {
   return countedSchedule(events, new Map()).events;
+}
+
+/**
+ * Weitere Einträge, die mit `event` nach derselben Regel doppelt sind (Rückfrage beim Löschen, SCRUM-544). Verglichen wird
+ * paarweise: Ein Spiel ohne Gegner findet so jedes Spiel zur selben Zeit, verschiedene Gegner finden sich nicht.
+ */
+export function duplicatesOf(event: TeamEvent, events: readonly TeamEvent[]): readonly TeamEvent[] {
+  return events.filter((other) => other.id !== event.id && findForTeam([event, other]).replacedBy.size > 0);
 }
 
 type Ratings = ReadonlyMap<string, ReadonlyMap<string, Rating>>;

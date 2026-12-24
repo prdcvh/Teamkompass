@@ -11,6 +11,8 @@
  * Check-in-Serie: Der Check-in (SCRUM-138) gehört zu einem Termin, nicht zu einem Kalendertag. Darum zählt die Serie
  * „Termine in Folge, bei denen du deine Anstrengung angegeben hast“. Gefragt wird nur, wer beim Termin war
  * (anwesend/eingeschränkt); wer nicht da war, wird nicht gefragt und verliert deshalb nichts.
+ * Ein doppelt eingetragener Termin zählt in Serie und Teamziel einmal (SCRUM-511, Regel: counted-sessions.ts); die Angabe
+ * darf bei jedem seiner Einträge stehen.
  *
  * Lern-Serie: Der Trainer bestätigt Stufen eines Lernpfads (SCRUM-192). Die Serie zählt Kalenderwochen (Montag bis
  * Sonntag) in Folge, in denen mindestens eine Stufe bestätigt wurde.
@@ -19,11 +21,12 @@
  * Ferien, in denen das Team pausiert, trägt der Trainer als Pause ein; ohne Termine gibt es ohnehin keinen Check-in,
  * der fehlen könnte.
  */
+import { countedEventIds } from '../analysis/counted-sessions';
 import type { TeamEvent } from '../events/event';
 import { type PlanningBreak, isInBreak } from '../planning/breaks';
 import type { EventRating } from '../profile/profile';
 import { type Absence, absenceCoversDate } from '../records/absence';
-import { reportWindow } from '../self-report/self-report';
+import { type SelfReport, reportWindow } from '../self-report/self-report';
 import { addDays, isIsoDate, todayIso } from '../shared/dates';
 
 /** Alles, was die Serie schützt: Pausen des Teams und Abwesenheiten/Verletzungen des Spielers. */
@@ -80,10 +83,12 @@ const byDate = (a: TeamEvent, b: TeamEvent) =>
  * angegeben hat. Pausen und nicht gefragte Termine werden übersprungen, offene Termine reißen die Serie nicht.
  */
 export function checkInStreak(items: readonly EventRating[], answered: ReadonlySet<string>, pauses: StreakPauses, now: Date): StreakResult {
+  const countedAs = countedEventIds(items);
+  const done = new Set([...answered].map((id) => countedAs.get(id) ?? id));
   let current = 0;
   let best = 0;
-  for (const item of [...items].sort((a, b) => byDate(a.event, b.event))) {
-    const state = checkInState(item, answered, pauses, now);
+  for (const item of items.filter(({ event }) => !countedAs.has(event.id)).sort((a, b) => byDate(a.event, b.event))) {
+    const state = checkInState(item, done, pauses, now);
     if (state === 'answered') {
       current += 1;
       best = Math.max(best, current);
@@ -166,6 +171,13 @@ export interface TeamGoalProgress {
   /** 0–100, null ohne Ziel. */
   readonly percent: number | null;
   readonly reached: boolean;
+}
+
+/** Datum jedes Check-ins eines Spielers, je Termin einmal. */
+export function checkInDatesOf(items: readonly EventRating[], reports: ReadonlyMap<string, SelfReport>): string[] {
+  const countedAs = countedEventIds(items);
+  const bySession = new Map([...reports].filter(([, report]) => report.date !== '').map(([id, report]) => [countedAs.get(id) ?? id, report.date]));
+  return [...bySession.values()];
 }
 
 /**
