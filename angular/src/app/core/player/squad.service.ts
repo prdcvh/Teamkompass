@@ -60,7 +60,7 @@ export class SquadService {
     // Auch „ready“ ohne Abmeldefunktion zählt als laufend: die ersten Daten können vor dem Abo-Handle ankommen (SCRUM-205).
     if (this.unsubscribe || this.load() === 'loading' || this.load() === 'ready') return;
     const generation = ++this.generation;
-    this.sync.clearError();
+    this.sync.clearError(false);
     this.load.set('loading');
     this.error.set('');
     const onData = (players: readonly Player[], meta: SnapshotMeta) => {

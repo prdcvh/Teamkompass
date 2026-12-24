@@ -31,7 +31,8 @@ export class ToastService {
 
   show(text: string, options: Partial<Pick<ToastMessage, 'tone' | 'action'>> = {}): void {
     this.message.set({ id: ++this.lastId, text, tone: options.tone ?? 'plain', action: options.action ?? null });
-    this.haptics.play(options.tone === 'error' ? 'error' : 'saved');
+    // „Gespeichert“ meldet der Speicher-Status selbst, sobald es wirklich stimmt (SyncService); hier vibriert nur ein Fehler.
+    if (options.tone === 'error') this.haptics.play('error');
     this.resume();
   }
 

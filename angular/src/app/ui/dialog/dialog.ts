@@ -16,7 +16,6 @@ import {
   viewChild,
 } from '@angular/core';
 import { reducedMotion } from '../../core/motion/reduced-motion';
-import { HapticsService } from '../../core/device/haptics.service';
 import { SPRING_MOMENTUM, SpringState } from '../../core/motion/spring';
 import { DialogGhost } from './dialog-ghost';
 import { DiscardPrompt } from './discard-prompt';
@@ -77,9 +76,6 @@ export class Dialog implements OnChanges {
   private entering = false;
   /** Das Blatt ist schon hinausgefahren; das Schließen durch den Aufrufer braucht keine Bewegung mehr. */
   private left = false;
-  private readonly haptics = inject(HapticsService);
-  /** Zuletzt wurde im Dialog abgeschickt („Speichern“); schließt der Aufrufer ihn dann, ist es gespeichert. */
-  private submitted = false;
 
   constructor() {
     // Klick auf den Hintergrund (::backdrop gehört zum <dialog> selbst) schließt den Dialog.
@@ -87,9 +83,6 @@ export class Dialog implements OnChanges {
     afterNextRender(() => {
       const element = this.dialog().nativeElement;
       element.addEventListener('click', (event) => this.onBackdropClick(event));
-      // Jeder andere Klick (Abbrechen, ×) hebt es wieder auf; beim Absenden kommt erst der Klick, dann „submit“.
-      element.addEventListener('click', () => (this.submitted = false), { capture: true });
-      element.addEventListener('submit', () => (this.submitted = true));
       trackPresses();
     });
     effect(() => {
@@ -150,7 +143,6 @@ export class Dialog implements OnChanges {
     rememberOpener(element);
     element.showModal();
     this.left = false;
-    this.submitted = false;
     this.entering = true;
     element.dataset['height'] = 'half';
     this.stopKeyboard = followKeyboard(element, panel);
@@ -203,7 +195,6 @@ export class Dialog implements OnChanges {
   }
 
   private dismiss(velocity?: number): void {
-    this.submitted = false;
     const motion = this.sheet?.motion;
     if (!motion || !this.moves()) {
       this.closed.emit();
@@ -231,8 +222,6 @@ export class Dialog implements OnChanges {
   private hide(element: HTMLDialogElement): void {
     const from = this.moves() ? (this.sheet?.motion.value ?? 0) : null;
     element.close();
-    if (this.submitted) this.haptics.play('saved');
-    this.submitted = false;
     this.settle(element);
     this.ghost?.leave(this.host.nativeElement, from);
     this.ghost = null;

@@ -97,8 +97,9 @@ export class SyncService {
     if (kind === 'save') this.haptics.play('error');
   }
 
-  /** Nach einem erfolgreichen Schreibvorgang oder neuem Laden: Fehleranzeige zurücknehmen. */
-  clearError(): void {
+  /** Nach einem erfolgreichen Schreibvorgang (`written`) oder neuem Laden: Fehleranzeige zurücknehmen. */
+  clearError(written = true): void {
+    if (written) this.haptics.confirmSaved();
     if (!this.sticky) return;
     this.sticky = false;
     this.detail.set('');

@@ -120,3 +120,16 @@ test('Browser-/Statusleiste und Startbild haben die Farbe des App-Hintergrunds',
     assert.equal(JSON.parse(read(`teams/${team}/manifest.webmanifest`)).theme_color, bgLight, `teams/${team}`);
   }
 });
+
+test('Bewegung: Feder und Dauer in tokens.css gehören zu core/motion/spring.ts (SCRUM-315)', () => {
+  const source = read('src/app/core/motion/spring.ts');
+  const response = Number(source.match(/SPRING_DEFAULT: Spring = \{ dampingRatio: 1, response: ([\d.]+) \}/)?.[1]);
+  const seconds = Number(source.match(/PAGE_SECONDS = ([\d.]+);/)?.[1]);
+  assert.equal(light['--tk-page-time'], `${seconds}s`);
+  assert.ok(seconds <= 0.35 && parseFloat(light['--tk-fade-time']) <= 0.35, 'Seitenwechsel höchstens 0,35 s');
+  // Kritisch gedämpfte Feder, unabhängig von spring.ts nachgerechnet.
+  const w = (2 * Math.PI) / response;
+  const at = (t) => 1 - (1 + w * t) * Math.exp(-w * t);
+  const values = light['--tk-spring'].match(/^linear\((.*)\)$/)[1].split(', ').map(Number);
+  values.forEach((value, i) => assert.ok(Math.abs(value - at((seconds * i) / (values.length - 1)) / at(seconds)) < 0.001, `Stelle ${i}: ${value}`));
+});
