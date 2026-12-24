@@ -254,7 +254,7 @@ app-squad .player-cell {
   }
 
   /* Der kurze Titel und „+“ teilen sich eine Zeile; große Schrift und eine Fehlermeldung brauchen zwei. */
-  app-squad tk-page-head:not(html[data-large-text] *, :has(.sync[data-state='error'])) {
+  app-squad tk-page-head:not(html[data-large-text] *):not(:has(.sync[data-state='error'])) {
     padding-top: 0;
   }
 }
