@@ -1,4 +1,5 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import { HapticsService } from '../device/haptics.service';
 import type { SnapshotMeta } from '../firebase/types';
 
 /**
@@ -20,6 +21,7 @@ export class SyncService {
   readonly detail = signal('');
   /** Woran der Fehler lag: Laden (z. B. Zugriff verweigert) oder Speichern. */
   readonly failKind = signal<'load' | 'save'>('save');
+  private readonly haptics = inject(HapticsService);
   /** Ein Fehler bleibt stehen, bis ein späterer Schreibvorgang gelingt: ein Snapshot nach dem Zurückrollen darf ihn nicht überdecken. */
   private sticky = false;
 
@@ -92,10 +94,12 @@ export class SyncService {
     this.failKind.set(kind);
     this.state.set('error');
     this.detail.set(detail);
+    if (kind === 'save') this.haptics.play('error');
   }
 
-  /** Nach einem erfolgreichen Schreibvorgang oder neuem Laden: Fehleranzeige zurücknehmen. */
-  clearError(): void {
+  /** Nach einem erfolgreichen Schreibvorgang (`written`) oder neuem Laden: Fehleranzeige zurücknehmen. */
+  clearError(written = true): void {
+    if (written) this.haptics.confirmSaved();
     if (!this.sticky) return;
     this.sticky = false;
     this.detail.set('');

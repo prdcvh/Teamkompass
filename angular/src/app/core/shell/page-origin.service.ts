@@ -1,7 +1,7 @@
 import { Location } from '@angular/common';
 import { Injectable, inject, signal } from '@angular/core';
 import { NavigationCancel, NavigationCancellationCode, NavigationEnd, NavigationError, NavigationStart, Router } from '@angular/router';
-import { pageLabel } from './navigation';
+import { isBarrier, isOutside, pageLabel, pageOf, pathOf } from './navigation';
 
 /** Ziel von „‹ …“ in der Kopfzeile. `steps` = so viele Schritte im Verlauf zurück; 0 = dort war man in der App noch nicht. */
 export interface BackTarget {
@@ -15,17 +15,6 @@ interface Visit {
   readonly url: string;
 }
 
-const pathOf = (url: string): string => url.split(/[?#]/)[0];
-
-/** Seiten ohne den App-Rahmen: keine Herkunft, sie werden übersprungen. */
-const isOutside = (path: string): boolean => path === '/abmelden' || path === '/styleguide' || /^\/events\/[^/]+\/live$/.test(path);
-
-/** Anmeldung und Teamwechsel: Was davor war, gehört vielleicht zu einem anderen Konto oder Team. */
-const isBarrier = (path: string): boolean => /^\/(anmelden|registrieren|team-waehlen)$/.test(path);
-
-/** Gleiche Seite mit anderem Inhalt (Spieler, Event, Team) zählt als eine Seite. */
-const pageOf = (url: string): string => pathOf(url).replace(/^\/(events|profile|verein)\/[^/]+$/, '/$1/:id');
-
 /**
  * Merkt sich im Arbeitsspeicher, über welche Seiten man gekommen ist, damit „Zurück“ die Herkunft nennt (SCRUM-317).
  * Ohne Herkunft (Seite über einen Link geöffnet oder neu geladen) führt „Zurück“ zur übergeordneten Seite.
@@ -38,20 +27,38 @@ export class PageOrigin {
   private readonly trail = signal<{ readonly visits: readonly Visit[]; readonly index: number }>({ visits: [], index: -1 });
   /** Zurück/Vor im Browser: Kennung des Eintrags, zu dem er springt. */
   private restored: number | null = null;
+  /** Der laufende Sprung im Verlauf kommt von „‹“ in der App, nicht vom Browser oder einer Wischgeste. */
+  private jumping = false;
 
   constructor() {
     this.router.events.subscribe((event) => {
       if (event instanceof NavigationStart) {
         if (event.navigationTrigger !== 'imperative') this.restored = event.restoredState?.navigationId ?? -1;
+        else if (this.restored === null) this.jumping = false;
       } else if (event instanceof NavigationCancel) {
         // Leitet eine Zugangsprüfung um, gilt der Sprung weiter für die neue Seite.
-        if (event.code !== NavigationCancellationCode.Redirect) this.restored = null;
+        if (event.code !== NavigationCancellationCode.Redirect) {
+          this.restored = null;
+          this.jumping = false;
+        }
       } else if (event instanceof NavigationError) {
         this.restored = null;
+        this.jumping = false;
       } else if (event instanceof NavigationEnd) {
         this.record({ id: event.id, url: event.urlAfterRedirects });
       }
     });
+  }
+
+  get ownJump(): boolean {
+    return this.jumping;
+  }
+
+  /** Während eines Sprungs im Verlauf: so viele Einträge vor (+) oder zurück (−); `null`, wenn das Ziel unbekannt ist. */
+  pendingSteps(): number | null {
+    const { visits, index } = this.trail();
+    const at = visits.findIndex((visit) => visit.id === this.restored);
+    return at < 0 ? null : at - index;
   }
 
   /** Muss in einem reaktiven Zusammenhang gelesen werden, dann folgt das Ziel dem Verlauf. */
@@ -71,6 +78,7 @@ export class PageOrigin {
 
   /** Zur Herkunft zurück (dort steht man wieder an der alten Stelle), sonst zur übergeordneten Seite. */
   go(target: BackTarget): void {
+    this.jumping = target.steps > 0;
     if (target.steps > 0) this.location.historyGo(-target.steps);
     else void this.router.navigateByUrl(target.url, { replaceUrl: true });
   }
@@ -79,6 +87,7 @@ export class PageOrigin {
     const { visits, index } = this.trail();
     const restored = this.restored;
     this.restored = null;
+    this.jumping = false;
     if (restored !== null) {
       const at = visits.findIndex((entry) => entry.id === restored);
       // Unbekannter Eintrag (z. B. von vor dem Neuladen): Verlauf neu beginnen statt ein falsches Ziel zu nennen.

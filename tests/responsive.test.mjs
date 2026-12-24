@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { closeServer, withCleanup, withTimeout } from './lifecycle-lib.mjs';
 import { checkDesktopDialog, checkPhoneSheet, checkReducedMotion } from './sheet-checks.mjs';
 import { checkHome, noon } from './home-checks.mjs';
+import { checkMoves, checkPressed } from './motion-checks.mjs';
 import { measureDesign } from './design-measure-lib.mjs';
 import { checkPages, checkStates, checkWays } from './app-frame-lib.mjs';
 import { checkProfileViews, checkProfileWays } from './profile-checks.mjs';
@@ -899,6 +900,15 @@ test('App-Rahmen am Handy: Kopfzeile, Zurück, Tab-Leiste, „+“-Knopf, sicher
   const failures = await withCleanup(async (cleanup) => {
     const env = { ...await startServerAndBrowser(cleanup), cleanup, openPage };
     return (await Promise.all([checkPages(env), checkWays(env), checkStates(env)])).flat();
+  });
+  assert.deepEqual(failures, [], failures.join('\n'));
+});
+
+test('Bewegung: gedrückter Zustand überall, Seitenwechsel, Vorgaben des Geräts (SCRUM-315)', { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
+  buildOnce();
+  const failures = await withCleanup(async (cleanup) => {
+    const env = { ...await startServerAndBrowser(cleanup), cleanup, openPage };
+    return (await Promise.all([checkPressed(env, ROUTES), checkMoves(env)])).flat();
   });
   assert.deepEqual(failures, [], failures.join('\n'));
 });

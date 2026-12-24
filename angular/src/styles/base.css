@@ -126,6 +126,11 @@ svg.chart {
   box-shadow: var(--tk-focus-ring);
 }
 
+/* Gedrückt (styles/motion.css): Textlinks ohne eigene Fläche bekommen runde Ecken. */
+[data-pressed] {
+  border-radius: var(--tk-radius-sm);
+}
+
 /* Formularfelder (Figma: Search / Input) */
 .tk-input {
   width: 100%;

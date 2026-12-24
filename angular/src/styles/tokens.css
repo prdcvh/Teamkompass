@@ -107,6 +107,13 @@
   --tk-shadow-fab: 0 8px 20px rgba(168, 5, 36, 0.35);
   --tk-focus-ring: 0 0 0 2px var(--tk-surface), 0 0 0 4px var(--tk-red);
 
+  /* Bewegung (SCRUM-315), genutzt in motion.css. Gedrückt: mittleres Grau, auf hellem, dunklem und farbigem Grund zu sehen */
+  --tk-press: rgb(128 120 124 / 26%);
+  --tk-page-time: 0.35s;
+  --tk-fade-time: 0.18s;
+  /* Feder ohne Nachschwingen, Ansprechzeit 0,35 s: springEasing(SPRING_DEFAULT, PAGE_SECONDS) aus core/motion/spring.ts */
+  --tk-spring: linear(0, 0.06, 0.189, 0.334, 0.472, 0.592, 0.691, 0.771, 0.832, 0.88, 0.915, 0.942, 0.962, 0.976, 0.987, 0.994, 1);
+
   /* Mindestgröße für Touch-Ziele (Mobile) */
   --tk-touch: 44px;
 
