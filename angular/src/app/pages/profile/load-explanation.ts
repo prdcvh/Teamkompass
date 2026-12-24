@@ -169,12 +169,12 @@ export class LoadExplanationCard {
   protected readonly loadWeekLabel = loadWeekLabel;
   protected readonly loadSplitText = loadSplitText;
 
-  /** Springt zum vorhandenen Verlauf „Wachstum, Belastung und Befinden“ (SCRUM-257) statt ihn hier zu wiederholen. */
   /** Der Link führt zu einem vergangenen Termin; gesucht ist dort die Anwesenheit, nicht die vorgewählte Bewertung. */
   protected openAttendance(eventId: string): void {
     this.eventAreas.remember(eventId, 'attendance');
   }
 
+  /** Springt zum vorhandenen Verlauf „Wachstum, Belastung und Befinden“ (SCRUM-257) statt ihn hier zu wiederholen. */
   protected showGrowth(): void {
     const target = this.document.getElementById('gl-title');
     if (!target) return;
