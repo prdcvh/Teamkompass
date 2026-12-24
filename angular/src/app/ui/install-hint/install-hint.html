@@ -1,28 +1,14 @@
 @let mode = hint.mode();
 @if (mode) {
   <aside class="hint" role="status" aria-label="Zum Startbildschirm hinzufügen" (keydown.escape)="later()">
-    <div class="text">
-      <strong>TeamKompass auf den Startbildschirm</strong>
-      <span>
-        @if (mode === 'prompt') {
-          Installiere die App und öffne sie wie jede andere.
-        } @else {
-          Dann öffnest du die App mit einem Tipp, wie jede andere.
-        }
-      </span>
-    </div>
-    <div class="actions">
-      @if (mode === 'prompt') {
-        <button tkButton variant="primary" size="sm" type="button" (click)="hint.install()">Installieren</button>
-      } @else {
-        <button tkButton variant="primary" size="sm" type="button" (click)="steps.set(true)">Anleitung</button>
-      }
-      <button tkButton size="sm" type="button" (click)="later()">Später</button>
-      <button tkButton variant="ghost" size="sm" type="button" (click)="never()">Nicht mehr anzeigen</button>
-    </div>
+    <button type="button" class="open" (click)="steps.set(true)">
+      <tk-icon name="download" /><span>Auf den Startbildschirm</span>
+    </button>
+    <button type="button" class="later" aria-label="Hinweis schließen, später erinnern" (click)="later()"><tk-icon name="close" /></button>
   </aside>
 
   <tk-dialog [open]="steps()" title="Zum Startbildschirm hinzufügen" (closed)="steps.set(false)">
+    <p>Dann öffnest du die App mit einem Tipp, wie jede andere.</p>
     @if (mode === 'ios-steps') {
       <ol class="steps">
         <li>
@@ -38,7 +24,7 @@
           <span>Tippe oben rechts auf <strong>„Hinzufügen“</strong>.</span>
         </li>
       </ol>
-    } @else {
+    } @else if (mode === 'android-steps') {
       <ol class="steps">
         <li>
           <span class="symbol"><tk-icon name="more-vertical" /></span>
@@ -55,7 +41,11 @@
       </ol>
     }
     <div class="actions">
-      <button tkButton variant="primary" type="button" (click)="steps.set(false)">Verstanden</button>
+      @if (mode === 'prompt') {
+        <button tkButton variant="primary" type="button" (click)="install()">Installieren</button>
+      } @else {
+        <button tkButton variant="primary" type="button" (click)="steps.set(false)">Verstanden</button>
+      }
       <button tkButton variant="ghost" type="button" (click)="never()">Nicht mehr anzeigen</button>
     </div>
   </tk-dialog>

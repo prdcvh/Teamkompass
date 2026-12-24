@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { reducedMotion } from '../../core/motion/reduced-motion';
 import { AppMenu } from '../../core/shell/app-menu.service';
 import { MORE_PATH, type NavItem } from '../../core/shell/navigation';
 import { Icon } from '../../ui/icon/icon';
@@ -20,7 +21,6 @@ export class TabBar {
   /** Tipp auf den Bereich, in dem man schon ist: an den Anfang der Seite (SCRUM-317). */
   protected again(path: string): void {
     if (this.menu.path() !== path) return;
-    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    window.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
+    window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
   }
 }

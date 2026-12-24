@@ -11,12 +11,15 @@ import { extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { closeServer, withCleanup, withTimeout } from './lifecycle-lib.mjs';
 import { checkDesktopDialog, checkPhoneSheet, checkReducedMotion } from './sheet-checks.mjs';
+import { checkHome, noon } from './home-checks.mjs';
+import { checkMoves, checkPressed } from './motion-checks.mjs';
 import { measureDesign } from './design-measure-lib.mjs';
 import { checkPages, checkStates, checkWays } from './app-frame-lib.mjs';
 import { checkProfileViews, checkProfileWays } from './profile-checks.mjs';
 import { checkSquadList } from './squad-checks.mjs';
 import { checkKeyboard, checkSquadMetrics, checkTouchTargets } from './ui-checks.mjs';
 import { checkCoachCards, checkCoachContrast } from './coach-checks.mjs';
+import { checkAttendance } from './attendance-checks.mjs';
 
 const root = resolve(fileURLToPath(import.meta.url), '..', '..');
 const angular = join(root, 'angular');
@@ -35,9 +38,11 @@ function loadPlaywright() {
 
 export const WIDTHS = [320, 360, 390, 768, 1024, 1280, 1440, 1920];
 export const ROUTES = [
-  '/start', '/kader', '/events', '/events/e1', '/events/e1/live', '/events/e2', '/events/e3', '/events/e4', '/planung', '/wissen', '/profile', '/profile/p1', '/teamanalyse',
+  '/start', '/aufgaben', '/kader', '/events', '/events/e1', '/events/e1/live', '/events/e2', '/events/e3', '/events/e4', '/planung', '/wissen', '/profile', '/profile/p1', '/teamanalyse',
   '/gegneranalyse', '/aufstellung', '/mehr', '/suche', '/zugaenge', '/trainer-konto', '/scout-zugang', '/medizin-zugang', '/export', '/einstellungen', '/anpassung', '/styleguide',
   '/anmelden?as=none', '/ansicht?as=player', '/ansicht?as=player-email', '/ansicht?as=physio', '/ansicht?as=scout',
+  // „Heute“ am Spieltag und ohne kommenden Termin (SCRUM-319).
+  '/start?heute=spiel', '/start?termine=keine',
   // Registrierung, Teamauswahl und Einstieg (SCRUM-181).
   '/registrieren?as=none&code=ABCDEFGHJKLMNPQR', '/team-waehlen?as=multi', '/willkommen?as=fresh',
   // Feldtests (SCRUM-263).
@@ -154,6 +159,8 @@ test('Keine Seite scrollt seitlich (alle Breiten, alle Seiten)', { skip: playwri
       const context = await browser.newContext({ viewport: { width, height: 900 }, hasTouch: width < 768, isMobile: width < 768 });
       cleanup.add(`Context ${width}px`, () => context.close());
       const page = await openPage(context);
+      // Mittags: Das Beispiel-Training heute um 18 Uhr steht dann noch bevor.
+      await page.clock.setFixedTime(noon());
       for (const route of routes) {
         await withTimeout(async () => {
           await page.goto(base + route);
@@ -412,6 +419,15 @@ for (const [name, run] of [['Kontrast gemessen auf jedem Motiv', checkCoachContr
 
 // SCRUM-469: Im echten Browser, weil nur dort die Stylesheets wirken – das Protokoll der Hinweise ist zugeklappt wirklich
 // unsichtbar (eine Panel-Regel hatte sonst `hidden` überschrieben), die aktiven Hinweise bleiben sichtbar.
+test('„Heute“: Hauptaktion, Aufgaben und Zahlen ohne Scrollen, Wege in die Aufgaben und zurück (SCRUM-319, SCRUM-527)', { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
+  buildOnce();
+  await withCleanup(async (cleanup) => {
+    const { base, browser } = await startServerAndBrowser(cleanup);
+    const failures = await checkHome({ base, browser, cleanup, openPage });
+    assert.deepEqual(failures, [], failures.join('\n'));
+  });
+});
+
 test('Automatische Hinweise: Protokoll erst auf Abruf, Hinweise sichtbar (SCRUM-469)', { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
   buildOnce();
   await withCleanup(async (cleanup) => {
@@ -419,7 +435,7 @@ test('Automatische Hinweise: Protokoll erst auf Abruf, Hinweise sichtbar (SCRUM-
     const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
     cleanup.add('Context Hinweise', () => context.close());
     const page = await openPage(context);
-    for (const route of ['/start', '/ansicht?as=physio']) {
+    for (const route of ['/aufgaben', '/ansicht?as=physio']) {
       await page.goto(base + route);
       const panel = page.locator('[data-testid="alerts-panel"]');
       await panel.locator('[data-testid="alert-hint"]').first().waitFor();
@@ -646,6 +662,14 @@ test('Event-Seite am Handy: erste Eingabe ohne Scrollen, Bereiche ohne Umbruch, 
   assert.deepEqual(failures, [], `Event-Seite am Handy:\n${failures.join('\n')}`);
 });
 
+test('Anwesenheit am Handy: 9 Zeilen auf einen Blick, Tippflächen, kein seitliches Scrollen (SCRUM-322)', { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
+  buildOnce();
+  await withCleanup(async (cleanup) => {
+    const { base, browser } = await startServerAndBrowser(cleanup);
+    assert.deepEqual(await checkAttendance(browser, base, openPage), []);
+  });
+});
+
 // SCRUM-472: Bei stark vergrößerter Schrift darf die Karte „Entwicklungsraster“ die Seite nicht verbreitern. Die Schriftgrößen
 // der App stehen seit SCRUM-313 in rem; dieser Test verdoppelt trotzdem jede berechnete Schriftgröße einzeln, weil das strenger
 // ist: Abstände und Umbrüche wachsen hier nicht mit (die Geräteeinstellung selbst prüfen die Tests zu SCRUM-313 unten). Gemessen wird auch der Text selbst: er darf nicht aus der Karte laufen.
@@ -740,7 +764,6 @@ test('Anmeldung und Registrierung am Handy: der Versionshinweis verdeckt keinen 
 /** Bewusst gekürzt: Bei Namen steht der volle Name im zugänglichen Namen und eine Ansicht weiter, bei Auswahlfeldern in der offenen Liste. */
 const SHORTENED = [
   /^Text (abgeschnitten|läuft aus)[^:]*: (span\.first|button\.chip)/, // Kärtchen auf dem Spielfeld (SCRUM-429)
-  /^Text abgeschnitten: span\.name \(in span\)/, // Spielfeld auf der Startseite
   /„Spieler mit einem sehr langen Namen, der“/, // Styleguide: Beispielzeile, die mit „…“ endet (SCRUM-314); gemessen wird der ungekürzte Text
   /^Text (abgeschnitten|läuft aus)[^:]*: button\.tk-button \(in div\) „Einverständnis der Eltern/, // Styleguide: Knopf mit `truncate`
   /^Text abgeschnitten: span\.label \(in span\) „Maximilian Alexander von Hohenzollern/, // Kaderzeile: Name einzeilig mit „…“ (SCRUM-325)
@@ -818,7 +841,7 @@ test('Dialoge: Schrift, Kontrast und ganze Texte, auch bei 200 % Schrift (390 px
     }],
     ['/events', (page) => page.locator('.fab')],
     ['/wissen', (page) => page.getByRole('button', { name: 'Lernpfad anlegen' })],
-    ['/start', (page) => page.locator('tk-alerts-panel tk-info .trigger').first()],
+    ['/aufgaben', (page) => page.locator('tk-alerts-panel tk-info .trigger').first()],
   ];
   await withCleanup(async (cleanup) => {
     const { base, browser } = await startServerAndBrowser(cleanup);
@@ -852,6 +875,15 @@ test('App-Rahmen am Handy: Kopfzeile, Zurück, Tab-Leiste, „+“-Knopf, sicher
   const failures = await withCleanup(async (cleanup) => {
     const env = { ...await startServerAndBrowser(cleanup), cleanup, openPage };
     return (await Promise.all([checkPages(env), checkWays(env), checkStates(env)])).flat();
+  });
+  assert.deepEqual(failures, [], failures.join('\n'));
+});
+
+test('Bewegung: gedrückter Zustand überall, Seitenwechsel, Vorgaben des Geräts (SCRUM-315)', { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
+  buildOnce();
+  const failures = await withCleanup(async (cleanup) => {
+    const env = { ...await startServerAndBrowser(cleanup), cleanup, openPage };
+    return (await Promise.all([checkPressed(env, ROUTES), checkMoves(env)])).flat();
   });
   assert.deepEqual(failures, [], failures.join('\n'));
 });

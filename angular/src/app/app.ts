@@ -4,6 +4,7 @@ import { AuthService } from './core/auth/auth.service';
 import { AppUpdateService } from './core/device/app-update.service';
 import { InstallHintService } from './core/device/install-hint.service';
 import { PageLoadService } from './core/device/page-load.service';
+import { PressFeedback } from './core/device/press-feedback.service';
 import { SplashService } from './core/device/splash.service';
 import { TextSizeService } from './core/device/text-size.service';
 import { LiveOutboxService } from './core/live/live-outbox.service';
@@ -28,6 +29,8 @@ export class App {
   private readonly splash = inject(SplashService);
   // Vor der ersten Seite: große Schrift des Geräts erkennen (SCRUM-313).
   private readonly textSize = inject(TextSizeService);
+  // Gedrückter Zustand für alle Knöpfe, Zeilen und Tabs (SCRUM-315).
+  private readonly press = inject(PressFeedback);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly notice = viewChild<ElementRef<HTMLElement>>('notice');
 

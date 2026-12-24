@@ -116,8 +116,8 @@
   }
 }
 
-/* Gedrückt; bei einer Zeile mit Schalter zeigt es der Schalter selbst. */
-.tk-row:is(a, button):is(:active, [data-show='pressed']) {
+/* Gedrückt; in einer Zeile mit Schalter zeigt es zusätzlich der Schalter. */
+.tk-row:is(a, button, label):is([data-pressed], [data-show='pressed']) {
   background: var(--tk-soft-neutral);
 }
 

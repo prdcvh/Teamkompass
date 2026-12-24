@@ -70,7 +70,7 @@
 
         <label class="field attendance">
           <span class="label">Anwesenheit</span>
-          <select class="tk-input" [attr.aria-label]="'Anwesenheit: ' + player.name" [value]="attendanceOf(player)" (change)="set(player, 'attendance', valueOf($event))">
+          <select class="tk-input" [attr.aria-label]="'Anwesenheit: ' + player.name" [value]="attendanceOf(player)" (change)="setAttendance(player, $event)">
             @for (option of attendances; track option) {
               @if (option !== 'excluded' || isGame()) {
                 <option [value]="option" [selected]="attendanceOf(player) === option">{{ attendanceLabels[option] }}</option>
@@ -172,7 +172,7 @@
               }
             </td>
             <td>
-              <select class="tk-input" [attr.aria-label]="'Anwesenheit: ' + player.name" [value]="attendanceOf(player)" (change)="setAttendance(player, valueOf($event))">
+              <select class="tk-input" [attr.aria-label]="'Anwesenheit: ' + player.name" [value]="attendanceOf(player)" (change)="setAttendance(player, $event)">
                 @for (option of attendances; track option) {
                   @if (option !== 'excluded' || isGame()) {
                     <option [value]="option" [selected]="attendanceOf(player) === option">{{ attendanceLabels[option] }}</option>
@@ -252,3 +252,5 @@
 @if (ratings.canWrite() && allPlayers().length > 0) {
   <tk-tactic-scenes-panel [event]="event()" [players]="allPlayers()" />
 }
+
+<tk-attendance-clear-dialog [pending]="clearing.pending()" (closed)="clearing.cancel()" (confirmed)="clearing.confirm()" />

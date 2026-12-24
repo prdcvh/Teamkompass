@@ -50,7 +50,7 @@ tk-menu > .popup > button[data-danger] {
   }
 }
 
-tk-menu > .popup > button:is(:active, [data-show='pressed']) {
+tk-menu > .popup > button:is([data-pressed], [data-show='pressed']) {
   background: var(--tk-soft-neutral);
 }
 

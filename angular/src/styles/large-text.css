@@ -49,12 +49,50 @@ html[data-large-text] app-event-rating .area-bar {
   position: static;
 }
 
+/* Anwesenheit (SCRUM-322): Knöpfe unter dem Namen, Kopf scrollt mit; die Überschriften stehen mit Zeichen zusammen. */
 html[data-large-text] tk-attendance-area li {
   grid-template-columns: auto minmax(0, 1fr);
 }
 
-html[data-large-text] tk-attendance-area select {
+html[data-large-text] tk-attendance-area .choices {
   grid-column: 1 / -1;
+}
+
+html[data-large-text] tk-attendance-area .choices button {
+  flex: 1;
+  width: auto;
+}
+
+html[data-large-text] tk-attendance-area .attendance-head {
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: stretch;
+  position: static;
+}
+
+/* Statt enger Spalten eine Legende: Zeichen und ganzes Wort untereinander. */
+html[data-large-text] tk-attendance-area .choice-labels,
+html[data-large-text] tk-attendance-area .only-open {
+  grid-column: 1;
+}
+
+html[data-large-text] tk-attendance-area .choice-labels {
+  flex-direction: column;
+  gap: var(--tk-space-1);
+  padding: 0;
+}
+
+html[data-large-text] tk-attendance-area .choice-labels span {
+  display: flex;
+  align-items: center;
+  gap: var(--tk-space-2);
+  width: auto;
+  text-align: left;
+}
+
+html[data-large-text] tk-attendance-area .choice-labels tk-icon {
+  display: block;
+  width: 1.25rem;
+  height: 1.25rem;
 }
 
 /* Spieler-Kürzel (SCRUM-488): nie schmaler als sein Text; im Profilkopf flacher statt hochkant. */
@@ -78,6 +116,15 @@ html[data-large-text] tk-swipe-row > .swipe-actions > button {
 
 html[data-large-text] :is(app-lineup .bench button, app-lineup .pick button) {
   column-gap: var(--tk-space-2);
+}
+
+/* „Heute“ (SCRUM-319): Schnellzugriff untereinander; Links neben Überschriften rücken darunter und brauchen dort ihren Platz. */
+html[data-large-text] app-home .quick {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+html[data-large-text] :is(app-home .section-head > .more, app-home-tasks .all) {
+  margin-block: 0;
 }
 
 html[data-large-text] app-home-board .board li {
@@ -234,6 +281,11 @@ html[data-large-text] .tk-row > .text > .label {
 
 html[data-large-text] .tk-row > .value {
   max-width: 100%;
+}
+
+/* Zeilen ohne Symbol auf „Heute“ und „Zu erledigen“: Der Pfeil bleibt daneben, sonst bekäme er eine eigene Zeile. */
+html[data-large-text] :is(app-home, app-tasks) .tk-row {
+  flex-wrap: nowrap;
 }
 
 /* „Mehr“: Symbol neben dem Namen statt darüber, ohne Pfeil; so bleibt die Liste kurz und jedes Wort ganz. */

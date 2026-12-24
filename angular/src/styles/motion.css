@@ -1,0 +1,201 @@
+/* Bewegung und Rückmeldung für die ganze App (SCRUM-315): gedrückter Zustand, Seitenwechsel, Vorgaben des Geräts.
+   Werte in tokens.css (--tk-press, --tk-page-time, --tk-fade-time, --tk-spring); bewegt werden nur transform und opacity. */
+
+/* ---------- Gedrückt ----------
+   `data-pressed` setzt core/device/press-feedback.service.ts beim Aufsetzen des Fingers. Bausteine mit eigenem gedrücktem
+   Zustand stehen in der Ausnahme, alles andere wird dunkler. Als Bild über der Grundfarbe, damit Schatten, Rand und Fokusring
+   bleiben und nichts verrutscht; `!important`, weil Seiten mit `background: …` das Bild sonst wieder löschen. */
+[data-pressed]:not(.tk-button, .tk-row, .tk-switch, .pad, tk-menu > .popup > button, tk-filter-chips > button),
+tk-scale .scale-input[data-pressed] + .scale-box {
+  background-image: linear-gradient(var(--tk-press), var(--tk-press)) !important;
+}
+
+/* Den grauen Kasten des Browsers beim Antippen ersetzt der eigene Zustand. */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Etwas kleiner wird nur, was dabei nicht unter dem Finger wegrutscht: Inneres mit eigener Tippfläche darum und der runde
+   Knopf. Ein breiter Knopf verlöre an den Seiten mehrere Pixel, ein Tipp auf den Rand ginge dann ins Leere. */
+@media (prefers-reduced-motion: no-preference) {
+  :is(tk-tab-bar a, tk-filter-chips > button) > .pill,
+  tk-fab > .fab {
+    transition: scale 0.15s ease-out;
+  }
+
+  :is(tk-tab-bar a, tk-filter-chips > button)[data-pressed] > .pill,
+  tk-fab > .fab[data-pressed] {
+    scale: 0.94;
+    transition-duration: 0.05s;
+  }
+}
+
+/* ---------- Seitenwechsel ----------
+   `data-page-move` setzt core/motion/page-transitions.service.ts. Der Browser legt ein Bild der alten Seite neben das lebende der
+   neuen. Leisten und Meldungen tragen einen eigenen Namen und stehen still, solange es sie auf beiden Seiten gibt. */
+tk-tab-bar {
+  view-transition-name: tk-tabs;
+}
+
+tk-sidebar {
+  view-transition-name: tk-side;
+}
+
+tk-toast > .box.on {
+  view-transition-name: tk-toast;
+}
+
+app-root > .update:not(.load-error) {
+  view-transition-name: tk-update;
+}
+
+::view-transition {
+  background: var(--tk-bg);
+}
+
+::view-transition-group(*) {
+  animation: none;
+}
+
+/* Die Unschärfe der Tab-Leiste malt der Browser hier als Rechteck, wenn die Rundung fehlt. */
+::view-transition-group(tk-tabs) {
+  border-radius: var(--tk-radius-pill);
+}
+
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: var(--tk-fade-time);
+}
+
+/* Auf beiden Seiten da: nur das lebende Bild zeigen, sonst flackert es beim Überblenden. */
+::view-transition-old(tk-tabs),
+::view-transition-old(tk-side),
+::view-transition-old(tk-toast),
+::view-transition-old(tk-update) {
+  display: none;
+}
+
+::view-transition-new(tk-tabs),
+::view-transition-new(tk-side),
+::view-transition-new(tk-toast),
+::view-transition-new(tk-update) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* Nur auf einer Seite (Live-Modus hat keine Leiste): mit überblenden. */
+::view-transition-old(tk-tabs):only-child,
+::view-transition-old(tk-side):only-child {
+  display: block;
+}
+
+@keyframes tk-page--from-right {
+  from {
+    transform: translateX(var(--tk-page-way));
+    opacity: var(--tk-page-start);
+  }
+}
+
+@keyframes tk-page--to-right {
+  to {
+    transform: translateX(var(--tk-page-way));
+    opacity: var(--tk-page-start);
+  }
+}
+
+@keyframes tk-page--from-behind {
+  from {
+    transform: translateX(var(--tk-page-behind));
+    opacity: 0.7;
+  }
+}
+
+@keyframes tk-page--behind {
+  to {
+    transform: translateX(var(--tk-page-behind));
+    opacity: 0.7;
+  }
+}
+
+/* Handy: Die tiefere Seite liegt oben und nimmt den ganzen Weg, die Seite darunter weicht ein Stück. */
+html {
+  --tk-page-way: 100%;
+  --tk-page-behind: -25%;
+  --tk-page-start: 1;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:is([data-page-move='forward'], [data-page-move='back'])::view-transition-old(root),
+  html:is([data-page-move='forward'], [data-page-move='back'])::view-transition-new(root) {
+    animation-duration: var(--tk-page-time);
+    animation-timing-function: var(--tk-spring);
+    mix-blend-mode: normal;
+  }
+
+  html[data-page-move='forward']::view-transition-old(root) {
+    animation-name: tk-page--behind;
+  }
+
+  html[data-page-move='forward']::view-transition-new(root) {
+    animation-name: tk-page--from-right;
+  }
+
+  html[data-page-move='back']::view-transition-old(root) {
+    z-index: 1;
+    animation-name: tk-page--to-right;
+  }
+
+  html[data-page-move='back']::view-transition-new(root) {
+    animation-name: tk-page--from-behind;
+  }
+}
+
+/* Computer: Neben der Seitenleiste ein kurzer Weg mit Überblenden; eine Fläche von über 1000 px in 0,35 s wäre unruhig. */
+@media (min-width: 45.01em) {
+  html {
+    --tk-page-way: 4rem;
+    --tk-page-behind: -1rem;
+    --tk-page-start: 0;
+  }
+
+  html:has(tk-sidebar)::view-transition-group(root) {
+    clip-path: inset(0 0 0 calc(15rem + var(--tk-safe-left)));
+  }
+}
+
+/* ---------- Vorgaben des Geräts ---------- */
+
+/* „Transparenz reduzieren“: Kopfzeile und Tab-Leiste werden in ihren Bausteinen deckend. */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --tk-photo-panel: var(--tk-photo-bg);
+  }
+
+  tk-dialog > dialog::backdrop {
+    background: rgb(20 15 17 / 90%);
+    backdrop-filter: none;
+  }
+}
+
+/* „Kontrast erhöhen“: Ränder und Nebentexte in der Textfarbe. Doppelt, damit es auch gegen das gewählte dunkle Design gilt. */
+@media (prefers-contrast: more) {
+  :root:root {
+    --tk-line: var(--tk-line-strong);
+    --tk-line-strong: var(--tk-ink);
+    --tk-muted: var(--tk-ink);
+    --tk-placeholder: var(--tk-ink);
+    --tk-photo-panel: var(--tk-photo-bg);
+  }
+
+  :is(button, a).tk-button[data-variant] {
+    border-color: currentcolor;
+  }
+
+  tk-tab-bar {
+    border: 1px solid var(--tk-line-strong);
+  }
+
+  tk-dialog > dialog::backdrop {
+    backdrop-filter: none;
+  }
+}

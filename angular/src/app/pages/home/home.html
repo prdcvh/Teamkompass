@@ -1,175 +1,117 @@
 <section class="page" [attr.data-variant]="mobile() ? 'mobile' : 'desktop'">
-  <tk-page-head heading="Heute" search>
-    <p headEyebrow class="tk-eyebrow">{{ teamName() }}</p>
+  <tk-page-head [heading]="greeting()" search>
+    <p headEyebrow class="tk-eyebrow team">{{ teamTitle() }}</p>
+    <p class="meta date">{{ date() }}</p>
   </tk-page-head>
 
-  <tk-break-notice />
-  <tk-install-hint />
-
   @if (!isTrainer()) {
+    <tk-break-notice />
+    <tk-install-hint />
     <p class="muted">Willkommen bei TeamKompass.</p>
   } @else {
-    @if (team.error()) {
-      <div class="notice" role="alert">
-        <p>{{ team.error() }}</p>
-        <button tkButton type="button" (click)="team.retry()">Erneut versuchen</button>
-      </div>
-    } @else if (!team.ready()) {
-      <p class="muted" role="status">Teamauswertung wird geladen …</p>
-    } @else {
-      <div class="stats">
-        @for (card of cards(); track card.label) {
-          <article class="stat"><span>{{ card.label }}</span><strong>{{ card.value }}</strong></article>
-        }
-      </div>
+    <nav class="quick" aria-label="Schnellzugriff">
+      <a routerLink="/kader"><tk-icon name="users" />Kader</a>
+      <a routerLink="/aufgaben"><tk-icon name="check" />Aufgaben</a>
+      <a class="customize" routerLink="/anpassung"><tk-icon name="edit" />Anpassen</a>
+    </nav>
 
-      <!-- Wenn-dann-Regeln (SCRUM-195): automatische Hinweise mit Protokoll. -->
-      <tk-alerts-panel />
+    <div class="lead">
+      <app-home-next />
 
-      @if (loadWatch().length > 0) {
-        <tk-card>
-          <div class="panel" data-testid="home-load-watch">
-            <h2>Belastung im Blick</h2>
-            <ul class="load-watch">
-              @for (entry of loadWatch(); track entry.player.id) {
-                <li>
-                  <a [routerLink]="['/profile', entry.player.id]">{{ entry.player.name }}</a>
-                  <span class="load-level" [attr.data-status]="entry.risk.status">{{ entry.risk.level }}</span>
-                  <small>{{ entry.line }}</small>
-                </li>
-              }
-            </ul>
-          </div>
-        </tk-card>
-      }
+      <div class="side">
+        <app-home-tasks [max]="mobile() ? 2 : 3" />
 
-      <app-home-ranking [mobile]="mobile()" />
-
-      <tk-card>
-        <div class="panel" data-testid="warmup-panel">
-          <div class="panel-head">
-            <h2>Aufwärmprogramm</h2>
-            <span class="muted">diese Woche (Mo–So)</span>
-          </div>
-          @let warm = warmup();
-          @if (warm.hasTrainings) {
-            <p class="warmup-quote"><strong data-testid="warmup-quote">{{ warm.quote }}</strong> mit Aufwärmprogramm</p>
-          } @else {
-            <p class="muted">Diese Woche gab es noch kein Training.</p>
-          }
-          @if (warm.currentHint) {
-            <p class="warmup-hint" role="status" data-testid="warmup-hint-current">Diese Woche noch kein Aufwärmprogramm eingetragen. Bitte beim Training ankreuzen.</p>
-          }
-          @if (warm.previousHint) {
-            <p class="warmup-hint" role="status" data-testid="warmup-hint-previous">Letzte Woche wurde kein Aufwärmprogramm gemacht ({{ warm.previousQuote }}).</p>
-          }
-          <p><a class="more" [href]="warm.url" target="_blank" rel="noopener noreferrer">Mehr zu FIFA 11+ Kids (öffnet in neuem Tab)</a></p>
-        </div>
-      </tk-card>
-
-      <tk-card>
-        <div class="panel">
-          <div class="panel-head">
-            <h2>Aufstellung</h2>
-            @if (lineup.load() === 'ready' && !lineupSummary().empty) {
-              <a class="more" routerLink="/aufstellung">Bearbeiten</a>
+        <section aria-labelledby="glance-title">
+          <div class="section-head">
+            <h2 id="glance-title">Auf einen Blick</h2>
+            @if (modules.isVisible('teamAnalysis')) {
+              <a class="more" routerLink="/teamanalyse">Zur Teamanalyse</a>
             }
           </div>
-          @if (lineup.load() === 'error') {
-            <p class="muted" role="status">Die Aufstellung konnte nicht geladen werden. Bitte lade die Seite neu.</p>
-          } @else if (lineup.load() !== 'ready') {
-            <p class="muted" role="status">Aufstellung wird geladen …</p>
-          } @else if (lineupSummary().empty) {
-            <p class="muted">Noch keine Aufstellung gespeichert.</p>
-            <a tkButton variant="primary" routerLink="/aufstellung">Aufstellung anlegen</a>
-          } @else {
-            <app-home-lineup [summary]="lineupSummary()" [markers]="markers()" [mobile]="mobile()" />
-          }
-        </div>
-      </tk-card>
-
-      <div class="columns">
-        <tk-card>
-          <div class="panel">
-            <div class="panel-head">
-              <h2>Nächste Termine</h2>
-              <a class="more" routerLink="/events">Alle Termine</a>
+          @if (team.error()) {
+            <div class="notice" role="alert">
+              <p>{{ team.error() }}</p>
+              <button tkButton type="button" (click)="team.retry()">Erneut versuchen</button>
             </div>
-            @if (upcoming().length === 0) {
-              <div class="empty">
-                <span class="empty-icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3" /><path d="M3.5 10h17M8 3v4M16 3v4" /></svg>
-                </span>
-                <p class="muted">Kein kommendes Event geplant.</p>
-                <a tkButton variant="primary" routerLink="/events">Event anlegen</a>
-              </div>
-            } @else {
-              @if (todayTraining(); as training) {
-                <a tkButton variant="primary" class="live-start" [routerLink]="['/events', training.id, 'live']">Live-Modus: {{ training.title }}</a>
-              }
-              @let first = upcoming()[0];
-              <a class="next" [routerLink]="['/events', first.event.id]" [attr.data-type]="first.event.type">
-                <span class="date-tile" aria-hidden="true">
-                  <small>{{ first.weekday }}</small>
-                  <strong>{{ first.day }}</strong>
-                  <small>{{ first.month }}</small>
-                </span>
-                <span class="next-body">
-                  <span class="tags">
-                    <span class="tag type">{{ first.event.type }}</span>
-                    <span class="tag when">{{ first.countdown }}</span>
-                  </span>
-                  <span class="next-title">{{ first.event.title }}</span>
-                  <span class="next-meta">
-                    <span>{{ formatDate(first.event.date) }}@if (first.event.startTime) { · {{ first.event.startTime }} Uhr}</span>
-                    @if (first.event.opponent) {
-                      <span>vs. {{ first.event.opponent }}</span>
-                    }
-                    @if (first.event.location) {
-                      <span>{{ first.event.location }}</span>
-                    }
-                  </span>
-                </span>
-                <span class="go" aria-hidden="true">›</span>
-              </a>
-              <tk-weather [event]="first.event" [showSource]="true" [showClothing]="true" />
-              @if (upcoming().length > 1) {
-                <ul class="later">
-                  @for (item of upcoming().slice(1); track item.event.id) {
-                    <li>
-                      <a [routerLink]="['/events', item.event.id]" [attr.data-type]="item.event.type">
-                        <span class="later-date">{{ item.weekday }} {{ item.day }}. {{ item.month }}</span>
-                        <span class="later-title">{{ item.event.title }}@if (item.event.opponent) { <span class="muted"> · vs. {{ item.event.opponent }}</span>}</span>
-                        <span class="tag type">{{ item.event.type }}</span>
-                      </a>
-                    </li>
-                  }
-                </ul>
-              }
-            }
-          </div>
-        </tk-card>
-
-        <tk-card>
-          <div class="panel">
-            <div class="panel-head">
-              <h2>Formkurve</h2>
-              <span class="muted">Bestenliste · letzte {{ formLength }} Noten</span>
-            </div>
-            @if (board().length === 0) {
-              <p class="muted">Noch keine benoteten Events.</p>
-            } @else {
-              <app-home-board [entries]="board()" [mobile]="mobile()" />
-            }
-          </div>
-        </tk-card>
+          } @else {
+            @let glanced = glance();
+            @let waiting = !team.ready();
+            <tk-stat-group label="Auf einen Blick" class="glance">
+              <tk-stat label="Verfügbar" [value]="glanced.available" [tone]="figures().fit ? 'green' : 'neutral'" [loading]="waiting" />
+              <tk-stat [label]="glanced.gradeLabel" [value]="glanced.grade" [loading]="waiting" />
+              <tk-stat label="Bilanz" [value]="glanced.record" [loading]="waiting" />
+            </tk-stat-group>
+          }
+        </section>
       </div>
+    </div>
+
+    <!-- Lädt auch die Pausen; steht die Pause schon in der großen Karte, entfällt die Zeile. -->
+    @if (!up.paused()) {
+      <tk-break-notice />
     }
 
-    <a class="customize" routerLink="/anpassung">
-      <span class="customize-icon"><tk-icon name="edit" /></span>
-      App anpassen
-      <tk-icon name="chevron-right" />
-    </a>
+    @if (team.ready() && loadWatch().length > 0) {
+      <tk-card>
+        <div class="panel" data-testid="home-load-watch">
+          <h2>Belastung im Blick</h2>
+          <ul class="load-watch">
+            @for (entry of loadWatch(); track entry.player.id) {
+              <li>
+                <a [routerLink]="['/profile', entry.player.id]">{{ entry.player.name }}</a>
+                <span class="load-level" [attr.data-status]="entry.risk.status">{{ entry.risk.level }}</span>
+                <small>{{ entry.line }}</small>
+              </li>
+            }
+          </ul>
+        </div>
+      </tk-card>
+    }
+
+    <tk-list-group heading="Weiteres" class="others">
+      @if (following(); as next) {
+        <a tkRow class="following" [routerLink]="['/events', next.event.id]" [note]="next.note">{{ next.event.title || next.event.type }}</a>
+      }
+      @let row = lineupRow();
+      <a tkRow class="lineup" routerLink="/aufstellung" [note]="row.note" [error]="row.error">{{ row.title }}</a>
+
+      @if (team.ready()) {
+        <tk-disclosure summary="Weitere Kennzahlen" class="figures">
+          <dl class="more-figures">
+            @for (figure of moreFigures(); track figure.label) {
+              <div><dt>{{ figure.label }}</dt><dd>{{ figure.value }}</dd></div>
+            }
+          </dl>
+        </tk-disclosure>
+      }
+
+      @if (showRanking()) {
+        <tk-disclosure summary="MVP der Woche und des Monats" [hint]="rankingFailed() ? 'Nicht geladen' : undefined" [tone]="rankingFailed() ? 'warn' : 'plain'"><app-home-ranking [mobile]="mobile()" [autoStart]="false" /></tk-disclosure>
+      }
+
+      @if (team.ready() && board().length > 0) {
+        <tk-disclosure summary="Formkurve"><p class="form-note">Letzte {{ formLength }} Noten</p><app-home-board [entries]="board()" [mobile]="mobile()" /></tk-disclosure>
+      }
+
+      @let warm = warmup();
+      @if (team.ready() && (warm.hasTrainings || warm.previousHint)) {
+        <tk-disclosure summary="Aufwärmprogramm" data-testid="warmup-panel" [hint]="warm.hasTrainings ? warm.quote : undefined" [tone]="warm.currentHint || warm.previousHint ? 'warn' : 'plain'">
+          <div class="warmup">
+            @if (warm.hasTrainings) {
+              <p><strong data-testid="warmup-quote">{{ warm.quote }}</strong> diese Woche mit Aufwärmprogramm</p>
+            }
+            @if (warm.currentHint) {
+              <p data-testid="warmup-hint-current">Diese Woche noch kein Aufwärmprogramm eingetragen. Bitte beim Training ankreuzen.</p>
+            }
+            @if (warm.previousHint) {
+              <p data-testid="warmup-hint-previous">Letzte Woche wurde kein Aufwärmprogramm gemacht ({{ warm.previousQuote }}).</p>
+            }
+            <a class="more" [href]="warm.url" target="_blank" rel="noopener noreferrer">Mehr zu FIFA 11+ Kids (öffnet in neuem Tab)</a>
+          </div>
+        </tk-disclosure>
+      }
+    </tk-list-group>
+
+    <tk-install-hint />
   }
 </section>

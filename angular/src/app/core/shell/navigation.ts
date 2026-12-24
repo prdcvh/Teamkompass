@@ -74,6 +74,7 @@ export const NAV_ITEMS: readonly NavItem[] = [...TAB_ITEMS, ...MORE_GROUPS.flatM
 const SHORT_LABELS: Readonly<Record<string, string>> = {
   [MORE_PATH]: 'Mehr',
   [SEARCH_PATH]: 'Suche',
+  '/aufgaben': 'Zu erledigen',
   '/profile': 'Profil',
   '/trainer-konto': 'Trainer-Konto',
   '/scout-zugang': 'Scout-Zugang',
@@ -83,7 +84,23 @@ const SHORT_LABELS: Readonly<Record<string, string>> = {
   '/willkommen': 'Willkommen',
 };
 
-const pathOf = (url: string): string => url.split(/[?#]/)[0];
+export const pathOf = (url: string): string => url.split(/[?#]/)[0];
+
+/** Seiten ohne den App-Rahmen: keine Herkunft, sie werden übersprungen. */
+export const isOutside = (path: string): boolean => path === '/abmelden' || path === '/styleguide' || /^\/events\/[^/]+\/live$/.test(path);
+
+/** Anmeldung und Teamwechsel: Was davor war, gehört vielleicht zu einem anderen Konto oder Team. */
+export const isBarrier = (path: string): boolean => /^\/(anmelden|registrieren|team-waehlen)$/.test(path);
+
+/** Gleiche Seite mit anderem Inhalt (Spieler, Event, Team) zählt als eine Seite. */
+export const pageOf = (url: string): string => pathOf(url).replace(/^\/(events|profile|verein)\/[^/]+$/, '/$1/:id');
+
+/** Hauptbereich am Handy: ein Tab, auch „Mehr“. */
+export const isTabPath = (path: string): boolean => path === MORE_PATH || TAB_ITEMS.some((item) => item.path === path);
+
+/** Seite mit eigenem Menüeintrag. */
+export const isMenuPath = (path: string): boolean => NAV_ITEMS.some((item) => item.path === path);
+
 const isWithin = (path: string, parent: string): boolean => path === parent || path.startsWith(`${parent}/`);
 
 /** Name einer Seite für „‹ …“ (SCRUM-317); `path` ohne Parameter. */
@@ -95,7 +112,7 @@ export function pageLabel(path: string): string {
 }
 
 /** Seiten ohne eigenen Menüeintrag, die zu einem anderen gehören. */
-const BELONGS_TO: Readonly<Record<string, string>> = { '/profile': '/kader', '/willkommen': '/start' };
+const BELONGS_TO: Readonly<Record<string, string>> = { '/profile': '/kader', '/aufgaben': '/start', '/willkommen': '/start' };
 
 /** Menüeintrag, zu dem eine Adresse gehört (Profil → Kader, Event → Termine); ohne Eintrag die Seite selbst. */
 export function activePath(url: string): string {

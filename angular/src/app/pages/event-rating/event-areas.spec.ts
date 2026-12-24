@@ -98,15 +98,17 @@ describe('Event-Seite: drei Bereiche (SCRUM-321)', () => {
     expect(panel.getAttribute('aria-labelledby')).toBe(q(page, '[aria-selected="true"]')!.id);
   });
 
-  it('wechselt auf Tipp; der Fortschritt steht in jedem Bereich unter dem Umschalter', async () => {
+  it('wechselt auf Tipp; der Fortschritt steht unter dem Umschalter, „Anwesenheit“ hat eigene Zähler (SCRUM-322)', async () => {
     setup();
     const page = await open();
     for (const area of ['attendance', 'rating', 'details'] as const) {
       await choose(page, area);
       expect(visible(page)).toEqual([`tk-${area}-area`]);
       const bar = q(page, '.area-bar')!;
-      expect([...bar.children].map((child) => child.tagName + '.' + child.className)).toEqual(['TK-SEGMENTED.', 'DIV.progress']);
-      expect(text(bar.querySelector('.progress-label'))).toBe('1 von 2 erfasst');
+      const own = area === 'attendance'; // dort zählt die Anwesenheit selbst – nie zwei Fortschritte übereinander
+      expect([...bar.children].map((child) => child.tagName + '.' + child.className)).toEqual(own ? ['TK-SEGMENTED.'] : ['TK-SEGMENTED.', 'DIV.progress']);
+      if (own) expect(text(q(page, 'tk-attendance-area .counts'))).toBe('0 anwesend 1 fehlt 1 offen');
+      else expect(text(bar.querySelector('.progress-label'))).toBe('1 von 2 erfasst');
     }
   });
 
@@ -138,7 +140,7 @@ describe('Event-Seite: drei Bereiche (SCRUM-321)', () => {
     expect(selected(again)).toBe('Details');
   });
 
-  it('Anwesenheit: alle Spieler mit Auswahl, Hinweis zur widerrufenen Einwilligung am Spieler, speichert sofort', async () => {
+  it('Anwesenheit: alle Spieler mit Umschalter, Hinweis zur widerrufenen Einwilligung am Spieler, speichert sofort', async () => {
     setup();
     const page = await open();
     const rows = [...root(page).querySelectorAll('tk-attendance-area li')];
@@ -147,10 +149,9 @@ describe('Event-Seite: drei Bereiche (SCRUM-321)', () => {
     expect(text(rows[1].querySelector('.consent-chip'))).toContain('Einwilligung widerrufen');
     expect(text(rows[1].querySelector('.consent-note'))).toContain('Die Datennutzung für Elias Wagner');
     expect(rows[0].querySelector('.consent-chip')).toBeNull();
-    const select = rows[1].querySelector('select')!;
-    expect([...select.options].map((option) => text(option))).toEqual(['Offen', 'Anwesend', 'Teilweise', 'Fehlt']);
-    select.value = 'present';
-    select.dispatchEvent(new Event('change'));
+    const buttons = [...rows[1].querySelectorAll<HTMLButtonElement>('.choices button')];
+    expect(buttons.map((button) => button.title)).toEqual(['Anwesend', 'Teilweise', 'Fehlt']);
+    buttons[0].click();
     await vi.waitFor(() => expect(firebase.ratings.ratings.get('e1')?.get('p2')).toMatchObject({ attendance: 'present' }));
     // „Bewertung“ zeigt den Wert sofort.
     await choose(page, 'rating');
@@ -162,7 +163,7 @@ describe('Event-Seite: drei Bereiche (SCRUM-321)', () => {
   it('Anwesenheit bei Spielen: zusätzlich „Nicht im Kader“', async () => {
     setup({ type: 'Spiel' });
     const page = await open();
-    expect([...q<HTMLSelectElement>(page, 'tk-attendance-area select')!.options].map((option) => text(option))).toContain('Nicht im Kader');
+    expect([...root(page).querySelectorAll<HTMLButtonElement>('tk-attendance-area li:first-child .choices button')].map((button) => button.title)).toContain('Nicht im Kader');
   });
 
   it('„Bewertung“ bleibt beim Umschalten erhalten (Spielerkarte)', async () => {

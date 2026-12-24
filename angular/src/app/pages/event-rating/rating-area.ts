@@ -38,6 +38,8 @@ import { MatchCheck } from './match-check';
 import { NOTE_KINDS, type NoteKind, RatingNotes } from './rating-notes';
 import { rsvpBadge } from './rsvp-badge';
 import { TacticScenesPanel } from './tactic-scenes-panel';
+import { attendanceClear } from './attendance-clear';
+import { AttendanceClearDialog } from './attendance-clear-dialog';
 
 /**
  * Bereich „Bewertung“ der Event-Seite (Figma: Bewertungsmatrix Desktop, Stepper Handy): je Spieler Anwesenheit, vier
@@ -47,7 +49,7 @@ import { TacticScenesPanel } from './tactic-scenes-panel';
  */
 @Component({
   selector: 'tk-rating-area',
-  imports: [RouterLink, Button, Card, Chip, MatchCheck, TacticScenesPanel, SyncStatus],
+  imports: [RouterLink, Button, Card, Chip, MatchCheck, TacticScenesPanel, SyncStatus, AttendanceClearDialog],
   templateUrl: './rating-area.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -103,6 +105,12 @@ export class RatingArea {
 
   /** Zu-/Absagen zu diesem Termin (SCRUM-205); nur für kommende und kürzlich vergangene Termine geladen. */
   private readonly responses = computed(() => this.rsvp.responsesFor(this.eventId()));
+
+  /** Dieselbe Rückfrage wie in „Anwesenheit“, bevor „Fehlt“ oder „Nicht im Kader“ etwas löscht (SCRUM-535). */
+  protected readonly clearing = attendanceClear(this.eventId, this.allPlayers, (id, attendance) => {
+    this.fieldsShown.update((shown) => new Set([...shown].filter((entry) => entry !== id)));
+    this.ratings.setField(id, 'attendance', attendance);
+  });
 
   constructor() {
     // Das Event wechselt mit der Adresse: Stepper, Filter und Spaltenwahl zurücksetzen.
@@ -204,9 +212,17 @@ export class RatingArea {
     input.value = this.pointsText(player);
   }
 
-  protected setAttendance(player: Player, value: string): void {
-    this.fieldsShown.update((shown) => new Set([...shown].filter((id) => id !== player.id)));
-    this.set(player, 'attendance', value);
+  /**
+   * Die Liste zeigt sofort wieder den gespeicherten Wert: Nach „Abbrechen“ ändert sich die Bindung nicht, also stellt
+   * auch nichts das Element zurück. Wird wirklich geschrieben, setzt die Bindung den neuen Wert. Der Fokus bleibt auf der
+   * Liste, damit er nach der Rückfrage dorthin zurückkehrt (Safari fokussiert sie nicht immer selbst).
+   */
+  protected setAttendance(player: Player, event: Event): void {
+    const select = event.target as HTMLSelectElement;
+    const attendance = select.value as Attendance;
+    select.value = this.attendanceOf(player);
+    select.focus({ preventScroll: true });
+    this.clearing.request(player.id, attendance);
   }
 
   /** „Fehlt“ und „Nicht im Kader“ brauchen keine Noten und Werte (sie zählen dort auch nicht). */

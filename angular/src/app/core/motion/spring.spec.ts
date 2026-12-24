@@ -1,4 +1,4 @@
-import { Spring, SPRING_DEFAULT, SPRING_MOMENTUM, SpringState, springAt, springConstants, springSettled } from './spring';
+import { PAGE_SECONDS, Spring, SPRING_DEFAULT, SPRING_MOMENTUM, SpringState, springAt, springConstants, springEasing, springSettled } from './spring';
 
 const rest = (value: number): SpringState => ({ value, velocity: 0 });
 
@@ -48,5 +48,21 @@ describe('Feder', () => {
     expect(springSettled({ value: 0, velocity: 500 }, 0)).toBe(false);
     expect(springSettled(rest(20), 0)).toBe(false);
     expect(springSettled(springAt(SPRING_DEFAULT, rest(800), 0, 1), 0)).toBe(true);
+  });
+
+  it('Grundwerte: normal ohne Nachschwingen, nur nach einer Wischgeste leicht (SCRUM-315)', () => {
+    for (const { response } of [SPRING_DEFAULT, SPRING_MOMENTUM]) expect(response).toBeGreaterThanOrEqual(0.3);
+    for (const { response } of [SPRING_DEFAULT, SPRING_MOMENTUM]) expect(response).toBeLessThanOrEqual(0.4);
+    expect([SPRING_DEFAULT.dampingRatio, SPRING_MOMENTUM.dampingRatio]).toEqual([1, 0.8]);
+    expect(PAGE_SECONDS).toBeLessThanOrEqual(0.35);
+  });
+
+  it('als CSS-Verlauf: von 0 bis genau 1, ohne Überschwingen, und so nah an der Feder, dass man es nicht sieht', () => {
+    const values = springEasing(SPRING_DEFAULT, PAGE_SECONDS).slice(7, -1).split(', ').map(Number);
+    expect([values[0], values.at(-1)]).toEqual([0, 1]);
+    values.forEach((value, i) => {
+      if (i) expect(value).toBeGreaterThan(values[i - 1]);
+      expect(Math.abs(value - springAt(SPRING_DEFAULT, rest(0), 1, (PAGE_SECONDS * i) / 16).value)).toBeLessThan(0.015);
+    });
   });
 });
