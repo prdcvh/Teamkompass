@@ -331,10 +331,25 @@ Schalter baut; die Nutzung steht als Beispiel über jeder Klasse.
 | Verteilung auf Statusgruppen | `<tk-status-bar>`; Rückmeldung, Anwesenheit und Fitness nie in einem Balken mischen |
 | Platzhalter beim Laden | `<tk-skeleton>`; `tk-hero` und `tk-stat` haben `loading` und `error` schon eingebaut |
 
-„Gedrückt“ und „Mit Fokus“ im CSS als `:is(:active, [data-show='pressed'])` und `:is(:focus-visible, [data-show='focus'])`
+„Gedrückt“ und „Mit Fokus“ im CSS als `:is([data-pressed], [data-show='pressed'])` und `:is(:focus-visible, [data-show='focus'])`
 schreiben: `data-show` setzt nur der Styleguide (`sgShow`). `tests/ui-checks.mjs` prüft im Browser Tippflächen (44 × 44 px),
 Tastatur, Rollen und Namen. Der Test für den CSS-Bezug trennt an jedem Komma: Selektorlisten ausschreiben, statt sie in
 `:is()` mit Komma an den Baustein zu hängen, wenn ein Teil nicht mit dem Baustein beginnt.
+
+## Bewegung und Rückmeldung (SCRUM-315)
+
+- **Gedrückt:** `core/device/press-feedback.service.ts` setzt `data-pressed` beim Aufsetzen des Fingers und nimmt es beim
+  Wegziehen, Scrollen oder Loslassen weg. Kein `:active` schreiben. Alles Bedienbare wird automatisch dunkler
+  (`styles/motion.css`); nur Bausteine mit eigenem gedrücktem Zustand stehen dort in der Ausnahme.
+- **Seitenwechsel:** `core/motion/page-move.ts` bestimmt die Richtung (tiefer, zurück, Tab), `page-transitions.service.ts`
+  hängt sie als `data-page-move` an `<html>`, `styles/motion.css` zeichnet. Ein Tipp beendet den Wechsel und zählt sofort.
+  Bei der Zurück-Wischgeste des iPhones startet die App keinen eigenen.
+- **Feste Werte:** Feder in `core/motion/spring.ts`, als CSS in `tokens.css` (`--tk-spring`, `--tk-page-time`,
+  `--tk-fade-time`); `tests/design-tokens.test.mjs` vergleicht beide.
+- **Vibration:** `core/device/haptics.service.ts`. „Gespeichert“ kommt nicht aus Dialog oder Kurzmeldung, sondern aus
+  `SyncService.clearError()`, also erst nach der Bestätigung der Datenbank und nur nach einem abgeschickten Formular. Wer
+  `clearError()` ohne Schreibvorgang aufruft, übergibt `false`.
+- **Prüfungen im Browser:** `tests/motion-checks.mjs`.
 
 ## Wetter, Kleidung, Erinnerung
 

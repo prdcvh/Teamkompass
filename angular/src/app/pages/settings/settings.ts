@@ -5,6 +5,7 @@ import { AccountService } from '../../core/auth/account.service';
 import { MIN_PASSWORD_LENGTH } from '../../core/access/access';
 import { SessionService } from '../../core/auth/session.service';
 import { RETENTION_OPTIONS } from '../../core/device/workspace';
+import { HapticsService } from '../../core/device/haptics.service';
 import { ThemeService } from '../../core/device/theme.service';
 import { WorkspaceService } from '../../core/device/workspace.service';
 import { NotificationsService } from '../../core/notifications/notifications.service';
@@ -31,6 +32,7 @@ import { PageHead } from '../../ui/page-head/page-head';
 })
 export class Settings {
   protected readonly theme = inject(ThemeService);
+  protected readonly haptics = inject(HapticsService);
   protected readonly workspace = inject(WorkspaceService);
   private readonly account = inject(AccountService);
   /** Nur Konten mit E-Mail und Passwort (Trainer, Medizin) können das Passwort ändern. */

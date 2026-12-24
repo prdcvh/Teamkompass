@@ -15,6 +15,7 @@ import {
   SimpleChanges,
   viewChild,
 } from '@angular/core';
+import { reducedMotion } from '../../core/motion/reduced-motion';
 import { SPRING_MOMENTUM, SpringState } from '../../core/motion/spring';
 import { DialogGhost } from './dialog-ghost';
 import { DiscardPrompt } from './discard-prompt';
@@ -243,8 +244,4 @@ export class Dialog implements OnChanges {
   private isSheet(): boolean {
     return getComputedStyle(this.dialog().nativeElement).getPropertyValue('--tk-dialog-sheet').trim() === '1';
   }
-}
-
-function reducedMotion(): boolean {
-  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 }

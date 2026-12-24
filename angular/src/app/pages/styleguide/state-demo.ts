@@ -2,7 +2,7 @@ import { Directive, ElementRef, afterNextRender, inject, input } from '@angular/
 
 /**
  * Hält einen Zustand dauerhaft sichtbar, den es sonst nur kurz gibt: gedrückt oder mit Fokus. Setzt `data-show` am Element
- * selbst oder mit `sgOn` an einem Teil darin; die Bausteine behandeln es wie `:active` bzw. `:focus-visible`.
+ * selbst oder mit `sgOn` an einem Teil darin; die Bausteine behandeln es wie `data-pressed` bzw. `:focus-visible`.
  */
 @Directive({
   // eslint-disable-next-line @angular-eslint/directive-selector

@@ -214,7 +214,7 @@ app-live .pad {
   font-variant-numeric: tabular-nums;
 }
 
-app-live .pad:active {
+app-live .pad[data-pressed] {
   transform: scale(0.94);
 }
 

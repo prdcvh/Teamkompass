@@ -80,17 +80,17 @@
   }
 }
 
-/* Gedrückt: sofort sichtbar, ohne Bewegung (die kommt mit SCRUM-315). `data-show` setzt nur der Styleguide. */
-:is(button, a).tk-button[data-variant='primary']:is(:active, [data-show='pressed']) {
+/* Gedrückt: `data-pressed` kommt aus core/device/press-feedback.service.ts, `data-show` nur aus dem Styleguide. */
+:is(button, a).tk-button[data-variant='primary']:is([data-pressed], [data-show='pressed']) {
   background: var(--tk-red-fill-hover);
   box-shadow: inset 0 0 0 10rem rgb(0 0 0 / 18%);
 }
 
-:is(button, a).tk-button:is([data-variant='neutral'], [data-variant='ghost']):is(:active, [data-show='pressed']) {
+:is(button, a).tk-button:is([data-variant='neutral'], [data-variant='ghost']):is([data-pressed], [data-show='pressed']) {
   background: var(--tk-soft-neutral);
 }
 
-:is(button, a).tk-button[data-variant='danger']:is(:active, [data-show='pressed']) {
+:is(button, a).tk-button[data-variant='danger']:is([data-pressed], [data-show='pressed']) {
   color: var(--tk-on-red);
   background: var(--tk-red-fill);
 }
