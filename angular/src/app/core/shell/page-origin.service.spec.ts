@@ -32,7 +32,7 @@ describe('PageOrigin: Ziel von „‹ …“ (SCRUM-317)', () => {
 
   it('nennt die Seite, von der man kam, nicht die übergeordnete', async () => {
     const { origin } = await setup('/start', '/events/e1');
-    expect(origin.target('/events')).toEqual({ url: '/start', label: 'Start', steps: 1 });
+    expect(origin.target('/events')).toEqual({ url: '/start', label: 'Heute', steps: 1 });
   });
 
   it('eine andere Seite derselben Art zählt nicht als Herkunft (Spielerwechsel)', async () => {
@@ -47,7 +47,7 @@ describe('PageOrigin: Ziel von „‹ …“ (SCRUM-317)', () => {
 
   it('führt nie vor Anmeldung oder Teamwechsel zurück', async () => {
     const { origin } = await setup('/kader', '/team-waehlen', '/einstellungen');
-    expect(origin.target('/start')).toEqual({ url: '/start', label: 'Start', steps: 0 });
+    expect(origin.target('/start')).toEqual({ url: '/start', label: 'Heute', steps: 0 });
   });
 
   it('ersetzte Einträge zählen nicht doppelt', async () => {
@@ -70,7 +70,7 @@ describe('PageOrigin: Ziel von „‹ …“ (SCRUM-317)', () => {
     await vi.waitFor(() => expect(router.url).toBe('/kader'));
     const navigate = vi.spyOn(router, 'navigateByUrl');
     const back = vi.spyOn(location, 'historyGo');
-    origin.go({ url: '/start', label: 'Start', steps: 0 });
+    origin.go({ url: '/start', label: 'Heute', steps: 0 });
     expect(back).not.toHaveBeenCalled();
     expect(navigate).toHaveBeenCalledWith('/start', { replaceUrl: true });
   });
@@ -97,5 +97,8 @@ describe('pageLabel', () => {
   it('hält lange Namen kurz', () => {
     expect(pageLabel('/einstellungen')).toBe('Einstellungen');
     expect(pageLabel('/zugaenge')).toBe('Zugänge');
+    expect(pageLabel('/mehr')).toBe('Mehr');
+    expect(pageLabel('/events')).toBe('Termine');
+    expect(pageLabel('/events/e1')).toBe('Termin');
   });
 });

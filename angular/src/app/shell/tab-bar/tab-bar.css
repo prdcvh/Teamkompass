@@ -23,8 +23,7 @@ tk-tab-bar nav {
   padding: 0 var(--tk-space-2);
 }
 
-tk-tab-bar a,
-tk-tab-bar button {
+tk-tab-bar a {
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
@@ -35,15 +34,13 @@ tk-tab-bar button {
   min-height: 48px;
   padding: 0;
   color: var(--tk-ink);
-  background: none;
-  border: 0;
   border-radius: var(--tk-radius-lg);
-  /* Fünf Beschriftungen teilen sich die Breite: sie wachsen nur, soweit „Aufstellung“ noch passt. */
-  font-size: clamp(12px, var(--tk-text-xs), 4vw);
+  /* Fünf Beschriftungen teilen sich die Breite: sie wachsen nur, soweit auch der fett markierte Name noch in eine Zeile passt. */
+  font-size: clamp(12px, var(--tk-text-xs), 3.7vw);
   line-height: var(--tk-leading-tight);
   font-weight: 600;
   text-decoration: none;
-  cursor: pointer;
+  white-space: nowrap;
 }
 
 tk-tab-bar .pill {

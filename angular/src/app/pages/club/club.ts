@@ -31,7 +31,7 @@ export class Club {
   /** Vereinsadmin ohne eigenes Team (SCRUM-289): die Übersicht ist seine ganze App – Abmelden steht hier. */
   protected readonly withoutTeam = computed(() => this.auth.status() === 'clubAdmin');
   /** Übergeordnete Seite für „Zurück“; ohne eigenes Team gibt es keine. */
-  protected readonly home = computed(() => (this.withoutTeam() ? '' : homeFor(this.session.role()) === '/ansicht' ? '/ansicht' : '/start'));
+  protected readonly home = computed(() => (this.withoutTeam() ? '' : homeFor(this.session.role()) === '/ansicht' ? '/ansicht' : '/mehr'));
   protected readonly detailTitle = computed(() => {
     const detail = this.overview.detailState() === 'ready' ? this.overview.detail() : null;
     return detail ? this.title(detail.team) : 'Team ansehen';

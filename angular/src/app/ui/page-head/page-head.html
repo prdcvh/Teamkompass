@@ -12,6 +12,9 @@
       <tk-sync-status />
     }
     <ng-content select="[headActions]" />
+    @if (search()) {
+      <a class="find" routerLink="/suche" aria-label="Suche"><tk-icon name="search" /></a>
+    }
   </div>
 </div>
 <div class="head-titles">

@@ -9,54 +9,8 @@ app-search .page {
   max-width: 45rem;
 }
 
-app-search h2,
-app-search p {
-  margin: 0;
-}
-
-app-search h2 {
-  font-size: var(--tk-text-lg);
-}
-
 app-search .muted {
+  margin: 0;
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
-}
-
-app-search .search .tk-input {
-  width: 100%;
-}
-
-app-search .group {
-  display: grid;
-  gap: var(--tk-space-3);
-}
-
-app-search .hits {
-  display: grid;
-  gap: var(--tk-space-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-app-search .hit {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--tk-space-3);
-  min-height: 44px;
-  padding: var(--tk-space-2) var(--tk-space-3);
-  border-radius: var(--tk-radius-md);
-  color: inherit;
-  text-decoration: none;
-}
-
-app-search .hit:hover,
-app-search .hit:focus-visible {
-  background: var(--tk-surface-2);
-}
-
-app-search .empty {
-  color: var(--tk-muted);
 }

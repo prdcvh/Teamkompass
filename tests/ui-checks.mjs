@@ -55,11 +55,12 @@ export async function checkTouchTargets(browser, base, openPage) {
       const switches = await page.locator('main [role="switch"]').evaluateAll((all) => all.map((el) => [el.className, el.getBoundingClientRect().width, el.getBoundingClientRect().height]));
       for (const [name, w, h] of switches) if (!/\btk-switch\b/.test(name) || w < 44 || h < 44) problems.push(`${route} ${width} px: Schalter „${name}“ ${w}×${h}`);
     }
-    await page.goto(`${base}/start`);
+    await page.goto(`${base}/${width < 768 ? 'mehr' : 'start'}`);
     await settle(page);
-    if (width < 768) await page.locator('tk-tab-bar button').click();
-    await page.locator(width < 768 ? 'tk-more-sheet' : 'tk-sidebar').getByRole('switch', { name: 'Darkmode' }).waitFor();
-    await targets(page, `${width < 768 ? 'tk-more-sheet' : 'tk-sidebar'} label`, `Darkmode ${width} px`, problems);
+    await page.locator(width < 768 ? 'app-more' : 'tk-sidebar').getByRole('switch', { name: 'Dunkelmodus' }).waitFor();
+    // Suchfeld, 12 Bereiche (als Vereinsadmin mit „Verein“), Einstellungen, Anpassung, Dunkelmodus, Abmelden.
+    if (width < 768) await targets(page, 'app-more', `Mehr ${width} px`, problems, 17);
+    else await targets(page, 'tk-sidebar label', `Dunkelmodus ${width} px`, problems);
     await context.close();
   }
   // Kurzmeldung bei 200 % Schrift: Text und Knopf bleiben ganze Wörter und passen ins Fenster.

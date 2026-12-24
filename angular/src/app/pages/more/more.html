@@ -1,0 +1,33 @@
+<section class="page">
+  <tk-page-head heading="Mehr">
+    <!-- Geöffnetes Team mit Vereinslogo aus der Datenbank (SCRUM-182) – auf dem Handy die Stelle, an der das Logo erscheint. -->
+    <p class="team">
+      @if (team.logoSrc(); as logo) {
+        <img class="logo" [src]="logo" alt="" width="28" height="28" />
+      }
+      <span>{{ team.title() || team.name() }}</span>
+    </p>
+  </tk-page-head>
+
+  <app-search-box browse>
+    <nav class="areas" aria-label="Weitere Bereiche">
+      @for (group of menu.groups(); track group.title) {
+        <tk-list-group [heading]="group.title">
+          @for (item of group.items; track item.path) {
+            <a tkRow [icon]="item.icon" [routerLink]="item.path">{{ item.label }}</a>
+          }
+        </tk-list-group>
+      }
+      <tk-list-group heading="App">
+        @for (item of appItems; track item.path) {
+          <a tkRow [icon]="item.icon" [routerLink]="item.path">{{ item.label }}</a>
+        }
+        @if (team.choices().length > 1) {
+          <a tkRow icon="repeat" routerLink="/team-waehlen">Team wechseln</a>
+        }
+        <label tkRow icon="moon">Dunkelmodus <input tkSwitch [checked]="theme.dark()" (change)="theme.toggle()" /></label>
+        <a tkRow icon="logout" [danger]="true" [arrow]="false" routerLink="/abmelden">Abmelden</a>
+      </tk-list-group>
+    </nav>
+  </app-search-box>
+</section>

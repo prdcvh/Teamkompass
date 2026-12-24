@@ -35,7 +35,7 @@ function loadPlaywright() {
 export const WIDTHS = [320, 360, 390, 768, 1024, 1280, 1440, 1920];
 export const ROUTES = [
   '/start', '/kader', '/events', '/events/e1', '/events/e1/live', '/events/e2', '/events/e3', '/events/e4', '/planung', '/wissen', '/profile', '/profile/p1', '/teamanalyse',
-  '/gegneranalyse', '/aufstellung', '/suche', '/zugaenge', '/trainer-konto', '/scout-zugang', '/medizin-zugang', '/export', '/einstellungen', '/anpassung', '/styleguide',
+  '/gegneranalyse', '/aufstellung', '/mehr', '/suche', '/zugaenge', '/trainer-konto', '/scout-zugang', '/medizin-zugang', '/export', '/einstellungen', '/anpassung', '/styleguide',
   '/anmelden?as=none', '/ansicht?as=player', '/ansicht?as=player-email', '/ansicht?as=physio', '/ansicht?as=scout',
   // Registrierung, Teamauswahl und Einstieg (SCRUM-181).
   '/registrieren?as=none&code=ABCDEFGHJKLMNPQR', '/team-waehlen?as=multi', '/willkommen?as=fresh',
@@ -790,7 +790,7 @@ for (const [width, text, via] of [[390, 200, 'browser'], [390, 200, 'iphone'], [
     measureAllPages({ width, text, via, checks: ['schrift', 'text'] }));
 }
 
-test('Dialoge und Menüblatt: Schrift, Kontrast und ganze Texte, auch bei 200 % Schrift (390 px, SCRUM-313)', { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
+test('Dialoge: Schrift, Kontrast und ganze Texte, auch bei 200 % Schrift (390 px, SCRUM-313)', { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
   buildOnce();
   const failures = [];
   const dialogs = [
@@ -803,7 +803,6 @@ test('Dialoge und Menüblatt: Schrift, Kontrast und ganze Texte, auch bei 200 % 
       return page.getByRole('menuitem', { name: 'Status ändern' });
     }],
     ['/events', (page) => page.locator('.fab')],
-    ['/start', (page) => page.locator('tk-tab-bar button')],
     ['/wissen', (page) => page.getByRole('button', { name: 'Lernpfad anlegen' })],
     ['/start', (page) => page.locator('tk-alerts-panel tk-info .trigger').first()],
   ];

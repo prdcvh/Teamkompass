@@ -1,12 +1,9 @@
 <nav aria-label="Hauptnavigation">
-  @for (item of items; track item.path) {
-    <a [routerLink]="item.path" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="again(item.path)">
+  @for (item of items(); track item.path) {
+    <!-- „page“ nur auf der Seite selbst; auf ihren Unterseiten (Profil, Event) ist der Bereich markiert, aber der Link führt woandershin. -->
+    <a [routerLink]="item.path" [class.active]="menu.activeTab() === item.path" [attr.aria-current]="menu.activeTab() === item.path ? (menu.path() === item.path ? 'page' : 'true') : null" (click)="again(item.path)">
       <span class="pill"><tk-icon [name]="item.icon" /></span>
       {{ item.label }}
     </a>
   }
-  <button type="button" [class.active]="moreActive()" (click)="moreRequested.emit()">
-    <span class="pill"><tk-icon name="more" /></span>
-    Mehr
-  </button>
 </nav>
