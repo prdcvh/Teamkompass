@@ -9,13 +9,8 @@ app-staff-account .page {
   max-width: 35rem;
 }
 
-app-staff-account h1,
 app-staff-account p {
   margin: 0;
-}
-
-app-staff-account h1 {
-  font-size: var(--tk-text-title);
 }
 
 app-staff-account .muted {

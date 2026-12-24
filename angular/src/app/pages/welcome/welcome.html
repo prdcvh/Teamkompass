@@ -1,9 +1,7 @@
 <section class="page">
-  <header class="head">
-    <p class="tk-eyebrow">{{ team.title() }}</p>
-    <h1>Willkommen bei TeamKompass</h1>
+  <tk-page-head heading="Willkommen bei TeamKompass" [eyebrow]="team.title()" parent="/start">
     <p class="lead">Dein Team <strong>{{ team.name() }}</strong> ist angelegt. Zwei kurze Schritte, dann kann es losgehen.</p>
-  </header>
+  </tk-page-head>
 
   <ol class="steps">
     <li [class.done]="hasPlayer()">

@@ -1,45 +1,59 @@
-/* Globale Styles von <tk-tab-bar> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+/* Globale Styles von <tk-tab-bar> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“.
+   Schwebt über dem Inhalt (SCRUM-317); was hier fest belegt ist, rechnet shell.css in --tk-dock ein. */
 tk-tab-bar {
   position: fixed;
-  right: 0;
-  bottom: 0;
-  left: 0;
+  right: max(var(--tk-space-3), var(--tk-safe-right));
+  bottom: var(--tk-tabbar-gap);
+  left: max(var(--tk-space-3), var(--tk-safe-left));
   z-index: 10;
-  background: color-mix(in srgb, var(--tk-surface) 94%, transparent);
-  border-top: 1px solid var(--tk-line);
-  backdrop-filter: blur(10px);
+  max-width: 30rem;
+  height: var(--tk-tabbar);
+  margin-inline: auto;
+  /* 84 %: Auch über ganz hellem oder dunklem Inhalt behalten alle Beschriftungen 4,5:1, hell wie dunkel. */
+  background: color-mix(in srgb, var(--tk-surface) 84%, transparent);
+  border-radius: var(--tk-radius-pill);
+  box-shadow: var(--tk-shadow-float);
+  -webkit-backdrop-filter: blur(16px) saturate(1.6);
+  backdrop-filter: blur(16px) saturate(1.6);
 }
 
 tk-tab-bar nav {
   display: flex;
-  justify-content: space-between;
-  gap: 0;
-  padding: var(--tk-space-2) var(--tk-space-2) calc(var(--tk-space-2) + env(safe-area-inset-bottom));
+  height: 100%;
+  padding: 0 var(--tk-space-2);
 }
 
 tk-tab-bar a,
 tk-tab-bar button {
   display: flex;
+  flex: 1 1 0;
   flex-direction: column;
   gap: var(--tk-space-1);
   align-items: center;
-  flex: 1 1 0;
+  justify-content: center;
   min-width: 0;
+  min-height: 48px;
   padding: 0;
-  color: var(--tk-muted);
+  color: var(--tk-ink);
   background: none;
   border: 0;
+  border-radius: var(--tk-radius-lg);
   /* Fünf Beschriftungen teilen sich die Breite: sie wachsen nur, soweit „Aufstellung“ noch passt. */
   font-size: clamp(12px, var(--tk-text-xs), 4vw);
   line-height: var(--tk-leading-tight);
   font-weight: 600;
   text-decoration: none;
+  cursor: pointer;
 }
 
 tk-tab-bar .pill {
   display: flex;
-  padding: 4px 16px;
-  border-radius: var(--tk-radius-lg);
+  /* Nie breiter als der Tab, sonst läge die Markierung bei großer Schrift über den Nachbarn. */
+  justify-content: center;
+  box-sizing: border-box;
+  width: min(100%, 3.5rem);
+  padding: var(--tk-space-1) 0;
+  border-radius: var(--tk-radius-pill);
 }
 
 tk-tab-bar .pill tk-icon {
@@ -48,10 +62,19 @@ tk-tab-bar .pill tk-icon {
 }
 
 tk-tab-bar .active {
-  color: var(--tk-red);
+  color: var(--tk-red-dark);
   font-weight: 700;
 }
 
 tk-tab-bar .active .pill {
   background: var(--tk-soft-red);
+}
+
+/* „Transparenz reduzieren“ und hoher Kontrast: deckend. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  tk-tab-bar {
+    background: var(--tk-surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }

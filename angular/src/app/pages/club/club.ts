@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
+import { homeFor } from '../../core/auth/role';
 import { SessionService } from '../../core/auth/session.service';
 import { type ClubTeamSummary, ClubAdminOverviewService } from '../../core/club/club-admin-overview.service';
 import { gradeLabel } from '../../core/ratings/rating';
@@ -9,6 +10,7 @@ import { formatDate } from '../../core/shared/dates';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { InfoButton } from '../../ui/info-button/info-button';
+import { PageHead } from '../../ui/page-head/page-head';
 import { ClubAdmins } from './club-admins';
 
 /**
@@ -17,16 +19,23 @@ import { ClubAdmins } from './club-admins';
  */
 @Component({
   selector: 'tk-club',
-  imports: [Button, Card, ClubAdmins, InfoButton, RouterLink],
+  imports: [Button, Card, ClubAdmins, InfoButton, PageHead, RouterLink],
   templateUrl: './club.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Club {
   protected readonly overview = inject(ClubAdminOverviewService);
   private readonly auth = inject(AuthService);
-  protected readonly me = inject(SessionService).uid;
+  private readonly session = inject(SessionService);
+  protected readonly me = this.session.uid;
   /** Vereinsadmin ohne eigenes Team (SCRUM-289): die Übersicht ist seine ganze App – Abmelden steht hier. */
   protected readonly withoutTeam = computed(() => this.auth.status() === 'clubAdmin');
+  /** Übergeordnete Seite für „Zurück“; ohne eigenes Team gibt es keine. */
+  protected readonly home = computed(() => (this.withoutTeam() ? '' : homeFor(this.session.role()) === '/ansicht' ? '/ansicht' : '/start'));
+  protected readonly detailTitle = computed(() => {
+    const detail = this.overview.detailState() === 'ready' ? this.overview.detail() : null;
+    return detail ? this.title(detail.team) : 'Team ansehen';
+  });
   protected readonly teamId = signal<string | null>(null);
   /** Team, für das gerade eine Einladung ausgefüllt wird, und die E-Mail dazu. */
   protected readonly inviting = signal<string | null>(null);

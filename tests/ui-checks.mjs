@@ -31,7 +31,7 @@ export async function checkTouchTargets(browser, base, openPage) {
     const page = await openPage(context);
     await page.goto(`${base}/styleguide`);
     await settle(page);
-    await targets(page, 'tk-styleguide-controls, tk-styleguide-lists', `Styleguide ${width} px`, problems, 80);
+    await targets(page, 'tk-styleguide-controls, tk-styleguide-lists, tk-styleguide-coach', `Styleguide ${width} px`, problems, 89);
     await page.getByRole('button', { name: 'Weitere Aktionen', exact: true }).click();
     await page.getByRole('menuitem', { name: 'Löschen' }).waitFor();
     await targets(page, '[role="menu"]', `Menü ${width} px`, problems, 4);

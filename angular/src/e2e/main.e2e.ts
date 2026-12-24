@@ -4,6 +4,7 @@ import { App } from '../app/app';
 import { appConfig } from '../app/app.config';
 import { eventFromDoc } from '../app/core/events/event';
 import { AppUpdateService } from '../app/core/device/app-update.service';
+import { SyncService } from '../app/core/shell/sync.service';
 import { AuthApi } from '../app/core/firebase/auth.api';
 import { playerFromDoc } from '../app/core/player/player';
 import { ratingFromDoc } from '../app/core/ratings/rating';
@@ -324,6 +325,15 @@ bootstrapApplication(App, {
       inject(AuthApi);
       // Einen fertig geladenen Versionshinweis für Layouttests simulieren.
       if (new URLSearchParams(location.search).get('update') === 'ready') inject(AppUpdateService).ready.set(true);
+      // ?sync=syncing | offline | error | load hält die Speicher-Anzeige in diesem Zustand fest (SCRUM-317).
+      const shown = new URLSearchParams(location.search).get('sync');
+      if (shown) {
+        const sync = inject(SyncService);
+        if (shown === 'error') sync.fail('Testspieler konnte nicht gespeichert werden.');
+        else if (shown === 'load') sync.fail('Der Kader konnte nicht geladen werden.', 'load');
+        else sync.applySnapshot({ fromCache: shown === 'offline', hasPendingWrites: true });
+        sync.applySnapshot = sync.reset = sync.clearError = () => undefined;
+      }
       // ?as=player | player-email | physio | scout | none wählt eine andere Rolle bzw. „nicht angemeldet“ (Anmeldeseite).
       const as = new URLSearchParams(location.search).get('as');
       const user =

@@ -1,8 +1,7 @@
 <section class="page" [attr.data-variant]="mobile() ? 'mobile' : 'desktop'">
-  <header class="head">
-    <p class="tk-eyebrow">{{ teamName() }}</p>
-    <h1>Start</h1>
-  </header>
+  <tk-page-head heading="Start">
+    <p headEyebrow class="tk-eyebrow">{{ teamName() }}</p>
+  </tk-page-head>
 
   <tk-break-notice />
   <tk-install-hint />
@@ -10,13 +9,6 @@
   @if (!isTrainer()) {
     <p class="muted">Willkommen bei TeamKompass.</p>
   } @else {
-    <p class="sync" role="status" [attr.data-state]="sync.state()">
-      {{ sync.label() }}
-      @if (sync.detail()) {
-        <span class="detail"> – {{ sync.detail() }}</span>
-      }
-    </p>
-
     @if (team.error()) {
       <div class="notice" role="alert">
         <p>{{ team.error() }}</p>

@@ -9,20 +9,8 @@ app-access .page {
   max-width: 68.75rem;
 }
 
-app-access .head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--tk-space-4);
-}
-
-app-access h1,
 app-access p:not(:where(tk-icon, tk-invite-dialog, tk-dialog > dialog > .panel > header) *) {
   margin: 0;
-}
-
-app-access h1 {
-  font-size: var(--tk-text-title);
 }
 
 app-access .meta,
@@ -87,32 +75,6 @@ app-access .danger {
   color: var(--tk-red);
 }
 
-app-access .fab {
-  position: fixed;
-  right: var(--tk-space-4);
-  bottom: calc(var(--tk-tabbar) + var(--tk-space-3) + env(safe-area-inset-bottom));
-  display: grid;
-  place-items: center;
-  width: 3.5rem;
-  height: 3.5rem;
-  color: var(--tk-on-red);
-  background: var(--tk-red-fill);
-  border: 0;
-  border-radius: 50%;
-  box-shadow: var(--tk-shadow-fab);
-  cursor: pointer;
-}
-
-app-access .fab:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-app-access .fab tk-icon {
-  width: 1.5rem;
-  height: 1.5rem;
-}
-
 app-access .error:not(:where(tk-icon, tk-invite-dialog, tk-dialog > dialog > .panel > header) *) {
   color: var(--tk-red);
 }
@@ -124,10 +86,6 @@ app-access .confirm-actions {
 }
 
 @media (max-width: 45em) {
-  app-access .page {
-    padding-bottom: var(--tk-fab-space);
-  }
-
   app-access .row {
     flex-direction: column;
     align-items: stretch;
@@ -136,8 +94,4 @@ app-access .confirm-actions {
   app-access .danger {
     min-height: var(--tk-touch);
   }
-}
-
-app-access a.fab {
-  text-decoration: none;
 }

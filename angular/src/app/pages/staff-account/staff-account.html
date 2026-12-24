@@ -1,8 +1,5 @@
 <section class="page">
-  <header class="head">
-    <p class="tk-eyebrow">Verwaltung</p>
-    <h1>{{ title }}</h1>
-  </header>
+  <tk-page-head [heading]="title" eyebrow="Verwaltung" parent="/zugaenge" />
 
   @if (!isTrainer()) {
     <p class="muted">Diese Seite sehen nur Trainer.</p>

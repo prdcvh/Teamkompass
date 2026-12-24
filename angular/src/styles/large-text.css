@@ -45,6 +45,23 @@ html[data-large-text] app-event-rating .stepper-nav {
   grid-template-columns: minmax(0, 1fr);
 }
 
+/* Event-Seite (SCRUM-321): Die Bereichswahl wird hoch und scrollt deshalb mit; in der Anwesenheit steht die Auswahl unter dem Namen. */
+html[data-large-text] app-event-rating {
+  --area-bar-offset: 0px;
+}
+
+html[data-large-text] app-event-rating .area-bar {
+  position: static;
+}
+
+html[data-large-text] tk-attendance-area li {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+html[data-large-text] tk-attendance-area select {
+  grid-column: 1 / -1;
+}
+
 /* Spieler-Kürzel (SCRUM-488): nie schmaler als sein Text; im Profilkopf flacher statt hochkant. */
 html[data-large-text] main tk-player-initials {
   min-width: max-content;
@@ -175,8 +192,24 @@ html[data-large-text] :is(.stats, .cards) > :is(.stat, tk-card) {
   padding: var(--tk-space-2);
 }
 
+/* Seitentitel nicht neben der Speicher-Anzeige, sondern darunter: Beide passen so groß nicht in eine Zeile. */
+@media (max-width: 45em) {
+  html[data-large-text] tk-page-head:not([data-back]):not(:has([headActions])) {
+    padding-top: var(--tk-head-room);
+  }
+
+  html[data-large-text] tk-page-head > .head-bar,
+  html[data-large-text] tk-page-head > .head-bar > .head-tools {
+    gap: var(--tk-space-1);
+  }
+
+  html[data-large-text] tk-page-head > .head-bar > .head-tools > .tk-button[data-size='sm'] {
+    padding-inline: var(--tk-space-2);
+  }
+}
+
 /* Runder Plus-Knopf: Das Zeichen ist ein Bild, kein Text; doppelt so groß würde er nur Inhalt verdecken. */
-html[data-large-text] :is(app-squad, app-events, app-opponents, app-access) .fab {
+html[data-large-text] tk-fab > .fab {
   width: 64px;
   height: 64px;
 }
@@ -187,6 +220,7 @@ html[data-large-text] tk-segmented {
 }
 
 html[data-large-text] .tk-row {
+  display: flex;
   flex-wrap: wrap;
   row-gap: var(--tk-space-1);
 }
@@ -205,4 +239,19 @@ html[data-large-text] .tk-row > .value {
 
 html[data-large-text] .tk-button > .tk-loading {
   flex: none;
+}
+
+/* Hero-Karte (SCRUM-487): schmalere Ränder, damit Wörter im Knopf und im Statusfeld ganz bleiben. */
+html[data-large-text] tk-hero > tk-coach-backdrop > .content {
+  padding: var(--tk-space-2);
+}
+
+html[data-large-text] tk-hero .hero-panel {
+  margin-inline: calc(var(--tk-space-2) * -1);
+  padding-inline: var(--tk-space-2);
+}
+
+html[data-large-text] tk-hero .tk-button {
+  gap: var(--tk-space-1);
+  padding-inline: var(--tk-space-2);
 }

@@ -69,3 +69,26 @@ export const MORE_GROUPS: readonly MoreGroup[] = [
 export const CUSTOMIZE_ITEM: NavItem = { path: '/anpassung', label: 'Anpassung', icon: 'edit' };
 
 export const PRIVACY_ITEM: NavItem = { path: '/einstellungen', label: 'Einstellungen & Datenschutz', icon: 'shield' };
+
+/** Kurze Namen für „‹ …“ in der Kopfzeile, wo der Name aus der Navigation zu lang wäre oder die Seite dort nicht steht. */
+const SHORT_LABELS: Readonly<Record<string, string>> = {
+  '/profile': 'Profile',
+  '/zugaenge': 'Zugänge',
+  '/trainer-konto': 'Trainer-Konto',
+  '/scout-zugang': 'Scout-Zugang',
+  '/medizin-zugang': 'Medizin-Zugang',
+  '/export': 'Export',
+  '/einstellungen': 'Einstellungen',
+  '/verein': 'Verein',
+  '/ansicht': 'Ansicht',
+  '/willkommen': 'Willkommen',
+};
+
+/** Name einer Seite für „‹ …“ (SCRUM-317); `path` ohne Parameter. */
+export function pageLabel(path: string): string {
+  if (path.startsWith('/events/')) return 'Event';
+  if (path.startsWith('/profile/')) return 'Profil';
+  if (path.startsWith('/verein/')) return 'Team';
+  const items = [...SIDEBAR_ITEMS, ...ADMIN_ITEMS, CUSTOMIZE_ITEM];
+  return SHORT_LABELS[path] ?? items.find((item) => item.path === path)?.label ?? 'Zurück';
+}

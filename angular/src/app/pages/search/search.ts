@@ -7,6 +7,7 @@ import { type SearchHit, searchTeam } from '../../core/shell/search';
 import { SessionService } from '../../core/auth/session.service';
 import { SquadService } from '../../core/player/squad.service';
 import { Card } from '../../ui/card/card';
+import { PageHead } from '../../ui/page-head/page-head';
 
 const KIND_LABEL: Record<SearchHit['kind'], string> = {
   view: 'Bereiche',
@@ -18,7 +19,7 @@ const KIND_LABEL: Record<SearchHit['kind'], string> = {
 /** Globale Suche über bereits geladene Daten: Bereiche, Spieler, Events und Gegner (nur Trainer). */
 @Component({
   selector: 'app-search',
-  imports: [Card, RouterLink],
+  imports: [Card, RouterLink, PageHead],
   templateUrl: './search.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

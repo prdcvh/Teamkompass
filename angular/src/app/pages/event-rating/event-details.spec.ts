@@ -11,8 +11,8 @@ import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-fireb
 import { EventRating } from './event-rating';
 
 /**
- * Eventdetails oben auf der Bewertungsseite mit Stift zum Bearbeiten (SCRUM-285; vorher Leseansicht „Anschauen“ im
- * Event-Dialog, SCRUM-144).
+ * Eventdetails im Bereich „Details“ der Event-Seite, Stift zum Bearbeiten im Seitenkopf (SCRUM-285/321; vorher
+ * Leseansicht „Anschauen“ im Event-Dialog, SCRUM-144).
  */
 describe('Bewertungsseite: Eventdetails und Bearbeiten über den Stift (SCRUM-285)', () => {
   let firebase: FakeFirebase;
@@ -54,26 +54,26 @@ describe('Bewertungsseite: Eventdetails und Bearbeiten über den Stift (SCRUM-28
   };
   const details = (fixture: { nativeElement: unknown }) => q<HTMLElement>(fixture, 'tk-event-details')!;
   const dialog = (fixture: { nativeElement: unknown }) => q<HTMLElement>(fixture, 'tk-event-dialog')!;
+  const pen = (fixture: { nativeElement: unknown }) => q<HTMLButtonElement>(fixture, 'tk-page-head .edit-pen');
   const openEdit = async (fixture: Awaited<ReturnType<typeof render>>) => {
-    details(fixture).querySelector<HTMLButtonElement>('.edit-pen')!.click();
+    pen(fixture)!.click();
     await flush(fixture);
     return dialog(fixture);
   };
 
-  it('Handy: zeigt die Details oberhalb des Bewertungsformulars: nur Text, leere Felder fehlen, Notizen nie als HTML', async () => {
+  it('Handy: die Details stehen im Bereich „Details“: nur Text, leere Felder fehlen, Notizen nie als HTML', async () => {
     const fixture = await render('trainer', {}, true);
-    expect(details(fixture).closest('[hidden]')).toBeNull(); // am Handy ohne Aufklappen sichtbar
+    expect(details(fixture).closest('[hidden]')).not.toBeNull(); // vergangener Termin: vorgewählt ist „Bewertung“
+    q<HTMLButtonElement>(fixture, '#event-area-details')!.click();
+    await flush(fixture);
+    expect(details(fixture).closest('[hidden]')).toBeNull();
     const section = details(fixture);
-    // Reihenfolge im Dokument: Details vor der Bewertung (Werkzeugleiste/Matrix).
-    expect(section.compareDocumentPosition(q(fixture, '.toolbar')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(text(section.querySelector('h2'))).toBe('Eventdetails');
     expect(section.querySelector('form, textarea, input:not([name=warmup])')).toBeNull(); // der Aufwärmprogramm-Haken ist der einzige Schalter (SCRUM-178)
     const content = text(section.querySelector('dl'));
-    expect(content).toContain('Training Montag');
     expect(content).toContain('Kunstrasen');
-    expect(content).toContain('05.10.2026');
     expect(content).toContain('Anstrengung (geplant, Trainerteam)5 · mäßig bis anstrengend'); // alte Intensität 2 → Anstrengung 5 (SCRUM-137)
-    for (const missing of ['Gegner', 'Startzeit', '–']) expect(content).not.toContain(missing);
+    for (const missing of ['Gegner', '–']) expect(content).not.toContain(missing);
     const notes = section.querySelector<HTMLElement>('.notes')!;
     expect(notes.textContent).toBe('Erste Zeile\n<b>zweite</b> Zeile');
     expect(notes.querySelector('b')).toBeNull();
@@ -88,42 +88,26 @@ describe('Bewertungsseite: Eventdetails und Bearbeiten über den Stift (SCRUM-28
     }
   });
 
-  it('Desktop: Details erst auf Abruf und ohne die Angaben, die schon im Seitenkopf stehen (SCRUM-480)', async () => {
-    const fixture = await render('trainer', { type: 'Spiel', title: 'Heimspiel', opponent: 'SV Nord', goalsFor: 3, goalsAgainst: 1, startTime: '10:30', matchDuration: 70 });
+  it.each([false, true])('nichts steht doppelt: Titel, Datum, Uhrzeit und Ergebnis nur im Seitenkopf (Handy: %s)', async (mobile) => {
+    const fixture = await render('trainer', { type: 'Spiel', title: 'Heimspiel', opponent: 'SV Nord', goalsFor: 3, goalsAgainst: 1, startTime: '10:30', matchDuration: 70 }, mobile);
     expect(text(q(fixture, 'h1'))).toBe('Heimspiel');
-    expect(text(q(fixture, '.meta'))).toBe('Spiel · 05.10.2026 · 10:30 Uhr · Kunstrasen · Ergebnis 3:1 · 70 Min.');
-    const toggle = q<HTMLButtonElement>(fixture, '.details-toggle')!;
-    const panel = root(fixture).querySelector<HTMLElement>(`#${toggle.getAttribute('aria-controls')}`)!;
-    expect(panel.contains(details(fixture))).toBe(true);
-    expect(toggle.getAttribute('aria-expanded')).toBe('false');
-    expect(panel.hidden).toBe(true);
-    toggle.click();
-    await flush(fixture);
-    expect(toggle.getAttribute('aria-expanded')).toBe('true');
-    expect(panel.hidden).toBe(false);
+    expect(text(q(fixture, '.when'))).toBe('05.10.2026 · 10:30 Uhr · Kunstrasen');
+    expect(text(q(fixture, '.result'))).toBe('Ergebnis 3:1');
     const labels = [...details(fixture).querySelectorAll('dt')].map(text);
-    expect(labels).toEqual(['Gegner', 'Punkte vergeben', 'Anstrengung (geplant, Trainerteam)']);
-    expect(details(fixture).querySelector('.edit-pen')).not.toBeNull();
-    expect(text(details(fixture).querySelector('.notes'))).toContain('Erste Zeile');
+    expect(labels).toEqual(['Typ', 'Dauer', 'Ort', 'Gegner', 'Punkte vergeben', 'Anstrengung (geplant, Trainerteam)']);
+    expect(text(details(fixture).querySelector('dl'))).toContain('Dauer70 Minuten');
   });
 
-  it('Handy: Spiel: Gegner, Ergebnis und Punkte stehen in den Details', async () => {
-    const fixture = await render('trainer', { type: 'Spiel', title: 'Heimspiel', opponent: 'SV Nord', goalsFor: 3, goalsAgainst: 1, startTime: '10:30', matchDuration: 70 }, true);
-    const content = text(details(fixture).querySelector('dl'));
-    for (const part of ['GegnerSV Nord', 'Ergebnis3:1', 'Startzeit10:30 Uhr', 'Dauer70 Minuten', 'Punkte vergebenNein']) expect(content).toContain(part);
-  });
-
-  it('der Stift ist ein Knopf mit Namen, nur für Trainer; Medizin sieht die Details ohne Stift und ohne Formular', async () => {
+  it('der Stift im Seitenkopf ist ein Knopf mit Namen, nur für Trainer; Medizin sieht die Details ohne Stift und ohne Formular', async () => {
     const trainer = await render();
-    const pen = details(trainer).querySelector<HTMLButtonElement>('.edit-pen')!;
-    expect(pen.tagName).toBe('BUTTON');
-    expect(pen.getAttribute('aria-label')).toBe('Event bearbeiten');
+    expect(pen(trainer)!.tagName).toBe('BUTTON');
+    expect(pen(trainer)!.getAttribute('aria-label')).toBe('Event bearbeiten');
     TestBed.resetTestingModule();
 
     const medical = await render('physio');
     expect(text(q(medical, 'h1'))).toBe('Training Montag');
     expect(text(details(medical).querySelector('dl'))).toContain('Anstrengung');
-    expect(details(medical).querySelector('.edit-pen')).toBeNull();
+    expect(pen(medical)).toBeNull();
     expect(q(medical, 'tk-event-dialog')).toBeNull();
     expect(q(medical, '.warmup')).toBeNull();
   });
@@ -141,7 +125,7 @@ describe('Bewertungsseite: Eventdetails und Bearbeiten über den Stift (SCRUM-28
       fixture.detectChanges();
       expect(text(q(fixture, 'h1'))).toBe('Training Mittwoch');
     });
-    expect(text(q(fixture, '.meta'))).toContain('Halle');
+    expect(text(q(fixture, '.when'))).toContain('Halle');
     expect(dialog(fixture).querySelector('dialog')!.open).toBe(false);
   });
 

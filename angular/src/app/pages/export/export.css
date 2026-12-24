@@ -9,22 +9,16 @@ app-export .page {
   max-width: 45rem;
 }
 
-app-export h1,
 app-export h2:not(:where(tk-season-report-panel, tk-dialog > dialog > .panel > header, tk-info > .trigger) *),
 app-export p:not(:where(tk-season-report-panel, tk-dialog > dialog > .panel > header, tk-info > .trigger) *) {
   margin: 0;
-}
-
-app-export h1 {
-  font-size: var(--tk-text-title);
 }
 
 app-export h2:not(:where(tk-season-report-panel, tk-dialog > dialog > .panel > header, tk-info > .trigger) *) {
   font-size: var(--tk-text-lg);
 }
 
-app-export .muted:not(:where(tk-season-report-panel, tk-dialog > dialog > .panel > header, tk-info > .trigger) *),
-app-export .sync {
+app-export .muted:not(:where(tk-season-report-panel, tk-dialog > dialog > .panel > header, tk-info > .trigger) *) {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }

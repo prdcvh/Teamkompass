@@ -1,0 +1,32 @@
+<div class="head-bar" #bar>
+  @if (back(); as target) {
+    <a class="back" [attr.href]="target.url" [attr.aria-label]="target.label === 'Zurück' ? 'Zurück' : 'Zurück: ' + target.label" (click)="goBack($event, target)">
+      <tk-icon name="chevron-right" />
+      <span>{{ target.label }}</span>
+    </a>
+  }
+  <!-- Wiederholt nur die Überschrift darunter, deshalb nicht für Vorleseprogramme. -->
+  <span class="head-small" aria-hidden="true">{{ heading() }}</span>
+  <div class="head-tools">
+    @if (sync()) {
+      <tk-sync-status />
+    }
+    <ng-content select="[headActions]" />
+  </div>
+</div>
+<div class="head-titles">
+  @if (eyebrow()) {
+    <p class="tk-eyebrow desktop-only">{{ eyebrow() }}</p>
+  }
+  <ng-content select="[headEyebrow]" />
+  <div class="head-line">
+    <h1 #title>{{ heading() }}</h1>
+    <ng-content select="[headInfo]" />
+  </div>
+  <ng-content />
+</div>
+<ng-content select="[headExtra]" />
+@if (note(); as text) {
+  <!-- Der Zustand wird schon über die Speicher-Anzeige vorgelesen (role="status"). -->
+  <p class="head-note" [attr.data-state]="state()">{{ text }}</p>
+}

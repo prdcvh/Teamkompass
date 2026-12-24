@@ -7,6 +7,7 @@ import { CurrentTeam } from '../../core/team/current-team.service';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { InfoButton } from '../../ui/info-button/info-button';
+import { PageHead } from '../../ui/page-head/page-head';
 import { Switch } from '../../ui/switch/switch';
 
 /**
@@ -15,7 +16,7 @@ import { Switch } from '../../ui/switch/switch';
  */
 @Component({
   selector: 'app-customize',
-  imports: [Button, Card, InfoButton, RouterLink, Switch],
+  imports: [Button, Card, InfoButton, RouterLink, PageHead, Switch],
   templateUrl: './customize.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

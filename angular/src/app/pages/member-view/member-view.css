@@ -3,13 +3,8 @@ app-member-view .page {
   max-width: 45rem;
 }
 
-app-member-view .head:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
-  align-items: flex-start;
-  flex-wrap: wrap;
-}
-
 app-member-view .intro {
-  margin: var(--tk-space-1) 0 0;
+  margin: 0;
   color: var(--tk-muted);
   font-size: var(--tk-text-md);
 }
@@ -18,10 +13,10 @@ app-member-view .sign-out {
   white-space: nowrap;
 }
 
-app-member-view .head-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--tk-space-2);
+/* Am Computer stehen „Abmelden“ und Speicher-Anzeige neben dem Titel, die Auswahl darunter in ganzer Breite. */
+app-member-view tk-page-head > .picker {
+  flex: 1 1 100%;
+  order: 4;
 }
 
 app-member-view .club {
@@ -35,10 +30,6 @@ app-member-view .club-logo {
   width: 1.5rem;
   height: 1.5rem;
   object-fit: contain;
-}
-
-app-member-view .picker {
-  flex: 1 1 100%;
 }
 
 /* Hinweis zur Veröffentlichung der Noten (SCRUM-115). */

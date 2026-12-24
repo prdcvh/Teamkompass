@@ -26,7 +26,6 @@ import { type FieldTestResult, fieldTestFromDoc, isFieldTestDoc } from '../../co
 import { type Measurement, growthMeasurementsFromDocs } from '../../core/records/measurement';
 import { type DevelopmentPlan, planFromDoc } from '../../core/records/plan';
 import { SessionService } from '../../core/auth/session.service';
-import { SyncService } from '../../core/shell/sync.service';
 import { TeamService } from '../../core/team/team.service';
 import { PlayerStatsService } from '../../core/team/player-stats.service';
 import { WorkspaceService } from '../../core/device/workspace.service';
@@ -35,6 +34,7 @@ import { Card } from '../../ui/card/card';
 import { Dialog } from '../../ui/dialog/dialog';
 import { InfoButton } from '../../ui/info-button/info-button';
 import { SeasonReportPanel } from './season-report-panel';
+import { PageHead } from '../../ui/page-head/page-head';
 
 type Kind = 'json' | 'pdf';
 
@@ -51,7 +51,7 @@ interface PendingImport {
 /** Daten exportieren: Sicherung aller Teamdaten (JSON) und Spielerprofil als PDF (nur Trainer). */
 @Component({
   selector: 'app-export',
-  imports: [Button, Card, Dialog, InfoButton, SeasonReportPanel],
+  imports: [Button, Card, Dialog, InfoButton, SeasonReportPanel, PageHead],
   templateUrl: './export.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -72,7 +72,6 @@ export class Export implements OnInit, OnDestroy {
   private readonly playerView = inject(PlayerViewMode);
   private readonly workspace = inject(WorkspaceService);
   private readonly session = inject(SessionService);
-  protected readonly sync = inject(SyncService);
   protected readonly isTrainer = computed(() => this.session.role() === 'trainer');
 
   protected readonly players = computed(() => this.team.data().map((entry) => entry.player));

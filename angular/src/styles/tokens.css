@@ -40,6 +40,17 @@
   --tk-blue-fill: #1f4f72;
   --tk-amber-fill: #b0741a;
 
+  /* Foto-Karten (SCRUM-487), in Hell und Dunkel gleich: Fläche ohne Bild (Verlauf von bg nach bg-2), Feld für farbige Schrift
+     über dem Motiv und die Statustöne darauf (als Schrift, Balken oder gefülltes Schild) */
+  --tk-photo-bg: #10171f;
+  --tk-photo-bg-2: #26333f;
+  --tk-photo-panel: #06090bb3;
+  --tk-photo-green: #6ee7b7;
+  --tk-photo-amber: #ffd98a;
+  --tk-photo-red: #ff9aae;
+  --tk-photo-blue: #a5d0f5;
+  --tk-photo-neutral: #d3d7de;
+
   /* Diagrammfarben (SCRUM-94) */
   --tk-chart-1: #3f6c99;
   --tk-chart-2: #2c8579;
@@ -62,9 +73,16 @@
   --tk-space-6: 2rem;
   /* Der eine Seitenrand aller Seiten (Handy 16 px, sonst 32 px); bleibt bei großer Schrift gleich, damit der Text Platz hat */
   --tk-gutter: 32px;
-  /* Höhe der unteren Tab-Leiste (ohne Safe Area) und Platz für den schwebenden Knopf darüber */
-  --tk-tabbar: clamp(66px, 4.125rem, 84px);
-  --tk-fab-space: 4rem;
+  /* Sichere Ränder (SCRUM-317): Kamera-Aussparung, Statusleiste und Home-Balken; 0, wo es sie nicht gibt */
+  --tk-safe-top: env(safe-area-inset-top, 0px);
+  --tk-safe-right: env(safe-area-inset-right, 0px);
+  --tk-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --tk-safe-left: env(safe-area-inset-left, 0px);
+  /* Leisten am Handy: Höhe der Kopfzeile; Höhe der Tab-Leiste und ihr Abstand zum unteren Rand. Wie viel unten insgesamt
+     belegt ist, steht je Ansicht in --tk-dock (shell.css). */
+  --tk-headbar: clamp(48px, 3rem, 60px);
+  --tk-tabbar: clamp(60px, 3.75rem, 80px);
+  --tk-tabbar-gap: max(var(--tk-space-2), var(--tk-safe-bottom));
 
   /* Schriftfamilie: nur hier. Systemschrift statt Inter wäre `system-ui, -apple-system, 'Segoe UI', sans-serif`. */
   --tk-font: 'Inter Variable', Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;

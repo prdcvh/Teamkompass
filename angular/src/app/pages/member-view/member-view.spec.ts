@@ -218,7 +218,7 @@ describe('MemberView (Ansicht für Spieler, Eltern und Medizin)', () => {
       ]);
       fixture.detectChanges();
       const links = [...root(fixture).querySelectorAll('a')].map((link) => link.getAttribute('href'));
-      expect(links).toEqual(['/team-waehlen', '/abmelden']);
+      expect(links).toEqual(['/abmelden', '/team-waehlen']);
     });
 
     it('meldet einen Fehler, wenn das Profil nicht gelesen werden darf', async () => {

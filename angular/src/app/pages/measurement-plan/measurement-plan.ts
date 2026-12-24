@@ -8,7 +8,6 @@ import { MeasurementPlanService } from '../../core/records/measurement-plan.serv
 import { MeasurementsService } from '../../core/records/measurements.service';
 import { RecordsStateService } from '../../core/records/records-state.service';
 import { formatDate } from '../../core/shared/dates';
-import { SyncService } from '../../core/shell/sync.service';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { Chip, type Tone } from '../../ui/chip/chip';
@@ -16,6 +15,7 @@ import { Disclosure } from '../../ui/disclosure/disclosure';
 import { Icon } from '../../ui/icon/icon';
 import { InfoButton } from '../../ui/info-button/info-button';
 import { MeasurementDialog } from '../profile/measurement-dialog';
+import { PageHead } from '../../ui/page-head/page-head';
 
 const TONES: Readonly<Record<PlanStatus, Tone>> = {
   'baseline-missing': 'blue',
@@ -39,13 +39,12 @@ const CONSENT_GROUPS: readonly ConsentStatus[] = ['pending', 'revoked'];
  */
 @Component({
   selector: 'app-measurement-plan',
-  imports: [Button, Card, Chip, Disclosure, Icon, InfoButton, MeasurementDialog, RouterLink],
+  imports: [Button, Card, Chip, Disclosure, Icon, InfoButton, MeasurementDialog, RouterLink, PageHead],
   templateUrl: './measurement-plan.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MeasurementPlan implements OnInit, OnDestroy {
   protected readonly plan = inject(MeasurementPlanService);
-  protected readonly sync = inject(SyncService);
   private readonly session = inject(SessionService);
   private readonly squad = inject(SquadService);
   private readonly records = inject(RecordsStateService);

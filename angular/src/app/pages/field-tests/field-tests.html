@@ -1,7 +1,5 @@
 <section class="page">
-  <header class="head">
-    <p class="tk-eyebrow">Mannschaft</p>
-    <h1>Feldtests</h1>
+  <tk-page-head heading="Feldtests" eyebrow="Mannschaft" parent="/start">
     <div class="muted">
       Einen Testtermin für mehrere Spieler eintragen – daraus wird keine Gesamtnote.
       <tk-info topic="Feldtests eintragen">
@@ -10,7 +8,7 @@
         <p>Feldtests werden wie Messwerte behandelt: Spieler mit widerrufener oder nicht dokumentierter Einwilligung sind nicht dabei.</p>
       </tk-info>
     </div>
-  </header>
+  </tk-page-head>
 
   @if (!isTrainer()) {
     <p class="muted">Feldtests erfassen nur Trainer.</p>

@@ -1,28 +1,17 @@
 <section class="page">
-  <header class="head">
-    <div>
-      <p class="tk-eyebrow">Mannschaft</p>
-      <h1>Messplan</h1>
-      <div class="muted">
-        Wann wer wieder gemessen wird – alle drei Monate ist unser Vorschlag, keine medizinische Frist.
-        <tk-info topic="Messplan">
-          <p>Der Plan sorgt dafür, dass für jeden teilnehmenden Spieler ein brauchbarer Verlauf entsteht.</p>
-          <p>Du kannst den Rhythmus je Spieler ändern, einen Termin vorziehen oder verschieben und die Planung pausieren. Nur Trainer sehen diese Seite.</p>
-        </tk-info>
-      </div>
+  <tk-page-head heading="Messplan" eyebrow="Mannschaft" parent="/start">
+    <div class="muted">
+      Wann wer wieder gemessen wird – alle drei Monate ist unser Vorschlag, keine medizinische Frist.
+      <tk-info topic="Messplan">
+        <p>Der Plan sorgt dafür, dass für jeden teilnehmenden Spieler ein brauchbarer Verlauf entsteht.</p>
+        <p>Du kannst den Rhythmus je Spieler ändern, einen Termin vorziehen oder verschieben und die Planung pausieren. Nur Trainer sehen diese Seite.</p>
+      </tk-info>
     </div>
-  </header>
+  </tk-page-head>
 
   @if (!isTrainer()) {
     <p class="muted">Den Messplan sehen nur Trainer.</p>
   } @else {
-    <p class="sync" role="status" [attr.data-state]="sync.state()">
-      {{ sync.label() }}
-      @if (sync.detail()) {
-        <span> – {{ sync.detail() }}</span>
-      }
-    </p>
-
     @if (plan.load() === 'error') {
       <div class="notice" role="alert">
         <p>Der Messplan konnte nicht geladen werden. Bitte Verbindung prüfen.</p>

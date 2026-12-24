@@ -9,25 +9,14 @@ app-measurement-plan .page {
   max-width: 56.25rem;
 }
 
-app-measurement-plan h1,
 app-measurement-plan h2:not(:where(tk-measurement-dialog, tk-info > .trigger, tk-dialog > dialog > .panel > header, tk-disclosure > .toggle) *),
 app-measurement-plan p:not(:where(tk-measurement-dialog, tk-info > .trigger, tk-dialog > dialog > .panel > header, tk-disclosure > .toggle) *) {
   margin: 0;
 }
 
-app-measurement-plan h1 {
-  font-size: var(--tk-text-title);
-}
-
-app-measurement-plan .muted,
-app-measurement-plan .sync {
+app-measurement-plan .muted {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
-}
-
-app-measurement-plan .sync[data-state='error'] {
-  color: var(--tk-red);
-  font-weight: 600;
 }
 
 app-measurement-plan .notice {

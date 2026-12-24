@@ -9,14 +9,9 @@ app-lineup .page {
   max-width: 75rem;
 }
 
-app-lineup h1,
 app-lineup h2:not(:where(tk-dialog > dialog > .panel > header > h2)),
 app-lineup p {
   margin: 0;
-}
-
-app-lineup h1 {
-  font-size: var(--tk-text-title);
 }
 
 app-lineup h2:not(:where(tk-dialog > dialog > .panel > header > h2)) {
@@ -27,16 +22,10 @@ app-lineup h2:not(:where(tk-dialog > dialog > .panel > header > h2)) {
 
 app-lineup .count,
 app-lineup .meta,
-app-lineup .muted,
-app-lineup .sync {
+app-lineup .muted {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
   font-weight: 400;
-}
-
-app-lineup .sync[data-state='error'] {
-  color: var(--tk-red);
-  font-weight: 600;
 }
 
 app-lineup .notice {
@@ -430,7 +419,7 @@ app-lineup .drag-source {
 app-lineup .remove-drop {
   position: fixed;
   inset-inline: var(--tk-space-4);
-  bottom: calc(var(--tk-tabbar) + var(--tk-space-3) + env(safe-area-inset-bottom, 0px));
+  bottom: calc(var(--tk-dock) + var(--tk-space-3));
   z-index: 30;
   max-width: 26.25rem;
   margin-inline: auto;

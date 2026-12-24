@@ -1,0 +1,345 @@
+/* Globale Styles von <tk-page-head> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“.
+   Zuerst die Fassung am Computer, darunter die Leiste am Handy (SCRUM-317). */
+tk-page-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tk-space-2) var(--tk-space-4);
+  align-items: flex-end;
+  min-width: 0;
+}
+
+/* Am Computer keine eigene Leiste: „Zurück“ steht über dem Titel, Anzeige und Aktionen rechts daneben. */
+tk-page-head > .head-bar {
+  display: contents;
+}
+
+tk-page-head > .head-bar > .head-small {
+  display: none;
+}
+
+tk-page-head > .head-bar > .back {
+  display: none;
+  gap: var(--tk-space-1);
+  align-items: center;
+  min-height: 1.5rem;
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+  text-decoration: none;
+}
+
+tk-page-head[data-back='always'] > .head-bar > .back {
+  display: inline-flex;
+  order: -1;
+}
+
+tk-page-head[data-back='always'] {
+  row-gap: 0;
+}
+
+/* Zeilenumbruch nach „Zurück“: Der Titel beginnt darunter, anklickbar bleibt nur der Link selbst. */
+tk-page-head[data-back='always']::before {
+  flex: 1 0 100%;
+  content: '';
+}
+
+tk-page-head[data-back='always'] > .head-note {
+  margin-top: var(--tk-space-2);
+}
+
+tk-page-head > .head-bar > .back > tk-icon {
+  width: 1.25em;
+  height: 1.25em;
+  transform: rotate(180deg);
+}
+
+tk-page-head > .head-titles {
+  display: grid;
+  flex: 1 1 14rem;
+  gap: var(--tk-space-1);
+  justify-items: start;
+  order: 1;
+  min-width: 0;
+}
+
+tk-page-head > .head-titles > .head-line {
+  display: flex;
+  gap: var(--tk-space-2);
+  align-items: center;
+  min-width: 0;
+}
+
+tk-page-head > .head-titles > .head-line > h1 {
+  min-width: 0;
+  margin: 0;
+  font-size: var(--tk-text-title);
+  overflow-wrap: anywhere;
+}
+
+tk-page-head > .head-titles > .head-line > h1:focus-visible {
+  outline-offset: 2px;
+}
+
+tk-page-head > .head-titles .meta {
+  margin: 0;
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+}
+
+tk-page-head > [headExtra] {
+  order: 2;
+  min-width: 13.75rem;
+}
+
+tk-page-head > .head-bar > .head-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tk-space-2);
+  align-items: center;
+  justify-content: flex-end;
+  order: 3;
+  min-height: 2.5rem;
+}
+
+tk-page-head > .head-bar > .head-tools > [headActions] {
+  flex: none;
+}
+
+tk-page-head > .head-bar > .head-tools > div[headActions] {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  gap: var(--tk-space-2);
+}
+
+tk-page-head > .head-note {
+  flex: 1 1 100%;
+  order: 4;
+  margin: 0;
+  color: var(--tk-amber);
+  font-size: var(--tk-text-sm);
+  overflow-wrap: anywhere;
+}
+
+tk-page-head > .head-note[data-state='error'] {
+  color: var(--tk-red);
+  font-weight: 600;
+}
+
+/* „Serie anlegen“: am Computer Text, am Handy ein „+“. */
+tk-page-head .create > tk-icon {
+  display: none;
+}
+
+@media (max-width: 45em) {
+  tk-page-head,
+  tk-page-head[data-back='always'] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--tk-space-3);
+    /* Platz für die feste Leiste darüber. */
+    padding-top: var(--tk-head-room);
+  }
+
+  tk-page-head[data-back='always']::before {
+    display: none;
+  }
+
+  tk-page-head[data-back='always'] > .head-note {
+    margin-top: 0;
+  }
+
+  /* Ohne „Zurück“ und Aktionen teilen sich großer Titel und Speicher-Anzeige eine Zeile. */
+  tk-page-head:not([data-back]):not(:has([headActions])) {
+    padding-top: 0;
+  }
+
+  tk-page-head > .head-bar {
+    position: fixed;
+    top: 0;
+    right: 0;
+    left: 0;
+    z-index: 10;
+    display: grid;
+    grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+    gap: var(--tk-space-2);
+    align-items: center;
+    height: calc(var(--tk-headbar) + var(--tk-safe-top));
+    padding: var(--tk-safe-top) max(var(--tk-bar-side, var(--tk-gutter)), var(--tk-safe-right)) 0 max(var(--tk-bar-side, var(--tk-gutter)), var(--tk-safe-left));
+    pointer-events: none;
+  }
+
+  tk-page-head:not([data-back]) > .head-bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  /* Mit Meldung („Nicht gespeichert“) wird es eng: Erst kürzt der kleine Titel, dann bricht die Meldung in zwei Zeilen um. */
+  tk-page-head[data-back]:has(.sync > .text) > .head-bar {
+    grid-template-columns: fit-content(45vw) minmax(0, 1fr) auto;
+  }
+
+  /* Durchscheinende Fläche, die unten weich ausläuft statt mit einer Linie zu enden. 82 %: Auch über ganz hellem oder dunklem
+     Inhalt behält alles Geschriebene 4,5:1, hell wie dunkel (tests/app-frame-lib.mjs rechnet nach). */
+  tk-page-head > .head-bar::before {
+    position: absolute;
+    inset: 0 0 -0.75rem;
+    z-index: -1;
+    content: '';
+    background: color-mix(in srgb, var(--tk-bg) 82%, transparent);
+    -webkit-backdrop-filter: blur(16px) saturate(1.6);
+    backdrop-filter: blur(16px) saturate(1.6);
+    -webkit-mask-image: linear-gradient(#000 calc(100% - 1rem), transparent);
+    mask-image: linear-gradient(#000 calc(100% - 1rem), transparent);
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+
+  tk-page-head.stuck > .head-bar::before {
+    opacity: 1;
+  }
+
+  tk-page-head > .head-bar > .back,
+  tk-page-head[data-back='always'] > .head-bar > .back {
+    display: inline-flex;
+    justify-self: start;
+    max-width: 45vw;
+    min-width: var(--tk-touch);
+    min-height: var(--tk-touch);
+    color: var(--tk-red-dark);
+    font-size: min(var(--tk-text-md), 20px);
+    font-weight: 500;
+    pointer-events: auto;
+  }
+
+  tk-page-head > .head-bar > .back > tk-icon {
+    margin-left: calc(-1 * var(--tk-space-1));
+  }
+
+  tk-page-head > .head-bar > .back > span,
+  tk-page-head > .head-bar > .head-small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  tk-page-head > .head-bar > .head-small {
+    display: block;
+    grid-row: 1;
+    grid-column: 2;
+    color: var(--tk-ink);
+    font-size: min(var(--tk-text-md), 20px);
+    font-weight: 600;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+
+  tk-page-head:not([data-back]) > .head-bar > .head-small {
+    grid-column: 1;
+  }
+
+  tk-page-head.compact > .head-bar > .head-small {
+    opacity: 1;
+  }
+
+  tk-page-head > .head-bar > .head-tools {
+    flex-wrap: nowrap;
+    grid-row: 1;
+    grid-column: 3;
+    min-height: 0;
+  }
+
+  tk-page-head:not([data-back]) > .head-bar > .head-tools {
+    grid-column: 2;
+  }
+
+  tk-page-head > .head-bar > .head-tools > * {
+    pointer-events: auto;
+  }
+
+  tk-page-head > .head-bar > .head-tools > tk-sync-status {
+    font-size: min(var(--tk-text-sm), 16px);
+    line-height: var(--tk-leading-tight);
+    overflow-wrap: break-word;
+    hyphens: manual;
+  }
+
+  tk-page-head > .head-bar > .head-tools > .tk-button[data-size='sm'] {
+    font-size: min(var(--tk-text-sm), 16px);
+  }
+
+  /* Graue Schrift wäre über durchlaufendem Inhalt zu schwach. */
+  tk-page-head > .head-bar > .head-tools > tk-sync-status[data-state='syncing'] {
+    color: var(--tk-ink);
+  }
+
+  /* Erst der Titel, die bleibende Rubrik (Team, Verein) darunter: So liegt er auf Höhe der Leiste. */
+  tk-page-head > .head-titles > * {
+    order: 1;
+  }
+
+  tk-page-head > .head-titles > .head-line {
+    order: 0;
+  }
+
+  tk-page-head > .head-titles > .desktop-only {
+    display: none;
+  }
+
+  tk-page-head > .head-titles > .head-line > h1 {
+    min-height: var(--tk-headbar);
+    align-content: center;
+  }
+
+  tk-page-head > [headExtra] {
+    min-width: 0;
+  }
+
+  tk-page-head .create > tk-icon {
+    display: block;
+    width: min(1.75rem, 36px);
+    height: min(1.75rem, 36px);
+  }
+
+  tk-page-head .create > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+
+  tk-page-head .tk-button.create,
+  tk-page-head .tk-button.create:hover {
+    width: var(--tk-touch);
+    padding: 0;
+    color: var(--tk-red-dark);
+    background: transparent;
+  }
+}
+
+/* Schmales Handy oder große Schrift: Neben einer Meldung bliebe vom kleinen Titel nur ein Buchstabe. */
+@media (max-width: 22.5em) {
+  tk-page-head:has(.sync > .text) > .head-bar > .head-small {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  tk-page-head > .head-bar::before,
+  tk-page-head > .head-bar > .head-small {
+    transition: none;
+  }
+}
+
+/* „Transparenz reduzieren“ und hoher Kontrast: deckend, dann mit Linie als Abschluss. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  tk-page-head > .head-bar::before {
+    inset: 0;
+    background: var(--tk-bg);
+    border-bottom: 1px solid var(--tk-line-strong);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}

@@ -5,7 +5,7 @@ app-styleguide main {
   grid-template-columns: minmax(0, 1fr);
   max-width: 55rem;
   margin: 0 auto;
-  padding: var(--tk-gutter);
+  padding: max(var(--tk-gutter), var(--tk-safe-top)) max(var(--tk-gutter), var(--tk-safe-right)) max(var(--tk-gutter), var(--tk-safe-bottom)) max(var(--tk-gutter), var(--tk-safe-left));
 }
 
 app-styleguide h1 {

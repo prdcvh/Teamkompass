@@ -1,12 +1,5 @@
 <section class="details" aria-labelledby="event-details-title" data-testid="event-details">
-  <header class="details-head">
-    <h2 id="event-details-title">Eventdetails</h2>
-    @if (canEdit()) {
-      <button type="button" class="edit-pen" aria-label="Event bearbeiten" title="Event bearbeiten" (click)="editRequested.emit()">
-        <tk-icon name="edit" />
-      </button>
-    }
-  </header>
+  <h2 id="event-details-title" class="tk-sr-only">Eventdetails</h2>
   <dl class="facts">
     @for (row of facts(); track row.label) {
       <div class="fact">

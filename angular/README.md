@@ -287,6 +287,14 @@ CSS-Dateien, `tests/responsive.test.mjs` misst die fertigen Seiten.
 - **Schrift:** sechs Stufen `--tk-text-xs` bis `--tk-text-title` in rem, nichts unter 12 px. Schriftfamilie nur in
   `--tk-font`. **Abstände:** nur `--tk-space-1` bis `-6` (4/8/12/16/24/32); den Seitenrand `--tk-gutter` setzt allein die
   Shell (`main`), Seiten bekommen keinen eigenen.
+- **App-Rahmen (SCRUM-317):** Jede Seite beginnt mit `<tk-page-head heading="…">` (`ui/page-head`, dort steht, was wohin
+  gehört) – kein eigener Kopf, keine eigene Speicher-Zeile. Unterseiten geben mit `parent` die übergeordnete Seite an; ein
+  neuer Pfad braucht einen Namen in `pageLabel` (`core/shell/navigation.ts`) und eine Zeile in `tests/app-frame-lib.mjs`.
+  In der Leiste stehen höchstens zwei Aktionen; Text und Zeichen darin brauchen auch über durchlaufendem Inhalt 4,5:1
+  bzw. 3:1 (`tests/app-frame-lib.mjs` rechnet mit Schwarz, Weiß und reinen Farben darunter). Der Speicherstand kommt nur
+  aus `<tk-sync-status>` (`ui/sync-status`; `wide` zeigt den ganzen Satz). Der runde „+“-Knopf steht als letztes in der
+  Seite in `<tk-fab>` (`ui/fab`). Festes am unteren Rand richtet sich nach `--tk-dock` (`shell.css`), sichere Ränder
+  kommen aus `--tk-safe-*`, Höhen aus `100dvh` statt `100vh`.
 - **Flächen:** Hintergrund, Karte (`--tk-shadow-card`), schwebend (`--tk-shadow-float`). Keine Karte in einer Karte:
   Abschnitte mit Trennlinie `--tk-line`. Ränder von Feldern und Knöpfen: `--tk-line-strong` (3:1).
 - **Farben:** Neue Text-/Flächenpaare in `pages/styleguide/contrast.ts` eintragen; der Test rechnet hell und dunkel nach.
@@ -314,7 +322,11 @@ Schalter baut; die Nutzung steht als Beispiel über jeder Klasse.
 | Leere Liste oder Seite | `<tk-empty icon="…">`; ohne `icon` die kleine Zeile |
 | „Gespeichert“, „Gelöscht – Rückgängig“ | `ToastService.show()`, erst nachdem ein Dialog zu ist |
 | Seltene Aktionen | `<tk-menu>` neben der Zeile |
-| Abzeichen, Status, Fortschritt | `<tk-chip>`, `<tk-status>`, `<tk-progress>` |
+| Abzeichen, Status, Fortschritt | `<tk-chip>`, `<tk-status>` (`pill` = farbiges Schild), `<tk-progress>` |
+| Foto-Karte oben auf der Seite (nächster Termin, Kader, Profil) | `<tk-hero>` mit `tkHeroAction` für die eine Hauptaktion und `tkHeroAside` für das Kürzel |
+| Kompakte Kennzahlen | `<tk-stat>` in `<tk-stat-group>` |
+| Verteilung auf Statusgruppen | `<tk-status-bar>`; Rückmeldung, Anwesenheit und Fitness nie in einem Balken mischen |
+| Platzhalter beim Laden | `<tk-skeleton>`; `tk-hero` und `tk-stat` haben `loading` und `error` schon eingebaut |
 
 „Gedrückt“ und „Mit Fokus“ im CSS als `:is(:active, [data-show='pressed'])` und `:is(:focus-visible, [data-show='focus'])`
 schreiben: `data-show` setzt nur der Styleguide (`sgShow`). `tests/ui-checks.mjs` prüft im Browser Tippflächen (44 × 44 px),

@@ -41,16 +41,18 @@ test("Jedes Motiv ist mit Herkunft dokumentiert", async () => {
   for (const name of names) assert.ok(doc.includes(`\`${name}\``), `${name} fehlt in docs/bildpool.md`);
 });
 
+const luminance = (channels) => {
+  const [r, g, b] = channels.map((value) => (value / 255 <= 0.03928 ? value / 255 / 12.92 : ((value / 255 + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const channels = (hex) => hex.match(/[0-9a-f]{2}/gi).map((pair) => parseInt(pair, 16));
+
 // Unabhängig vom Bild: Selbst über einem rein weißen Bildpunkt muss die weiße Schrift 4,5 : 1 erreichen. Zwischen zwei
 // Stützstellen des Verlaufs ändert sich die Deckung gleichmäßig, deshalb reicht es, die Stützstellen zu prüfen.
 test("Der Verlauf hält weiße Schrift über jedem Bild bei mindestens 4,5 : 1", async () => {
   const css = await readFile(url("angular/src/app/ui/coach-backdrop/coach-backdrop.css"), "utf8");
   const gradients = [...css.matchAll(/linear-gradient\(([^;]+)\);/g)].map((match) => match[1]);
   assert.equal(gradients.length, 2, "Verläufe für große und kompakte Karte erwartet");
-  const luminance = (channels) => {
-    const [r, g, b] = channels.map((value) => (value / 255 <= 0.03928 ? value / 255 / 12.92 : ((value / 255 + 0.055) / 1.055) ** 2.4));
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  };
   for (const gradient of gradients) {
     const stops = [...gradient.matchAll(/#([0-9a-f]{8})/gi)].map((match) => match[1].match(/../g).map((hex) => parseInt(hex, 16)));
     assert.ok(stops.length >= 2, gradient);
@@ -59,6 +61,24 @@ test("Der Verlauf hält weiße Schrift über jedem Bild bei mindestens 4,5 : 1",
       const overWhite = [r, g, b].map((value) => value * (a / 255) + 255 * (1 - a / 255));
       const ratio = 1.05 / (luminance(overWhite) + 0.05);
       assert.ok(ratio >= 4.5, `${gradient}: ${ratio.toFixed(2)} : 1`);
+    }
+  }
+});
+
+// SCRUM-487: Farbige Statusschrift steht auf dem dunklen Feld der Hero-Karte. Ungünstigster Fall wieder ein weißer Bildpunkt,
+// darüber die schwächste Stelle des Verlaufs, darüber das Feld.
+test("Statusfarben auf dem Feld der Hero-Karte erreichen über jedem Bild 4,5 : 1", async () => {
+  const css = await readFile(url("angular/src/app/ui/coach-backdrop/coach-backdrop.css"), "utf8");
+  const tokens = await readFile(url("angular/src/styles/tokens.css"), "utf8");
+  const token = (name) => channels(tokens.match(new RegExp(`--tk-photo-${name}: #([0-9a-f]+);`))[1]);
+  const over = ([r, g, b, a], below) => [r, g, b].map((value, i) => value * (a / 255) + below[i] * (1 - a / 255));
+  const stops = [...css.matchAll(/#([0-9a-f]{8})/gi)].map((match) => channels(match[1]));
+  assert.ok(stops.length >= 4);
+  for (const stop of stops) {
+    const panel = luminance(over(token("panel"), over(stop, [255, 255, 255])));
+    for (const name of ["green", "amber", "red", "blue", "neutral"]) {
+      const ratio = (luminance(token(name)) + 0.05) / (panel + 0.05);
+      assert.ok(ratio >= 4.5, `${name}: ${ratio.toFixed(2)} : 1`);
     }
   }
 });

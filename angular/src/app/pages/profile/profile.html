@@ -1,11 +1,7 @@
 <section class="page" [attr.data-variant]="mobile() ? 'mobile' : 'desktop'">
-  <header class="head">
-    <div>
-      <p class="tk-eyebrow">{{ mobile() ? 'Mannschaft' : trainerArea() }}</p>
-      <h1>Spielerprofil</h1>
-    </div>
+  <tk-page-head heading="Spielerprofil" [eyebrow]="trainerArea()" [parent]="routeId() ? '/kader' : ''">
     @if (players().length > 0) {
-      <label class="picker">
+      <label headExtra class="picker">
         <span class="tk-sr-only">Spieler wählen</span>
         <select class="tk-input" [value]="player()?.id ?? ''" (change)="choose(valueOf($event))">
           @for (entry of players(); track entry.id) {
@@ -14,14 +10,7 @@
         </select>
       </label>
     }
-  </header>
-
-  <p class="sync" role="status" [attr.data-state]="sync.state()">
-    {{ sync.label() }}
-    @if (sync.detail()) {
-      <span class="detail"> – {{ sync.detail() }}</span>
-    }
-  </p>
+  </tk-page-head>
 
   @if (failed()) {
     <div class="notice" role="alert">

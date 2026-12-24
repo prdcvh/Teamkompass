@@ -6,33 +6,96 @@ app-event-rating {
 app-event-rating .page {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--tk-space-4);
+  gap: var(--tk-space-3);
   max-width: 87.5rem;
 }
 
-app-event-rating h1 {
-  margin: 0;
+/* „Datum · Uhrzeit · Ort“ in einer Zeile; ein langer Ort bricht um und wird nie abgeschnitten (SCRUM-313). */
+app-event-rating .when {
   overflow-wrap: anywhere;
-  font-size: var(--tk-text-title);
 }
 
-app-event-rating .back {
-  color: var(--tk-muted);
-  font-size: var(--tk-text-sm);
-  text-decoration: none;
+/* Bereichswahl und Fortschritt bleiben stehen: am Handy unter der Kopfzeile, am Computer ganz oben. */
+app-event-rating .area-bar {
+  display: grid;
+  gap: var(--tk-space-2);
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding: var(--tk-space-1) 0;
+  background: var(--tk-bg);
+  /* Auch die Schatten der Karten daneben verschwinden unter der Leiste. */
+  box-shadow: -0.5rem 0 0 var(--tk-bg), 0.5rem 0 0 var(--tk-bg);
+}
+
+/* Spalten nach Wortlänge statt gleich breit: „Anwesenheit“ bliebe bei 320 px sonst nicht in einer Zeile. */
+app-event-rating .area-bar tk-segmented {
+  grid-auto-columns: auto;
+}
+
+app-event-rating .area-bar tk-segmented {
+  max-width: 28rem;
+}
+
+app-event-rating .area-bar .progress {
+  max-width: 28rem;
+}
+
+@media (max-width: 45em) {
+  app-event-rating .area-bar {
+    top: calc(var(--tk-headbar) + var(--tk-safe-top));
+  }
+}
+
+/* Höhe, um die sich alles darunter Haftende nach unten schiebt: 0, sobald die Bereichsleiste mitscrollt. */
+app-event-rating {
+  --area-bar-offset: var(--area-bar-height, 0px);
+}
+
+/* Niedrige Bildschirme (kleine Handys, quer): Die Leiste nähme zu viel Platz weg und scrollt mit. */
+@media (max-height: 40em) {
+  app-event-rating {
+    --area-bar-offset: 0px;
+  }
+
+  app-event-rating .area-bar {
+    position: static;
+  }
+}
+
+app-event-rating .area-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+app-event-rating :is(tk-rating-area, tk-details-area):not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--tk-space-3);
+  align-content: start;
+}
+
+app-event-rating tk-details-area tk-clothing .box {
+  padding: var(--tk-space-4);
+  background: var(--tk-surface);
+  border: 0;
+  border-radius: var(--tk-radius-lg);
+  box-shadow: var(--tk-shadow-card);
+}
+
+app-event-rating tk-details-area tk-weather:not(:has(tk-clothing)) {
+  display: none;
+}
+
+app-event-rating :is(.rating-card, .attendance-list) :is(input, select, button) {
+  scroll-margin-top: calc(var(--area-bar-offset, 0px) + var(--tk-headbar) + var(--tk-safe-top));
 }
 
 app-event-rating .meta,
-app-event-rating .muted:not(:where(tk-event-dialog *, tk-tactic-scenes-panel *, tk-weather *)),
-app-event-rating .sync {
+app-event-rating .muted:not(:where(tk-event-dialog *, tk-tactic-scenes-panel *, tk-weather *)) {
   margin: 0;
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
-}
-
-app-event-rating .sync[data-state='error'] {
-  color: var(--tk-red);
-  font-weight: 600;
 }
 
 app-event-rating .notice:not(:where(tk-tactic-scenes-panel *)) {
@@ -61,7 +124,7 @@ app-event-rating .meta {
   overflow-wrap: anywhere;
 }
 
-/* Fortschritt und Ansicht stehen nebeneinander und rutschen untereinander, wenn der Platz fehlt. */
+/* Spalten, Ansicht und Speicherstatus stehen nebeneinander und rutschen untereinander, wenn der Platz fehlt. */
 app-event-rating .toolbar {
   display: flex;
   flex-wrap: wrap;
@@ -71,8 +134,7 @@ app-event-rating .toolbar {
 
 app-event-rating .progress {
   display: grid;
-  flex: 1 1 15rem;
-  gap: var(--tk-space-2);
+  gap: var(--tk-space-1);
   min-width: 0;
 }
 
@@ -138,7 +200,7 @@ app-event-rating th {
   color: var(--tk-muted);
   background: var(--tk-surface-2);
   position: sticky;
-  top: var(--rating-bar-height, 0);
+  top: calc(var(--area-bar-offset, 0px) + var(--rating-bar-height, 0px));
   z-index: 3;
   font-size: var(--tk-text-xs);
   font-weight: 600;
@@ -382,9 +444,29 @@ app-event-rating .lineup .bench {
   font-size: var(--tk-text-md);
 }
 
-app-event-rating .live-start {
-  justify-self: start;
-  margin-top: var(--tk-space-3);
+/* Stift im Seitenkopf: öffnet „Event bearbeiten“. */
+app-event-rating .edit-pen {
+  display: inline-grid;
+  place-items: center;
+  width: var(--tk-touch);
+  height: var(--tk-touch);
+  padding: 0;
+  color: var(--tk-ink);
+  background: transparent;
+  border: 1px solid var(--tk-line-strong);
+  border-radius: 50%;
+  cursor: pointer;
+  touch-action: manipulation;
+  pointer-events: auto;
+}
+
+app-event-rating .edit-pen:hover {
+  background: var(--tk-line);
+}
+
+app-event-rating .edit-pen:focus-visible {
+  outline: none;
+  box-shadow: var(--tk-focus-ring);
 }
 
 /* Zu-/Absagen (SCRUM-205): Zählung über der Matrix und Schild je Spieler. */
@@ -510,28 +592,16 @@ app-event-rating .legacy-grade {
 
 /* ---- Desktop-Arbeitsbereich (SCRUM-480) ---- */
 
-app-event-rating .details-panel:not([hidden]) {
-  display: contents;
-}
-
 app-event-rating .page[data-variant='desktop'] {
   gap: var(--tk-space-3);
   padding: 0;
 }
 
-app-event-rating .page[data-variant='desktop'] > .head {
-  display: flex;
-  gap: var(--tk-space-2) var(--tk-space-4);
+app-event-rating .page[data-variant='desktop'] > tk-page-head {
   align-items: flex-start;
-  justify-content: space-between;
 }
 
-app-event-rating .page[data-variant='desktop'] > .head > :first-child {
-  flex: 1 1 20rem;
-  min-width: 0;
-}
-
-app-event-rating .page[data-variant='desktop'] h1 {
+app-event-rating .page[data-variant='desktop'] > tk-page-head h1 {
   font-size: var(--tk-text-xl);
   line-height: var(--tk-leading-snug);
 }
@@ -547,32 +617,13 @@ app-event-rating .head-actions {
   align-items: center;
 }
 
-app-event-rating .head-actions .live-start {
-  margin-top: 0;
-}
-
-app-event-rating .details-toggle .chevron {
-  width: 1rem;
-  height: 1rem;
-  transition: transform 0.15s ease;
-}
-
-app-event-rating .details-toggle[aria-expanded='true'] .chevron {
-  transform: rotate(90deg);
-}
-
-app-event-rating .page[data-variant='desktop'] > .toolbar {
+app-event-rating .page[data-variant='desktop'] .toolbar {
   position: sticky;
-  top: 0;
+  top: var(--area-bar-offset, 0px);
   z-index: 4;
   gap: var(--tk-space-2) var(--tk-space-4);
   padding: var(--tk-space-2) 0;
   background: var(--tk-bg);
-}
-
-app-event-rating .page[data-variant='desktop'] .progress {
-  flex: 1 1 9.375rem;
-  max-width: 18.75rem;
 }
 
 app-event-rating .page[data-variant='desktop'] .view {
@@ -581,11 +632,11 @@ app-event-rating .page[data-variant='desktop'] .view {
 
 app-event-rating .page[data-variant='desktop'] .sync {
   flex: 1 1 auto;
-  text-align: right;
+  justify-content: flex-end;
 }
 
 /* Warnung und Fehler bekommen in der Leiste eine eigene, flache Zeile. */
-app-event-rating .page[data-variant='desktop'] > .toolbar > tk-match-check,
+app-event-rating .page[data-variant='desktop'] .toolbar > tk-match-check,
 app-event-rating .page[data-variant='desktop'] .sync[data-state='error'] {
   flex: 1 1 100%;
   text-align: left;
@@ -657,7 +708,7 @@ app-event-rating .matrix .scale-legend {
 
 /* Per Tastatur angesprungene Felder nicht unter Leiste und Spaltenüberschriften verstecken. */
 app-event-rating .matrix :is(select, input, button, a) {
-  scroll-margin-block: calc(var(--rating-bar-height, 0px) + 56px) var(--tk-space-4);
+  scroll-margin-block: calc(var(--area-bar-offset, 0px) + var(--rating-bar-height, 0px) + 56px) var(--tk-space-4);
 }
 
 app-event-rating .matrix :is(.note-toggle, .link):focus-visible,

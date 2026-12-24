@@ -153,14 +153,14 @@ describe('EventRating (Event bewerten)', () => {
     it('zeigt Kopfzeile, Fortschritt und die Matrix mit Gesamtnote je Spieler', async () => {
       const fixture = await render();
       expect(text(q(fixture, 'h1'))).toBe('Heimspiel');
-      expect(text(q(fixture, '.meta'))).toContain('Ergebnis 3:1');
-      expect(text(q(fixture, '.meta'))).toContain('70 Min.');
+      expect(text(q(fixture, '.result'))).toBe('Ergebnis 3:1');
+      expect(text(q(fixture, 'tk-event-details dl'))).toContain('Dauer70 Minuten');
       const rows = qa(fixture, 'tbody tr');
       expect(rows).toHaveLength(3);
       expect(text(rows[0])).toContain('Jonas Keller');
       expect(text(rows[0].querySelector('.grade-total'))).toBe('2,3');
       expect(text(rows[1].querySelector('.grade-total'))).toBe('–');
-      expect(text(q(fixture, '.progress-label'))).toBe('2 von 3 Spielern erfasst'); // Jonas mit Note, Jan fehlt
+      expect(text(q(fixture, '.progress-label'))).toBe('2 von 3 erfasst'); // Jonas mit Note, Jan fehlt
       showValues(fixture);
       expect(qa(fixture, 'thead th').map(text)).toContain('Tore');
     });

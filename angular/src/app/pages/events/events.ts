@@ -22,7 +22,6 @@ import { isUpcoming, rsvpCounts, rsvpCountsText } from '../../core/rsvp/rsvp';
 import { RsvpService } from '../../core/rsvp/rsvp.service';
 import { PlanningService } from '../../core/planning/planning.service';
 import { isSeriesEvent } from '../../core/planning/series-events';
-import { SyncService } from '../../core/shell/sync.service';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { Icon } from '../../ui/icon/icon';
@@ -34,6 +33,8 @@ import { WEATHER_ATTRIBUTION, berlinNow } from '../../core/weather/weather';
 import { EventDeleteDialog, type EventDeleted } from './event-delete-dialog';
 import { EventDialog } from './event-dialog';
 import { ScheduleImportDialog } from './schedule-import-dialog';
+import { PageHead } from '../../ui/page-head/page-head';
+import { Fab } from '../../ui/fab/fab';
 
 /**
  * Events (Training/Spiel): Liste mit Suche und Typfilter, anlegen und löschen. Ein Klick auf die Kachel bzw. den Titel
@@ -41,13 +42,12 @@ import { ScheduleImportDialog } from './schedule-import-dialog';
  */
 @Component({
   selector: 'app-events',
-  imports: [NgTemplateOutlet, RouterLink, Button, Card, Icon, InfoButton, EventDialog, EventDeleteDialog, ScheduleImportDialog, Weather, BreakNotice],
+  imports: [NgTemplateOutlet, RouterLink, Button, Card, Icon, InfoButton, EventDialog, EventDeleteDialog, ScheduleImportDialog, Weather, BreakNotice, PageHead, Fab],
   templateUrl: './events.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Events implements OnInit {
   protected readonly events = inject(EventsService);
-  protected readonly sync = inject(SyncService);
   protected readonly mobile = inject(LayoutService).isMobile;
   private readonly weather = inject(WeatherService);
   private readonly rsvp = inject(RsvpService);

@@ -2,14 +2,14 @@
 /* Registrierung (SCRUM-181): gleiche Bausteine wie das Anmeldeformular (Karte mit rotem Rand, Felder, Hinweise). */
 app-register {
   display: block;
-  min-height: 100vh;
+  min-height: 100dvh;
   background: var(--tk-bg);
 }
 
 app-register .register {
   display: flex;
   justify-content: center;
-  padding: var(--tk-space-6) var(--tk-space-4);
+  padding: max(var(--tk-space-6), var(--tk-safe-top)) max(var(--tk-space-4), var(--tk-safe-right)) max(var(--tk-space-6), var(--tk-safe-bottom)) max(var(--tk-space-4), var(--tk-safe-left));
 }
 
 app-register .register > .panel {

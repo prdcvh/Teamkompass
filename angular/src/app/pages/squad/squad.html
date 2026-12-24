@@ -1,21 +1,10 @@
 <section class="page" [attr.data-variant]="mobile() ? 'mobile' : 'desktop'">
-  <header class="head">
-    <div>
-      <p class="tk-eyebrow">{{ mobile() ? 'Mannschaft' : trainerArea() }}</p>
-      <h1>Kader</h1>
-      <p class="meta">{{ squad.players().length }} Spieler</p>
-    </div>
+  <tk-page-head heading="Kader" [eyebrow]="trainerArea()">
+    <p class="meta">{{ squad.players().length }} Spieler</p>
     @if (squad.canEdit() && !mobile()) {
-      <button tkButton variant="primary" type="button" (click)="openNew()">Spieler anlegen</button>
+      <button headActions tkButton variant="primary" type="button" (click)="openNew()">Spieler anlegen</button>
     }
-  </header>
-
-  <p class="sync" role="status" [attr.data-state]="sync.state()">
-    {{ sync.label() }}
-    @if (sync.detail()) {
-      <span class="detail"> – {{ sync.detail() }}</span>
-    }
-  </p>
+  </tk-page-head>
 
   @if (squad.load() === 'error') {
     <div class="notice" role="alert">
@@ -170,7 +159,7 @@
   }
 
   @if (squad.canEdit() && mobile()) {
-    <button type="button" class="fab" aria-label="Spieler anlegen" (click)="openNew()"><tk-icon name="plus" /></button>
+    <tk-fab><button type="button" class="fab" aria-label="Spieler anlegen" (click)="openNew()"><tk-icon name="plus" /></button></tk-fab>
   }
 </section>
 

@@ -225,16 +225,16 @@ describe('Access (Zugänge: Spieler, Scouts und Medizin)', () => {
     await openScouts(fixture);
     expect(q(fixture, '#access-tab-scouts')!.getAttribute('aria-selected')).toBe('true');
     expect(q(fixture, '.head button')).toBeNull();
-    expect(q<HTMLAnchorElement>(fixture, '.head a')!.getAttribute('href')).toBe('/scout-zugang');
-    expect(text(q(fixture, '.head a'))).toBe('Scout-Zugang anlegen');
+    expect(q<HTMLAnchorElement>(fixture, '.head a:not(.back)')!.getAttribute('href')).toBe('/scout-zugang');
+    expect(text(q(fixture, '.head a:not(.back)'))).toBe('Scout-Zugang anlegen');
   });
 
   it('führt im Reiter Medizin zum Anlegen eines Medizin-Zugangs (SCRUM-170)', async () => {
     const fixture = await render();
     await openPhysios(fixture);
     expect(q(fixture, '#access-tab-physios')!.getAttribute('aria-selected')).toBe('true');
-    expect(q<HTMLAnchorElement>(fixture, '.head a')!.getAttribute('href')).toBe('/medizin-zugang');
-    expect(text(q(fixture, '.head a'))).toBe('Medizin-Zugang anlegen');
+    expect(q<HTMLAnchorElement>(fixture, '.head a:not(.back)')!.getAttribute('href')).toBe('/medizin-zugang');
+    expect(text(q(fixture, '.head a:not(.back)'))).toBe('Medizin-Zugang anlegen');
     expect(text(root(fixture))).toContain('Status, Abwesenheiten, Verletzungen und Messwerte');
     firebase.access.memberDocs.delete('u4');
     await (fixture.componentInstance as unknown as { access: { reload(): Promise<void> } }).access.reload();
