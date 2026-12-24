@@ -45,7 +45,7 @@ export const HEALTH_CHECK_WAIT_MS = new InjectionToken<number>('HEALTH_CHECK_WAI
       }
       <tk-health-comments-check [player]="player()" />
       @if (service.ready() && !service.confirmed()) {
-        @if (waited() || service.responsesFailed()) {
+        @if (showWarning()) {
           <p class="error" role="alert">Nicht vollständig geprüft – es können Einträge fehlen. Bitte Verbindung prüfen.</p>
           <button tkButton size="sm" type="button" (click)="retry()">Erneut versuchen</button>
         } @else {
@@ -78,8 +78,11 @@ export class HealthReasonsTask {
   /** Ist die Wartezeit auf den Server um? */
   protected readonly waited = signal(false);
   private readonly playerId = computed(() => this.player().id);
-  /** Zählt „Erneut versuchen“: Die Wartezeit beginnt dann von vorn. */
-  private readonly attempt = signal(0);
+  /**
+   * Nach der Wartezeit; beim ersten Mal auch sofort, wenn eine Absage nicht lesbar war. Nach „Erneut versuchen“ immer erst
+   * nach der Wartezeit: Ohne Internet scheitert das Lesen sofort, und es sähe aus, als wäre nichts passiert.
+   */
+  protected readonly showWarning = computed(() => this.waited() || (this.service.retries() === 0 && this.service.responsesFailed()));
 
   private readonly entries = computed(() => [
     ...this.service.ratings().map(({ event, note }) => ({ key: `r${event.id}`, when: when(event), text: `Bewertung: „${note}“` })),
@@ -104,7 +107,7 @@ export class HealthReasonsTask {
     const wait = inject(HEALTH_CHECK_WAIT_MS);
     effect((onCleanup) => {
       const id = this.playerId();
-      this.attempt();
+      this.service.retries(); // „Erneut versuchen“: Die Wartezeit beginnt von vorn.
       untracked(() => {
         this.waited.set(false);
         void this.service.load(id);
@@ -116,7 +119,6 @@ export class HealthReasonsTask {
 
   protected retry(): void {
     this.service.retry(this.playerId());
-    this.attempt.update((count) => count + 1);
   }
 
   protected cancel(): void {

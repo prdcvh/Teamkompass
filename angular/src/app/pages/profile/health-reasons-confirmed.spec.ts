@@ -105,7 +105,10 @@ describe('Profil: Gründe nur als „nicht gespeichert“ melden, wenn der Serve
   });
 
   it('nach „Erneut versuchen“ steht wieder „werden geprüft“ statt der alten Warnung', async () => {
-    const context = await revoked((fb) => (fb.events.eventsMeta = { fromCache: true, hasPendingWrites: false }), 300);
+    const context = await revoked((fb) => {
+      fb.events.eventsMeta = { fromCache: true, hasPendingWrites: false };
+      fb.rsvp.offline = true;
+    }, 300);
     await incomplete(context);
     clickByText(context.fixture, `${TASK} button`, 'Erneut versuchen');
     await until(context, () => expect(task(context)).toContain(CHECKING));

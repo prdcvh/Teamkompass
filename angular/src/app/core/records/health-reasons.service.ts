@@ -56,6 +56,8 @@ export class HealthReasonsService {
   private readonly requested = new Set<string>();
   /** Mindestens eine Absage ließ sich nicht vom Server lesen. */
   readonly responsesFailed = signal(false);
+  /** Wie oft „Erneut versuchen“ für diesen Spieler; bleibt, wenn das Profil dabei neu geladen wird. */
+  readonly retries = signal(0);
   readonly responses = signal<readonly ResponseReason[]>([]);
   private generation = 0;
   /** `stamp()` beim Lesen: Die Absagen gelten nur für dieses Team und Konto (SCRUM-523). */
@@ -130,6 +132,7 @@ export class HealthReasonsService {
     const generation = ++this.generation;
     const current = () => generation === this.generation && this.scope.isCurrent(startedAt);
     this.loadedFor = startedAt;
+    if (!force) this.retries.set(0);
     this.playerId.set(playerId);
     this.reset();
     this.responseState.set('loading');
@@ -171,6 +174,7 @@ export class HealthReasonsService {
   retry(playerId: string): void {
     const profileMissing = !this.profileConfirmed();
     void this.load(playerId, true);
+    this.retries.update((count) => count + 1);
     if (profileMissing) this.profile.retry();
   }
 
