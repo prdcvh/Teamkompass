@@ -55,16 +55,23 @@ tk-attendance-area select {
   min-height: var(--tk-touch);
 }
 
-tk-attendance-area .consent-chip {
-  grid-column: 1 / -1;
-  justify-self: start;
+/* Schmale Handys (bis 360 px): Die Auswahl rückt unter den Namen, sonst bricht er mitten im Wort um. */
+@media (max-width: 22.5em) {
+  tk-attendance-area li {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  tk-attendance-area select {
+    grid-column: 2;
+  }
 }
 
-/* Sehr große Schrift: die Auswahl unter den Namen. */
-html[data-large-text] tk-attendance-area li {
-  grid-template-columns: auto minmax(0, 1fr);
+tk-attendance-area .consent {
+  grid-column: 1 / -1;
 }
 
-html[data-large-text] tk-attendance-area select {
-  grid-column: 1 / -1;
+tk-attendance-area .consent-note {
+  margin: var(--tk-space-1) 0 0;
+  color: var(--tk-red);
+  font-size: var(--tk-text-xs);
 }

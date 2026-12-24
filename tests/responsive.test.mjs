@@ -517,13 +517,15 @@ function measureRatingTable() {
   return [...problems, ...cut];
 }
 
-/** Läuft im Browser: nach dem Scrollen stehen Leiste (Filter, Fortschritt, Speicherstatus) und Spaltenüberschriften oben. */
+/** Läuft im Browser: nach dem Scrollen stehen Bereichsleiste, Werkzeugleiste und Spaltenüberschriften untereinander oben. */
 function measureRatingHeaders() {
   const problems = [];
+  const areas = document.querySelector('.area-bar').getBoundingClientRect();
   const bar = document.querySelector('.toolbar').getBoundingClientRect();
   if (scrollY < 100) problems.push('Seite ließ sich nicht scrollen');
-  if (Math.abs(bar.top) > 1) problems.push(`Leiste bei ${Math.round(bar.top)} px statt oben`);
-  for (const part of ['.progress', '.view select', '.sync']) if (!document.querySelector(`.toolbar ${part}`)) problems.push(`${part} fehlt in der Leiste`);
+  if (Math.abs(areas.top) > 1) problems.push(`Bereichsleiste bei ${Math.round(areas.top)} px statt oben`);
+  if (Math.abs(bar.top - areas.bottom) > 1.5) problems.push(`Leiste bei ${Math.round(bar.top)} px statt unter der Bereichsleiste (${Math.round(areas.bottom)} px)`);
+  for (const part of ['.area-bar tk-segmented', '.area-bar .progress', '.toolbar .view select', '.toolbar .sync']) if (!document.querySelector(part)) problems.push(`${part} fehlt`);
   for (const th of document.querySelectorAll('thead th')) {
     const top = th.getBoundingClientRect().top;
     if (Math.abs(top - bar.bottom) > 1.5) problems.push(`Überschrift „${th.textContent.trim()}“ bei ${Math.round(top)} px statt unter der Leiste (${Math.round(bar.bottom)} px)`);
@@ -557,6 +559,57 @@ test('Eventbewertung am Desktop: erste Note ohne Scrollen, ein Scrollbereich, ni
     }
   });
   assert.deepEqual(failures, [], `Eventbewertung am Desktop:\n${failures.join('\n')}`);
+});
+
+/** Läuft im Browser: erste Eingabe des offenen Bereichs ohne Scrollen sichtbar, Bereichswahl einzeilig, nichts seitlich. */
+function measureEventArea() {
+  const problems = [];
+  const panel = [...document.querySelectorAll('.area-panel > *')].find((el) => !el.hidden);
+  const tabs = document.querySelector('tk-tab-bar').getBoundingClientRect().top;
+  const first = panel.querySelector('select, input, button, textarea')?.getBoundingClientRect();
+  if (window.innerWidth >= 390 && (!first || first.bottom > tabs)) problems.push(`erste Eingabe bei ${Math.round(first?.bottom ?? -1)} px, sichtbar sind ${Math.round(tabs)} px`);
+  if (document.documentElement.scrollWidth > document.documentElement.clientWidth) problems.push('seitliches Scrollen');
+  for (const tab of document.querySelectorAll('tk-segmented button')) {
+    const range = document.createRange();
+    range.selectNodeContents(tab);
+    if (new Set([...range.getClientRects()].map((line) => Math.round(line.top))).size > 1) problems.push(`„${tab.textContent.trim()}“ bricht um`);
+  }
+  return problems;
+}
+
+test('Event-Seite am Handy: erste Eingabe ohne Scrollen, Bereiche ohne Umbruch, Wahl bleibt erhalten (SCRUM-321)', { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
+  buildOnce();
+  const failures = [];
+  await withCleanup(async (cleanup) => {
+    const { base, browser } = await startServerAndBrowser(cleanup);
+    for (const [width, height] of [[320, 568], [360, 740], [390, 844]]) {
+      const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true, serviceWorkers: 'block' });
+      cleanup.add(`Context Event ${width}px`, () => context.close());
+      const page = await openPage(context);
+      for (const event of ['e1', 'e2', 'e4']) { // vergangenes Training, vergangenes Spiel, Training morgen
+        await page.goto(`${base}/events/${event}`);
+        await page.waitForSelector('tk-segmented', { timeout: 15_000 });
+        await page.waitForSelector('#tk-splash', { state: 'detached' });
+        await page.evaluate(() => document.fonts.ready);
+        for (const area of ['attendance', 'rating']) {
+          await page.locator(`#event-area-${area}`).tap();
+          await page.evaluate(() => scrollTo(0, 0));
+          const problems = await page.evaluate(measureEventArea);
+          if (problems.length) failures.push(`${event} ${area} ${width}×${height}: ${problems.join('; ')}`);
+        }
+      }
+      // Zurück zur Liste und wieder hinein: Der gewählte Bereich ist noch offen.
+      await page.locator('#event-area-details').tap();
+      await page.locator('.back').tap();
+      await page.waitForURL('**/events');
+      await page.locator('a[href="/events/e4"]').filter({ visible: true }).first().tap();
+      await page.waitForSelector('tk-segmented');
+      const selected = await page.locator('tk-segmented [aria-selected="true"]').textContent();
+      if (selected.trim() !== 'Details') failures.push(`${width}: nach Zurück ist „${selected.trim()}“ offen statt „Details“`);
+      await context.close();
+    }
+  });
+  assert.deepEqual(failures, [], `Event-Seite am Handy:\n${failures.join('\n')}`);
 });
 
 // SCRUM-472: Bei stark vergrößerter Schrift darf die Karte „Entwicklungsraster“ die Seite nicht verbreitern. Die Schriftgrößen

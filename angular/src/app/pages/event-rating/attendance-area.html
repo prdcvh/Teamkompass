@@ -26,11 +26,21 @@
               <option [value]="option" [selected]="attendanceOf(player) === option">{{ attendanceLabels[option] }}</option>
             }
           </select>
-          <!-- Eigene Zeile über die ganze Breite: Der ausgeschriebene Hinweis passt nicht in die Namensspalte. -->
+          <!-- Eigene Zeile über die ganze Breite: Am Handy steht der Hinweis ausgeschrieben unter dem Kennzeichen. -->
           @if (revoked(player)) {
-            <span class="consent-chip" [title]="revokedMessage(player)">⚠ Einwilligung widerrufen{{ mobile() ? ' – ' + revokedMessage(player) : '' }}</span>
+            <div class="consent">
+              <span class="consent-chip" [title]="revokedMessage(player)">⚠ Einwilligung widerrufen</span>
+              @if (mobile()) {
+                <p class="consent-note">{{ revokedMessage(player) }}</p>
+              }
+            </div>
           } @else if (locked(player)) {
-            <a class="consent-chip" [routerLink]="['/profile', player.id]" fragment="einwilligung" [title]="lockedMessage(player)">⚠ Einwilligung fehlt{{ mobile() ? ' – bitte keine Gesundheitsangaben (zum Profil)' : '' }}</a>
+            <div class="consent">
+              <a class="consent-chip" [routerLink]="['/profile', player.id]" fragment="einwilligung" [title]="lockedMessage(player)">⚠ Einwilligung fehlt{{ mobile() ? ' (zum Profil)' : '' }}</a>
+              @if (mobile()) {
+                <p class="consent-note">Bitte keine Gesundheitsangaben.</p>
+              }
+            </div>
           }
         </li>
       }

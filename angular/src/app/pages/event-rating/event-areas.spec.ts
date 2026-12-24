@@ -144,7 +144,8 @@ describe('Event-Seite: drei Bereiche (SCRUM-321)', () => {
     const rows = [...root(page).querySelectorAll('tk-attendance-area li')];
     expect(rows.map((row) => text(row.querySelector('strong')))).toEqual(['Jonas Keller', 'Elias Wagner']);
     expect(rows[0].getAttribute('data-tone')).toBe('red');
-    expect(text(rows[1].querySelector('.consent-chip'))).toContain('Einwilligung widerrufen – Die Datennutzung für Elias Wagner');
+    expect(text(rows[1].querySelector('.consent-chip'))).toContain('Einwilligung widerrufen');
+    expect(text(rows[1].querySelector('.consent-note'))).toContain('Die Datennutzung für Elias Wagner');
     expect(rows[0].querySelector('.consent-chip')).toBeNull();
     const select = rows[1].querySelector('select')!;
     expect([...select.options].map((option) => text(option))).toEqual(['Offen', 'Anwesend', 'Teilweise', 'Fehlt']);

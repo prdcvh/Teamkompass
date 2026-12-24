@@ -44,6 +44,23 @@ html[data-large-text] app-event-rating .stepper-nav {
   grid-template-columns: minmax(0, 1fr);
 }
 
+/* Event-Seite (SCRUM-321): Die Bereichswahl wird hoch und scrollt deshalb mit; in der Anwesenheit steht die Auswahl unter dem Namen. */
+html[data-large-text] app-event-rating {
+  --area-bar-offset: 0px;
+}
+
+html[data-large-text] app-event-rating .area-bar {
+  position: static;
+}
+
+html[data-large-text] tk-attendance-area li {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+html[data-large-text] tk-attendance-area select {
+  grid-column: 1 / -1;
+}
+
 /* Spieler-Kürzel (SCRUM-488): nie schmaler als sein Text; im Profilkopf flacher statt hochkant. */
 html[data-large-text] main tk-player-initials {
   min-width: max-content;

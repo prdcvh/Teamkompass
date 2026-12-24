@@ -10,13 +10,9 @@ app-event-rating .page {
   max-width: 87.5rem;
 }
 
-/* „Datum · Uhrzeit · Ort“ in genau einer Zeile; der ganze Ort steht unter „Details“. */
+/* „Datum · Uhrzeit · Ort“ in einer Zeile; ein langer Ort bricht um und wird nie abgeschnitten (SCRUM-313). */
 app-event-rating .when {
-  justify-self: stretch;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 /* Bereichswahl und Fortschritt bleiben stehen: am Handy unter der Kopfzeile, am Computer ganz oben. */
@@ -51,8 +47,17 @@ app-event-rating .area-bar .progress {
   }
 }
 
+/* Höhe, um die sich alles darunter Haftende nach unten schiebt: 0, sobald die Bereichsleiste mitscrollt. */
+app-event-rating {
+  --area-bar-offset: var(--area-bar-height, 0px);
+}
+
 /* Niedrige Bildschirme (kleine Handys, quer): Die Leiste nähme zu viel Platz weg und scrollt mit. */
 @media (max-height: 40em) {
+  app-event-rating {
+    --area-bar-offset: 0px;
+  }
+
   app-event-rating .area-bar {
     position: static;
   }
@@ -83,7 +88,7 @@ app-event-rating tk-details-area tk-weather:not(:has(tk-clothing)) {
 }
 
 app-event-rating :is(.rating-card, .attendance-list) :is(input, select, button) {
-  scroll-margin-top: calc(var(--area-bar-height, 0px) + var(--tk-headbar) + var(--tk-safe-top));
+  scroll-margin-top: calc(var(--area-bar-offset, 0px) + var(--tk-headbar) + var(--tk-safe-top));
 }
 
 app-event-rating .meta,
@@ -195,7 +200,7 @@ app-event-rating th {
   color: var(--tk-muted);
   background: var(--tk-surface-2);
   position: sticky;
-  top: calc(var(--area-bar-height, 0px) + var(--rating-bar-height, 0px));
+  top: calc(var(--area-bar-offset, 0px) + var(--rating-bar-height, 0px));
   z-index: 3;
   font-size: var(--tk-text-xs);
   font-weight: 600;
@@ -614,7 +619,7 @@ app-event-rating .head-actions {
 
 app-event-rating .page[data-variant='desktop'] .toolbar {
   position: sticky;
-  top: var(--area-bar-height, 0px);
+  top: var(--area-bar-offset, 0px);
   z-index: 4;
   gap: var(--tk-space-2) var(--tk-space-4);
   padding: var(--tk-space-2) 0;
@@ -703,7 +708,7 @@ app-event-rating .matrix .scale-legend {
 
 /* Per Tastatur angesprungene Felder nicht unter Leiste und Spaltenüberschriften verstecken. */
 app-event-rating .matrix :is(select, input, button, a) {
-  scroll-margin-block: calc(var(--area-bar-height, 0px) + var(--rating-bar-height, 0px) + 56px) var(--tk-space-4);
+  scroll-margin-block: calc(var(--area-bar-offset, 0px) + var(--rating-bar-height, 0px) + 56px) var(--tk-space-4);
 }
 
 app-event-rating .matrix :is(.note-toggle, .link):focus-visible,
