@@ -12,7 +12,7 @@ import { setupRecords } from '../testing/records-setup';
 import { emptyAbsenceDraft } from './absence';
 import { AbsenceSyncService } from './absence-sync.service';
 import { OPEN_INJURY_REASON, autoAbsenceRating, keepPastOpenInjury } from './availability';
-import { NEUTRAL_ABSENCE_NOTE, ratingWithoutReason } from './health-reasons';
+import { NEUTRAL_ABSENCE_NOTE, needsCommentCheck, ratingWithoutReason } from './health-reasons';
 
 const rating = (overrides: Partial<Rating> = {}): Rating => ({ ...BLANK_RATING, ...overrides });
 
@@ -37,6 +37,15 @@ describe('Gesundheitsgründe in Bewertungen (SCRUM-248)', () => {
       expect(ratingWithoutReason(rating({ attendance: 'present', note: 'Starkes Spiel (bis 12.12.2026)' }))).toBeNull();
       expect(ratingWithoutReason(rating({ attendance: 'absent', note: 'Hat sich abgemeldet' }))).toBeNull();
     });
+  });
+
+  it('needsCommentCheck: nur selbst geschriebene Texte bei „Fehlt“ (SCRUM-536)', () => {
+    const check = (note: string, overrides: Partial<Rating> = {}) => needsCommentCheck(rating({ attendance: 'absent', note, ...overrides }));
+    expect(check('Hat Grippe, sagt die Mutter')).toBe(true);
+    expect(check('  Urlaub ')).toBe(true);
+    for (const note of ['', '   ', 'Fehlt', 'Abgesagt', 'Verletzt (ca. bis 12.12.2026)', 'Abgesagt: krank']) expect(check(note)).toBe(false);
+    expect(check('Verletzung: Zerrung', { autoAbsence: true })).toBe(false);
+    for (const attendance of ['open', 'present', 'limited', 'excluded'] as const) expect(check('Hat Grippe', { attendance })).toBe(false);
   });
 
   describe('Automatik bei widerrufener Einwilligung', () => {

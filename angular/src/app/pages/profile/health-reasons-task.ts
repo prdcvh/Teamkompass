@@ -4,18 +4,19 @@ import type { Player } from '../../core/player/player';
 import { HealthReasonsService } from '../../core/records/health-reasons.service';
 import { Button } from '../../ui/button/button';
 import { Dialog } from '../../ui/dialog/dialog';
+import { HealthCommentsCheck } from './health-comments-check';
 
 /** So viele Einträge zeigt die Liste; der Rest steht als Zahl darunter. */
 const SHOWN = 8;
 
 /**
- * Teil der Aufgabe „Gesundheitsdaten prüfen und löschen“ (SCRUM-248): Gründe, die die App früher in die Rückmeldung
- * einer Bewertung geschrieben hat („Verletzt (ca. bis …)“, „Abgesagt: krank“), und Absagen mit Grund. Spieler und Eltern
- * lesen die Bewertung; entfernt wird nur der Grund und nur nach Rückfrage.
+ * Teil der Aufgabe „Gesundheitsdaten prüfen und löschen“ (SCRUM-248): Gründe, die die App früher in den Kommentar
+ * einer Bewertung geschrieben hat („Verletzt (ca. bis …)“, „Abgesagt: krank“), und Absagen mit Grund. Entfernt wird nur
+ * der Grund und nur nach Rückfrage. Selbst geschriebene Kommentare stehen darunter zum Prüfen (SCRUM-536).
  */
 @Component({
   selector: 'tk-health-reasons-task',
-  imports: [Button, Dialog],
+  imports: [Button, Dialog, HealthCommentsCheck],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="reasons">
@@ -26,9 +27,11 @@ const SHOWN = 8;
         <p role="alert">Absagen konnten nicht gelesen werden.</p>
         <button tkButton size="sm" type="button" (click)="reload()">Erneut versuchen</button>
       } @else if (total() === 0) {
-        <p class="done">Keine Gründe in Bewertungen oder Absagen gespeichert.</p>
+        @if (service.comments().length === 0) {
+          <p class="done">Keine Gründe in Bewertungen oder Absagen gespeichert.</p>
+        }
       } @else {
-        <p>{{ summary() }} Spieler und Eltern sehen die Rückmeldungen der Bewertungen.</p>
+        <p>{{ summary() }} Die Kommentare in den Bewertungen können nur Trainer lesen.</p>
         <ul>
           @for (entry of shown(); track entry.key) {
             <li><span class="when">{{ entry.when }}</span> {{ entry.text }}</li>
@@ -39,7 +42,8 @@ const SHOWN = 8;
         }
         <button tkButton size="sm" type="button" class="danger" (click)="open.set(true)">Nur die Gründe entfernen</button>
       }
-      <p class="hint">Was du selbst als Text in eine Rückmeldung geschrieben hast, erkennt die App nicht – bitte bei Bedarf in der Bewertung prüfen.</p>
+      <tk-health-comments-check [player]="player()" />
+      <p class="hint">Interne Notizen und Kommentare zu Terminen ohne „Fehlt“ stehen hier nicht – bitte bei Bedarf in der Bewertung prüfen.</p>
     </div>
 
     <tk-dialog [open]="open()" title="Gründe entfernen?" (closed)="cancel()">
@@ -73,7 +77,7 @@ export class HealthReasonsTask {
     const ratings = this.service.ratings().length;
     const responses = this.service.responses().length;
     const parts = [];
-    if (ratings) parts.push(`${ratings} Bewertung(en) mit Grund in der Rückmeldung`);
+    if (ratings) parts.push(`${ratings} Bewertung(en) mit Grund im Kommentar`);
     if (responses) parts.push(`${responses} Absage(n) mit Grund`);
     return `${parts.join(' und ')}.`;
   });

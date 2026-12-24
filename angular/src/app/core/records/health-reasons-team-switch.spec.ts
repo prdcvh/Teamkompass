@@ -74,6 +74,19 @@ describe('Gesundheitsgründe entfernen: Teamwechsel und Abmelden', () => {
     if (how === 'Teamwechsel' || how === 'Wechsel hin und zurück') expect(service.responses()).toHaveLength(2);
   });
 
+  it.each(hows)('%s, während ein Kommentar geleert wird: nicht als erledigt gemeldet (SCRUM-536)', async (how) => {
+    const note = 'Verletzt (ca. bis 12.12.2026)';
+    const held = hold(firebase.ratings, 'clearNote');
+    const pending = service.removeComment('p1', 'e1', note);
+    await held.reached();
+    const current = (vi.mocked(firebase.ratings.clearNote).mock.calls[0] as unknown[])[3] as () => boolean;
+    await leave[how]();
+    held.release();
+    expect(await pending).toBe('failed');
+    // Die Prüfung, die die Schreibklasse unmittelbar vor dem Schreiben fragt, sagt danach nein.
+    expect(current()).toBe(false);
+  });
+
   it('gibt der Bewertung die Prüfung unmittelbar vor dem Schreiben mit', async () => {
     const save = vi.spyOn(firebase.ratings, 'saveRating');
     await service.removeAll('p1');

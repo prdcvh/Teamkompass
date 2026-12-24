@@ -1,8 +1,9 @@
 /**
  * Gesundheitsgründe in Bewertungen (SCRUM-248): Die Automatik schreibt bei „Fehlt“ den Grund in die Rückmeldung
- * („Verletzt (ca. bis …)“, „Verletzung: Zerrung (bis …)“, „Abgesagt: krank“). Spieler und Eltern lesen diese Rückmeldung.
- * Bei widerrufener Einwilligung schreibt die Automatik deshalb nur noch einen neutralen Text; vorhandene Gründe entfernt
- * der Trainer nach Rückfrage über die Aufgabe „Gesundheitsdaten prüfen und löschen“ – nie automatisch.
+ * („Verletzt (ca. bis …)“, „Verletzung: Zerrung (bis …)“, „Abgesagt: krank“). Diesen Kommentar lesen nur Trainer (Spieler und Eltern bekommen
+ * Kopien ohne ihn, `ratings/player-view.ts`). Bei widerrufener Einwilligung schreibt die Automatik nur noch einen
+ * neutralen Text; vorhandene Gründe entfernt der Trainer nach Rückfrage über die Aufgabe „Gesundheitsdaten prüfen und
+ * löschen“ – nie automatisch.
  */
 import type { Rating } from '../ratings/rating';
 
@@ -31,4 +32,14 @@ export function ratingWithoutReason(rating: Rating): Rating | null {
     return { ...rating, note: NEUTRAL_ABSENCE_NOTE };
   }
   return null;
+}
+
+/**
+ * Steht bei einem versäumten Termin ein Kommentar, den nur ein Mensch beurteilen kann (SCRUM-536)? Also weder einer der
+ * neutralen Texte der App noch das, was {@link ratingWithoutReason} schon als Grund erkennt.
+ */
+export function needsCommentCheck(rating: Rating): boolean {
+  const note = rating.note.trim();
+  if (rating.attendance !== 'absent' || !note || note === NEUTRAL_ABSENCE_NOTE || note === NEUTRAL_RSVP_NOTE) return false;
+  return ratingWithoutReason(rating) === null;
 }

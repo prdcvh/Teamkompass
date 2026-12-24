@@ -38,8 +38,8 @@ export function mayGiveReason(player: Pick<Player, 'consentStatus'> | null | und
 }
 
 /**
- * Bleibt der Grund einer Abwesenheit oder Absage aus der Rückmeldung in der Bewertung heraus (SCRUM-248)? Bei
- * widerrufener Einwilligung: Spieler und Eltern lesen die Bewertung, Regeln können einzelne Felder nicht ausblenden.
+ * Bleibt der Grund einer Abwesenheit oder Absage aus dem Kommentar der Bewertung heraus (SCRUM-248)? Ja bei
+ * widerrufener Einwilligung: Dann schreibt die App keinen neuen Grund in die Bewertung, obwohl den nur Trainer lesen.
  */
 export function hidesHealthReason(player: Pick<Player, 'consentStatus'> | null | undefined): boolean {
   return player?.consentStatus === 'revoked';

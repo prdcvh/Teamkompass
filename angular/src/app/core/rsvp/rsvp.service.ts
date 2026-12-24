@@ -256,7 +256,7 @@ export class RsvpService {
 
   private async reconcilePlayer(event: TeamEvent, player: Player, response: RsvpResponse | null, startedAt: string): Promise<number> {
     const id = `${event.id}/${player.id}`;
-    // Widerrufene Einwilligung (SCRUM-248): der Absagegrund kommt nicht in die Rückmeldung, die Spieler/Eltern lesen.
+    // Widerrufene Einwilligung (SCRUM-248): der Absagegrund kommt nicht in den Kommentar der Bewertung.
     const hideReason = hidesHealthReason(player);
     const key = responseKey(hideReason && response ? { ...response, reason: '' } : response);
     const before = this.processed.get(id);

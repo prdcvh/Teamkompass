@@ -8,6 +8,7 @@ import { LineupApi } from './lineup.api';
 import { PlanningApi } from './planning.api';
 import { PlayerRecordsApi } from './player-records.api';
 import { PlayersApi } from './players.api';
+import { RatingsApi } from './ratings.api';
 import { RsvpApi } from './rsvp.api';
 
 /** Nachgebautes Firestore: merkt sich nur, unter welchem Pfad gelesen oder geschrieben wurde. */
@@ -75,6 +76,7 @@ describe('Zugriffsklassen halten das Team beim Aufruf fest', () => {
     deletePlayerRecord: () => TestBed.inject(PlayerRecordsApi).deletePlayerRecord('p1', 'absences', 'a1'),
     savePlayer: () => TestBed.inject(PlayersApi).savePlayer('p1', {}),
     deletePlayer: () => TestBed.inject(PlayersApi).deletePlayer('p1'),
+    clearNote: () => TestBed.inject(RatingsApi).clearNote('e1', 'p1', 'Urlaub'),
   };
 
   it.each(Object.keys(calls))('%s', async (name) => {

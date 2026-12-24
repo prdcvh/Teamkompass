@@ -44,7 +44,7 @@ import { AttendanceClearDialog } from './attendance-clear-dialog';
 /**
  * Bereich „Bewertung“ der Event-Seite (Figma: Bewertungsmatrix Desktop, Stepper Handy): je Spieler Anwesenheit, vier
  * Teilnoten (daraus die Gesamtnote), bei Spielen Minuten/Tore/Vorlagen, bei Trainings die tatsächlichen Minuten
- * (SCRUM-271), sichtbares Feedback und interne Notiz. Desktop (SCRUM-480): eine Tabelle ohne eigenen Scrollbereich;
+ * (SCRUM-271), Kommentar und interne Notiz. Desktop (SCRUM-480): eine Tabelle ohne eigenen Scrollbereich;
  * Kommentar und interne Notiz je Zeile aufklappbar. Die Entwürfe dazu (`RatingNotes`) gehören der Seite.
  */
 @Component({
