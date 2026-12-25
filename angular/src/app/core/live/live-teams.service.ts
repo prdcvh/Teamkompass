@@ -6,7 +6,7 @@ import { EventWriteErrors } from '../events/event-write-errors';
 import { LiveTeamsApi, type LiveTeamsCollection } from '../firebase/live-teams.api';
 import type { RawDoc, SnapshotMeta } from '../firebase/types';
 import { SyncService } from '../shell/sync.service';
-import { type LiveTeam, type LiveTeamChange, teamFromDoc, teamViews } from './live-teams';
+import { type LiveTeam, type LiveTeamChange, type LiveTeamDraft, teamFromDoc, teamViews } from './live-teams';
 
 const NO_META: SnapshotMeta = { fromCache: false, hasPendingWrites: false };
 
@@ -101,6 +101,12 @@ export class LiveTeamsService {
   remove(ids: readonly string[]): void {
     if (ids.length === 0) return;
     this.write((eventId) => this.api.deleteTeams(eventId, ids), ids.length === 1 ? 'Team konnte nicht gelöscht werden.' : 'Teams konnten nicht gelöscht werden.', null);
+  }
+
+  /** „Übernehmen“ nach dem Auslosen (SCRUM-563): ersetzt alle Teams bei allen Trainern in einem Schreibvorgang. */
+  replace(drafts: readonly LiveTeamDraft[]): void {
+    const old = this.raw().map((team) => team.id);
+    this.write((eventId) => this.api.replaceTeams(eventId, old, drafts), 'Teams konnten nicht übernommen werden.', null);
   }
 
   private write(run: (eventId: string) => Promise<void>, text: string, existing: string | null): void {

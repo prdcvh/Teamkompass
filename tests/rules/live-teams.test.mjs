@@ -151,6 +151,27 @@ test("Ein grosses Team (40 Spieler) und vier Teams auf einmal passen in das Lese
   await assertSucceeds(points.commit());
 });
 
+test("Ausgeloste Teams ersetzen die alten: loeschen, anlegen und zuordnen in einem Schreibvorgang", async () => {
+  const db = as("coachA");
+  await assertSucceeds(save(db, GREEN, { create: team({ name: "Team Gruen", color: "green", order: 3 }), assign: ["p3"] }));
+  // Schreibvorgang von LiveTeamsApi.replaceTeams.
+  const replace = (own, old, drafts) => {
+    const batch = writeBatch(own);
+    for (const id of old) batch.delete(teamRef(own, id));
+    for (const [id, create, members] of drafts) {
+      batch.set(teamRef(own, id), create);
+      for (const player of members) batch.set(linkRef(own, player), link(player, id));
+    }
+    return batch.commit();
+  };
+  const drafts = [["losTeam00001", team({ order: 4 }), ["p1", "p3"]], ["losTeam00002", team({ name: "Team Blau", color: "blue", order: 5 }), ["p2"]]];
+  await assertFails(replace(as("player"), [RED, BLUE, GREEN], drafts));
+  assert.deepEqual(await links(), { p1: RED, p3: GREEN });
+  await assertSucceeds(replace(db, [RED, BLUE, GREEN], drafts));
+  assert.deepEqual((await getDocs(collection(db, t("events/e1/liveTeams")))).docs.map((entry) => entry.id), ["losTeam00001", "losTeam00002"]);
+  assert.deepEqual(await links(), { p1: "losTeam00001", p2: "losTeam00002", p3: "losTeam00001" });
+});
+
 test("Zwei Trainer gleichzeitig: verschiedene Spieler und Felder bleiben beide, beim selben Spieler gilt der letzte", async () => {
   const [a, b] = [as("coachA"), as("coachB")];
   await Promise.all([

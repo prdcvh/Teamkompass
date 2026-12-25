@@ -1,4 +1,4 @@
-import { MAX_TEAM_NAME, TEAM_COLORS, type LiveTeam, defaultTeamName, groupByTeam, newTeamId, nextColor, pickedChanges, teamFromDoc, teamViews } from './live-teams';
+import { DRAW_COUNTS, MAX_TEAM_NAME, TEAM_COLORS, type LiveTeam, defaultTeamName, draftTeams, drawTeams, groupByTeam, newTeamId, nextColor, pickedChanges, teamFromDoc, teamViews } from './live-teams';
 
 const team = (id: string, name: string, order: number, color: LiveTeam['color'] = 'red'): LiveTeam => ({ id, name, color, order });
 const row = (id: string) => ({ id, label: id.toUpperCase(), name: id });
@@ -42,5 +42,45 @@ describe('Live-Teams (Logik, SCRUM-561)', () => {
 
   it('Kennungen passen zu den Datenbank-Regeln', () => {
     for (let i = 0; i < 50; i++) expect(newTeamId()).toMatch(/^[A-Za-z0-9]{8,40}$/);
+  });
+});
+
+describe('Teams auslosen (Logik, SCRUM-563)', () => {
+  const ids = (count: number) => Array.from({ length: count }, (_, index) => `p${index}`);
+  /** Feste Folge statt Zufall: dieselbe Saat gibt dieselbe Verteilung. */
+  const seeded = (seed: number) => () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+
+  it('verteilt jeden genau einmal, gleichmäßig auch bei ungerader Zahl', () => {
+    for (const count of DRAW_COUNTS) {
+      for (const players of [count, 7, 11, 12, 22]) {
+        const teams = drawTeams(ids(players), count, seeded(players));
+        expect(teams).toHaveLength(count);
+        expect(teams.flat().sort()).toEqual(ids(players).sort());
+        const sizes = teams.map((team) => team.length);
+        expect(Math.max(...sizes) - Math.min(...sizes)).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+
+  it('weniger Spieler als Teams: keine Teams', () => {
+    expect(drawTeams(ids(1), 2, seeded(1))).toEqual([]);
+    expect(drawTeams(ids(3), 4, seeded(1))).toEqual([]);
+    expect(drawTeams([], 2, seeded(1))).toEqual([]);
+  });
+
+  it('mischt nach dem übergebenen Zufall (Fisher-Yates), jede Reihenfolge kommt vor', () => {
+    expect(drawTeams(ids(4), 2, () => 0)).toEqual([['p1', 'p3'], ['p2', 'p0']]);
+    const orders = new Set<string>();
+    for (const a of [0, 1, 2]) for (const b of [0, 1]) {
+      const picks = [(a + 0.5) / 3, (b + 0.5) / 2];
+      orders.add(drawTeams(ids(3), 3, () => picks.shift()!).flat().join());
+    }
+    expect(orders.size).toBe(6);
+  });
+
+  it('neue Teams: Farben ab der ersten, Namen dazu, eigene Kennungen, Reihenfolge', () => {
+    const drafts = draftTeams([['a'], ['b'], ['c']], 100);
+    expect(drafts.map((draft) => `${draft.create.name}:${draft.create.color}:${draft.create.order}`)).toEqual(['Team Rot:red:100', 'Team Blau:blue:101', 'Team Gelb:yellow:102']);
+    expect(new Set(drafts.map((draft) => draft.id)).size).toBe(3);
   });
 });

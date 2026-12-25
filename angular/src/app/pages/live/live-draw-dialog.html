@@ -1,0 +1,36 @@
+<tk-dialog [open]="open()" title="Teams auslosen" (closed)="closed.emit()">
+  @if (open()) {
+    <div class="draw-count">
+      <span aria-hidden="true">Anzahl Teams</span>
+      <tk-segmented label="Anzahl Teams" [options]="counts()" [value]="count()" (valueChange)="chooseCount($event)" />
+    </div>
+    @if (changed()) {
+      <p class="draw-warning" role="alert">Ein anderer Trainer hat die Teams geändert.</p>
+    }
+    @if (stale()) {
+      <p class="draw-warning" role="alert">Die Anwesenheit hat sich geändert. Bitte neu losen.</p>
+    }
+    @if (preview().length > 0) {
+      <ul class="draw-teams" aria-label="Vorschau" aria-live="polite">
+        @for (team of preview(); track team.id) {
+          <li>
+            <span class="swatch" [attr.data-color]="team.color" aria-hidden="true"></span>
+            <div>
+              <h3>{{ team.name }} <span class="count">({{ team.members.length }})</span></h3>
+              <p class="members">{{ team.members.join(', ') }}</p>
+            </div>
+          </li>
+        }
+      </ul>
+      @if (service.teams().length > 0) {
+        <p class="draw-note">Ersetzt die jetzigen Teams bei allen Trainern. Punkte bleiben.</p>
+      }
+    } @else {
+      <p class="draw-note">Zum Auslosen braucht es mindestens 2 Spieler.</p>
+    }
+    <div class="confirm-actions">
+      <button tkButton type="button" [disabled]="!possible()" (click)="redraw()">Neu losen</button>
+      <button tkButton type="button" variant="primary" [disabled]="preview().length === 0 || stale()" (click)="apply()">{{ changed() ? 'Trotzdem übernehmen' : 'Übernehmen' }}</button>
+    </div>
+  }
+</tk-dialog>

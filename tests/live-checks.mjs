@@ -76,6 +76,7 @@ export async function checkLive({ base, browser, cleanup, openPage }) {
   }
   problems.push(...await checkSearch({ base, browser, cleanup, openPage }));
   problems.push(...await checkTeams({ base, browser, cleanup, openPage }));
+  problems.push(...await checkDraw({ base, browser, cleanup, openPage }));
   return problems;
 }
 
@@ -190,6 +191,58 @@ async function checkTeams({ base, browser, cleanup, openPage }) {
     await page.waitForSelector('li.player');
     const scores = (await page.locator('li.player .score').allTextContents()).map((text) => text.trim()).slice(0, 5).join();
     if (scores !== '1,1,0,0,0') problems.push(`${where}: Punkte ${scores} statt 1,1,0,0,0`);
+    await context.close();
+  }
+  return problems;
+}
+
+/** SCRUM-563: auslosen – Vorschau mit 4 Teams und 14 Spielern, neu losen, übernehmen; beim zweiten Mal mit Ersetzen-Hinweis. */
+async function checkDraw({ base, browser, cleanup, openPage }) {
+  const problems = [];
+  for (const [width, height, font, colorScheme] of [[390, 844, 100, 'light'], [320, 568, 100, 'dark'], [320, 568, 200, 'light'], [1280, 800, 100, 'dark']]) {
+    const where = `Auslosen ${width} × ${height}, Schrift ${font} %, ${colorScheme}`;
+    const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: width < 1000, colorScheme, reducedMotion: 'reduce' });
+    cleanup.add(`Context Live-Losen ${width}/${font}`, () => context.close());
+    const page = await openPage(context);
+    await page.goto(`${base}/events/e3/live`);
+    await page.waitForSelector('li.player', { timeout: 15_000 });
+    await page.locator('#tk-splash').waitFor({ state: 'detached' });
+    if (font !== 100) {
+      await page.evaluate((size) => { document.documentElement.style.fontSize = `${size}%`; window.dispatchEvent(new Event('resize')); }, font);
+      await page.locator('html[data-large-text]').waitFor();
+    }
+    const settle = () => page.waitForTimeout(350); // wie ein Mensch: nicht im Doppeltipp-Fenster
+    const open = async () => {
+      await page.getByRole('button', { name: 'Teams auslosen' }).click();
+      await page.locator('.draw-teams').waitFor();
+      await settle();
+    };
+    const apply = async () => {
+      await page.getByRole('button', { name: 'Übernehmen' }).click();
+      await page.locator('.draw-teams').waitFor({ state: 'detached' });
+      await settle();
+    };
+    await page.getByRole('radio', { name: 'Teams' }).click();
+    await open();
+    await page.locator('dialog[open]').getByRole('radio', { name: '4' }).click();
+    await page.getByRole('button', { name: 'Neu losen' }).click();
+    await settle();
+    const found = await page.evaluate(() => ({
+      wide: Math.max(...[document.documentElement, document.querySelector('dialog[open] .panel')].map((el) => el.scrollWidth - el.clientWidth)),
+      button: Math.min(...[...document.querySelectorAll('dialog[open] .confirm-actions button, dialog[open] tk-segmented button')].flatMap((el) => [el.offsetWidth, el.offsetHeight])),
+      sizes: [...document.querySelectorAll('.draw-teams .members')].map((el) => el.textContent.split(',').length),
+    }));
+    if (found.wide > 0) problems.push(`${where}: scrollt seitlich um ${found.wide} px`);
+    if (found.button < 44) problems.push(`${where}: Knopf nur ${found.button} px`);
+    if (found.sizes.join() !== '4,4,3,3') problems.push(`${where}: Verteilung ${found.sizes.join()}`);
+    await apply();
+    await open();
+    if (!(await page.locator('dialog[open]').textContent()).includes('Ersetzt die jetzigen Teams')) problems.push(`${where}: Hinweis aufs Ersetzen fehlt`);
+    await page.locator('dialog[open]').getByRole('radio', { name: '2' }).click();
+    await settle();
+    await apply();
+    const counts = await page.locator('li.team .count').allTextContents();
+    if (counts.join() !== '7 Spieler,7 Spieler') problems.push(`${where}: nach dem Ersetzen ${counts.join()}`);
     await context.close();
   }
   return problems;
