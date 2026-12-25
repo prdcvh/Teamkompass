@@ -9,7 +9,7 @@ import { ExtraSessionsCard } from './extra-sessions-card';
 
 /**
  * Einheiten außerhalb des Teams (SCRUM-274): Eintragen, Korrigieren, Löschen, Doppelerfassungen, Einwilligung und die
- * Übernahme aus dem eigenen anderen Team. Rechte je Rolle prüfen zusätzlich die Regeln (tests/rules/extra-sessions.test.mjs).
+ * Übernahme aus dem eigenen anderen Team. Kurzansicht, Hilfe und die erst beim Öffnen suchende Übernahme (SCRUM-555). Rechte je Rolle prüfen zusätzlich die Regeln (tests/rules/extra-sessions.test.mjs).
  */
 describe('ExtraSessionsCard', () => {
   const text = (element: Element | null | undefined) => element?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
@@ -73,8 +73,12 @@ describe('ExtraSessionsCard', () => {
     const [saved] = [...firebase.extraSessions.docs.get('p1')!.values()];
     expect(saved).toMatchObject({ playerId: 'p1', date: '2026-12-14', kind: 'match', minutes: 60, exertion: 8, setting: 'selection', by: 'trainer', byUid: 'coach', originTeamId: null });
     expect(Object.keys(saved)).not.toContain('note');
-    expect(text(root.querySelector('.xs-list li'))).toContain('60 Min. × Anstrengung 8 = 480');
+    expect(text(root.querySelector('.xs-list li'))).toContain('60 Min. · sehr anstrengend (8/10)');
     expect(text(root.querySelector('.xs-list li'))).toContain('eingetragen von: Trainerteam');
+    // Die Rechnung steht zugeklappt darunter.
+    expect(root.querySelector('.xs-list li')!.textContent).not.toContain('×');
+    expect(root.querySelector<HTMLElement>('[data-testid="xs-calc"] .panel')!.hidden).toBe(true);
+    expect(text(root.querySelector('[data-testid="xs-calc"]'))).toContain('60 Min. × Anstrengung 8 = 480');
   });
 
   it('prüft die Eingabe: ohne Minuten oder in der Zukunft wird nichts gespeichert', async () => {
@@ -95,7 +99,8 @@ describe('ExtraSessionsCard', () => {
     button('Korrigieren').click();
     await settle(() => expect(root.querySelector('[data-testid="xs-form"]')).not.toBeNull());
     fill(root, { minutes: '90' });
-    await settle(() => expect(text(root.querySelector('.xs-list li'))).toContain('90 Min. × Anstrengung 8 = 720'));
+    await settle(() => expect(text(root.querySelector('[data-testid="xs-calc"]'))).toContain('90 Min. × Anstrengung 8 = 720'));
+    expect(text(root.querySelector('.xs-list li'))).toContain('90 Min.');
     expect(firebase.extraSessions.calls).toContain('update:p1:a1');
     button('Löschen').click();
     await settle(() => expect(text(button('Wirklich'))).toBe('Wirklich löschen?'));
@@ -139,6 +144,7 @@ describe('ExtraSessionsCard', () => {
     expect(text(root)).toContain('Die Einwilligung ist widerrufen');
     expect(root.querySelector('.xs-list')).toBeNull();
     expect(root.querySelector('[data-testid="xs-add"]')).toBeNull();
+    expect(root.querySelector('[data-testid="xs-import"]')).toBeNull();
     root.querySelector<HTMLButtonElement>('[data-testid="xs-remove-all"]')!.click();
     await settle(() => expect(text(root.querySelector('[data-testid="xs-remove-all"]'))).toContain('Wirklich alle 1'));
     root.querySelector<HTMLButtonElement>('[data-testid="xs-remove-all"]')!.click();
@@ -153,37 +159,188 @@ describe('ExtraSessionsCard', () => {
     expect(root.querySelector('[data-testid="xs-add"]')).toBeNull();
   });
 
+  it('Spieler ohne Einwilligung bzw. mit widerrufener: weder Eintragen noch Übernahme', async () => {
+    for (const [consentStatus, hint] of [['pending', 'xs-locked'], ['revoked', 'xs-revoked']] as const) {
+      TestBed.resetTestingModule();
+      const { firebase, root, settle } = await render('player', { player: { consentStatus }, mutate: secondTeam });
+      TestBed.inject(CurrentTeam).id.set('FREMD');
+      await settle(() => expect(root.querySelector(`[data-testid="${hint}"]`)).not.toBeNull());
+      expect(root.querySelector('[data-testid="xs-add"]')).toBeNull();
+      expect(root.querySelector('[data-testid="xs-import"]')).toBeNull();
+      expect(otherReads(firebase)).toEqual([]);
+    }
+  });
+
   it('Nicht lesbar: sagt, dass nur die Termine dieses Teams zählen', async () => {
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const { root, settle } = await render('trainer', { mutate: (f) => f.extraSessions.watchErrors.set('p1', { code: 'permission-denied' }) });
     await settle(() => expect(text(root.querySelector('[data-testid="xs-failed"]'))).toContain('nur die Termine dieses Teams'));
+    // Ein Ladefehler sieht nie wie „nichts eingetragen“ aus.
+    expect(root.querySelector('tk-section-head .status')).toBeNull();
+    expect(root.querySelector('[data-testid="xs-add"]')).toBeNull();
   });
 
-  it('Spieler übernimmt eine Einheit aus seinem anderen TeamKompass-Team – einmal, mit Ursprung', async () => {
+  it('nach einem Ladefehler lädt „Erneut versuchen“ die Einträge', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const { firebase, root, settle } = await render('player', {
       mutate: (f) => {
-        f.teams.memberships.set('u1', [
-          { teamId: 'U14', role: 'player', playerId: 'p1', expiresAt: null },
-          { teamId: 'U19', role: 'player', playerId: 'q1', expiresAt: null },
-          { teamId: 'ALT', role: 'player', playerId: 'q2', expiresAt: new Date('2026-01-01') },
-        ]);
-        f.extraSessions.otherTeams.set('U19', {
-          events: [{ id: 'g1', data: { type: 'Spiel', title: 'Spiel', date: '2026-12-14', exertion: 6, matchDuration: 80 } }],
-          values: new Map([['g1', { attendance: 'present', minutes: 60 }]]),
-          selfReports: new Map([['g1', { exertion: 8, date: '2026-12-14' }]]),
-        });
+        f.extraSessions.watchErrors.set('p1', { code: 'unavailable' });
+        f.extraSessions.set('p1', 'a1', stored({ by: 'player', byUid: 'u1' }));
       },
     });
-    expect(root.querySelector('[data-testid="xs-import"]')).not.toBeNull();
-    root.querySelector<HTMLButtonElement>('[data-testid="xs-import"] button')!.click();
+    await settle(() => expect(root.querySelector('[data-testid="xs-retry"]')).not.toBeNull());
+    firebase.extraSessions.watchErrors.delete('p1');
+    root.querySelector<HTMLButtonElement>('[data-testid="xs-retry"]')!.click();
+    await settle(() => expect(root.querySelectorAll('.xs-list li')).toHaveLength(1));
+    expect(root.querySelector('[data-testid="xs-failed"]')).toBeNull();
+  });
+
+  /** Zweites Team U19 (mit einem Spiel vorgestern) und ein abgelaufener Zugang, der nie gelesen wird. */
+  const secondTeam = (f: FakeFirebase) => {
+    f.teams.memberships.set('u1', [
+      { teamId: 'U14', role: 'player', playerId: 'p1', expiresAt: null },
+      { teamId: 'U19', role: 'player', playerId: 'q1', expiresAt: null },
+      { teamId: 'ALT', role: 'player', playerId: 'q2', expiresAt: new Date('2026-01-01') },
+    ]);
+    f.extraSessions.otherTeams.set('U19', {
+      events: [{ id: 'g1', data: { type: 'Spiel', title: 'Spiel', date: '2026-12-14', exertion: 6, matchDuration: 80 } }],
+      values: new Map([['g1', { attendance: 'present', minutes: 60 }]]),
+      selfReports: new Map([['g1', { exertion: 8, date: '2026-12-14' }]]),
+    });
+  };
+  const toggle = (root: HTMLElement) => root.querySelector<HTMLButtonElement>('[data-testid="xs-import"] > .toggle')!;
+  const otherReads = (firebase: FakeFirebase) => firebase.extraSessions.calls.filter((call) => call.startsWith('other:'));
+
+  it('Kurzansicht: Status, Hauptaktion, zugeklappte Übernahme ohne Erklärabsatz und ohne Lesezugriff auf andere Teams', async () => {
+    const { firebase, root, settle } = await render('player', { mutate: secondTeam });
+    await settle(() => expect(root.querySelector('[data-testid="xs-add"]')).not.toBeNull());
+    expect(text(root.querySelector('tk-section-head .status'))).toBe('Noch keine Einheit eingetragen');
+    expect(root.querySelector('[data-testid="xs-add"]')!.getAttribute('data-variant')).toBe('primary');
+    // Erst die Hauptaktion, dann die Nebenaktion.
+    expect(root.querySelector('[data-testid="xs-add"]')!.compareDocumentPosition(toggle(root)) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(text(toggle(root))).toBe('Aus anderem Team übernehmen');
+    expect(toggle(root).getAttribute('aria-expanded')).toBe('false');
+    // Außerhalb des Hilfedialogs steht nichts zu zweitem Team, Übernahmefeldern oder Formel.
+    const visible = root.cloneNode(true) as HTMLElement;
+    visible.querySelectorAll('tk-dialog').forEach((dialog) => dialog.remove());
+    expect(text(visible)).not.toMatch(/zweiten Team|Übernommen werden|Anstrengung|Belastung =/);
+    expect(otherReads(firebase)).toEqual([]);
+    expect(firebase.teams.calls.filter((call) => call.startsWith('memberships:'))).toEqual([]);
+  });
+
+  it('Hilfe: „?“ erklärt Einheiten, Formel und die Übernahme', async () => {
+    const { root, settle } = await render('player');
+    await settle(() => expect(root.querySelector('[data-testid="xs-add"]')).not.toBeNull());
+    const help = root.querySelector<HTMLButtonElement>('[data-testid="xs-info"] > .trigger')!;
+    expect(help.getAttribute('aria-label')).toContain('Einheiten außerhalb des Teams');
+    help.click();
+    await settle(() => expect(help.getAttribute('aria-expanded')).toBe('true'));
+    const body = text(root.querySelector('[data-testid="xs-info"] .body'));
+    expect(body).toContain('Belastung = echte Minuten × Anstrengung');
+    expect(body).toContain('Geht nur, wenn du mit diesem Zugang auch in einem zweiten Team');
+    expect(body).toContain('keine Noten, keine Notizen');
+  });
+
+  it('Spieler übernimmt eine Einheit aus seinem anderen TeamKompass-Team – erst beim Öffnen gesucht, einmal, mit Ursprung', async () => {
+    const { firebase, root, settle } = await render('player', { mutate: secondTeam });
+    await settle(() => expect(root.querySelector('[data-testid="xs-import"]')).not.toBeNull());
+    expect(otherReads(firebase)).toEqual([]);
+    toggle(root).click();
     await settle(() => expect(root.querySelectorAll('.xs-candidates li')).toHaveLength(1));
-    expect(firebase.extraSessions.calls).toContain('other:U19:q1:2026-12-03');
-    expect(firebase.extraSessions.calls.some((call) => call.startsWith('other:ALT'))).toBe(false);
+    expect(toggle(root).getAttribute('aria-expanded')).toBe('true');
+    expect(otherReads(firebase)).toEqual(['other:U19:q1:2026-12-03']);
+    // Vor dem Übernehmen sichtbar, was übernommen wird.
+    expect(text(root.querySelector('[data-testid="xs-takes"]'))).toBe('Übernommen werden nur Datum, Art, Minuten und Anstrengung – keine Noten, keine Notizen.');
     expect(text(root.querySelector('.xs-candidates li'))).toContain('60 Min. · Anstrengung 8 (eigene Angabe) = 480');
     root.querySelector<HTMLButtonElement>('.xs-candidates button')!.click();
     await settle(() => expect(text(root.querySelector('.xs-candidates li'))).toContain('übernommen'));
     expect(firebase.extraSessions.docs.get('p1')!.get('U19__g1')).toMatchObject({ originTeamId: 'U19', originEventId: 'g1', setting: 'second-team', minutes: 60, exertion: 8, by: 'player' });
     expect(text(root.querySelector('.xs-list li'))).toContain('übernommen aus dem anderen TeamKompass-Team');
+    // Zuklappen und wieder öffnen liest nicht noch einmal.
+    toggle(root).click();
+    await settle(() => expect(root.querySelector('.xs-candidates')).toBeNull());
+    toggle(root).click();
+    await settle(() => expect(root.querySelector('.xs-candidates')).not.toBeNull());
+    expect(otherReads(firebase)).toHaveLength(1);
+  });
+
+  it('Suche ohne Treffer: Zeitraum, manueller Eintrag, keine Aussage über ein zweites Team; Eltern-Ansprache', async () => {
+    const { root, settle } = await render('parent', {
+      mutate: (f) => {
+        f.teams.memberships.set('u1', [{ teamId: 'U14', role: 'parent', playerId: 'p1', expiresAt: null }]);
+      },
+    });
+    await settle(() => expect(root.querySelector('[data-testid="xs-import"]')).not.toBeNull());
+    toggle(root).click();
+    await settle(() => expect(text(root.querySelector('[data-testid="xs-none"]'))).toBe('Keine passenden Termine gefunden (letzte 14 Tage).'));
+    expect(text(root.querySelector('[data-testid="xs-import"]'))).toContain('wenn dein Kind mit diesem Zugang');
+    root.querySelector<HTMLButtonElement>('[data-testid="xs-add-manual"]')!.click();
+    await settle(() => expect(root.querySelector('[data-testid="xs-form"]')).not.toBeNull());
+    expect(text(root.querySelector('[data-testid="xs-form"]'))).toContain('Freiwillig. Das Trainerteam sieht den Eintrag');
+  });
+
+  it('Fehler beim Suchen und Übernehmen: benannt, nicht als „keine Termine“, mit nächstem Schritt', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { firebase, root, settle } = await render('player', { mutate: secondTeam });
+    await settle(() => expect(root.querySelector('[data-testid="xs-import"]')).not.toBeNull());
+    const read = vi.spyOn(firebase.extraSessions, 'readOtherTeam').mockRejectedValueOnce({ code: 'unavailable' });
+    toggle(root).click();
+    await settle(() => expect(text(root.querySelector('[data-testid="xs-import"] [role="alert"]'))).toContain('konnten nicht geladen werden'));
+    expect(root.querySelector('[data-testid="xs-none"]')).toBeNull();
+    root.querySelector<HTMLButtonElement>('[data-testid="xs-search-again"]')!.click();
+    await settle(() => expect(root.querySelectorAll('.xs-candidates li')).toHaveLength(1));
+    expect(read).toHaveBeenCalledTimes(2);
+    firebase.extraSessions.saveError = { code: 'unavailable' };
+    root.querySelector<HTMLButtonElement>('.xs-candidates button')!.click();
+    await settle(() => expect(text(root.querySelector('[data-testid="xs-take-error"]'))).toContain('Übernehmen hat nicht geklappt'));
+    expect(text(root.querySelector('.xs-candidates button'))).toBe('Übernehmen');
+  });
+
+  it('Suchen und Speichern laufen: Rückmeldung an der Aktion, kein zweites Auslösen', async () => {
+    const { firebase, root, settle, service } = await render('player', { mutate: secondTeam });
+    await settle(() => expect(root.querySelector('[data-testid="xs-import"]')).not.toBeNull());
+    let finish!: () => void;
+    const original = firebase.extraSessions.readOtherTeam.bind(firebase.extraSessions);
+    const read = vi.spyOn(firebase.extraSessions, 'readOtherTeam').mockImplementation(async (...args) => {
+      await new Promise<void>((done) => (finish = done));
+      return original(...args);
+    });
+    toggle(root).click();
+    await settle(() => expect(text(root.querySelector('[data-testid="xs-import"]'))).toContain('Termine werden gesucht'));
+    toggle(root).click();
+    await settle(() => expect(toggle(root).getAttribute('aria-expanded')).toBe('false'));
+    toggle(root).click();
+    await settle(() => expect(read).toHaveBeenCalledTimes(1));
+    finish();
+    await settle(() => expect(root.querySelector('.xs-candidates')).not.toBeNull());
+
+    const save = vi.spyOn(service, 'importCandidate');
+    let store!: () => void;
+    const create = firebase.extraSessions.createExtraSession.bind(firebase.extraSessions);
+    vi.spyOn(firebase.extraSessions, 'createExtraSession').mockImplementation(async (...args) => {
+      await new Promise<void>((done) => (store = done));
+      return create(...args);
+    });
+    const take = root.querySelector<HTMLButtonElement>('.xs-candidates button')!;
+    take.click();
+    await settle(() => expect(text(take)).toBe('Wird übernommen …'));
+    take.click();
+    expect(save).toHaveBeenCalledTimes(1);
+    store();
+    await settle(() => expect(text(root.querySelector('.xs-candidates li'))).toContain('übernommen'));
+  });
+
+  it('Löschen schlägt fehl: der Eintrag bleibt und der Fehler steht in der Karte', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { firebase, root, settle } = await render('trainer', { mutate: (f) => f.extraSessions.set('p1', 'a1', stored()) });
+    await settle(() => expect(root.querySelectorAll('.xs-list li')).toHaveLength(1));
+    firebase.extraSessions.saveError = { code: 'unavailable' };
+    const remove = () => root.querySelectorAll<HTMLButtonElement>('.xs-list button')[1];
+    remove().click();
+    await settle(() => expect(text(remove())).toBe('Wirklich löschen?'));
+    remove().click();
+    await settle(() => expect(text(root.querySelector('[data-testid="xs-remove-error"]'))).toContain('Löschen hat nicht geklappt'));
+    expect(root.querySelectorAll('.xs-list li')).toHaveLength(1);
   });
 
   it('Trainer bekommt keine Übernahme aus anderen Teams angeboten', async () => {

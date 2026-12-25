@@ -103,6 +103,14 @@ export class ExtraSessionsService {
       .catch(onError);
   }
 
+  /** Nach einem Ladefehler dieselben Einheiten noch einmal abonnieren (SCRUM-555). */
+  retry(): void {
+    const playerId = this.playerId();
+    if (!playerId) return;
+    this.stop();
+    this.start(playerId);
+  }
+
   stop(): void {
     this.generation += 1;
     this.unsubscribe?.();
