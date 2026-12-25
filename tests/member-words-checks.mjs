@@ -55,6 +55,13 @@ export async function checkMemberWords({ base, open }) {
       const page = await open(width, text, via);
       await page.goto(`${base}/ansicht?as=player`);
       await page.waitForSelector('#tk-splash', { state: 'detached' });
+      // Reserve: Auf anderen Geräten läuft dieselbe Schrift ein paar Pixel breiter (in der CI „Verfügbarkeit“, 1 px Luft).
+      await page.evaluate(() => {
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync('app-member-view :is(h1, h2, h3, h4, summary, button, a, tk-chip) { letter-spacing: 0.01em !important; }');
+        document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+        return document.fonts.ready;
+      });
       const where = `${width} px, ${text} % (${via})`;
       const measure = async (state) => failures.push(...(await page.evaluate(splitWords)).map((problem) => `${where}${state}: ${problem}`));
       const items = page.locator('tk-rsvp-panel article');

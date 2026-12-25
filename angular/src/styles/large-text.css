@@ -426,6 +426,16 @@ html[data-large-text] app-member-view .page .sr-week {
 }
 
 /* Schmaler Rand, damit lange Wörter in Überschrift und Antwort ganz bleiben. */
-html[data-large-text] app-member-view .page :is(.group > .fold, .answer, .next) {
+html[data-large-text] app-member-view .page :is(.answer, .next) {
   padding-inline: var(--tk-space-2);
+}
+
+/* Reserve für lange Überschriften: „Verfügbarkeit“ passt bei 320 px und 200 % sonst nur auf den Pixel genau und wird je
+   nach Schriftdarstellung des Geräts zerhackt. „Situationsrätsel“ steht ohne Karte und darf dafür in den Seitenrand. */
+html[data-large-text] app-member-view .page :is(.group > .fold, .columns > tk-card, tk-section-head[data-kind][data-framed]) {
+  padding-inline: var(--tk-space-1);
+}
+
+html[data-large-text] app-member-view .page tk-puzzle-panel h2.title {
+  margin-inline: calc(var(--tk-space-1) * -1);
 }
