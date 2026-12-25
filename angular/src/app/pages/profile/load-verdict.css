@@ -13,15 +13,39 @@
   margin: 0;
 }
 
-/* Die Stufe steht ausgeschrieben da; bei großer Schrift bricht sie um, statt aus der Karte zu laufen. */
-tk-load-verdict > .level > tk-chip {
+/* Die Stufe steht ausgeschrieben da; bei großer Schrift bricht sie zwischen den Wörtern um, statt aus der Karte zu laufen. */
+tk-load-verdict > .level {
+  max-width: 100%;
+  margin: 0;
   font-size: var(--tk-text-md);
-  white-space: normal;
+  font-weight: 600;
 }
 
-tk-load-verdict > .level > tk-chip[data-status='insufficient'] {
-  background: transparent;
+tk-load-verdict > .level > [data-tone] {
+  display: inline-block;
+  max-width: 100%;
+  padding: var(--tk-space-1) var(--tk-space-3);
+  border: 1px solid transparent;
+  border-radius: calc(var(--tk-space-3) + 0.6em);
+}
+
+tk-load-verdict > .level > [data-tone='neutral'] {
   border: 1px dashed currentColor;
+}
+
+tk-load-verdict > .level > [data-tone='green'] {
+  color: var(--tk-green);
+  background: var(--tk-soft-green);
+}
+
+tk-load-verdict > .level > [data-tone='blue'] {
+  color: var(--tk-blue);
+  background: var(--tk-soft-blue);
+}
+
+tk-load-verdict > .level > [data-tone='amber'] {
+  color: var(--tk-amber);
+  background: var(--tk-soft-amber);
 }
 
 :is(tk-load-verdict, tk-load-pending) > .reason {

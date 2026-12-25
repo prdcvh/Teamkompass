@@ -1,9 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import type { LoadGuidance } from '../../core/analysis/load-guidance';
 import type { LoadStatusKey } from '../../core/analysis/load-status';
-import { Chip, type Tone } from '../../ui/chip/chip';
+import type { Tone } from '../../ui/chip/chip';
 
-/** „Noch nicht beurteilbar“ bleibt neutral, nie grün: Fehlende Angaben sind keine Entwarnung. */
+/**
+ * Farben wie `<tk-chip>`. Die Stufe ist aber eine Überschrift und kein kurzes Schild: Bei großer Schrift muss sie
+ * zwischen den Wörtern umbrechen dürfen, Schilder bleiben in der Spieleransicht einzeilig (SCRUM-560).
+ * „Noch nicht beurteilbar“ bleibt neutral, nie grün: Fehlende Angaben sind keine Entwarnung.
+ */
 const TONES: Readonly<Record<LoadStatusKey, Tone>> = { continue: 'green', watch: 'blue', review: 'amber', insufficient: 'neutral' };
 
 /**
@@ -13,10 +17,9 @@ const TONES: Readonly<Record<LoadStatusKey, Tone>> = { continue: 'green', watch:
  */
 @Component({
   selector: 'tk-load-verdict',
-  imports: [Chip],
   template: `
     @let g = guidance();
-    <p class="level"><span class="tk-sr-only">Einordnung: </span><tk-chip [tone]="tone()" [attr.data-status]="g.status" data-testid="load-level">{{ g.level }}</tk-chip></p>
+    <h3 class="level"><span class="tk-sr-only">Einordnung: </span><span [attr.data-tone]="tone()" [attr.data-status]="g.status" data-testid="load-level">{{ g.level }}</span></h3>
     <p class="reason" data-test="load-reason">{{ g.reason.text }}</p>
     @if (!stepAsButton()) {
       <p data-test="load-step"><b>Jetzt:</b> {{ g.reason.step }}</p>
