@@ -6,6 +6,7 @@ import { SessionService } from '../../core/auth/session.service';
 import { LayoutService } from '../../core/shell/layout.service';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
 import { MemberView } from './member-view';
+import { ANY_ROUTE, openTab } from './testing/member-tabs';
 
 /** SCRUM-557: kurze Statuszeile je Zustand der Freigabe, Erklärung hinter dem Info-Knopf. */
 describe('MemberView: Statuszeile zur Freigabe', () => {
@@ -22,13 +23,14 @@ describe('MemberView: Statuszeile zur Freigabe', () => {
     firebase.ratings.ratings.set('e1', new Map([['p1', { playerId: 'p1', attendance: 'present', effort: 2, technique: 2, tactics: 2, comprehension: 2 }]]));
     options.mutate?.(firebase);
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), ...provideFakeFirebase(firebase), { provide: LayoutService, useValue: { isMobile: signal(false) } }],
+      providers: [provideRouter(ANY_ROUTE), ...provideFakeFirebase(firebase), { provide: LayoutService, useValue: { isMobile: signal(false) } }],
     });
     const session = TestBed.inject(SessionService);
     session.role.set(role);
     session.playerId.set('p1');
     const fixture = TestBed.createComponent(MemberView);
     await fixture.whenStable();
+    await openTab('/ansicht/ich');
     return fixture;
   }
 

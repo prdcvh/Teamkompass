@@ -8,6 +8,7 @@ import { CurrentTeam } from '../../core/team/current-team.service';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
 import { RatingScaleCard } from '../settings/rating-scale-card';
 import { MemberView } from '../member-view/member-view';
+import { ANY_ROUTE, openAllTabs } from '../member-view/testing/member-tabs';
 import { EventRating } from './event-rating';
 
 /** Bewertungsskala im Formular, in den Einstellungen und in der Spieleransicht (SCRUM-188). */
@@ -29,10 +30,10 @@ describe('Bewertungsskala (SCRUM-188)', () => {
     firebase.ratings.ratings.set('e0', new Map([['p1', { attendance: 'present', effort: 2, technique: 2, tactics: 2, comprehension: 2, grade: 2, playerId: 'p1' }]]));
     TestBed.configureTestingModule({
       providers: [
-        provideRouter([]),
+        provideRouter(ANY_ROUTE),
         ...provideFakeFirebase(firebase),
         { provide: LayoutService, useValue: { isMobile } },
-        { provide: ActivatedRoute, useValue: { paramMap: new BehaviorSubject(convertToParamMap({ id: 'e1' })) } },
+        { provide: ActivatedRoute, useValue: { paramMap: new BehaviorSubject(convertToParamMap({ id: 'e1' })), fragment: new BehaviorSubject(null) } },
       ],
     });
     if (options.label) TestBed.inject(CurrentTeam).label.set(options.label);
@@ -119,6 +120,8 @@ describe('Bewertungsskala (SCRUM-188)', () => {
     // Noten sieht der Spieler erst nach der Veröffentlichung (SCRUM-115).
     firebase.gradeReleases.releases.set('p1', { playerId: 'p1', publishedUntil: new Date(), expiresAt: null, createdBy: 'coach' });
     const fixture = TestBed.createComponent(MemberView);
+    // Profil unter „Ich“, vergangene Termine unter „Termine“ (SCRUM-328).
+    await openAllTabs();
     await vi.waitFor(() => {
       fixture.detectChanges();
       expect(text(root(fixture).querySelector('.header .grade'))).toBe('Ø Stufekann es');

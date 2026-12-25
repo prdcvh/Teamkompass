@@ -110,7 +110,10 @@ app-member-view .page > [hidden] {
 app-member-view .page > .tab:not(:has(> :not(:empty))) {
   display: none;
 }
-app-member-view :is(tk-member-card, tk-member-past-events, tk-member-hints, tk-member-access:not([hidden])) {
+app-member-view tk-member-card,
+app-member-view tk-member-past-events,
+app-member-view tk-member-hints,
+app-member-view tk-member-access:not([hidden]) {
   display: block;
 }
 app-member-view tk-member-hints .later {

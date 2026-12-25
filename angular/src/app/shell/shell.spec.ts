@@ -151,11 +151,42 @@ describe('Shell (in der App)', () => {
     expect(root.querySelector('app-more a.tk-row')).not.toBeNull();
   });
 
-  it.each<Role>(['player', 'parent', 'physio', 'scout'])('zeigt %s keine Navigation', async (role) => {
+  it.each<Role>(['physio', 'scout'])('zeigt %s keine Navigation', async (role) => {
     const root = el(await render(role));
     expect(root.querySelector('tk-sidebar')).toBeNull();
     expect(root.querySelector('tk-tab-bar')).toBeNull();
     expect((root.querySelector('.shell') as HTMLElement).dataset['variant']).toBe('focused');
+  });
+
+  it.each<Role>(['player', 'parent'])('%s: dieselbe Leiste mit den fünf eigenen Bereichen, ohne einen Weg in Trainer-Seiten (SCRUM-328)', async (role) => {
+    const paths = ['/ansicht', '/ansicht/termine', '/ansicht/wissen', '/ansicht/rangliste', '/ansicht/ich'];
+    const hrefs = (root: HTMLElement, selector: string) => [...root.querySelectorAll(selector)].map((a) => a.getAttribute('href'));
+    const fixture = await render(role);
+    const root = el(fixture);
+    // Am Computer nur die fünf Bereiche: keine Suche, keine Gruppen, keine Einstellungen.
+    expect(root.querySelector('tk-tab-bar')).toBeNull();
+    expect(texts(root, 'tk-sidebar a')).toEqual(['Heute', 'Termine', 'Wissen', 'Rangliste', 'Ich']);
+    expect(hrefs(root, 'tk-sidebar a')).toEqual(paths);
+    expect(root.querySelector('tk-sidebar .group')).toBeNull();
+
+    isMobile.set(true);
+    await fixture.whenStable();
+    expect(root.querySelector('tk-sidebar')).toBeNull();
+    expect(texts(root, 'tk-tab-bar a')).toEqual(['Heute', 'Termine', 'Wissen', 'Rangliste', 'Ich']);
+    expect(hrefs(root, 'tk-tab-bar a')).toEqual(paths);
+    expect(texts(root, 'tk-tab-bar a.active')).toEqual(['Heute']);
+
+    // Tab-Wechsel: neue Adresse, neuer aktiver Tab, dieselbe Ansicht bleibt stehen.
+    const view = root.querySelector('app-member-view');
+    expect(view).not.toBeNull();
+    (root.querySelector('tk-tab-bar a[href="/ansicht/rangliste"]') as HTMLAnchorElement).click();
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(texts(root, 'tk-tab-bar a.active')).toEqual(['Rangliste']);
+    });
+    expect(TestBed.inject(Router).url).toBe('/ansicht/rangliste');
+    expect(root.querySelector('app-member-view')).toBe(view);
+    expect(root.querySelector('h1')?.textContent?.trim()).toBe('Rangliste');
   });
 });
 

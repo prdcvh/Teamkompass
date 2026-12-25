@@ -1,0 +1,102 @@
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { isMember } from '../../core/auth/role';
+import { SessionService } from '../../core/auth/session.service';
+import { LayoutService } from '../../core/shell/layout.service';
+import { MEMBER_TABS } from '../../core/shell/navigation';
+import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
+import { MemberView } from './member-view';
+import before from './testing/contents-before.json';
+import { collectContents } from './testing/member-contents';
+import { NOW, SCENARIOS, type MemberScenario, type ScenarioName, seedScenario } from './testing/member-scenarios';
+import { ANY_ROUTE, openTab } from './testing/member-tabs';
+
+/** Darf wegfallen: Überschriften und Einleitung der alten langen Seite, und was sonst in zwei Tabs stünde. */
+const GONE: Readonly<Record<string, string>> = {
+  'Diese Woche': 'Bereich der langen Seite, jetzt ein Tab',
+  Entwicklung: 'Bereich der langen Seite, jetzt ein Tab',
+  'Meine Entwicklung': 'Bereich der langen Seite, jetzt ein Tab',
+  Mitmachen: 'Bereich der langen Seite, jetzt ein Tab',
+  Rückblick: 'Bereich der langen Seite, jetzt ein Tab',
+  'aria-label: Bereiche der Seite': 'Sprungleiste entfällt',
+  Übersicht: 'heißt jetzt „Kennzahlen“',
+  'aria-label: Übersicht': 'heißt jetzt „Kennzahlen“',
+  'Bewertete Events': 'heißt jetzt „Bewertete Termine“',
+  'Deine Einsätze, deine freigegebenen Bewertungen, dein Förderplan und deine Entwicklung.': 'Einleitung der langen Seite',
+  'Profil, Einsätze, freigegebene Bewertungen und Förderplan.': 'Einleitung der langen Seite',
+  Lernpfade: 'Kurzfassung; der ganze Lernpfad steht unter „Wissen“',
+  '1/3': 'Kurzfassung; unter „Wissen“ „1 von 3 Stufen bestätigt“',
+  'Bestätigt:': 'Kurzfassung; unter „Wissen“ je Stufe mit Datum',
+  'Stufe 1 Grundstellung (08.12.2026)': 'Kurzfassung; unter „Wissen“ je Stufe mit Datum',
+  'Nächster Schritt: Stufe 2 – Flache Bälle': 'Kurzfassung; unter „Wissen“ ausführlich',
+};
+/** Darf dazukommen: Überschriften und Wege, keine Angabe über jemanden. */
+const NEW: readonly string[] = [
+  'Hallo Jonas!', 'Hallo!', 'Termine', 'Wissen', 'Rangliste', 'MVP der Woche', 'MVP des Monats', 'Nächster Termin', 'Kennzahlen',
+  'Bewertete Termine', 'Zugang', 'Alle Stufen', 'freiwillig', 'href: /ansicht/ich#zugang',
+];
+/** Steht in den Beispieldaten, geht aber weder Spieler noch Eltern etwas an. */
+const SECRET = ['GEHEIM', 'Fremder Fritz', 'Nur für Fritz', 'Bänderriss', 'Interne Planung'];
+
+/**
+ * Wer was sieht, bleibt gleich (SCRUM-328): `contents-before.json` hält fest, was die lange Seite vor dem Umbau je Rolle,
+ * Freigabe und Einwilligung zeigte und aus der Datenbank las. Verglichen wird mit allem, was die fünf Tabs zusammen zeigen.
+ */
+describe('Spieleransicht: sichtbare Inhalte vorher und nachher', () => {
+  beforeEach(() => vi.useFakeTimers({ toFake: ['Date'], now: NOW }));
+  afterEach(() => vi.useRealTimers());
+
+  async function collect(scenario: MemberScenario) {
+    const firebase = new FakeFirebase();
+    seedScenario(firebase, scenario);
+    TestBed.configureTestingModule({ providers: [provideRouter(ANY_ROUTE), ...provideFakeFirebase(firebase), { provide: LayoutService, useValue: { isMobile: signal(true) } }] });
+    const session = TestBed.inject(SessionService);
+    session.role.set(scenario.role);
+    session.uid.set('uid-1');
+    session.email.set(scenario.email ?? null);
+    session.playerId.set(isMember(scenario.role) && !scenario.unlinked ? 'p1' : null);
+    firebase.calls.length = 0;
+    const fixture = TestBed.createComponent(MemberView);
+    const settle = async () => {
+      for (let i = 0; i < 15; i++) {
+        await new Promise((done) => setTimeout(done, 4));
+        TestBed.tick();
+        fixture.detectChanges();
+        await fixture.whenStable();
+      }
+    };
+    const contents = new Set<string>();
+    for (const { path } of isMember(scenario.role) ? MEMBER_TABS : [{ path: '/ansicht' as const }]) {
+      await openTab(path);
+      for (const text of await collectContents(fixture.nativeElement as HTMLElement, settle)) contents.add(text);
+    }
+    return { contents, reads: new Set(firebase.calls) };
+  }
+  const recorded = (list: Readonly<Record<string, string>>, name: ScenarioName) => {
+    const index = before.scenarios.indexOf(name);
+    return Object.keys(list).filter((entry) => list[entry][index] === 'x');
+  };
+
+  it('die Aufzeichnung deckt genau die geprüften Fälle ab', () => {
+    expect(before.scenarios).toEqual(Object.keys(SCENARIOS));
+  });
+
+  it.each(Object.keys(SCENARIOS) as ScenarioName[])('%s', async (name) => {
+    const scenario: MemberScenario = SCENARIOS[name];
+    const was = new Set(recorded(before.contents, name));
+    const { contents, reads } = await collect(scenario);
+    const missing = [...was].filter((text) => !contents.has(text));
+    const added = [...contents].filter((text) => !was.has(text));
+    if (isMember(scenario.role)) {
+      expect(missing.filter((text) => !(text in GONE)), 'fehlt nach dem Umbau').toEqual([]);
+      expect(added.filter((text) => !NEW.includes(text)), 'war vorher nicht zu sehen').toEqual([]);
+      for (const secret of SECRET) expect([...contents].filter((text) => text.includes(secret))).toEqual([]);
+    } else {
+      // Medizin und Scout: Wort für Wort dieselbe Seite.
+      expect({ missing, added }).toEqual({ missing: [], added: [] });
+    }
+    // Dieselben Daten werden gelesen, kein Dokument mehr und keins weniger.
+    expect([...reads].sort()).toEqual(recorded(before.reads, name).sort());
+  });
+});
