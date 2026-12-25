@@ -442,3 +442,20 @@ html[data-large-text] app-member-view .page :is(.group > .fold, .columns > tk-ca
 html[data-large-text] app-member-view .page tk-puzzle-panel h2.title {
   margin-inline: calc(var(--tk-space-1) * -1);
 }
+
+/* Rangliste (SCRUM-559): schmale Ränder und eine schmale Platzspalte, damit lange Namen ganz bleiben. */
+html[data-large-text] app-member-view .page tk-member-ranking tk-card {
+  padding-inline: var(--tk-space-1);
+}
+
+html[data-large-text] tk-member-ranking .ranking :is(.mvp, .places li) {
+  padding-inline: var(--tk-space-1);
+}
+
+html[data-large-text] tk-member-ranking .rank {
+  min-width: 1ch;
+}
+
+html[data-large-text] tk-member-ranking .mvp-names[data-count='1'] li {
+  font-size: var(--tk-text-md);
+}

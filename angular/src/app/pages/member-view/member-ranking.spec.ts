@@ -90,7 +90,7 @@ describe('Rangliste der Spieleransicht (SCRUM-559)', () => {
     it('fasst sieben Spieler auf Platz 1 in einen MVP-Bereich: einmal „MVP“, einmal die Punkte', async () => {
       const view = await render({ week: SEVEN });
       expect(view.root.querySelectorAll('.mvp')).toHaveLength(1);
-      expect(view.all('.badge')).toEqual(['MVP']);
+      expect(view.all('.mvp-label')).toEqual(['MVP']);
       expect(view.all('.mvp .points')).toEqual(['22 Punkte']);
       expect(view.all('.mvp-names .name')).toEqual(SEVEN.map((e) => e.name));
       expect(view.text().match(/22 Punkte/g)).toHaveLength(1);

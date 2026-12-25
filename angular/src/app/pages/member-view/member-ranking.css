@@ -65,7 +65,7 @@ tk-member-ranking .mvp-head {
   gap: var(--tk-space-2);
 }
 
-tk-member-ranking .badge {
+tk-member-ranking .mvp-label {
   padding: 0 var(--tk-space-2);
   color: var(--tk-red);
   background: var(--tk-surface);
@@ -80,11 +80,12 @@ tk-member-ranking .mvp .points {
   font-weight: 700;
 }
 
-/* Mehrere MVPs nebeneinander; ein Name rutscht als Ganzes in die nächste Zeile. */
+/* Mehrere MVPs stehen ohne eigene Kästen (keine Karte in der Karte) in zwei Spalten; ein langer Name bekommt eine
+   eigene Zeile und bricht erst dann um. */
 tk-member-ranking .mvp-names {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--tk-space-2);
+  gap: var(--tk-space-2) var(--tk-space-3);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -92,27 +93,18 @@ tk-member-ranking .mvp-names {
 
 tk-member-ranking .mvp-names li {
   display: flex;
+  flex: 1 1 auto;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--tk-space-1) var(--tk-space-2);
+  min-width: 45%;
   max-width: 100%;
-  padding: var(--tk-space-1) var(--tk-space-2);
-  background: var(--tk-surface);
-  border: 1px solid transparent;
-  border-radius: var(--tk-radius-md);
   font-weight: 600;
 }
 
 tk-member-ranking .mvp-names[data-count='1'] li {
-  padding: 0;
-  background: transparent;
-  border: 0;
   font-size: var(--tk-text-lg);
   font-weight: 700;
-}
-
-tk-member-ranking .mvp-names li.own {
-  border-color: var(--tk-blue);
 }
 
 tk-member-ranking .places {
@@ -123,8 +115,9 @@ tk-member-ranking .places {
 
 tk-member-ranking .places li {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--tk-space-2);
+  column-gap: var(--tk-space-2);
   padding: var(--tk-space-2);
 }
 
@@ -132,9 +125,10 @@ tk-member-ranking .places li + li {
   border-top: 1px solid var(--tk-line);
 }
 
+/* Die eigene Zeile: getönt mit einem Strich am Rand, ohne eigenen Kasten. */
 tk-member-ranking .places li.own {
   background: var(--tk-surface-2);
-  border-radius: var(--tk-radius-md);
+  border-inline-start: 3px solid var(--tk-blue);
   font-weight: 600;
 }
 
@@ -146,17 +140,20 @@ tk-member-ranking .rank {
   font-variant-numeric: tabular-nums;
 }
 
-/* Passen Name und Punkte nicht nebeneinander, rutschen die Punkte darunter; erst dann bricht der Name um. */
-tk-member-ranking .line {
+/* Passen Name und Punkte nicht nebeneinander, rutschen die Punkte darunter. Passt das längste Wort nicht einmal neben den
+   Platz (große Schrift), steht der Name unter ihm. */
+tk-member-ranking .ranking .line {
   display: flex;
-  flex: 1 1 0;
+  flex: 1 1 min-content;
   flex-wrap: wrap;
+  align-items: baseline;
   justify-content: space-between;
-  column-gap: var(--tk-space-3);
-  min-width: 0;
+  column-gap: var(--tk-space-2);
+  min-width: min(min-content, 100%);
+  max-width: 100%;
 }
 
-tk-member-ranking .who {
+tk-member-ranking .entry {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -164,10 +161,15 @@ tk-member-ranking .who {
   min-width: 0;
 }
 
+/* Die eigene Markierung bleibt schmal, damit sie neben Name und Punkten Platz hat. */
+tk-member-ranking tk-chip {
+  padding-inline: var(--tk-space-2);
+}
+
 /* Nie mitten im Wort trennen, solange es in eine eigene Zeile passt. */
 tk-member-ranking .name {
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   hyphens: manual;
 }
 

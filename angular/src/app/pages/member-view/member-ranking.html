@@ -25,7 +25,7 @@
       <tk-card>
         <div class="mvp">
           <p class="mvp-head">
-            <span><span class="badge">MVP</span><span class="tk-sr-only">, Platz 1</span></span>
+            <span><span class="mvp-label">MVP</span><span class="tk-sr-only">, Platz 1</span></span>
             @if (leaders()[0].points !== undefined) {
               <span class="points">{{ pointsText(leaders()[0].points!) }}</span>
             }
@@ -48,7 +48,7 @@
               <li [class.own]="isOwn(entry)">
                 <span class="rank"><span class="tk-sr-only">Platz </span>{{ entry.rank }}</span>
                 <span class="line">
-                  <span class="who">
+                  <span class="entry">
                     <span class="name">{{ entry.name }}</span>
                     @if (isOwn(entry)) {
                       <tk-chip tone="blue">{{ marker() }}</tk-chip>
