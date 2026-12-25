@@ -1,5 +1,5 @@
 <main class="live">
-  <header class="bar">
+  <header class="bar" [class.searching]="searchOpen()">
     <!-- SCRUM-561: Der Umschalter „Spieler / Teams“ kommt hierher an die Stelle des Titels; die Höhe dafür ist eingerechnet. -->
     <div class="bar-main">
       <h1>{{ event()?.title ?? 'Live-Modus' }}</h1>
@@ -13,6 +13,12 @@
       }
     } @else {
       <a tkButton variant="neutral" class="end" [routerLink]="eventId() ? ['/events', eventId()] : ['/events']">Beenden</a>
+    }
+    @if (searchOpen()) {
+      <form class="search" role="search" (submit)="$event.preventDefault(); hideKeyboard()">
+        <input #q class="tk-input" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Spieler suchen" placeholder="Name" [value]="query()" (input)="search(q.value)" />
+        <button tkButton type="button" variant="neutral" class="show-all" (click)="closeSearch()">Alle anzeigen</button>
+      </form>
     }
   </header>
 
@@ -57,7 +63,7 @@
       </div>
     </section>
   } @else {
-  <section class="steps" aria-label="Schrittweite">
+  <section class="steps" aria-label="Schrittweite" [hidden]="searchOpen()">
     <h2 class="step-title" aria-hidden="true">Punkte pro Tipp</h2>
     <div class="step-row" role="group" aria-label="Punkte pro Tipp">
       @for (option of options(); track option) {
@@ -107,8 +113,14 @@
     } @else {
       <h2 class="tk-sr-only">Spieler ({{ present().length }})</h2>
     }
+    @if (searchOpen()) {
+      <p class="tk-sr-only" role="status">{{ shown().length }} Treffer</p>
+      @if (shown().length === 0 && present().length > 0) {
+        <p class="note">Kein Treffer.</p>
+      }
+    }
     <ul class="players">
-      @for (row of present(); track row.id) {
+      @for (row of shown(); track row.id) {
         <li class="player" [attr.data-id]="row.id" [class.negative]="points(row.id) < 0">
           <div class="tile">
             <!-- SCRUM-562: Der Name hat eine eigene Zeile über die ganze Karte; hier setzt der Tipp auf den Namen (Notizen) an. -->
@@ -130,7 +142,7 @@
       }
     </ul>
 
-    @if (away().length > 0) {
+    @if (away().length > 0 && !searchOpen()) {
       <details class="away">
         <summary>Nicht da ({{ away().length }})</summary>
         <p>
@@ -159,6 +171,11 @@
         <span class="dock-note hint" role="status">Schrittweite: {{ step() }}</span>
       } @else {
         <span class="dock-note">{{ present().length }} Spieler da</span>
+      }
+      @if (searchable() || searchOpen()) {
+        <button tkButton type="button" variant="neutral" class="find" [attr.aria-label]="searchOpen() ? 'Suche schließen' : 'Spieler suchen'" [attr.aria-expanded]="searchOpen()" (click)="toggleSearch()">
+          <tk-icon [name]="searchOpen() ? 'close' : 'search'" />
+        </button>
       }
     </div>
   }

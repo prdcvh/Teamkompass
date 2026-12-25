@@ -55,6 +55,8 @@ export async function checkLive({ base, browser, cleanup, openPage }) {
       if (found.visible !== 14) problems.push(`${where}: nur ${found.visible} von 14 Spielern ohne Scrollen`);
       if (found.pad < 56) problems.push(`${where}: Taste nur ${found.pad} px`);
       if (found.scroll > 0) problems.push(`${where}: Seite scrollt um ${found.scroll} px`);
+      // SCRUM-484: Passt der Kader auf den Bildschirm, gibt es keine Suche.
+      if (await page.locator('.find').count()) problems.push(`${where}: Suchknopf trotz kleinem Kader`);
     };
     await check('Start');
     await page.locator('li.player .minus').first().click();
@@ -70,6 +72,43 @@ export async function checkLive({ base, browser, cleanup, openPage }) {
     await page.locator('.save.offline').waitFor();
     // Offline rückt der Hinweis oben etwas nach unten; alle 14 bleiben sichtbar.
     await check('offline');
+    await context.close();
+  }
+  problems.push(...await checkSearch({ base, browser, cleanup, openPage }));
+  return problems;
+}
+
+/** SCRUM-484: 25 Spieler – Suchen, tippen, Punkt: drei Bedienaktionen; der Treffer bleibt über der Handytastatur (≈ 340 px). */
+async function checkSearch({ base, browser, cleanup, openPage }) {
+  const problems = [];
+  for (const [width, height] of [[390, 844], [320, 568]]) {
+    const where = `${width} × ${height}, 25 Spieler`;
+    const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
+    cleanup.add(`Context Live-Suche ${width}`, () => context.close());
+    const page = await openPage(context);
+    await page.goto(`${base}/events/e3/live?kader=25`);
+    await page.locator('#tk-splash').waitFor({ state: 'detached' });
+    await page.locator('.find').click();
+    const input = page.locator('.search input');
+    if (!(await input.evaluate((el) => el === document.activeElement))) problems.push(`${where}: Suchfeld ohne Cursor`);
+    const name = (await page.locator('li.player .name').last().textContent()).trim();
+    await page.setViewportSize({ width, height: height - 340 }); // Tastatur offen
+    await input.fill(name);
+    await page.waitForTimeout(350); // wie ein Mensch: nicht im Doppeltipp-Fenster nach dem Öffnen
+    const hit = await page.evaluate(() => ({
+      pad: document.querySelector('li.player .plus').getBoundingClientRect(),
+      height: window.innerHeight,
+      wide: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    }));
+    // Die Tastatur liegt über der Seite (auch über der Leiste unten): Es zählt nur, was vom Fenster übrig bleibt.
+    if (hit.pad.bottom > hit.height) problems.push(`${where}: Treffer nicht über der Tastatur (${Math.round(hit.pad.bottom)} px)`);
+    if (hit.pad.width < 56 || hit.pad.height < 56) problems.push(`${where}: Taste ${hit.pad.width} × ${hit.pad.height} px`);
+    if (hit.wide > 0) problems.push(`${where}: scrollt seitlich um ${hit.wide} px`);
+    await page.locator('li.player .plus').first().click();
+    await page.setViewportSize({ width, height });
+    await page.locator('.undo').waitFor();
+    await page.locator('.show-all').click();
+    if ((await page.locator('li.player').count()) !== 25) problems.push(`${where}: „Alle anzeigen“ zeigt nicht alle`);
     await context.close();
   }
   return problems;
