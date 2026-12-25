@@ -325,6 +325,24 @@ test("interne Trainer-Notizen liegen in einem eigenen, nur für Trainer lesbaren
   assert.doesNotMatch(block[1], /isPlayerFor|isMedical|isTeamMember|"player"|"parent"|\|\|/);
 });
 
+test("Live-Teams liest und schreibt nur der Trainer; Farben und Namenslänge wie in der App (SCRUM-561)", async () => {
+  const rules = await read("firestore.rules");
+  for (const path of ["liveTeams/{liveTeamId}", "liveTeamPlayers/{playerId}"]) {
+    const start = rules.indexOf(`match /${path} {`);
+    assert.ok(start > 0, `Regel für events/{eventId}/${path} fehlt`);
+    const grants = rules.slice(start, rules.indexOf("\n        }\n", start)).match(/allow [^;]+;/g);
+    assert.equal(grants.length, 2);
+    assert.equal(grants[0], "allow read, delete: if isTrainer();");
+    assert.match(grants[1], /^allow create, update: if isTrainer\(\)\s+&& eventActive\(eventId\)\s+&& /);
+    assert.doesNotMatch(grants[1], /\|\|/);
+  }
+  const app = await read("angular/src/app/core/live/live-teams.ts");
+  const colors = [...app.matchAll(/\{ key: '(\w+)', label:/g)].map((match) => match[1]);
+  const allowed = rules.match(/data\.color in \[([^\]]+)\]/)[1].match(/\w+/g);
+  assert.deepEqual(colors, allowed);
+  assert.equal(rules.match(/data\.name\.size\(\) <= (\d+)\s+&& request\.resource\.data\.name\.trim/)[1], app.match(/MAX_TEAM_NAME = (\d+)/)[1]);
+});
+
 test("Taktikdiagnostik: Szenen und Videolinks liest und schreibt nur der Trainer (SCRUM-267)", async () => {
   const rules = await read("firestore.rules");
   const block = rules.match(/match \/tacticScenes\/\{sceneId\} \{([\s\S]*?)\n      \}/);
@@ -411,6 +429,7 @@ test("Angular: Spieler loeschen entfernt auch die internen Trainer-Notizen", asy
   const body = service.slice(start, service.indexOf("\n  }\n", start));
   assert.match(body, /'events', event\.id, 'ratings', id\)/);
   assert.match(body, /'events', event\.id, 'privateNotes', id\)/, "interne Notizen des Spielers bleiben beim Loeschen zurueck");
+  assert.match(body, /'events', event\.id, 'liveTeamPlayers', id\)/, "Einteilung in Live-Teams bleibt beim Loeschen zurueck");
 });
 
 test("SessionStart-Hook installiert nur festgeschriebene, integritätsgeprüfte Pakete (SCRUM-86)", async () => {

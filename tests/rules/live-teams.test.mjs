@@ -145,6 +145,10 @@ test("Ein grosses Team (40 Spieler) und vier Teams auf einmal passen in das Lese
     for (let index = 0; index < 8; index++) batch.set(linkRef(db, `l${number}x${index}`), link(`l${number}x${index}`, `losTeam0000${number}`));
   }
   await assertSucceeds(batch.commit());
+  // Punkte fuer ein Team gehen in einem Schreibvorgang raus.
+  const points = writeBatch(db);
+  for (let index = 0; index < 40; index++) points.set(doc(db, t(`events/e1/privateNotes/k${index}`)), { playerId: `k${index}`, live: { change123: 3 } }, { merge: true });
+  await assertSucceeds(points.commit());
 });
 
 test("Zwei Trainer gleichzeitig: verschiedene Spieler und Felder bleiben beide, beim selben Spieler gilt der letzte", async () => {

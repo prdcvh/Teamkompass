@@ -7,6 +7,9 @@
   <p class="note" role="status">Wird geladen …</p>
 } @else {
   <h2 class="tk-sr-only">Teams ({{ cards().length }})</h2>
+  @if (cards().length === 0) {
+    <p class="note">Noch keine Teams. Mit Teams gibst du allen im Team mit einem Tipp Punkte.</p>
+  }
   <ul class="teams">
     @for (card of cards(); track card.team.id) {
       <li class="team" [attr.data-id]="card.team.id">
@@ -19,10 +22,10 @@
         <p class="members">{{ names(card.members) || 'Noch keine Spieler' }}</p>
         <div class="pads">
           <button type="button" class="pad minus" [disabled]="card.members.length === 0" [attr.aria-label]="'Minus ' + step() + ' für ' + card.team.label" (click)="tapped.emit({ team: card.team, members: card.members, direction: -1 })">
-            <span aria-hidden="true">&minus;{{ step() }}</span>
+            <span aria-hidden="true">{{ signed(-step()) }}</span>
           </button>
           <button type="button" class="pad plus" [disabled]="card.members.length === 0" [attr.aria-label]="'Plus ' + step() + ' für ' + card.team.label" (click)="tapped.emit({ team: card.team, members: card.members, direction: 1 })">
-            <span aria-hidden="true">+{{ step() }}</span>
+            <span aria-hidden="true">{{ signed(step()) }}</span>
           </button>
         </div>
       </li>

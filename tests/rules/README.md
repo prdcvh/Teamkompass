@@ -149,3 +149,9 @@ löschen Trainer und der Spieler, auch nach einem Widerruf.
 `self-reports-origin.test.mjs`: Konto an Anstrengung und Befinden (SCRUM-494) – `byUid` nur das eigene Konto, noch keine
 Pflicht (alte App-Fassungen); ganzer Ablauf „Trainer löst einen Spieler-Code mit einem zweiten Konto ein und verschiebt den
 Termin kurz auf heute“: möglich, aber das zweite Konto und das abweichende Datum bleiben an der Angabe stehen.
+
+`live-teams.test.mjs`: Teams im Live-Modus (SCRUM-561) unter `events/{e}/liveTeams/{id}` (Name, Farbe, Reihenfolge) und
+`events/{e}/liveTeamPlayers/{playerId}` (Kennung des Teams, keine Namen) – lesen und schreiben nur Trainer dieses Teams, nie
+Spieler, Eltern, Medizin, Scouts, Vereinsadmin, andere Teams oder abgelaufene Zugänge; Form und Werte; zuordnen nur zu einem
+vorhandenen Team; zwei Trainer gleichzeitig, ohne Netz und beim Löschen von Team oder Termin; Löschen eines Termins geht auch
+mit den alten Regeln.

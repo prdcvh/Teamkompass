@@ -5,6 +5,7 @@ import { PlayerStatsMode } from '../team/player-stats-mode';
 import { EventsApi } from './events.api';
 import { FirebaseConnection } from './firebase-connection';
 import { LineupApi } from './lineup.api';
+import { LiveTeamsApi } from './live-teams.api';
 import { PlanningApi } from './planning.api';
 import { PlayerRecordsApi } from './player-records.api';
 import { PlayersApi } from './players.api';
@@ -35,7 +36,7 @@ vi.mock('firebase/firestore', () => {
     getDocsFromServer: read,
     runTransaction: async (_db: unknown, work: (transaction: unknown) => Promise<unknown>) =>
       work({ get: async (target: { path: string }) => (await touch(target), { ...snapshot, data: () => ({ deleting: 'x' }) }), update: touch, delete: touch }),
-    writeBatch: () => ({ set: touch, delete: touch, commit: async () => undefined }),
+    writeBatch: () => ({ set: touch, update: touch, delete: touch, commit: async () => undefined }),
   };
 });
 
@@ -65,6 +66,8 @@ describe('Zugriffsklassen halten das Team beim Aufruf fest', () => {
     deleteUnratedEvents: () => TestBed.inject(EventsApi).deleteUnratedEvents(['e1']),
     deleteEvent: () => TestBed.inject(EventsApi).deleteEvent('e1'),
     keepEvent: () => TestBed.inject(EventsApi).keepEvent('e1'),
+    saveLiveTeam: () => TestBed.inject(LiveTeamsApi).save('e1', { id: 'rot', update: { name: 'Neu' }, assign: ['p1'], release: ['p2'] }),
+    deleteLiveTeams: () => TestBed.inject(LiveTeamsApi).deleteTeams('e1', ['rot']),
     saveSeries: () => TestBed.inject(PlanningApi).saveSeries('s1', {}),
     deleteSeries: () => TestBed.inject(PlanningApi).deleteSeries('s1'),
     markSkipped: () => TestBed.inject(PlanningApi).markSkipped('s1', '2026-01-01'),

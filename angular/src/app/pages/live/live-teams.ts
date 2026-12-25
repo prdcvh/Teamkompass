@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
-import type { LiveRow } from '../../core/live/live';
+import { type LiveRow, signedLabel } from '../../core/live/live';
 import { type LiveTeamView, groupByTeam } from '../../core/live/live-teams';
 import { LiveTeamsService } from '../../core/live/live-teams.service';
 import { Button } from '../../ui/button/button';
@@ -51,6 +51,9 @@ export class LiveTeams {
       untracked(() => this.session.rearranged());
     });
   }
+
+  /** Aufschrift der Tasten, z. B. „+3“ und „−3“. */
+  protected readonly signed = signedLabel;
 
   protected names(rows: readonly LiveRow[]): string {
     return rows.map((row) => row.label).join(', ');

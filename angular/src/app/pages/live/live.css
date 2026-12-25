@@ -70,6 +70,12 @@ app-live .bar-main {
   min-width: 0;
 }
 
+/* „Spieler / Teams“ (SCRUM-561) steht an der Stelle des Titels. Ohne Innenrand, damit 14 Spieler ohne Scrollen passen. */
+app-live .bar-main tk-segmented {
+  padding: 0;
+  border-radius: var(--tk-radius-md);
+}
+
 app-live h1 {
   margin: 0;
   overflow: hidden;
