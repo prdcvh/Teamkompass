@@ -67,7 +67,7 @@
   }
   @if (shows('absences')) {
   <section class="block" aria-labelledby="absences-title">
-    <tk-section-head class="block-head" heading="Abwesenheiten und Verletzungen" headingId="absences-title" framed [kind]="healthKind()" [status]="absences().length === 0 ? healthStatus('Noch nichts eingetragen') : ''">
+    <tk-section-head class="block-head" heading="Abwesen&shy;heiten und Verletzungen" headingId="absences-title" framed [kind]="healthKind()" [status]="absences().length === 0 ? healthStatus('Noch nichts eingetragen') : ''">
       @if (canEditHealth()) {
         <button tkButton size="sm" type="button" (click)="openAbsence(null)">Abwesenheit eintragen</button>
       }

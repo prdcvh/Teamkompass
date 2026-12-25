@@ -146,25 +146,32 @@ html[data-large-text] app-lineup :is(.chip, .slot) {
   font-size: clamp(12px, 3.4vw, var(--tk-text-xs));
 }
 
-/* Live-Modus: Name über den Tasten, nicht dazwischen. */
-html[data-large-text] app-live .live {
-  --pad: min(3rem, 24vw);
+/* Live-Modus (SCRUM-324): eine Karte je Zeile; oben bricht alles um, statt abgeschnitten zu werden. Der Kopf würde sonst den
+   halben Bildschirm festhalten, deshalb nimmt er die volle Breite und scrollt mit. */
+html[data-large-text] app-live .players {
+  grid-template-columns: minmax(0, 1fr);
 }
 
-html[data-large-text] app-live .player {
-  grid-template-columns: var(--pad) var(--pad);
-  justify-content: space-around;
-  row-gap: var(--tk-space-2);
+html[data-large-text] app-live :is(h1, .save) {
+  white-space: normal;
 }
 
-html[data-large-text] app-live .player .who {
-  grid-row: 1;
-  grid-column: 1 / -1;
+html[data-large-text] app-live .bar {
+  position: static;
+  flex-wrap: wrap;
 }
 
-html[data-large-text] app-live h1 {
+html[data-large-text] app-live .bar-main {
   flex-basis: 100%;
-  display: block;
+}
+
+/* Mit Suchknopf daneben (SCRUM-484) kann „Rückgängig“ drei Zeilen brauchen: unten mehr Platz zum Hochscrollen lassen. */
+html[data-large-text] app-live .live {
+  padding-bottom: calc(var(--dock) * 2);
+}
+
+html[data-large-text] app-live .step-title {
+  width: 100%;
 }
 
 html[data-large-text] :is(app-member-view, app-profile) .badge {
@@ -190,10 +197,6 @@ html[data-large-text] tk-dialog .tools {
 html[data-large-text] tk-dialog form > .tk-button {
   min-height: fit-content;
   padding-block: var(--tk-space-2);
-}
-
-html[data-large-text] app-live .player .pad {
-  min-width: var(--pad);
 }
 
 html[data-large-text] tk-disclosure > .toggle > .tail {
@@ -384,4 +387,58 @@ html[data-large-text] tk-load-curve-card .legend strong {
 /* Rückfrage „Termin löschen“ (SCRUM-544): Feste Knöpfe würden den Warntext verdecken – sie scrollen mit. */
 html[data-large-text] tk-event-delete-dialog .confirm-actions:last-child {
   position: static;
+}
+
+/* Spieleransicht (SCRUM-560): Schilder, Knöpfe und Überschriften brechen nur zwischen Wörtern um, solange das Wort in die
+   Zeile passt. Statt ein Wort zu zerhacken, rutscht der Nachbar (Schild, „?“, Pfeil) in die nächste Zeile. Lange Wörter,
+   die auch allein nicht passen, trennt ein `&shy;` im Text; sonst bricht `overflow-wrap` sie als letzte Möglichkeit. */
+html[data-large-text] app-member-view .page :is(h1, h2, h3, h4, summary, button, a, .tk-button, .puzzle-title, .header strong, tk-status) {
+  hyphens: manual;
+  overflow-wrap: break-word;
+}
+
+html[data-large-text] app-member-view .page .tk-button:not([data-truncate]) {
+  min-width: min-content;
+}
+
+html[data-large-text] app-member-view .page :is(tk-chip, tk-status, .sr-done) {
+  flex: none;
+  max-width: 100%;
+  white-space: nowrap;
+}
+
+/* Zeilen, in denen neben einem Text etwas steht: umbrechen, der Text behält mindestens sein längstes Wort. */
+html[data-large-text] app-member-view .page :is(.header, .rsvp-head, .sr-head, .sr-title, .title-row, .item, tk-section-head > .text > .title, .answer, .done-row) {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+html[data-large-text] app-member-view .page :is(.sr-title > h2, .title-row > h2, .item > .text, tk-section-head > .text > .title > h2, .answer > span:last-of-type, .done-title, tk-disclosure > .toggle > .head) {
+  flex: 1 1 min-content;
+  max-width: 100%;
+}
+
+/* Neben dem Kürzel nur, wenn für den Namen mehr als ein schmaler Rest bleibt. */
+html[data-large-text] app-member-view .page .header > .who {
+  flex: 1 1 6rem;
+}
+
+/* Wochenzahlen untereinander, sonst bricht „1.590“ mitten in der Zahl. */
+html[data-large-text] app-member-view .page .sr-week {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Schmaler Rand, damit lange Wörter in Überschrift und Antwort ganz bleiben. */
+html[data-large-text] app-member-view .page :is(.answer, .next) {
+  padding-inline: var(--tk-space-2);
+}
+
+/* Reserve für lange Überschriften: „Verfügbarkeit“ passt bei 320 px und 200 % sonst nur auf den Pixel genau und wird je
+   nach Schriftdarstellung des Geräts zerhackt. „Situationsrätsel“ steht ohne Karte und darf dafür in den Seitenrand. */
+html[data-large-text] app-member-view .page :is(.group > .fold, .columns > tk-card, tk-section-head[data-kind][data-framed]) {
+  padding-inline: var(--tk-space-1);
+}
+
+html[data-large-text] app-member-view .page tk-puzzle-panel h2.title {
+  margin-inline: calc(var(--tk-space-1) * -1);
 }

@@ -44,8 +44,7 @@ tk-extra-sessions-card .xs-error {
   background: var(--tk-soft-amber);
   font-weight: 600;
 }
-tk-extra-sessions-card .xs-form,
-tk-extra-sessions-card .xs-import {
+tk-extra-sessions-card .xs-form {
   display: grid;
   gap: var(--tk-space-2);
   min-width: 0;
@@ -53,17 +52,49 @@ tk-extra-sessions-card .xs-import {
   border-top: 1px solid var(--tk-line);
 }
 tk-extra-sessions-card .xs-form,
-tk-extra-sessions-card .xs-import,
+tk-extra-sessions-card .xs-import-body,
 tk-extra-sessions-card .xs {
   grid-template-columns: minmax(0, 1fr);
 }
-tk-extra-sessions-card .xs button:not(:where(tk-info > .trigger)) {
+/* Überschrift, Statuszeile und Knopf mit gleichem Abstand (SCRUM-555); auch schmal, wo der Kopf umbricht. */
+tk-extra-sessions-card tk-section-head[data-kind] {
+  row-gap: var(--tk-space-3);
+}
+/* Nebenaktion: eine schmale Zeile, kleiner und leiser als „Einheit eintragen“. */
+tk-extra-sessions-card .xs-import > .toggle,
+tk-extra-sessions-card .xs-calc > .toggle {
+  min-height: var(--tk-touch);
+  font-size: var(--tk-text-sm);
+}
+tk-extra-sessions-card .xs-import {
+  border-top: 1px solid var(--tk-line);
+}
+tk-extra-sessions-card .xs-import-body {
+  display: grid;
+  gap: var(--tk-space-2);
+  min-width: 0;
+}
+/* Was übernommen wird, steht in normaler Schriftfarbe: vor dem Übernehmen nicht zu überlesen. */
+tk-extra-sessions-card .xs-takes {
+  font-size: var(--tk-text-sm);
+}
+tk-extra-sessions-card .xs-calc ul {
+  display: grid;
+  gap: var(--tk-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--tk-text-sm);
+}
+tk-extra-sessions-card .xs button.tk-button {
   max-width: 100%;
+  min-height: var(--tk-touch);
   white-space: normal;
   line-height: var(--tk-leading-snug);
   text-align: center;
 }
-tk-extra-sessions-card .xs-import > button {
+tk-extra-sessions-card .xs-add,
+tk-extra-sessions-card .xs-start {
   justify-self: start;
 }
 tk-extra-sessions-card .xs-row {
@@ -90,9 +121,6 @@ tk-extra-sessions-card .xs-entry-actions {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--tk-space-2);
-}
-tk-extra-sessions-card .xs-actions button {
-  min-height: 44px;
 }
 tk-extra-sessions-card .xs-list,
 tk-extra-sessions-card .xs-candidates {
@@ -136,10 +164,10 @@ tk-extra-sessions-card .xs-done {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
-tk-extra-sessions-card .xs-more {
-  justify-self: start;
-}
 @media (max-width: 40em) {
+  tk-extra-sessions-card .xs-add {
+    justify-self: stretch;
+  }
   tk-extra-sessions-card .xs-row {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -149,9 +177,7 @@ tk-extra-sessions-card .xs-more {
   tk-extra-sessions-card .xs-entry-actions {
     width: 100%;
   }
-  /* .tk-button: gewinnt wie bisher gegen die Knopf-Höhe (SCRUM-459). */
   tk-extra-sessions-card .xs-entry-actions button.tk-button {
     flex: 1 1 0;
-    min-height: 44px;
   }
 }

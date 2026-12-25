@@ -39,9 +39,9 @@
           <div class="panel">
             <tk-section-head heading="Teamform" [status]="teamForm().points.length === 0 ? 'Noch keine Teamnoten' : ''" />
             @if (teamForm().points.length > 0) {
-            <svg appChartLabels class="chart" [attr.viewBox]="'0 0 ' + teamForm().width + ' ' + teamForm().height" role="img" [attr.aria-label]="(scale() === 'levels' ? 'Teamstufen nach Event: ' : 'Teamnoten nach Event (1 ist die beste Note): ') + teamForm().summary">
+            <svg appChartLabels class="chart" [attr.data-place-labels]="teamForm().compactLabels ? '' : null" [attr.viewBox]="'0 0 ' + teamForm().width + ' ' + teamForm().height" role="img" [attr.aria-label]="(scale() === 'levels' ? 'Teamstufen nach Event: ' : 'Teamnoten nach Event (1 ist die beste Note): ') + teamForm().summary">
               @for (line of teamForm().grid; track line.grade) {
-                <line x1="54" [attr.y1]="line.y" [attr.x2]="teamForm().width - 24" [attr.y2]="line.y" class="grid" />
+                <line [attr.x1]="teamForm().plotLeft" [attr.y1]="line.y" [attr.x2]="teamForm().width - 24" [attr.y2]="line.y" class="grid" />
                 <text [attr.x]="line.x" [attr.y]="line.y + 4" class="axis">{{ line.label }}</text>
               }
                 @if (teamForm().area) {
@@ -58,7 +58,7 @@
                     <circle [attr.cx]="point.x" [attr.cy]="point.y" r="6" class="dot" [class.last]="$last" tabindex="0" [attr.aria-label]="point.title + ' (Training)'"><title>{{ point.title }}</title></circle>
                   }
                   @if (point.showValue) {
-                    <text [attr.x]="point.x" [attr.y]="point.y - 14" class="value" text-anchor="middle">{{ point.valueLabel }}</text>
+                    <text [attr.x]="point.x" [attr.y]="point.y - 14" class="value" text-anchor="middle">@if (point.valueLines.length > 1) {@for (line of point.valueLines; track $index) {<tspan [attr.x]="point.x" [attr.dy]="$index ? '1.1em' : null">{{ line }} </tspan>}} @else {{{ point.valueLabel }}}</text>
                   }
                 }
                 @for (tick of teamForm().ticks; track $index) {
