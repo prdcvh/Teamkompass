@@ -76,7 +76,7 @@ describe('MemberView (Ansicht für Spieler, Eltern und Medizin)', () => {
   }
 
   describe('Spieler', () => {
-    it('zeigt die MVP-Ranglisten aus dem Ranglisten-Dokument, ohne Einzelpunkte zu lesen (SCRUM-105)', async () => {
+    it('zeigt die Rangliste aus dem Ranglisten-Dokument, ohne Einzelpunkte zu lesen (SCRUM-105)', async () => {
       const today = new Date();
       const iso = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
       const { monthPeriod, weekPeriod } = await import('../../core/points/ranking');
@@ -91,10 +91,10 @@ describe('MemberView (Ansicht für Spieler, Eltern und Medizin)', () => {
           };
         },
       });
-      await settled(fixture, () => expect(root(fixture).querySelectorAll('app-home-ranking .panel')).toHaveLength(2));
-      const rows = [...root(fixture).querySelectorAll('app-home-ranking li')].map((li) => li.textContent?.replace(/\s+/g, ' ').trim());
-      expect(rows).toEqual(['1 Elias Wagner MVP9 Punkte', '2 Jonas Keller 4 Punkte']);
-      expect(text(fixture)).toContain('Noch keine Punkte');
+      await settled(fixture, () => expect(root(fixture).querySelector('tk-member-ranking tk-card')).not.toBeNull());
+      const names = [...root(fixture).querySelectorAll('tk-member-ranking .name')].map((name) => name.textContent?.trim());
+      expect(names).toEqual(['Elias Wagner', 'Jonas Keller']);
+      expect(text(fixture, 'tk-member-ranking .places li')).toBe('Platz 2Jonas KellerDu4 Punkte');
       expect(firebase.calls.filter((call) => call.startsWith('readPrivateNotes'))).toEqual([]);
     });
 
