@@ -91,25 +91,11 @@
     </tk-card>
   }
 
-  @if (week(); as w) {
-    <tk-card>
-      <section class="sr" aria-labelledby="sr-week">
-        <div class="sr-title">
-          <h2 id="sr-week">{{ parent() ? 'Belastung diese Woche' : 'Deine Belastung diese Woche' }}</h2>
-          <tk-info topic="Wie wird die Belastung berechnet?">
-            <p>Belastung = Minuten × Anstrengung.</p>
-            <p>{{ parent() ? 'Wurde für ' + player().name + ' eine Anstrengung angegeben, zählt dieser Wert, sonst der des Trainerteams.' : 'Hast du deine Anstrengung angegeben, zählt dein Wert, sonst der des Trainerteams.' }}</p>
-          </tk-info>
-        </div>
-        <div class="sr-week">
-          <article class="stat"><span>{{ w.total ? 'Letzte 7 Tage, alles Bekannte' : 'Letzte 7 Tage' }}</span><strong>{{ number(w.load) }}</strong></article>
-          <article class="stat"><span>Schnitt der 3 Wochen davor</span><strong>{{ number(w.baseline) }}</strong></article>
-        </div>
-        @if (w.total) {
-          <p class="sr-hint" data-test="week-split">Davon dieses Team {{ number(w.team) }} · außerhalb des Teams {{ number(w.extra) }}.</p>
-        }
-        <p class="sr-hint" data-test="week-scope">{{ w.scopeText }}</p>
-      </section>
-    </tk-card>
-  }
+  <tk-member-load-card
+    [player]="player()"
+    [now]="now()"
+    [audience]="parent() ? 'parent' : 'player'"
+    [canReport]="unanswered() !== null"
+    (reportRequested)="toReport(unanswered()!)"
+  />
 }

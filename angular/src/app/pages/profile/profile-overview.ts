@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
-import type { InjuryRisk } from '../../core/analysis/risk';
+import type { LoadState } from '../../core/analysis/load-assessment.service';
 import type { GradedEvent, ProfileFigures } from '../../core/profile/profile';
 import { stepForAverage } from '../../core/ratings/grade-steps';
 import { type RatingScale, scoreLabel } from '../../core/ratings/rating-scale';
@@ -27,8 +27,8 @@ import { RecentGradesCard } from './recent-grades-card';
 
     <tk-recent-grades-card [graded]="graded()" [scale]="scale()" />
     <!-- Ohne lesbare Zusatzdaten gibt es keine Aussage; die Meldung dazu steht oben im Profil. -->
-    @if (risk() || !records.error()) {
-      <tk-load-summary-card [risk]="risk()" (opened)="opened.emit('belastung')" />
+    @if (load().kind !== 'failed') {
+      <tk-load-summary-card [load]="load()" (opened)="opened.emit('belastung')" />
     }
 
     <tk-list-group heading="Weiter">
@@ -47,7 +47,7 @@ export class ProfileOverview {
   readonly figures = input.required<ProfileFigures>();
   readonly graded = input.required<readonly GradedEvent[]>();
   readonly scale = input.required<RatingScale>();
-  readonly risk = input.required<InjuryRisk | null>();
+  readonly load = input.required<LoadState>();
   /** Stand der Einwilligung für den Weg zur Verwaltung; leer = keine Verwaltung (nur Trainer). */
   readonly consent = input('');
   readonly opened = output<ProfileView>();

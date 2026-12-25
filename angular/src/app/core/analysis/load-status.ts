@@ -48,19 +48,19 @@ export const LOAD_STATUS: Readonly<Record<LoadStatusKey, LoadStatusInfo>> = {
     key: 'continue',
     label: 'Weiter wie geplant',
     meaning: 'Kein Warnhinweis in den erfassten Daten. Das ist keine Garantie – Rückmeldungen des Spielers bleiben wichtig.',
-    action: 'Training wie geplant fortsetzen und Anwesenheit weiter eintragen.',
+    action: 'Plan fortsetzen und Rückmeldungen weiter beobachten.',
   },
   watch: {
     key: 'watch',
     label: 'Genauer hinschauen',
     meaning: 'Ein Hinweis in den erfassten Daten – zur Beobachtung, noch keine Kombination mehrerer Hinweise.',
-    action: 'Mit dem Spieler sprechen und die nächsten Einheiten bewusst beobachten.',
+    action: 'Den konkreten Anlass mit dem Spieler prüfen.',
   },
   review: {
     key: 'review',
     label: 'Belastung überprüfen',
     meaning: 'Eine starke Belastungsspitze oder zwei zusammentreffende Hinweise aus verschiedenen Bereichen (z. B. hohe Last und schlechte Erholung).',
-    action: 'Umfang bzw. Anstrengung der nächsten Einheiten überprüfen und auf ausreichend Erholung achten.',
+    action: 'Umfang und Anstrengung der nächsten Einheit anhand der erkannten Gründe überprüfen und die Erholung besprechen.',
   },
   insufficient: {
     key: 'insufficient',
@@ -278,6 +278,31 @@ export function loadCoverage(items: readonly EventRating[], today: string, estim
 export function latestUnrecorded(items: readonly EventRating[], today: string): EventRating | null {
   const open = items.map((item) => ({ item, ago: daysAgo(item.event.date, today) })).filter(({ item, ago }) => ago >= 0 && ago < COVERAGE_WINDOW_DAYS && !recorded(item));
   return open.sort((a, b) => a.ago - b.ago)[0]?.item ?? null;
+}
+
+/** Termine der letzten 7 Tage: mit eingetragener Anwesenheit, ohne sie, und davon mit Teilnahme (SCRUM-554). */
+export interface WeekAttendance {
+  readonly recorded: number;
+  readonly unrecorded: number;
+  readonly sessions: number;
+}
+
+/**
+ * Damit eine Belastung von 0 erklärt werden kann: War der Spieler nicht dabei, gab es keinen Termin, oder fehlt die
+ * Angabe? `items` wie bei {@link latestUnrecorded}. Ändert keine Stufe.
+ */
+export function weekAttendance(items: readonly EventRating[], today: string): WeekAttendance {
+  const week = lastWeekItems(items, today);
+  const known = week.filter(recorded).length;
+  return { recorded: known, unrecorded: week.length - known, sessions: week.filter(tookPart).length };
+}
+
+/** Termine der letzten 7 Tage (heute und 6 Tage davor). */
+export function lastWeekItems(items: readonly EventRating[], today: string): EventRating[] {
+  return items.filter(({ event }) => {
+    const ago = daysAgo(event.date, today);
+    return ago >= 0 && ago <= 6;
+  });
 }
 
 /** Text für „Noch nicht beurteilbar“: „Angaben ergänzen: …“ mit den konkreten Schritten. */

@@ -1,0 +1,39 @@
+/* Globale Styles von <tk-load-verdict> und <tk-load-pending> (SCRUM-554): Regel in angular/README.md, „Styles: global statt
+   in der Komponente“. Reihenfolge von oben nach unten: Stufe, Grund, Schritt, weitere Warnung oder Datenlücke, Knopf. */
+:is(tk-load-verdict, tk-load-pending) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: var(--tk-space-2);
+  font-size: var(--tk-text-md);
+  overflow-wrap: break-word;
+}
+
+:is(tk-load-verdict, tk-load-pending) > p {
+  margin: 0;
+}
+
+/* Die Stufe steht ausgeschrieben da; bei großer Schrift bricht sie um, statt aus der Karte zu laufen. */
+tk-load-verdict > .level > tk-chip {
+  font-size: var(--tk-text-md);
+  white-space: normal;
+}
+
+tk-load-verdict > .level > tk-chip[data-status='insufficient'] {
+  background: transparent;
+  border: 1px dashed currentColor;
+}
+
+:is(tk-load-verdict, tk-load-pending) > .reason {
+  font-weight: 600;
+}
+
+tk-load-verdict > .also {
+  padding-left: var(--tk-space-3);
+  border-left: 3px solid var(--tk-amber);
+}
+
+tk-load-verdict > .limit {
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+}

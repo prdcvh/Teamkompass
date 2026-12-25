@@ -1,0 +1,46 @@
+/* Globale Styles von <tk-load-details> (SCRUM-554): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-load-details .risk-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--tk-space-2);
+  padding-bottom: var(--tk-space-2);
+  font-size: var(--tk-text-sm);
+  overflow-wrap: break-word;
+}
+
+tk-load-details :is(p, h3) {
+  margin: 0;
+}
+
+tk-load-details h3 {
+  margin-top: var(--tk-space-2);
+  font-size: var(--tk-text-sm);
+  font-weight: 700;
+}
+
+tk-load-details :is(ol, ul) {
+  margin: 0;
+  padding-left: var(--tk-space-5);
+}
+
+tk-load-details .risk-signals li[data-role='info'],
+tk-load-details .stand {
+  color: var(--tk-muted);
+}
+
+tk-load-details .risk-compare {
+  display: grid;
+  gap: var(--tk-space-1);
+}
+
+/* Beschriftung und Wert nebeneinander; passt es nicht, rutscht der Wert in die nächste Zeile. */
+tk-load-details .risk-compare div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 var(--tk-space-3);
+}
+
+tk-load-details .risk-compare span {
+  color: var(--tk-muted);
+}

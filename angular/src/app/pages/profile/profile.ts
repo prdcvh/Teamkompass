@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, ElementRef, OnInit, computed, effec
 import { Router, RouterLink } from '@angular/router';
 import { ExtraSessionsService } from '../../core/analysis/extra-sessions.service';
 import { canCreateLoadReport } from '../../core/analysis/load-report';
-import { latestUnrecorded } from '../../core/analysis/load-status';
-import { countedSessions, extraLoads, injuryRisk, playerLoadCurve } from '../../core/analysis/risk';
+import { LoadAssessmentService, type LoadState } from '../../core/analysis/load-assessment.service';
+import { extraLoads, playerLoadCurve } from '../../core/analysis/risk';
 import { SessionService } from '../../core/auth/session.service';
 import { healthLockedMessage, mayStoreHealth } from '../../core/player/consent';
 import { type Player, consentRevokedMessage, isConsentRevoked } from '../../core/player/player';
@@ -39,6 +39,7 @@ import { GrowthLoadCard } from './growth-load-card';
 import { LearningSummary } from './learning-summary';
 import { LoadCurveCard } from './load-curve-card';
 import { LoadExplanationCard } from './load-explanation';
+import { LoadPending } from './load-pending';
 import { ProfileAdmin } from './profile-admin';
 import { PROFILE_TABS, PROFILE_VIEWS, type ProfileView } from './profile-areas';
 import { ProfileExtras } from './profile-extras';
@@ -63,7 +64,7 @@ const EXTRAS_VIEWS: ReadonlySet<ProfileView> = new Set(['entwicklung', 'abwesenh
   selector: 'app-profile',
   imports: [
     BehaviorObservationsCard, Button, Card, CompetenceCard, ComplaintSignal, EventGradesCard, EventHistoryCard, ExtraSessionsCard, GrowthLoadCard, Icon,
-    LearningSummary, LoadCurveCard, LoadExplanationCard, PageHead, PlayerActions, ProfileAdmin, ProfileExtras, ProfileHero, ProfileOverview, ProfilePerformance,
+    LearningSummary, LoadCurveCard, LoadExplanationCard, LoadPending, PageHead, PlayerActions, ProfileAdmin, ProfileExtras, ProfileHero, ProfileOverview, ProfilePerformance,
     RouterLink, Segmented, SelfAssessmentCard, SelfReportHistory, Status, TacticDiagnosticsCard, TeamLoadCard, TrainingPointsCard, ViewRows,
   ],
   templateUrl: './profile.html',
@@ -82,6 +83,7 @@ export class Profile implements OnInit {
   /** Zusätzliche Einheiten außerhalb des Teams (SCRUM-274). */
   private readonly extraSessions = inject(ExtraSessionsService);
   private readonly measurements = inject(MeasurementsService);
+  private readonly loads = inject(LoadAssessmentService);
   private readonly growthReviews = inject(GrowthReviewsService);
   private readonly session = inject(SessionService);
   private readonly team = inject(CurrentTeam);
@@ -136,18 +138,13 @@ export class Profile implements OnInit {
     return player ? effectiveStatus(player, this.records.absences(), this.today) : 'Fit';
   });
   /**
-   * Belastungsindikator; erst sinnvoll, wenn Bewertungen und Zusatzdaten geladen sind. Das Befinden (Erholung, Schmerzen;
-   * SCRUM-272) fließt nur ein, wenn es für diesen Spieler lesbar und geladen ist – sonst nennt die Anzeige die Lücke.
+   * Belastung aus derselben Datengrundlage wie „Mein Profil“ des Spielers (SCRUM-554); eine Stufe gibt es erst, wenn alle
+   * Teile geladen sind.
    */
-  protected readonly risk = computed(() => {
+  protected readonly load = computed<LoadState>(() => {
     const player = this.player();
-    if (!player || !this.records.ready() || this.profile.loading()) return null;
-    const wellness = this.selfReports.playerId() === player.id && this.selfReports.wellnessReadable() ? [...this.selfReports.wellness().values()] : null;
-    return injuryRisk(player, this.profile.items(), this.records.absences(), this.measurements.measurements(), new Date(), wellness, this.extraSessions.sessionsFor(player.id));
+    return player ? this.loads.state(player, new Date()) : { kind: 'loading', complaint: null };
   });
-
-  /** Ziel von „Anwesenheit nachtragen“ in der Belastungsübersicht (SCRUM-512). */
-  protected readonly openEventId = computed(() => latestUnrecorded(countedSessions(this.profile.items()), todayIso())?.event.id ?? null);
 
   /** Belastungskurve (SCRUM-176): Müdigkeit, Fitness und Form bis heute, mit zusätzlichen Einheiten (SCRUM-274). */
   protected readonly loadCurve = computed(() => {

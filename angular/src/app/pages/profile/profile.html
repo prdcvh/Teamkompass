@@ -61,7 +61,7 @@
         }
         @switch (view()) {
           @case ('uebersicht') {
-            <tk-profile-overview [figures]="figures()" [graded]="graded()" [scale]="scale()" [risk]="risk()" [consent]="trainer() ? consent() : ''" (opened)="show($event)" />
+            <tk-profile-overview [figures]="figures()" [graded]="graded()" [scale]="scale()" [load]="load()" [consent]="trainer() ? consent() : ''" (opened)="show($event)" />
           }
           @case ('leistung') {
             <h2 class="view-title">{{ views.leistung.label }}</h2>
@@ -115,12 +115,13 @@
                 <button tkButton size="sm" type="button" (click)="show('verwaltung', 'einwilligung')">Zur Einwilligung</button>
               </p>
             }
-            @if (risk(); as r) {
-              <!-- Belastungsübersicht (SCRUM-512): Status, Grund, nächste Aktion; alles Weitere hinter „?“. -->
-              <tk-card><tk-load-explanation [risk]="r" [trainer]="trainer()" [openEventId]="openEventId()" (growthRequested)="show('wachstum', 'gl-title')" /></tk-card>
-              <tk-team-load-card [risk]="r" />
+            @let current = load();
+            @if (current.kind === 'ready') {
+              <!-- Einordnung (SCRUM-512/554): Stufe, Grund, nächster Schritt; Werte in „Details zur Belastung“. -->
+              <tk-card><tk-load-explanation [assessment]="current.assessment" [trainer]="trainer()" (growthRequested)="show('wachstum', 'gl-title')" /></tk-card>
+              <tk-team-load-card [risk]="current.assessment.risk" />
             } @else if (!records.error()) {
-              <p class="muted" role="status">Belastung wird geladen …</p>
+              <tk-card><tk-load-pending [state]="current" audience="trainer" /></tk-card>
             }
             <tk-view-rows heading="Weiter" [rows]="loadRows()" (opened)="show($event)" />
           }

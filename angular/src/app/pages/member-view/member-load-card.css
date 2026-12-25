@@ -1,0 +1,16 @@
+/* Globale Styles von <tk-member-load-card> (SCRUM-554): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-member-load-card section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--tk-space-2);
+}
+
+tk-member-load-card h2 {
+  margin: 0;
+  font-size: var(--tk-text-lg);
+}
+
+tk-member-load-card section > small {
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+}
