@@ -108,6 +108,18 @@ describe('Live: Teams (SCRUM-561)', () => {
     expect(all(fixture, 'li.player')).toHaveLength(5);
   });
 
+  it('beim Suchen steht der Titel statt des Umschalters im Kopf (Platz für den Treffer), danach wieder der Umschalter', async () => {
+    vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue({ bottom: 2000, height: 56 } as DOMRect);
+    const fixture = await render(seed);
+    window.dispatchEvent(new Event('resize'));
+    await refresh(fixture);
+    await click(fixture, 'Spieler suchen');
+    expect(find(fixture, 'tk-segmented')).toBeNull();
+    expect(find(fixture, 'h1')?.classList.contains('tk-sr-only')).toBe(false);
+    await click(fixture, 'Alle anzeigen');
+    expect(find(fixture, 'tk-segmented')).not.toBeNull();
+  });
+
   it('Team anlegen: Farbe wählen, Spieler antippen, fertig; nur Kennungen werden gespeichert, die übrigen stehen unter „Ohne Team“', async () => {
     const fixture = await teamsView(() => undefined);
     await click(fixture, 'Team anlegen');

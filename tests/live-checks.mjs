@@ -82,13 +82,17 @@ export async function checkLive({ base, browser, cleanup, openPage }) {
 /** SCRUM-484: 25 Spieler – Suchen, tippen, Punkt: drei Bedienaktionen; der Treffer bleibt über der Handytastatur (≈ 340 px). */
 async function checkSearch({ base, browser, cleanup, openPage }) {
   const problems = [];
-  for (const [width, height] of [[390, 844], [320, 568]]) {
-    const where = `${width} × ${height}, 25 Spieler`;
+  for (const [width, height, offline] of [[390, 844, false], [320, 568, false], [320, 568, true]]) {
+    const where = `${width} × ${height}, 25 Spieler${offline ? ', offline' : ''}`;
     const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
-    cleanup.add(`Context Live-Suche ${width}`, () => context.close());
+    cleanup.add(`Context Live-Suche ${width} ${offline}`, () => context.close());
     const page = await openPage(context);
     await page.goto(`${base}/events/e3/live?kader=25`);
     await page.locator('#tk-splash').waitFor({ state: 'detached' });
+    if (offline) {
+      await context.setOffline(true);
+      await page.locator('.save.offline').waitFor(); // der längere Hinweis macht den Kopf höher
+    }
     await page.locator('.find').click();
     const input = page.locator('.search input');
     if (!(await input.evaluate((el) => el === document.activeElement))) problems.push(`${where}: Suchfeld ohne Cursor`);
@@ -98,11 +102,13 @@ async function checkSearch({ base, browser, cleanup, openPage }) {
     await page.waitForTimeout(350); // wie ein Mensch: nicht im Doppeltipp-Fenster nach dem Öffnen
     const hit = await page.evaluate(() => ({
       pad: document.querySelector('li.player .plus').getBoundingClientRect(),
+      head: document.querySelector('.bar').getBoundingClientRect().bottom,
       height: window.innerHeight,
       wide: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     }));
     // Die Tastatur liegt über der Seite (auch über der Leiste unten): Es zählt nur, was vom Fenster übrig bleibt.
     if (hit.pad.bottom > hit.height) problems.push(`${where}: Treffer nicht über der Tastatur (${Math.round(hit.pad.bottom)} px)`);
+    if (hit.pad.top < hit.head) problems.push(`${where}: Kopf verdeckt den Treffer (${Math.round(hit.head)} > ${Math.round(hit.pad.top)} px)`);
     if (hit.pad.width < 56 || hit.pad.height < 56) problems.push(`${where}: Taste ${hit.pad.width} × ${hit.pad.height} px`);
     if (hit.wide > 0) problems.push(`${where}: scrollt seitlich um ${hit.wide} px`);
     await page.locator('li.player .plus').first().click();

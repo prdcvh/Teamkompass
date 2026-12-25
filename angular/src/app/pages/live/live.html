@@ -1,8 +1,9 @@
 <main class="live">
   <header class="bar" [class.searching]="searchOpen()">
     <div class="bar-main">
-      <!-- Umschalter an der Stelle des Titels (SCRUM-561): So kostet er keine eigene Zeile. -->
-      @if (ready() && isTraining() && !failed() && !summary() && !event()?.deleting) {
+      <!-- Umschalter an der Stelle des Titels (SCRUM-561): So kostet er keine eigene Zeile. Beim Suchen steht hier wieder der
+           niedrigere Titel, damit der Treffer auch auf kleinen Handys zwischen Kopf und Tastatur passt. -->
+      @if (ready() && isTraining() && !failed() && !summary() && !event()?.deleting && !searchOpen()) {
         <h1 class="tk-sr-only">{{ event()?.title ?? 'Live-Modus' }}</h1>
         <tk-segmented label="Ansicht" [options]="views" [value]="view()" (valueChange)="show($event)" />
       } @else {

@@ -37,8 +37,8 @@ app-live .bar {
   border-bottom: 1px solid var(--tk-line);
 }
 
-/* Namenssuche (SCRUM-484): eigene Zeile im Kopf, bleibt so über den Treffern und über der Handytastatur. Der Titelplatz
-   darüber bleibt frei für „Spieler / Teams“ (SCRUM-561). */
+/* Namenssuche (SCRUM-484): eigene Zeile im Kopf, bleibt so über den Treffern und über der Handytastatur. Solange gesucht wird,
+   steht darüber der Titel statt „Spieler / Teams“ (SCRUM-561), das spart Höhe. */
 app-live .bar.searching {
   flex-wrap: wrap;
 }
