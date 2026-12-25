@@ -1,15 +1,18 @@
 <main class="live">
   <header class="bar">
-    <h1>{{ event()?.title ?? 'Live-Modus' }}</h1>
+    <!-- SCRUM-561: Der Umschalter „Spieler / Teams“ kommt hierher an die Stelle des Titels; die Höhe dafür ist eingerechnet. -->
+    <div class="bar-main">
+      <h1>{{ event()?.title ?? 'Live-Modus' }}</h1>
+      @if (ready() && isTraining()) {
+        <p class="save" [class]="saveStatus().kind" role="status" aria-live="polite">{{ saveStatus().text }}</p>
+      }
+    </div>
     @if (ready() && isTraining() && !failed()) {
       @if (!summary()) {
-        <button type="button" class="end" (click)="finish()">Beenden</button>
+        <button tkButton type="button" variant="neutral" class="end" (click)="finish()">Beenden</button>
       }
     } @else {
-      <a class="end" [routerLink]="eventId() ? ['/events', eventId()] : ['/events']">Beenden</a>
-    }
-    @if (ready() && isTraining()) {
-      <p class="save" [class]="saveStatus().kind" role="status" aria-live="polite">{{ saveStatus().text }}</p>
+      <a tkButton variant="neutral" class="end" [routerLink]="eventId() ? ['/events', eventId()] : ['/events']">Beenden</a>
     }
   </header>
 
@@ -49,13 +52,13 @@
         </ul>
       }
       <div class="sum-actions">
-        <button type="button" class="action" (click)="resume()">Weiter live</button>
-        <button type="button" class="action primary" (click)="done()">Fertig</button>
+        <button tkButton type="button" variant="neutral" (click)="resume()">Weiter live</button>
+        <button tkButton type="button" (click)="done()">Fertig</button>
       </div>
     </section>
   } @else {
   <section class="steps" aria-label="Schrittweite">
-    <h2 class="section-title" aria-hidden="true">Punkte pro Tipp</h2>
+    <h2 class="step-title" aria-hidden="true">Punkte pro Tipp</h2>
     <div class="step-row" role="group" aria-label="Punkte pro Tipp">
       @for (option of options(); track option) {
         <button type="button" class="step" [class.active]="option === step()" [attr.aria-pressed]="option === step()" [attr.aria-label]="'Schrittweite ' + option" (click)="chooseStep(option)">{{ option }}</button>
@@ -64,39 +67,36 @@
     </div>
     @if (customOpen()) {
       <form class="custom" (submit)="$event.preventDefault(); applyCustom(num)">
-        <input #num type="text" inputmode="numeric" autocomplete="off" aria-label="Eigene Schrittweite" [placeholder]="minCustom + '–' + maxCustom" (input)="customError.set('')" />
-        <button type="submit" class="action">Übernehmen</button>
+        <input #num class="tk-input" type="text" inputmode="numeric" autocomplete="off" aria-label="Eigene Schrittweite" [placeholder]="minCustom + '–' + maxCustom" (input)="customError.set('')" />
+        <button tkButton type="submit" variant="neutral">Übernehmen</button>
       </form>
     }
     @if (customError()) {
       <p class="hint error" role="alert">{{ customError() }}</p>
-    }
-    @if (startHint()) {
-      <p class="hint" role="status">Schrittweite: {{ step() }}</p>
     }
   </section>
 
   @if (failed()) {
     <div class="notice" role="alert">
       <p>{{ errorText() }}</p>
-      <button type="button" class="action" (click)="retry()">Erneut versuchen</button>
+      <button tkButton type="button" variant="neutral" (click)="retry()">Erneut versuchen</button>
     </div>
   } @else if (!ready()) {
     <p class="note" role="status">Wird geladen …</p>
   } @else if (event()?.deleting) {
     <div class="notice" role="alert">
       <p>Dieses Training wird gerade gelöscht und nimmt keine Punkte mehr an.</p>
-      <a class="action" [routerLink]="['/events', eventId()]">Zum Termin</a>
+      <a tkButton variant="neutral" [routerLink]="['/events', eventId()]">Zum Termin</a>
     </div>
   } @else if (!event()) {
     <div class="notice" role="alert">
       <p>Dieses Training gibt es nicht (mehr).</p>
-      <a class="action" routerLink="/events">Zu den Terminen</a>
+      <a tkButton variant="neutral" routerLink="/events">Zu den Terminen</a>
     </div>
   } @else if (!isTraining()) {
     <div class="notice" role="alert">
       <p>Den Live-Modus gibt es nur bei Trainings.</p>
-      <a class="action" [routerLink]="['/events', eventId()]">Zurück zum Event</a>
+      <a tkButton variant="neutral" [routerLink]="['/events', eventId()]">Zurück zum Event</a>
     </div>
   } @else {
     @if (sync.state() === 'error') {
@@ -104,26 +104,28 @@
     }
     @if (present().length === 0) {
       <p class="note">Keine Spieler anwesend.</p>
-    }
-    @if (present().length > 0) {
-      <h2 class="section-title list-title">Spieler ({{ present().length }})</h2>
+    } @else {
+      <h2 class="tk-sr-only">Spieler ({{ present().length }})</h2>
     }
     <ul class="players">
       @for (row of present(); track row.id) {
-        <li class="player" [class.negative]="points(row.id) < 0">
-          <button type="button" class="pad minus" [attr.aria-label]="'Minus ' + step() + ' für ' + row.label" (click)="add(row.id, -1, $event)">
-            <span aria-hidden="true">&minus;{{ step() }}</span>
-          </button>
-          <div class="who">
+        <li class="player" [attr.data-id]="row.id" [class.negative]="points(row.id) < 0">
+          <div class="tile">
+            <!-- SCRUM-562: Der Name hat eine eigene Zeile über die ganze Karte; hier setzt der Tipp auf den Namen (Notizen) an. -->
             <span class="name">{{ row.label }}</span>
-            <span class="score" [attr.aria-label]="label(points(row.id)) + ' Punkte'">{{ label(points(row.id)) }}</span>
-            @if (waiting(row.id); as count) {
-              <span class="waiting">noch nicht gesendet ({{ count }})</span>
-            }
+            <button type="button" class="pad minus" [attr.aria-label]="'Minus ' + step() + ' für ' + row.label" (click)="add(row.id, -1)">
+              <span aria-hidden="true">&minus;{{ step() }}</span>
+            </button>
+            <div class="value">
+              <span class="score" [attr.aria-label]="label(points(row.id)) + ' Punkte'">{{ label(points(row.id)) }}</span>
+              @if (waiting(row.id); as count) {
+                <span class="waiting"><span class="tk-sr-only">noch nicht gesendet ({{ count }})</span><span aria-hidden="true">{{ count }} offen</span></span>
+              }
+            </div>
+            <button type="button" class="pad plus" [attr.aria-label]="'Plus ' + step() + ' für ' + row.label" (click)="add(row.id, 1)">
+              <span aria-hidden="true">+{{ step() }}</span>
+            </button>
           </div>
-          <button type="button" class="pad plus" [attr.aria-label]="'Plus ' + step() + ' für ' + row.label" (click)="add(row.id, 1, $event)">
-            <span aria-hidden="true">+{{ step() }}</span>
-          </button>
         </li>
       }
     </ul>
@@ -142,10 +144,22 @@
 
   }
 
-  <div class="dock" [class.shown]="feedback()">
-    <p class="feedback" [class.up]="feedback()?.direction === 1" [class.down]="feedback()?.direction === -1" role="status">{{ feedback()?.text }}</p>
-    @if (undoOffer(); as offer) {
-      <button type="button" class="undo" (click)="undo()">Rückgängig: {{ offer }}</button>
-    }
-  </div>
+  <p class="tk-sr-only feedback" role="status">{{ feedback()?.text }}</p>
+  @if (!summary() && ready() && isTraining() && !failed() && present().length > 0) {
+    <!-- Feste Leiste: immer da, damit der Rückgängig-Knopf nie plötzlich auf einer Plus-/Minus-Taste erscheint. -->
+    <div class="dock">
+      @if (undoOffer(); as offer) {
+        @if (feedback()?.undone) {
+          <span class="dock-note" aria-hidden="true">Zurückgenommen</span>
+        }
+        <button type="button" class="undo" [class.up]="offer.direction === 1" [class.down]="offer.direction === -1" (click)="undo()">{{ offer.text }}</button>
+      } @else if (feedback(); as last) {
+        <span class="dock-note" aria-hidden="true">{{ last.text }}</span>
+      } @else if (startHint()) {
+        <span class="dock-note hint" role="status">Schrittweite: {{ step() }}</span>
+      } @else {
+        <span class="dock-note">{{ present().length }} Spieler da</span>
+      }
+    </div>
+  }
 </main>
