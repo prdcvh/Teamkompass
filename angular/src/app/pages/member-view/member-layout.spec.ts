@@ -77,8 +77,8 @@ describe('Spieleransicht aufgeräumt (SCRUM-403)', () => {
     expect(textOf(development)).not.toContain('Abwesenheiten und Verletzungen');
     // Mitmachen: Lernpfad, Rätsel, Rangliste.
     const join = group(root, 'mitmachen')!;
-    for (const selector of ['tk-learning-panel', 'tk-puzzle-panel', 'app-home-ranking']) expect(join.querySelector(selector)).not.toBeNull();
-    expect(week.querySelector('app-home-ranking')).toBeNull();
+    for (const selector of ['tk-learning-panel', 'tk-puzzle-panel', 'tk-member-ranking']) expect(join.querySelector(selector)).not.toBeNull();
+    expect(week.querySelector('tk-member-ranking')).toBeNull();
 
     // Rückblick: vergangene Termine (SCRUM-402), eigene Angaben und Abwesenheiten/Messwerte – alles eingeklappt.
     const past = group(root, 'rueckblick')!;

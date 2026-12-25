@@ -91,15 +91,17 @@ describe('EventsApi.deleteEvent (SCRUM-474)', () => {
     });
   });
 
-  it('löscht Bewertungen, Kopien, Notizen, Zu-/Absagen, Szenen, Zusammenfassung und die Angaben der Spieler mit', async () => {
-    for (const name of ['ratings', 'privateNotes', 'responses', 'ratingValues', 'ratingGrades']) store.docs.set(`teams/T1/events/e1/${name}`, ['p1']);
+  it('löscht Bewertungen, Kopien, Notizen, Zu-/Absagen, Live-Teams, Szenen, Zusammenfassung und die Angaben der Spieler mit', async () => {
+    for (const name of ['ratings', 'privateNotes', 'responses', 'ratingValues', 'ratingGrades', 'liveTeamPlayers']) store.docs.set(`teams/T1/events/e1/${name}`, ['p1']);
+    store.docs.set('teams/T1/events/e1/liveTeams', ['rot']);
     store.docs.set('teams/T1/tacticScenes', ['s1']);
     await TestBed.inject(EventsApi).deleteEvent('e1');
     const deleted = store.blocks.flat();
     expect([...deleted].sort()).toEqual(
       [
         'teams/T1/events/e1',
-        ...['ratings', 'privateNotes', 'responses', 'ratingValues', 'ratingGrades'].map((name) => `teams/T1/events/e1/${name}/p1`),
+        ...['ratings', 'privateNotes', 'responses', 'ratingValues', 'ratingGrades', 'liveTeamPlayers'].map((name) => `teams/T1/events/e1/${name}/p1`),
+        'teams/T1/events/e1/liveTeams/rot',
         'teams/T1/tacticScenes/s1',
         'teams/T1/players/p1/selfReports/e1',
         'teams/T1/players/p1/wellness/e1',

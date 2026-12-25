@@ -39,7 +39,6 @@ import { Card } from '../../ui/card/card';
 import { InfoButton } from '../../ui/info-button/info-button';
 import { InstallHint } from '../../ui/install-hint/install-hint';
 import { Status } from '../../ui/status/status';
-import { HomeRanking } from '../home/home-ranking/home-ranking';
 import { LoadReportAction } from '../profile/load-report-action';
 import { ProfileExtras } from '../profile/profile-extras';
 import { ConnectEmail } from './connect-email';
@@ -49,6 +48,7 @@ import { SelfAssessmentPanel } from './self-assessment-panel';
 import { SelfReportHistory } from '../profile/self-report-history';
 import { LearningSummary } from '../profile/learning-summary';
 import { LearningPanel } from './learning-panel';
+import { MemberRanking } from './member-ranking';
 import { PuzzlePanel } from './puzzle-panel';
 import { AlertsPanel } from '../../ui/alerts-panel/alerts-panel';
 import { StreakPanel } from './streak-panel';
@@ -90,7 +90,7 @@ const PAST_PREVIEW = 5;
  */
 @Component({
   selector: 'app-member-view',
-  imports: [PlayerInitials, RouterLink, Button, Card, InstallHint, Status, ProfileExtras, BreakNotice, LoadReportAction, HomeRanking, ConnectEmail, RsvpPanel, SelfReportPanel, SelfReportHistory, LearningPanel, LearningSummary, AlertsPanel, StreakPanel, PuzzlePanel, GradeTrendCard, ExtraSessionsCard, SelfAssessmentPanel, PageHead, InfoButton],
+  imports: [PlayerInitials, RouterLink, Button, Card, InstallHint, Status, ProfileExtras, BreakNotice, LoadReportAction, MemberRanking, ConnectEmail, RsvpPanel, SelfReportPanel, SelfReportHistory, LearningPanel, LearningSummary, AlertsPanel, StreakPanel, PuzzlePanel, GradeTrendCard, ExtraSessionsCard, SelfAssessmentPanel, PageHead, InfoButton],
   templateUrl: './member-view.html',
   // SCRUM-403: profile-stats.css fehlte – Kennzahlen, Balken und Terminliste waren in der Spieleransicht ungestaltet.
   changeDetection: ChangeDetectionStrategy.OnPush,

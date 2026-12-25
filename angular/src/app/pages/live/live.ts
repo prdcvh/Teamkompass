@@ -2,51 +2,50 @@ import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, OnDe
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
-import { HapticsService } from '../../core/device/haptics.service';
 import { WakeLockService } from '../../core/device/wake-lock.service';
 import { EventsService } from '../../core/events/events.service';
 import {
   MAX_CUSTOM_STEP,
-  DOUBLE_TAP_MS,
   MIN_CUSTOM_STEP,
-  UNDO_VISIBLE_MS,
   type LiveChange,
   type SessionSummary,
-  addSessionDelta,
-  createTapGuard,
   deviceStorage,
-  feedbackText,
   isAway,
   liveRows,
   loadStepPrefs,
   matchesName,
   parseCustomStep,
   pointsLabel,
-  popChange,
-  pushChange,
   saveStepPrefs,
   sessionSummary,
   signedLabel,
   stepOptions,
-  undoLabel,
 } from '../../core/live/live';
 import { LiveOutboxService } from '../../core/live/live-outbox.service';
 import { liveSaveStatus } from '../../core/live/live-outbox';
+import { LiveTeamsService } from '../../core/live/live-teams.service';
 import { reducedMotion } from '../../core/motion/reduced-motion';
 import { SquadService } from '../../core/player/squad.service';
 import { RatingsService } from '../../core/ratings/ratings.service';
 import { SyncService } from '../../core/shell/sync.service';
 import { Button } from '../../ui/button/button';
 import { Icon } from '../../ui/icon/icon';
+import { Segmented, type SegmentOption } from '../../ui/segmented/segmented';
+import { LiveSession } from './live-session';
+import { LiveTeams, type TeamTap } from './live-teams';
+
+type LiveView = 'players' | 'teams';
 
 /**
  * Live-Modus (SCRUM-213): Vollbildansicht für das Training. Eine Karte je anwesendem Spieler mit − links und + rechts,
  * zwei nebeneinander, sodass am Handy 14 Spieler ohne Scrollen zu sehen sind (SCRUM-324); jeder Tipp ändert die Trainingspunkte des Spielers um die eingestellte Schrittweite (auch unter 0). Die Reihenfolge ist
- * alphabetisch und hängt nie von den Punkten ab. Nur Trainer (Route), nur Trainings.
+ * alphabetisch und hängt nie von den Punkten ab. „Teams“ (SCRUM-561) gibt einem ganzen Team auf einmal Punkte.
+ * Nur Trainer (Route), nur Trainings.
  */
 @Component({
   selector: 'app-live',
-  imports: [Button, Icon, RouterLink],
+  imports: [Button, Icon, LiveTeams, RouterLink, Segmented],
+  providers: [LiveSession],
   templateUrl: './live.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -58,8 +57,9 @@ export class Live implements OnInit, OnDestroy {
   private readonly eventsService = inject(EventsService);
   protected readonly sync = inject(SyncService);
   private readonly wakeLock = inject(WakeLockService);
-  private readonly haptics = inject(HapticsService);
   private readonly outbox = inject(LiveOutboxService);
+  private readonly teams = inject(LiveTeamsService);
+  protected readonly session = inject(LiveSession);
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
   private readonly changes = inject(ChangeDetectorRef);
 
@@ -91,7 +91,7 @@ export class Live implements OnInit, OnDestroy {
       pending: this.outbox.pending().length,
       online: this.online(),
       fromCache: meta.fromCache,
-      hasPendingWrites: meta.hasPendingWrites,
+      hasPendingWrites: meta.hasPendingWrites || this.teams.hasPendingWrites(),
       failed: this.sync.state() === 'error',
     });
   });
@@ -100,6 +100,10 @@ export class Live implements OnInit, OnDestroy {
   private readonly rows = computed(() => liveRows(this.squad.players()));
   protected readonly present = computed(() => this.rows().filter((row) => !isAway(this.ratings.ratingFor(row.id).attendance)));
   protected readonly away = computed(() => this.rows().filter((row) => isAway(this.ratings.ratingFor(row.id).attendance)));
+
+  /** Umschalter „Spieler / Teams“. Geöffnet wird immer mit den Spielern: Wer keine Teams nutzt, merkt nichts davon. */
+  protected readonly view = signal<LiveView>('players');
+  protected readonly views: readonly SegmentOption<LiveView>[] = [{ value: 'players', label: 'Spieler' }, { value: 'teams', label: 'Teams' }];
 
   /*
    * Namenssuche (SCRUM-484): nur, wenn mehr Spieler da sind, als auf den Bildschirm passen. Der Knopf dafür sitzt in der Leiste
@@ -116,8 +120,6 @@ export class Live implements OnInit, OnDestroy {
     const fullNames = new Map(this.squad.players().map((player) => [player.id, player.name]));
     return present.filter((row) => matchesName(fullNames.get(row.id) ?? row.label, query));
   });
-  /** Wann die Liste zuletzt als Ganzes gewechselt hat (Suche auf/zu/geleert). */
-  private listChangedAt = -Infinity;
   private scrollBeforeSearch = 0;
   private readonly onResize = () => this.measure();
 
@@ -127,14 +129,17 @@ export class Live implements OnInit, OnDestroy {
       const id = this.eventId();
       untracked(() => {
         // Anderes Event (Route wiederverwendet): der Rückgängig-Stapel gehört zum alten Event und wird verworfen.
-        this.undoStack.set([]);
-        this.sessionDeltas.set(new Map());
+        this.session.reset();
         this.summary.set(null);
-        this.feedback.set(null);
+        this.view.set('players');
         this.searchOpen.set(false);
         this.query.set('');
         if (id) this.ratings.start(id);
       });
+    });
+    effect(() => {
+      const id = this.isTraining() ? this.eventId() : '';
+      untracked(() => (id ? this.teams.start(id) : this.teams.stop()));
     });
   }
 
@@ -154,7 +159,8 @@ export class Live implements OnInit, OnDestroy {
     window.removeEventListener('offline', this.onConnectivity);
     window.removeEventListener('resize', this.onResize);
     clearTimeout(this.hintTimer);
-    clearTimeout(this.feedbackTimer);
+    this.session.hideFeedback();
+    this.teams.stop();
   }
 
   /** Nicht messen, solange gesucht wird (Liste gefiltert, Tastatur offen) oder das Feld „Andere…“ die Liste verschiebt. */
@@ -168,13 +174,13 @@ export class Live implements OnInit, OnDestroy {
   }
 
   protected toggleSearch(): void {
-    if (!this.tapGuard('search', Date.now())) return;
+    if (!this.session.tapGuard('search', Date.now())) return;
     if (this.searchOpen()) this.closeSearch();
     else this.openSearch();
   }
 
   private openSearch(): void {
-    this.listChangedAt = Date.now();
+    this.session.rearranged();
     this.scrollBeforeSearch = window.scrollY;
     this.customOpen.set(false);
     this.query.set('');
@@ -187,7 +193,7 @@ export class Live implements OnInit, OnDestroy {
 
   /** „Alle anzeigen“: wieder die ganze Liste, an der Stelle von vorher. */
   protected closeSearch(): void {
-    this.listChangedAt = Date.now();
+    this.session.rearranged();
     this.searchOpen.set(false);
     this.query.set('');
     this.changes.detectChanges();
@@ -195,7 +201,7 @@ export class Live implements OnInit, OnDestroy {
   }
 
   protected search(value: string): void {
-    if (!value.trim()) this.listChangedAt = Date.now(); // z. B. das × im Suchfeld: alle Karten sind wieder da
+    if (!value.trim()) this.session.rearranged(); // z. B. das × im Suchfeld: alle Karten sind wieder da
     this.query.set(value);
   }
 
@@ -205,10 +211,12 @@ export class Live implements OnInit, OnDestroy {
 
   private readonly searchInput = () => this.host.nativeElement.querySelector<HTMLInputElement>('.search input');
 
-  /** Gerade ist die ganze Liste gewechselt: Ein nachprellender Tipp träfe die Karte, die jetzt zufällig unter dem Finger liegt. */
-  private justRearranged(): boolean {
-    const since = Date.now() - this.listChangedAt;
-    return since >= 0 && since < DOUBLE_TAP_MS;
+  protected show(view: LiveView): void {
+    this.session.rearranged();
+    this.searchOpen.set(false);
+    this.query.set('');
+    this.view.set(view);
+    document.documentElement.scrollTop = 0;
   }
 
   protected points(id: string): number {
@@ -228,23 +236,20 @@ export class Live implements OnInit, OnDestroy {
     return signedLabel(points);
   }
 
-  /** In dieser Sitzung vergebene Punkte je Spieler (alle Tipps, Rücknahmen und Korrekturen); nur im Speicher. */
-  private readonly sessionDeltas = signal<ReadonlyMap<string, number>>(new Map());
   /** Zusammenfassung nach „Beenden“ (null = Live-Ansicht). Die Reihenfolge wird beim Öffnen festgelegt und springt beim Korrigieren nicht. */
   protected readonly summary = signal<SessionSummary | null>(null);
 
   protected sessionDelta(id: string): number {
-    return this.sessionDeltas().get(id) ?? 0;
+    return this.session.deltas().get(id) ?? 0;
   }
 
   /** Tipp auf „Beenden“: Zusammenfassung zeigen. Die Punkte sind längst gespeichert, hier geht nichts verloren. */
   protected finish(): void {
-    clearTimeout(this.feedbackTimer);
-    this.feedback.set(null);
+    this.session.hideFeedback();
     this.searchOpen.set(false);
     this.query.set('');
     const present = new Set(this.present().map((row) => row.id));
-    this.summary.set(sessionSummary(this.rows(), this.sessionDeltas(), present));
+    this.summary.set(sessionSummary(this.rows(), this.session.deltas(), present));
   }
 
   /** „Weiter live“: zurück zu Plus/Minus. */
@@ -260,68 +265,37 @@ export class Live implements OnInit, OnDestroy {
 
   /** Punktzahl in der Zusammenfassung direkt korrigieren (wie in der Bewertung: ganze Zahl, auch negativ). */
   protected correct(id: string, input: HTMLInputElement): void {
-    const before = this.points(id);
-    if (this.ratings.setPoints(id, input.value)) this.sessionDeltas.update((map) => addSessionDelta(map, id, this.points(id) - before));
+    this.session.correct(id, input.value);
     input.value = String(this.points(id));
   }
 
-  /** Rückgängig-Stapel dieser Sitzung (nur im Speicher; die Punkte selbst sind längst gespeichert). */
-  private readonly undoStack = signal<LiveChange[]>([]);
-  private readonly tapGuard = createTapGuard();
-  private feedbackTimer: ReturnType<typeof setTimeout> | undefined;
-  /** Rückmeldung zum letzten Tipp: `text` wird vorgelesen („Max +2 → 7“), unten steht dazu kurz der Rückgängig-Knopf. */
-  protected readonly feedback = signal<{ text: string; direction: 1 | -1; undone: boolean } | null>(null);
-  protected readonly undoOffer = computed(() => {
-    const change = this.undoStack().at(-1);
-    return this.feedback() && change ? { text: undoLabel(change), direction: change.delta < 0 ? -1 : 1 } : null;
-  });
-
   protected add(id: string, direction: 1 | -1): void {
-    if (this.justRearranged()) return;
-    if (!this.tapGuard(`${id}:${direction}`, Date.now())) return; // Prellen: zählt nur einmal
-    const delta = direction * this.step();
-    const before = this.points(id);
-    if (!this.ratings.addPoints(id, delta)) return;
-    const change: LiveChange = { playerId: id, label: this.labelOf(id), delta };
-    this.undoStack.update((stack) => pushChange(stack, change));
-    this.sessionDeltas.update((map) => addSessionDelta(map, id, delta));
-    this.showFeedback(feedbackText(change, before + delta), direction);
+    this.give({ playerIds: [id], label: this.rows().find((row) => row.id === id)?.label ?? '', delta: direction * this.step() });
+  }
+
+  /** Ein Tipp für das ganze Team (SCRUM-561): Punkte bekommen genau die Spieler, die gerade auf der Karte stehen. */
+  protected addTeam({ team, members, direction }: TeamTap): void {
+    if (members.length > 0) this.give({ playerIds: members.map((row) => row.id), label: team.label, delta: direction * this.step(), teamId: team.id });
+  }
+
+  private give(change: LiveChange): void {
+    if (!this.session.give(change)) return;
     this.hideKeyboard(); // die Leiste mit „Rückgängig“ wird sichtbar; die Treffer bleiben stehen
-    this.highlight(id, direction);
+    this.highlight(change, change.delta < 0 ? -1 : 1);
   }
 
-  /** Nimmt die letzte Änderung zurück (wiederholt: Schritt für Schritt weiter zurück). */
   protected undo(): void {
-    if (this.justRearranged()) return;
-    if (!this.tapGuard('undo', Date.now())) return;
-    const { change, rest } = popChange(this.undoStack());
-    if (!change) return;
-    const before = this.points(change.playerId);
-    if (!this.ratings.addPoints(change.playerId, -change.delta)) return;
-    this.undoStack.set(rest);
-    this.sessionDeltas.update((map) => addSessionDelta(map, change.playerId, -change.delta));
-    const direction = change.delta < 0 ? 1 : -1;
-    this.showFeedback(`Zurückgenommen: ${feedbackText(change, before - change.delta)}`, direction, true);
-    this.highlight(change.playerId, direction);
-  }
-
-  private labelOf(id: string): string {
-    return this.rows().find((row) => row.id === id)?.label ?? '';
-  }
-
-  private showFeedback(text: string, direction: 1 | -1, undone = false): void {
-    this.feedback.set({ text, direction, undone });
-    clearTimeout(this.feedbackTimer);
-    this.feedbackTimer = setTimeout(() => this.feedback.set(null), UNDO_VISIBLE_MS);
-    this.haptics.play('tap');
+    const change = this.session.undo();
+    if (change) this.highlight(change, change.delta < 0 ? 1 : -1);
   }
 
   /**
    * Die Karte blinkt in der Farbe der Richtung auf und die Zahl springt (Web Animations, im selben Bild wie die Vibration).
    * Bei „weniger Bewegung“ bleibt nur das Aufblinken: Farbe ja, Springen nein.
    */
-  private highlight(id: string, direction: 1 | -1): void {
-    const card = [...this.host.nativeElement.querySelectorAll<HTMLElement>('li.player')].find((item) => item.dataset['id'] === id);
+  private highlight(change: LiveChange, direction: 1 | -1): void {
+    const id = change.teamId ?? change.playerIds[0];
+    const card = [...this.host.nativeElement.querySelectorAll<HTMLElement>(change.teamId ? 'li.team' : 'li.player')].find((item) => item.dataset['id'] === id);
     if (!card?.animate) return;
     card.animate([{ backgroundColor: `var(--live-flash-${direction > 0 ? 'up' : 'down'})` }, { backgroundColor: 'var(--tk-surface)' }], { duration: 600, easing: 'ease-out' });
     if (!reducedMotion()) card.querySelector('.score')?.animate([{ transform: 'scale(1.6)' }, { transform: 'scale(1)' }], { duration: 300, easing: 'ease-out' });

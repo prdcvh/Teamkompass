@@ -1,0 +1,252 @@
+/* Ansicht „Teams“ im Live-Modus (SCRUM-561) samt Blatt „Team anlegen/bearbeiten“ (liegt innerhalb von <app-live-teams>).
+   Tasten (.pad), Hinweise (.note, .notice) und Grundwerte kommen aus live.css und live-players.css. */
+
+/* Leibchen-Farben: in Hell und Dunkel gleich, der Name steht immer daneben. */
+app-live-teams .swatch {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  background: var(--team-color, #ffffff);
+  border: 1px solid var(--tk-line-strong);
+  border-radius: 50%;
+}
+
+app-live-teams .swatch[data-color='red'] {
+  --team-color: #d8072e;
+}
+
+app-live-teams .swatch[data-color='blue'] {
+  --team-color: #1d5fd1;
+}
+
+app-live-teams .swatch[data-color='yellow'] {
+  --team-color: #ffd814;
+}
+
+app-live-teams .swatch[data-color='green'] {
+  --team-color: #139a4b;
+}
+
+app-live-teams .swatch[data-color='orange'] {
+  --team-color: #ff7a00;
+}
+
+app-live-teams .swatch[data-color='purple'] {
+  --team-color: #8a3fc7;
+}
+
+app-live-teams .swatch[data-color='black'] {
+  --team-color: #16181a;
+}
+
+app-live-teams .teams {
+  display: grid;
+  gap: var(--tk-space-2);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+app-live-teams .team {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tk-space-1);
+  min-width: 0;
+  padding: var(--tk-space-1) var(--tk-space-2) var(--tk-space-2);
+  background: var(--tk-surface);
+  border: 1px solid var(--tk-line-strong);
+  border-radius: var(--tk-radius-lg);
+}
+
+app-live-teams .head {
+  display: flex;
+  align-items: center;
+  gap: var(--tk-space-2);
+}
+
+app-live-teams .head h3 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--tk-text-lg);
+  font-weight: 700;
+  line-height: var(--tk-leading-tight);
+  overflow-wrap: anywhere;
+}
+
+app-live-teams .count {
+  font-size: var(--tk-text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+app-live-teams .members {
+  margin: 0;
+  line-height: var(--tk-leading-snug);
+  overflow-wrap: anywhere;
+}
+
+app-live-teams .pads {
+  display: flex;
+  gap: var(--tk-space-2);
+  margin-top: auto; /* gleich hohe Nachbarkarten: Tasten stehen auf einer Linie */
+}
+
+app-live-teams .pad:disabled {
+  color: var(--tk-muted);
+  background: var(--tk-soft-neutral);
+  cursor: not-allowed;
+}
+
+app-live-teams .without {
+  margin: var(--tk-space-3) 0 0;
+  line-height: var(--tk-leading-snug);
+  overflow-wrap: anywhere;
+}
+
+app-live-teams .team-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tk-space-2);
+  margin: var(--tk-space-3) 0;
+}
+
+app-live-teams .team-actions .tk-button {
+  min-height: 48px;
+}
+
+@media (min-width: 40em) {
+  app-live-teams .teams {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Blatt „Team anlegen/bearbeiten“ ---------- */
+app-live-teams .team-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tk-space-4);
+}
+
+app-live-teams fieldset {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+app-live-teams legend {
+  padding: 0;
+  margin-bottom: var(--tk-space-1);
+  font-size: var(--tk-text-sm);
+  font-weight: 600;
+}
+
+app-live-teams .colors {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(4.75rem, 1fr));
+  gap: var(--tk-space-1);
+}
+
+app-live-teams .color {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--tk-space-1);
+  min-height: 56px;
+  padding: var(--tk-space-1);
+  font-size: var(--tk-text-sm);
+  font-weight: 600;
+  border: 1px solid var(--tk-line-strong);
+  border-radius: var(--tk-radius-md);
+  cursor: pointer;
+}
+
+app-live-teams .color:has(input:checked) {
+  background: var(--tk-soft-neutral);
+  border-color: var(--tk-ink);
+  box-shadow: inset 0 0 0 2px var(--tk-ink);
+}
+
+app-live-teams .color:has(input:focus-visible) {
+  outline: 3px solid var(--tk-ink);
+  outline-offset: 2px;
+}
+
+/* Der Auswahlknopf selbst ist unsichtbar, bleibt aber für Tastatur und Vorleseprogramme da. */
+app-live-teams .color input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+app-live-teams .picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: var(--tk-space-1);
+}
+
+app-live-teams .pick {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tk-space-1);
+  min-width: 0;
+  min-height: 48px;
+  padding: var(--tk-space-1) var(--tk-space-3);
+  font-size: var(--tk-text-md);
+  font-weight: 600;
+  line-height: var(--tk-leading-tight);
+  text-align: left;
+  color: var(--tk-ink);
+  background: var(--tk-surface);
+  border: 1px solid var(--tk-line-strong);
+  border-radius: var(--tk-radius-md);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+app-live-teams .pick[aria-pressed='true'] {
+  color: var(--tk-surface);
+  background: var(--tk-ink);
+  border-color: var(--tk-ink);
+}
+
+app-live-teams .pick .who {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+app-live-teams .pick small {
+  display: block;
+  font-size: var(--tk-text-xs);
+  font-weight: 500;
+  color: var(--tk-muted);
+}
+
+app-live-teams .pick tk-icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+app-live-teams .none {
+  margin: 0;
+}
+
+app-live-teams .confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--tk-space-2);
+}
+
+app-live-teams .confirm-actions .remove {
+  margin-right: auto;
+}

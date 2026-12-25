@@ -75,19 +75,24 @@ export async function checkLive({ base, browser, cleanup, openPage }) {
     await context.close();
   }
   problems.push(...await checkSearch({ base, browser, cleanup, openPage }));
+  problems.push(...await checkTeams({ base, browser, cleanup, openPage }));
   return problems;
 }
 
 /** SCRUM-484: 25 Spieler – Suchen, tippen, Punkt: drei Bedienaktionen; der Treffer bleibt über der Handytastatur (≈ 340 px). */
 async function checkSearch({ base, browser, cleanup, openPage }) {
   const problems = [];
-  for (const [width, height] of [[390, 844], [320, 568]]) {
-    const where = `${width} × ${height}, 25 Spieler`;
+  for (const [width, height, offline] of [[390, 844, false], [320, 568, false], [320, 568, true]]) {
+    const where = `${width} × ${height}, 25 Spieler${offline ? ', offline' : ''}`;
     const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
-    cleanup.add(`Context Live-Suche ${width}`, () => context.close());
+    cleanup.add(`Context Live-Suche ${width} ${offline}`, () => context.close());
     const page = await openPage(context);
     await page.goto(`${base}/events/e3/live?kader=25`);
     await page.locator('#tk-splash').waitFor({ state: 'detached' });
+    if (offline) {
+      await context.setOffline(true);
+      await page.locator('.save.offline').waitFor(); // der längere Hinweis macht den Kopf höher
+    }
     await page.locator('.find').click();
     const input = page.locator('.search input');
     if (!(await input.evaluate((el) => el === document.activeElement))) problems.push(`${where}: Suchfeld ohne Cursor`);
@@ -97,11 +102,13 @@ async function checkSearch({ base, browser, cleanup, openPage }) {
     await page.waitForTimeout(350); // wie ein Mensch: nicht im Doppeltipp-Fenster nach dem Öffnen
     const hit = await page.evaluate(() => ({
       pad: document.querySelector('li.player .plus').getBoundingClientRect(),
+      head: document.querySelector('.bar').getBoundingClientRect().bottom,
       height: window.innerHeight,
       wide: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     }));
     // Die Tastatur liegt über der Seite (auch über der Leiste unten): Es zählt nur, was vom Fenster übrig bleibt.
     if (hit.pad.bottom > hit.height) problems.push(`${where}: Treffer nicht über der Tastatur (${Math.round(hit.pad.bottom)} px)`);
+    if (hit.pad.top < hit.head) problems.push(`${where}: Kopf verdeckt den Treffer (${Math.round(hit.head)} > ${Math.round(hit.pad.top)} px)`);
     if (hit.pad.width < 56 || hit.pad.height < 56) problems.push(`${where}: Taste ${hit.pad.width} × ${hit.pad.height} px`);
     if (hit.wide > 0) problems.push(`${where}: scrollt seitlich um ${hit.wide} px`);
     await page.locator('li.player .plus').first().click();
@@ -109,6 +116,80 @@ async function checkSearch({ base, browser, cleanup, openPage }) {
     await page.locator('.undo').waitFor();
     await page.locator('.show-all').click();
     if ((await page.locator('li.player').count()) !== 25) problems.push(`${where}: „Alle anzeigen“ zeigt nicht alle`);
+    await context.close();
+  }
+  return problems;
+}
+
+/** Läuft in der Seite: Maße der Teamkarten bzw. des offenen Blatts. */
+function teamLayout() {
+  const visible = (selector) => [...document.querySelectorAll(selector)].filter((el) => el.getClientRects().length > 0);
+  const smallest = (selector) => Math.min(...visible(selector).flatMap((el) => [el.getBoundingClientRect().width, el.getBoundingClientRect().height]));
+  const cut = visible('app-live-teams :is(h3, .members, .count, .who, .word, .pad, .tk-button)').filter((el) => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).display !== 'inline');
+  return {
+    pad: smallest('.pad'),
+    button: smallest('app-live-teams button'),
+    wide: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    cut: cut.map((el) => el.textContent.trim()),
+    // Ein Name darf umbrechen, aber nicht Buchstabe für Buchstabe untereinander stehen.
+    stacked: visible('app-live-teams h3').filter((el) => el.getBoundingClientRect().height > 4 * Number.parseFloat(getComputedStyle(el).fontSize)).length,
+  };
+}
+
+/** SCRUM-561: zwei Teams anlegen, einem ganzen Team Punkte geben, zurücknehmen, alle Teams löschen – die Punkte bleiben. */
+async function checkTeams({ base, browser, cleanup, openPage }) {
+  const problems = [];
+  for (const [width, height, font] of [[390, 844, 100], [320, 568, 100], [320, 568, 200], [1280, 800, 100]]) {
+    const where = `Teams ${width} × ${height}, Schrift ${font} %`;
+    const context = await browser.newContext({ viewport: { width, height }, hasTouch: true, isMobile: width < 1000, reducedMotion: 'reduce' });
+    cleanup.add(`Context Live-Teams ${width}/${font}`, () => context.close());
+    const page = await openPage(context);
+    await page.goto(`${base}/events/e3/live`);
+    await page.waitForSelector('li.player', { timeout: 15_000 });
+    await page.locator('#tk-splash').waitFor({ state: 'detached' });
+    if (font !== 100) {
+      await page.evaluate((size) => { document.documentElement.style.fontSize = `${size}%`; window.dispatchEvent(new Event('resize')); }, font);
+      await page.locator('html[data-large-text]').waitFor();
+    }
+    const settle = () => page.waitForTimeout(350); // wie ein Mensch: nicht im Doppeltipp-Fenster
+    const measure = async (when) => {
+      const found = await page.evaluate(teamLayout);
+      if (found.pad < 56) problems.push(`${where}, ${when}: Taste nur ${found.pad} px`);
+      if (found.button < 44) problems.push(`${where}, ${when}: Knopf nur ${found.button} px`);
+      if (found.wide > 0) problems.push(`${where}, ${when}: scrollt seitlich um ${found.wide} px`);
+      if (found.cut.length > 0) problems.push(`${where}, ${when}: abgeschnitten: ${found.cut.join(' | ')}`);
+      if (found.stacked > 0) problems.push(`${where}, ${when}: Teamname steht senkrecht`);
+    };
+    const create = async (picks) => {
+      await page.getByRole('button', { name: 'Team anlegen' }).click();
+      for (const index of picks) await page.locator('.pick').nth(index).click();
+      await measure('Blatt');
+      await page.getByRole('button', { name: 'Fertig' }).click();
+      await page.locator('.team-form').waitFor({ state: 'detached' });
+      await settle();
+    };
+    await page.getByRole('radio', { name: 'Teams' }).click();
+    await create([0, 1, 2]);
+    await create([2, 3]); // der dritte Spieler wechselt das Team
+    await measure('Karten');
+    const counts = await page.locator('li.team .count').allTextContents();
+    if (counts.join() !== '2 Spieler,2 Spieler') problems.push(`${where}: Einteilung ${counts.join()}`);
+    await page.locator('li.team .plus').first().click();
+    await settle();
+    await page.locator('li.team .plus').last().click();
+    await settle();
+    const undo = (await page.locator('.undo').textContent()).trim();
+    if (undo !== '+1 Team Blau (2 Spieler) – Rückgängig') problems.push(`${where}: „${undo}“`);
+    await page.locator('.undo').click();
+    await settle();
+    await page.getByRole('button', { name: 'Alle Teams löschen' }).click();
+    await page.locator('dialog[open] .confirm-actions button').last().click();
+    await page.locator('li.team').first().waitFor({ state: 'detached' });
+    await settle();
+    await page.getByRole('radio', { name: 'Spieler' }).click();
+    await page.waitForSelector('li.player');
+    const scores = (await page.locator('li.player .score').allTextContents()).map((text) => text.trim()).slice(0, 5).join();
+    if (scores !== '1,1,0,0,0') problems.push(`${where}: Punkte ${scores} statt 1,1,0,0,0`);
     await context.close();
   }
   return problems;

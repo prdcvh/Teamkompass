@@ -222,16 +222,23 @@ export class RatingsService {
    * addiert, und über den Postausgang (SCRUM-216) geht ohne Netz nichts verloren und nichts zählt doppelt.
    */
   addPoints(playerId: string, delta: number): boolean {
+    return this.addPointsToAll([playerId], delta);
+  }
+
+  /** Wie {@link addPoints} für alle Spieler eines Teams (SCRUM-561): entweder bekommen alle die Punkte oder keiner. */
+  addPointsToAll(playerIds: readonly string[], delta: number): boolean {
+    const ids = [...new Set(playerIds)];
     const eventId = this.eventId();
     if (!eventId || !this.canWrite() || this.load() !== 'ready' || !this.pointsActive() || this.event()?.deleting) return false;
     const step = Math.round(delta);
-    if (!Number.isFinite(step) || step === 0) return false;
+    if (!Number.isFinite(step) || step === 0 || ids.length === 0) return false;
     if (!this.outbox.canRecord()) return false;
     // Erst lokal anzeigen, dann aufnehmen: der Snapshot mit der neuen Änderung ersetzt den Wert danach durch den echten Stand.
-    this.points.update((map) => new Map(map).set(playerId, this.pointsFor(playerId) + step));
-    this.liveSums.update((map) => new Map(map).set(playerId, (map.get(playerId) ?? 0) + step));
+    const added = (map: ReadonlyMap<string, number>) => new Map([...map, ...ids.map((id) => [id, (map.get(id) ?? 0) + step] as const)]);
+    this.points.update(added);
+    this.liveSums.update(added);
     this.markSyncing();
-    this.outbox.record(eventId, playerId, step);
+    this.outbox.recordAll(eventId, ids, step);
     return true;
   }
 

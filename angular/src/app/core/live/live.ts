@@ -151,8 +151,12 @@ export function createTapGuard(windowMs: number = DOUBLE_TAP_MS): (key: string, 
 }
 
 export interface LiveChange {
-  readonly playerId: string;
+  /** Wer die Änderung bekommen hat: ein Spieler oder alle, die beim Tipp im Team waren (SCRUM-561). */
+  readonly playerIds: readonly string[];
+  /** Name des Spielers bzw. des Teams. */
   readonly label: string;
+  /** Gesetzt bei einem Team-Tipp. */
+  readonly teamId?: string;
   /** Vorzeichenbehaftete Änderung, z. B. 2 oder −2. */
   readonly delta: number;
 }
@@ -162,14 +166,19 @@ export function changeLabel(change: Pick<LiveChange, 'label' | 'delta'>): string
   return `${change.label} ${change.delta < 0 ? '−' : '+'}${Math.abs(change.delta)}`;
 }
 
-/** Beschriftung des Knopfs nach einem Tipp (SCRUM-324), z. B. „+1 Jonas – Rückgängig“: die Änderung zuerst. */
-export function undoLabel(change: Pick<LiveChange, 'label' | 'delta'>): string {
-  return `${signedLabel(change.delta)} ${change.label} – Rückgängig`;
+type ShownChange = Pick<LiveChange, 'label' | 'delta'> & Partial<LiveChange>;
+
+/** „ (6 Spieler)“ bei einem Team-Tipp, sonst leer. */
+const teamSize = (change: ShownChange): string => (change.teamId === undefined ? '' : ` (${change.playerIds?.length ?? 0} Spieler)`);
+
+/** Beschriftung des Knopfs nach einem Tipp (SCRUM-324), z. B. „+1 Jonas – Rückgängig“ oder „+3 Team Rot (6 Spieler) – Rückgängig“: die Änderung zuerst. */
+export function undoLabel(change: ShownChange): string {
+  return `${signedLabel(change.delta)} ${change.label}${teamSize(change)} – Rückgängig`;
 }
 
-/** Ansage nach einem Tipp für Vorleseprogramme, z. B. „Max +2 → 7“ bzw. „Max −2 → −1“. */
-export function feedbackText(change: Pick<LiveChange, 'label' | 'delta'>, total: number): string {
-  return `${changeLabel(change)} → ${pointsLabel(total)}`;
+/** Ansage nach einem Tipp für Vorleseprogramme, z. B. „Max +2 → 7“, „Max −2 → −1“ oder „Team Rot +3 (6 Spieler)“. */
+export function feedbackText(change: ShownChange, total: number): string {
+  return change.teamId === undefined ? `${changeLabel(change)} → ${pointsLabel(total)}` : `${changeLabel(change)}${teamSize(change)}`;
 }
 
 /** Rückgängig-Stapel: die letzten Änderungen; die neueste kommt zuerst wieder heraus, die ältesten fallen bei Überlauf weg. */

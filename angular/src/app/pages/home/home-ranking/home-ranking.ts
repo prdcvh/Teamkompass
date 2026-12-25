@@ -10,7 +10,8 @@ const MONTH_NAMES = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli
 /**
  * „MVP der Woche“ und „MVP des Monats“ (SCRUM-105): zwei Ranglisten mit den Top 5 aus den Trainingspunkten. Platz 1 ist
  * der MVP und wird hervorgehoben; Gleichplatzierte teilen sich den Platz. Am Handy untereinander, sonst nebeneinander.
- * Trainer und Spieler/Eltern sehen dasselbe; die Daten kommen aus {@link RankingService}.
+ * Für die Trainer-Startseite; die Spieleransicht zeigt dieselben Daten mit `<tk-member-ranking>` (SCRUM-559). Die Daten
+ * kommen aus {@link RankingService}.
  */
 @Component({
   selector: 'app-home-ranking',
