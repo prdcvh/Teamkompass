@@ -65,6 +65,13 @@ describe('PlayersApi.deletePlayer (SCRUM-278)', () => {
     expect(store.deleted.some((path) => path.includes('/p2'))).toBe(false);
   });
 
+  it('löscht die Einteilung in Live-Teams aller Termine (SCRUM-561)', async () => {
+    store.docs.set('teams/T1/events', ['e1', 'e2']);
+    await TestBed.inject(PlayersApi).deletePlayer('p1');
+    expect(store.deleted).toEqual(expect.arrayContaining(['teams/T1/events/e1/liveTeamPlayers/p1', 'teams/T1/events/e2/liveTeamPlayers/p1']));
+    expect(store.deleted.at(-1)).toBe('teams/T1/players/p1');
+  });
+
   it('löscht alle Unterdaten, Bewertungen und Notizen und das Spielerdokument zuletzt', async () => {
     store.docs.set('teams/T1/events', ['e1']);
     store.docs.set('teams/T1/players/p1/developmentPlans', ['d1']);

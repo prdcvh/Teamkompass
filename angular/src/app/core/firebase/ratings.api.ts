@@ -224,13 +224,22 @@ export class RatingsApi {
    * addiert. Die Punkte ergeben sich aus `points` + Summe aller Einträge (`pointsFromDoc`). Regeln unverändert (Trainer-Pfad).
    */
   async addPoints(eventId: string, playerId: string, changeId: string, delta: number): Promise<void> {
+    await this.addPointsToAll(eventId, [{ id: changeId, playerId, delta }]);
+  }
+
+  /**
+   * Wie {@link addPoints} für mehrere Spieler auf einmal (Team-Tipp, SCRUM-561), alle in einem Schreibvorgang. Jede Änderung
+   * hat ihre eigene Kennung: Auch einzeln noch einmal gesendet zählt sie genau einmal.
+   */
+  async addPointsToAll(eventId: string, changes: readonly { readonly id: string; readonly playerId: string; readonly delta: number }[]): Promise<void> {
+    const teamId = this.team.id(); // beim Aufruf, nicht erst nach dem Warten (SCRUM-523)
     const { db } = await this.connection.get();
-    const { doc, setDoc } = await import('firebase/firestore');
-    await setDoc(
-      doc(db, 'teams', this.team.id(), 'events', eventId, 'privateNotes', playerId),
-      { playerId, [LIVE_POINTS_FIELD]: { [changeId]: delta } },
-      { merge: true },
-    );
+    const { doc, writeBatch } = await import('firebase/firestore');
+    const batch = writeBatch(db);
+    for (const { id, playerId, delta } of changes) {
+      batch.set(doc(db, 'teams', teamId, 'events', eventId, 'privateNotes', playerId), { playerId, [LIVE_POINTS_FIELD]: { [id]: delta } }, { merge: true });
+    }
+    await batch.commit();
   }
 
   /** Schreibt die interne Notiz (Trainer-Pfad, getrennt von der Bewertung). */

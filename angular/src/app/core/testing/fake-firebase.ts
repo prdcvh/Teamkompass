@@ -3,6 +3,7 @@ import { AccessApi } from '../firebase/access.api';
 import { AuthApi } from '../firebase/auth.api';
 import { EventsApi } from '../firebase/events.api';
 import { LineupApi } from '../firebase/lineup.api';
+import { LiveTeamsApi } from '../firebase/live-teams.api';
 import { KnowledgeApi } from '../firebase/knowledge.api';
 import { LearningApi } from '../firebase/learning.api';
 import { PuzzlesApi } from '../firebase/puzzles.api';
@@ -44,6 +45,7 @@ import { FakeAccessApi } from './fake-access.api';
 import { FakeAuthApi } from './fake-auth.api';
 import { FakeEventsApi } from './fake-events.api';
 import { FakeLineupApi } from './fake-lineup.api';
+import { FakeLiveTeamsApi } from './fake-live-teams.api';
 import { FakeKnowledgeApi } from './fake-knowledge.api';
 import { FakeMeasurementPlanApi } from './fake-measurement-plan.api';
 import { MeasurementPlanApi } from '../firebase/measurement-plan.api';
@@ -79,6 +81,8 @@ export class FakeFirebase {
   readonly players = new FakePlayersApi(this.calls);
   readonly events = new FakeEventsApi(this.calls);
   readonly lineup = new FakeLineupApi(this.calls);
+  /** Teams im Live-Modus (SCRUM-561), eigene Aufrufliste. */
+  readonly liveTeams = new FakeLiveTeamsApi();
   readonly knowledge = new FakeKnowledgeApi(this.calls);
   readonly measurementPlan = new FakeMeasurementPlanApi(this.calls);
   readonly learning = new FakeLearningApi(this.calls);
@@ -127,6 +131,7 @@ export function provideFakeFirebase(fake: FakeFirebase): Provider[] {
     { provide: PlayersApi, useValue: fake.players },
     { provide: EventsApi, useValue: fake.events },
     { provide: LineupApi, useValue: fake.lineup },
+    { provide: LiveTeamsApi, useValue: fake.liveTeams },
     { provide: KnowledgeApi, useValue: fake.knowledge },
     { provide: MeasurementPlanApi, useValue: fake.measurementPlan },
     { provide: LearningApi, useValue: fake.learning },

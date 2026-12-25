@@ -131,7 +131,7 @@ export class PlayersApi {
     await setDoc(doc(db, 'teams', teamId, 'players', id), data, { merge: true });
   }
 
-  /** Löscht den Spieler samt Unterdaten, Bewertungen, internen Notizen und Zu-/Absagen in allen Events und Zusammenfassung (in Blöcken, Limit 500 je Schreibvorgang). */
+  /** Löscht den Spieler samt Unterdaten, Bewertungen, internen Notizen, Zu-/Absagen und Live-Teams in allen Events und Zusammenfassung (in Blöcken, Limit 500 je Schreibvorgang). */
   async deletePlayer(id: string): Promise<void> {
     const teamId = this.team.id(); // beim Aufruf, nicht erst nach dem Warten (SCRUM-523)
     const { db } = await this.connection.get();
@@ -168,9 +168,13 @@ export class PlayersApi {
     ];
     // Bestätigte Lernpfad-Stufen (SCRUM-192) in einem eigenen Schreibvorgang: kennt eine ältere Regelversion den Pfad noch
     // nicht (permission-denied), darf das das Löschen des Spielers nicht verhindern.
-    await deleteDoc(doc(db, ...base, 'learningProgress', id)).catch((error: unknown) => {
-      if ((error as { code?: unknown } | null)?.code !== 'permission-denied') throw error;
-    });
+    await deleteDoc(doc(db, ...base, 'learningProgress', id)).catch(ignorePermissionDenied);
+    // Einteilung in Live-Teams (SCRUM-561), ebenso getrennt.
+    for (let offset = 0; offset < events.docs.length; offset += 450) {
+      const batch = writeBatch(db);
+      events.docs.slice(offset, offset + 450).forEach((event) => batch.delete(doc(db, ...base, 'events', event.id, 'liveTeamPlayers', id)));
+      await batch.commit().catch(ignorePermissionDenied);
+    }
     // Antworten auf Situationsrätsel (SCRUM-193) und Szenen der Taktikdiagnostik (SCRUM-267), ebenso getrennt: ältere
     // Regeln kennen diese Sammlungen noch nicht.
     for (const name of ['puzzleAnswers', 'tacticScenes'] as const) {
@@ -182,9 +186,7 @@ export class PlayersApi {
             await batch.commit();
           }
         })
-        .catch((error: unknown) => {
-          if ((error as { code?: unknown } | null)?.code !== 'permission-denied') throw error;
-        });
+        .catch(ignorePermissionDenied);
     }
     for (let offset = 0; offset < refs.length; offset += 450) {
       const batch = writeBatch(db);
@@ -192,4 +194,9 @@ export class PlayersApi {
       await batch.commit();
     }
   }
+}
+
+/** Ältere Regeln kennen eine neue Sammlung noch nicht: permission-denied heißt dort „nichts da“, alles andere ist ein Fehler. */
+function ignorePermissionDenied(error: unknown): void {
+  if ((error as { code?: unknown } | null)?.code !== 'permission-denied') throw error;
 }

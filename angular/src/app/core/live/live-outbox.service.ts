@@ -79,11 +79,21 @@ export class LiveOutboxService {
    * Das Versprechen `sent` erfüllt sich, sobald der Server bestätigt hat (bei Funkloch also erst später).
    */
   record(eventId: string, playerId: string, delta: number): { change: PendingLiveChange; sent: Promise<boolean> } | null {
+    const recorded = this.recordAll(eventId, [playerId], delta);
+    return recorded && { change: recorded.changes[0], sent: recorded.sent };
+  }
+
+  /**
+   * Dieselbe Änderung für mehrere Spieler (Team-Tipp, SCRUM-561): je Spieler ein eigener Eintrag, zusammen gesendet. Kommt
+   * davon nur ein Teil an oder fehlt die Bestätigung, wird einzeln nachgeschickt, was noch im Postausgang steht.
+   */
+  recordAll(eventId: string, playerIds: readonly string[], delta: number): { changes: PendingLiveChange[]; sent: Promise<boolean> } | null {
     const uid = this.session.uid();
-    if (!uid) return null;
-    const change: PendingLiveChange = { id: newChangeId(), uid, teamId: this.team.id(), eventId, playerId, delta, at: Date.now() };
-    this.update((entries) => [...entries, change]);
-    return { change, sent: this.send(change) };
+    if (!uid || playerIds.length === 0) return null;
+    const teamId = this.team.id();
+    const changes = playerIds.map((playerId): PendingLiveChange => ({ id: newChangeId(), uid, teamId, eventId, playerId, delta, at: Date.now() }));
+    this.update((entries) => [...entries, ...changes]);
+    return { changes, sent: this.send(eventId, changes) };
   }
 
   /**
@@ -106,16 +116,18 @@ export class LiveOutboxService {
 
   private flush(uid: string, teamId: string): void {
     const open = outboxFor(this.merged(this.entries()), uid, teamId);
-    for (const change of open) void this.send(change);
+    for (const change of open) void this.send(change.eventId, [change]);
   }
 
-  /** Sendet eine Änderung (idempotent). true = vom Server bestätigt, false = endgültig abgelehnt oder schon unterwegs. */
-  private async send(change: PendingLiveChange): Promise<boolean> {
-    if (this.inflight.has(change.id)) return false;
-    this.inflight.add(change.id);
+  /** Sendet Änderungen eines Termins zusammen (idempotent). true = vom Server bestätigt, false = endgültig abgelehnt oder schon unterwegs. */
+  private async send(eventId: string, all: readonly PendingLiveChange[]): Promise<boolean> {
+    const changes = all.filter((change) => !this.inflight.has(change.id));
+    if (changes.length === 0) return false;
+    const ids = new Set(changes.map((change) => change.id));
+    ids.forEach((id) => this.inflight.add(id));
     try {
-      await this.api.addPoints(change.eventId, change.playerId, change.id, change.delta);
-      this.forget(change.id);
+      await this.api.addPointsToAll(eventId, changes);
+      this.forget(ids);
       this.sync.clearError();
       this.ranking.invalidate();
       return true;
@@ -123,8 +135,8 @@ export class LiveOutboxService {
       const code = errorCode(error);
       if (FINAL_ERRORS.some((final) => code.includes(final))) {
         console.error(error);
-        this.forget(change.id);
-        this.sync.fail(`Punkte konnten nicht gespeichert werden. ${await this.writeErrors.text(change.eventId, error)}`);
+        this.forget(ids);
+        this.sync.fail(`Punkte konnten nicht gespeichert werden. ${await this.writeErrors.text(eventId, error)}`);
       } else {
         // Vorübergehend (z. B. Netz, Server nicht erreichbar): bleibt im Postausgang und geht beim nächsten Start erneut raus.
         console.warn(error);
@@ -132,13 +144,13 @@ export class LiveOutboxService {
       }
       return false;
     } finally {
-      this.inflight.delete(change.id);
+      ids.forEach((id) => this.inflight.delete(id));
     }
   }
 
-  private forget(id: string): void {
-    this.done.add(id);
-    this.update((entries) => entries.filter((entry) => entry.id !== id));
+  private forget(ids: ReadonlySet<string>): void {
+    ids.forEach((id) => this.done.add(id));
+    this.update((entries) => entries.filter((entry) => !ids.has(entry.id)));
   }
 
   /** Eigener Stand + Stand im Gerätespeicher (anderer Tab), ohne in diesem Tab Erledigtes. */

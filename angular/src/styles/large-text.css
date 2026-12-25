@@ -389,6 +389,26 @@ html[data-large-text] tk-event-delete-dialog .confirm-actions:last-child {
   position: static;
 }
 
+/* Live-Teams (SCRUM-561): Anzahl unter den Namen, Farben als flache Zeilen, die Knöpfe im Blatt scrollen mit. */
+html[data-large-text] app-live-teams .head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+html[data-large-text] app-live-teams .count {
+  grid-row: 2;
+  grid-column: 2;
+}
+
+html[data-large-text] app-live-teams .color {
+  flex-direction: row;
+  justify-content: flex-start;
+}
+
+html[data-large-text] app-live-teams tk-dialog .panel .confirm-actions:last-child {
+  position: static;
+}
+
 /* Spieleransicht (SCRUM-560): Schilder, Knöpfe und Überschriften brechen nur zwischen Wörtern um, solange das Wort in die
    Zeile passt. Statt ein Wort zu zerhacken, rutscht der Nachbar (Schild, „?“, Pfeil) in die nächste Zeile. Lange Wörter,
    die auch allein nicht passen, trennt ein `&shy;` im Text; sonst bricht `overflow-wrap` sie als letzte Möglichkeit. */

@@ -1,0 +1,50 @@
+<tk-dialog [open]="target() !== null" [title]="isNew() ? 'Team anlegen' : 'Team bearbeiten'" (closed)="closed.emit()">
+  @if (target() !== null) {
+    @if (gone()) {
+      <p role="alert">Ein anderer Trainer hat dieses Team gelöscht. Die vergebenen Punkte bleiben.</p>
+      <div class="confirm-actions">
+        <button tkButton type="button" (click)="closed.emit()">Schließen</button>
+      </div>
+    } @else {
+      <form class="team-form" novalidate (submit)="submit($event)">
+        <fieldset>
+          <legend>Farbe</legend>
+          <div class="colors">
+            @for (option of colors; track option.key) {
+              <label class="color">
+                <input type="radio" name="team-color" [value]="option.key" [checked]="option.key === color()" (change)="chooseColor(option.key)" />
+                <span class="swatch" [attr.data-color]="option.key" aria-hidden="true"></span>
+                <span class="word">{{ option.label }}</span>
+              </label>
+            }
+          </div>
+        </fieldset>
+        <label class="tk-label">
+          Name
+          <input #field class="tk-input" type="text" name="team-name" autocomplete="off" enterkeyhint="done" [maxLength]="maxName" [value]="name()" (input)="name.set(field.value)" />
+        </label>
+        <fieldset>
+          <legend>Spieler ({{ count() }})</legend>
+          <div class="picks">
+            @for (player of players(); track player.id) {
+              <button type="button" class="pick" [attr.aria-pressed]="player.picked" (click)="toggle(player.id, !player.picked)">
+                <span class="who">{{ player.label }}@if (player.other) {<small> {{ player.other }}</small>}</span>
+                @if (player.picked) {
+                  <tk-icon name="check" />
+                }
+              </button>
+            } @empty {
+              <p class="none">Keine Spieler anwesend.</p>
+            }
+          </div>
+        </fieldset>
+        <div class="confirm-actions">
+          @if (!isNew()) {
+            <button tkButton type="button" variant="danger" class="remove" (click)="remove()">Team löschen</button>
+          }
+          <button tkButton type="submit" variant="primary">Fertig</button>
+        </div>
+      </form>
+    }
+  }
+</tk-dialog>

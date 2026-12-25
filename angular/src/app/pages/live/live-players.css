@@ -97,6 +97,11 @@ app-live .pad {
   user-select: none;
 }
 
+/* Mit dem Umschalter oben (SCRUM-561) passen 14 Spieler am Handy so auch dann, wenn der Offline-Hinweis zwei Zeilen braucht. */
+app-live .tile .pad {
+  height: max(58px, 2.5rem);
+}
+
 app-live .minus {
   grid-area: minus;
   background: var(--live-minus);

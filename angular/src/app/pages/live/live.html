@@ -1,8 +1,14 @@
 <main class="live">
   <header class="bar" [class.searching]="searchOpen()">
-    <!-- SCRUM-561: Der Umschalter „Spieler / Teams“ kommt hierher an die Stelle des Titels; die Höhe dafür ist eingerechnet. -->
     <div class="bar-main">
-      <h1>{{ event()?.title ?? 'Live-Modus' }}</h1>
+      <!-- Umschalter an der Stelle des Titels (SCRUM-561): So kostet er keine eigene Zeile. Beim Suchen steht hier wieder der
+           niedrigere Titel, damit der Treffer auch auf kleinen Handys zwischen Kopf und Tastatur passt. -->
+      @if (ready() && isTraining() && !failed() && !summary() && !event()?.deleting && !searchOpen()) {
+        <h1 class="tk-sr-only">{{ event()?.title ?? 'Live-Modus' }}</h1>
+        <tk-segmented label="Ansicht" [options]="views" [value]="view()" (valueChange)="show($event)" />
+      } @else {
+        <h1>{{ event()?.title ?? 'Live-Modus' }}</h1>
+      }
       @if (ready() && isTraining()) {
         <p class="save" [class]="saveStatus().kind" role="status" aria-live="polite">{{ saveStatus().text }}</p>
       }
@@ -110,7 +116,7 @@
     }
     @if (present().length === 0) {
       <p class="note">Keine Spieler anwesend.</p>
-    } @else {
+    } @else if (view() === 'players') {
       <h2 class="tk-sr-only">Spieler ({{ present().length }})</h2>
     }
     @if (searchOpen()) {
@@ -119,6 +125,9 @@
         <p class="note">Kein Treffer.</p>
       }
     }
+    @if (view() === 'teams') {
+      <app-live-teams [rows]="present()" [step]="step()" (tapped)="addTeam($event)" />
+    } @else {
     <ul class="players">
       @for (row of shown(); track row.id) {
         <li class="player" [attr.data-id]="row.id" [class.negative]="points(row.id) < 0">
@@ -152,27 +161,28 @@
         </p>
       </details>
     }
+    }
   }
 
   }
 
-  <p class="tk-sr-only feedback" role="status">{{ feedback()?.text }}</p>
+  <p class="tk-sr-only feedback" role="status">{{ session.feedback()?.text }}</p>
   @if (!summary() && ready() && isTraining() && !failed() && !event()?.deleting && present().length > 0) {
     <!-- Feste Leiste: immer da, damit der Rückgängig-Knopf nie plötzlich auf einer Plus-/Minus-Taste erscheint. -->
     <div class="dock">
-      @if (undoOffer(); as offer) {
-        @if (feedback()?.undone) {
+      @if (session.undoOffer(); as offer) {
+        @if (session.feedback()?.undone) {
           <span class="dock-note" aria-hidden="true">Zurückgenommen</span>
         }
         <button type="button" class="undo" [class.up]="offer.direction === 1" [class.down]="offer.direction === -1" (click)="undo()">{{ offer.text }}</button>
-      } @else if (feedback(); as last) {
+      } @else if (session.feedback(); as last) {
         <span class="dock-note" aria-hidden="true">{{ last.text }}</span>
       } @else if (startHint()) {
         <span class="dock-note hint" role="status">Schrittweite: {{ step() }}</span>
       } @else {
         <span class="dock-note">{{ present().length }} Spieler da</span>
       }
-      @if (searchable() || searchOpen()) {
+      @if (view() === 'players' && (searchable() || searchOpen())) {
         <button tkButton type="button" variant="neutral" class="find" [attr.aria-label]="searchOpen() ? 'Suche schließen' : 'Spieler suchen'" [attr.aria-expanded]="searchOpen()" (click)="toggleSearch()">
           <tk-icon [name]="searchOpen() ? 'close' : 'search'" />
         </button>

@@ -5,7 +5,7 @@ import type { DocumentReference, Firestore, WriteBatch } from 'firebase/firestor
  * der Emulator-Test (`tests/rules/event-deletion.test.mjs`) genau diesen Ablauf mit zwei Trainern nachstellen kann.
  *
  * Ablauf: 1. Der Termin bekommt die Kennung des Löschlaufs (`deleting`). Ab da lehnen die Regeln neue Bewertungen, Notizen,
- * Zu-/Absagen, Szenen und Spielerangaben ab. 2. Alles, was daran hängt, wird gelöscht – so oft, bis nichts mehr da ist.
+ * Zu-/Absagen, Szenen, Live-Teams und Spielerangaben ab. 2. Alles, was daran hängt, wird gelöscht – so oft, bis nichts mehr da ist.
  * 3. Der Termin selbst wird gelöscht. Bricht etwas ab, bleibt der Termin sichtbar und das Löschen lässt sich wiederholen.
  */
 export type DeletionSdk = Pick<
@@ -83,6 +83,9 @@ async function removeRecords(context: DeletionContext, id: string): Promise<numb
     read('responses'),
     withCopies ? read('ratingValues') : null,
     withCopies ? read('ratingGrades') : null,
+    // Teams im Live-Modus (SCRUM-561); ältere Regeln kennen die beiden Sammlungen noch nicht.
+    read('liveTeams').catch(ignorePermissionDenied),
+    read('liveTeamPlayers').catch(ignorePermissionDenied),
     // Szenen der Taktikdiagnostik (SCRUM-267) zu diesem Termin; ältere Regeln kennen die Sammlung noch nicht.
     sdk.getDocsFromServer(sdk.query(sdk.collection(db, 'teams', teamId, 'tacticScenes'), sdk.where('eventId', '==', id))).catch(ignorePermissionDenied),
   ]);

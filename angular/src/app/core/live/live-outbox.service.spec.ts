@@ -114,6 +114,52 @@ describe('LiveOutboxService (Funkloch, SCRUM-216)', () => {
     expect(serverPoints()).toBe(4);
   });
 
+  const sent = () => firebase.calls.filter((call) => call.startsWith('addPoints'));
+
+  it('Teampunkte (SCRUM-561): alle bekommen sie, auch doppelt Genannte nur einmal', async () => {
+    const { ratings } = await openRatings();
+    expect(ratings.addPointsToAll([], 3)).toBe(false);
+    expect(ratings.addPointsToAll(['p1', 'p2', 'p1'], 3)).toBe(true);
+    expect([ratings.pointsFor('p1'), ratings.pointsFor('p2')]).toEqual([5, 3]);
+    await vi.waitFor(() => expect(loadOutbox(localStorage)).toEqual([]));
+    expect(sent()).toEqual(['addPoints:e1:p1:3', 'addPoints:e1:p2:3']);
+  });
+
+  it('Teampunkte kommen nur teilweise an: Nur was fehlt, wird erneut geschickt; jeder Punkt zählt genau einmal', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { outbox, ratings } = await openRatings();
+    firebase.ratings.addPointsFailsFor = new Set(['p3']);
+    ratings.addPointsToAll(['p1', 'p2', 'p3'], 3); // gemeinsam gesendet: scheitert ganz
+    await vi.waitFor(() => expect(TestBed.inject(SyncService).state()).toBe('error'));
+    expect(outbox.pending()).toHaveLength(3);
+    expect([serverPoints('p1'), serverPoints('p2'), serverPoints('p3')]).toEqual([2, 0, 0]);
+
+    window.dispatchEvent(new Event('online')); // einzeln: p1 und p2 kommen an, p3 nicht
+    await vi.waitFor(() => expect(outbox.pending().map((entry) => entry.playerId)).toEqual(['p3']));
+    expect([serverPoints('p1'), serverPoints('p2'), serverPoints('p3')]).toEqual([5, 3, 0]);
+
+    firebase.ratings.addPointsFailsFor = new Set();
+    firebase.calls.length = 0;
+    window.dispatchEvent(new Event('online'));
+    window.dispatchEvent(new Event('online'));
+    await vi.waitFor(() => expect(outbox.pending()).toHaveLength(0));
+    expect(sent()).toEqual(['addPoints:e1:p3:3']);
+    expect([serverPoints('p1'), serverPoints('p2'), serverPoints('p3')]).toEqual([5, 3, 3]);
+  });
+
+  it('Teampunkte sind angekommen, nur die Bestätigung fehlt, dann App neu geöffnet: nichts zählt doppelt', async () => {
+    const { ratings } = await openRatings();
+    firebase.ratings.goOffline();
+    ratings.addPointsToAll(['p1', 'p2'], 3);
+    expect([serverPoints('p1'), serverPoints('p2')]).toEqual([5, 3]); // liegt schon beim Server
+    firebase.ratings.killPending();
+    firebase.ratings.offline = false;
+    const { outbox } = open();
+    await vi.waitFor(() => expect(outbox.pending()).toHaveLength(0));
+    expect(loadOutbox(localStorage)).toEqual([]);
+    expect([serverPoints('p1'), serverPoints('p2')]).toEqual([5, 3]);
+  });
+
   it('sendet nur Änderungen des eigenen Kontos und Teams', () => {
     const teamId = environment.teamId;
     const foreign: PendingLiveChange[] = [

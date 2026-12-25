@@ -38,6 +38,13 @@ function saveRating(db, eventId, playerId, effort = 2) {
   return batch.commit();
 }
 const saveNote = (db, eventId, playerId) => setDoc(doc(db, t(`events/${eventId}/privateNotes/${playerId}`)), { playerId, note: "intern" }, { merge: true });
+/** Schreibvorgang von LiveTeamsApi.save (SCRUM-561): neues Team samt Spieler. */
+function saveTeam(db, eventId, playerId = "p1", id = "teamRot12345") {
+  const batch = writeBatch(db);
+  batch.set(doc(db, t(`events/${eventId}/liveTeams/${id}`)), { name: "Team Rot", color: "red", order: 1 });
+  batch.set(doc(db, t(`events/${eventId}/liveTeamPlayers/${playerId}`)), { playerId, team: id });
+  return batch.commit();
+}
 const respond = (db, eventId) => setDoc(doc(db, t(`events/${eventId}/responses/p1`)), { playerId: "p1", status: "no", reason: "krank", by: "player", updatedAt: serverTimestamp() });
 const report = (db, eventId) => setDoc(doc(db, t(`players/p1/selfReports/${eventId}`)), { playerId: "p1", eventId, date: TODAY, exertion: 5, by: "player", updatedAt: serverTimestamp() });
 const wellness = (db, eventId) => setDoc(doc(db, t(`players/p1/wellness/${eventId}`)), { playerId: "p1", eventId, date: TODAY, fatigue: 3, by: "player", updatedAt: serverTimestamp() });
@@ -50,7 +57,7 @@ async function traces(eventId) {
   const found = [];
   await admin(async (db) => {
     if ((await getDoc(doc(db, t(`events/${eventId}`)))).exists()) found.push("event");
-    for (const name of ["ratings", "ratingValues", "ratingGrades", "privateNotes", "responses"]) {
+    for (const name of ["ratings", "ratingValues", "ratingGrades", "privateNotes", "responses", "liveTeams", "liveTeamPlayers"]) {
       (await getDocs(collection(db, t(`events/${eventId}/${name}`)))).docs.forEach((entry) => found.push(`${name}/${entry.id}`));
     }
     (await getDocs(query(collection(db, t("tacticScenes")), where("eventId", "==", eventId)))).docs.forEach((entry) => found.push(`tacticScenes/${entry.id}`));
@@ -114,6 +121,7 @@ test("Vorhandene Termine lassen sich weiter bewerten; an geloeschten oder gerade
     await assertFails(setDoc(doc(coach, t(`events/${id}/ratingGrades/p1`)), { playerId: "p1", ratedAt: serverTimestamp() }));
     await assertFails(saveNote(coach, id, "p1"));
     await assertFails(scene(coach, id));
+    await assertFails(saveTeam(coach, id));
     await assertFails(respond(player, id));
     await assertFails(report(player, id));
     await assertFails(wellness(player, id));
@@ -142,7 +150,8 @@ test("Kennzeichen und Termine aendern nur Trainer; eine Teilaenderung legt einen
 
 test("Loeschen entfernt alles, auch bei 26 Spielern; andere Termine bleiben", async () => {
   const coach = as("coachB");
-  await Promise.all(PLAYERS.flatMap((id) => [saveRating(coach, "e1", id), saveNote(coach, "e1", id), saveRating(coach, "e2", id)]));
+  await Promise.all(PLAYERS.flatMap((id) => [saveRating(coach, "e1", id), saveNote(coach, "e1", id), saveRating(coach, "e2", id), saveTeam(coach, "e1", id)]));
+  await saveTeam(coach, "e2");
   await scene(coach, "e1");
   await respond(as("player"), "e1");
   await report(as("player"), "e1");
@@ -163,6 +172,7 @@ test("Zweiter Trainer und Spieler speichern genau zwischen Abfrage und Loeschen:
     await assertFails(saveRating(coachB, "e1", "p1", 4));
     await assertFails(saveNote(coachB, "e1", "p3"));
     await assertFails(scene(coachB, "e1"));
+    await assertFails(saveTeam(coachB, "e1"));
     await assertFails(respond(player, "e1"));
     await assertFails(report(player, "e1"));
     await assertFails(wellness(player, "e1"));
@@ -182,11 +192,11 @@ test("Tab ohne Netz sendet erst nach dem Loeschen: abgelehnt, lokal zurueckgenom
   await getDoc(doc(tab, t("events/e1")));
   await disableNetwork(tab);
   const outcome = (pending) => pending.then(() => "gespeichert", (error) => error.code);
-  const late = [saveRating(tab, "e1", "p1"), saveNote(tab, "e1", "p1"), scene(tab, "e1"), updateDoc(doc(tab, t("events/e1")), { title: "Neu" }), setDoc(doc(tab, t("events/e1")), { warmup: "11+ Kids" }, { merge: true })].map(outcome);
+  const late = [saveRating(tab, "e1", "p1"), saveNote(tab, "e1", "p1"), scene(tab, "e1"), updateDoc(doc(tab, t("events/e1")), { title: "Neu" }), setDoc(doc(tab, t("events/e1")), { warmup: "11+ Kids" }, { merge: true }), saveTeam(tab, "e1")].map(outcome);
   await deleteEventCompletely(context(as("coachA")), "e1");
   await enableNetwork(tab);
   const codes = await Promise.all(late);
-  assert.deepEqual(codes, ["permission-denied", "permission-denied", "permission-denied", "not-found", "permission-denied"]);
+  assert.deepEqual(codes, ["permission-denied", "permission-denied", "permission-denied", "not-found", "permission-denied", "permission-denied"]);
   assert.deepEqual(await traces("e1"), []);
   assert.equal((await getDocs(collection(tab, t("events/e1/ratings")))).size, 0, "lokaler Stand wieder ohne die Bewertung");
 });
