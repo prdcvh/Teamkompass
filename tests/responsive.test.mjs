@@ -21,6 +21,7 @@ import { checkKeyboard, checkSquadMetrics, checkTouchTargets } from './ui-checks
 import { checkCoachCards, checkCoachContrast } from './coach-checks.mjs';
 import { checkAttendance } from './attendance-checks.mjs';
 import { checkFileCancel } from './file-dialog-checks.mjs';
+import { checkMemberWords } from './member-words-checks.mjs';
 import { checkCoachFocus, checkCoachImages, checkCoachViews, checkCoachWays } from './coach-views-checks.mjs';
 
 const root = resolve(fileURLToPath(import.meta.url), '..', '..');
@@ -833,6 +834,23 @@ function measureSettings() {
   }
   return problems;
 }
+
+test('Spieleransicht: keine zerhackten Wörter in Schildern, Knöpfen und Überschriften (320/390 px bis 200 %, SCRUM-560)', { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
+  buildOnce();
+  let failures = [];
+  await withCleanup(async (cleanup) => {
+    const { base, browser } = await startServerAndBrowser(cleanup);
+    const open = async (width, text, via) => {
+      const context = await browser.newContext({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+      cleanup.add(`Context ${width} ${text} ${via}`, () => context.close());
+      const page = await openPage(context);
+      await setTextSize(context, page, text, via);
+      return page;
+    };
+    failures = await checkMemberWords({ base, open });
+  });
+  assert.deepEqual(failures, [], failures.join('\n'));
+});
 
 // SCRUM-498: „Neue Version verfügbar“ lag am Handy auf der Anmeldeseite auf „Mit Einladungscode registrieren“. Jeder Link
 // und Knopf muss sich antippen lassen, auch ganz unten (dort kann man nicht weiterscrollen), auch im Querformat.
