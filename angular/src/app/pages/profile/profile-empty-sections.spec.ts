@@ -10,7 +10,7 @@ describe('Profil: Abschnitte ohne Daten', () => {
   afterEach(() => vi.useRealTimers());
 
   type Fixture = Awaited<ReturnType<typeof renderProfile>>['fixture'];
-  const head = (fixture: Fixture, heading: string) => qa(fixture, 'tk-section-head').find((el) => text(el.querySelector('h2')) === heading);
+  const head = (fixture: Fixture, heading: string) => qa(fixture, 'tk-section-head').find((el) => text(el.querySelector('h2')).replaceAll('\u00ad', '') === heading); // ohne Trennstellen (SCRUM-560)
   const status = (fixture: Fixture, heading: string) => text(head(fixture, heading)?.querySelector('.status'));
   const until = (fixture: Fixture, check: () => void) =>
     vi.waitFor(() => {

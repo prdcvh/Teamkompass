@@ -26,6 +26,9 @@ const ICONS = {
   edit: ['M4 20h4L19 9l-4-4L4 16z', 'M13 7l4 4'],
   plus: ['M12 5v14', 'M5 12h14'],
   share: ['M12 15V4', 'M8 8l4-4 4 4', 'M6 11H5v9h14v-9h-1'],
+  // Check-in-Serie (SCRUM-556).
+  flame: ['M12 3c.6 3.6 6 5.8 6 11.2A6 6 0 0 1 6 14.4c0-2.2 1-3.9 2.4-5.2.3 1.5 1 2.4 1.9 2.8C10 8.6 10.6 5.4 12 3z', 'M12 20.3c-1.7 0-2.8-1.1-2.8-2.7 0-1.500 1.200-2.300 2.8-4.200 1.600 1.900 2.8 2.7 2.8 4.200 0 1.600-1.1 2.7-2.8 2.7z'],
+  pause: ['M9 6v12', 'M15 6v12'],
   check: ['M5 12.5l4.5 4.5L19 7.5'],
   // Anwesenheit (SCRUM-322): halb gefüllt = „Teilweise“, durchgestrichener Kreis = „Nicht im Kader“.
   partial: ['M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'M12 3v18', 'M12 8h7', 'M12 12h9', 'M12 16h7'],

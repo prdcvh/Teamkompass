@@ -47,7 +47,8 @@ async function render(role: Role) {
 
 const groupIds = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>('section.group')].map((group) => group.dataset['group']);
 const group = (root: HTMLElement, name: string) => root.querySelector<HTMLElement>(`section.group[data-group="${name}"]`);
-const textOf = (element: Element | null | undefined) => element?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+/** Text ohne weiche Trennstellen (SCRUM-560). */
+const textOf = (element: Element | null | undefined) => element?.textContent?.replaceAll('\u00ad', '').replace(/\s+/g, ' ').trim() ?? '';
 /** `a` steht im Dokument vor `b`. */
 const before = (a: Element | null, b: Element | null) => !!a && !!b && (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 
@@ -61,9 +62,12 @@ describe('Spieleransicht aufgeräumt (SCRUM-403)', () => {
     expect(textOf(group(root, 'woche')?.querySelector('.group-title'))).toBe('Diese Woche');
     expect(textOf(group(root, 'entwicklung')?.querySelector('.group-title'))).toBe(role === 'parent' ? 'Entwicklung' : 'Meine Entwicklung');
 
-    // Diese Woche: Zu-/Absage, Selbstauskunft, Serien.
+    // Serien: nur als Flamme in der Kopfzeile, vor „Abmelden“, keine Karte mehr (SCRUM-556).
+    expect(root.querySelectorAll('tk-streak-panel')).toHaveLength(1);
+    expect(before(root.querySelector('.head-tools > tk-streak-panel .flame'), root.querySelector('.head-tools > .sign-out'))).toBe(true);
+    // Diese Woche: Zu-/Absage, Selbstauskunft.
     const week = group(root, 'woche')!;
-    for (const selector of ['tk-rsvp-panel', 'tk-self-report-panel', 'tk-streak-panel']) expect(week.querySelector(selector)).not.toBeNull();
+    for (const selector of ['tk-rsvp-panel', 'tk-self-report-panel']) expect(week.querySelector(selector)).not.toBeNull();
     // Entwicklung: Kennzahlen vor Notenverlauf/Kompetenzprofil, dazu Verfügbarkeit und Förderpläne.
     const development = group(root, 'entwicklung')!;
     expect(before(development.querySelector('.cards'), development.querySelector('.columns'))).toBe(true);
@@ -114,6 +118,7 @@ describe('Spieleransicht aufgeräumt (SCRUM-403)', () => {
     expect(root.querySelector('[data-testid="jump-nav"]')).toBeNull();
     expect(root.querySelector('details[data-testid^="fold-"]')).toBeNull();
     expect(root.querySelector('tk-self-report-history')).not.toBeNull();
+    expect(root.querySelector('tk-streak-panel')).toBeNull();
     expect(textOf(root)).not.toContain('Förderpläne');
   });
 
@@ -127,5 +132,6 @@ describe('Spieleransicht aufgeräumt (SCRUM-403)', () => {
     expect(before(development.querySelector('.cards'), development.querySelector('.columns'))).toBe(true);
     expect(root.querySelector('[data-testid="jump-nav"]')).toBeNull();
     expect(root.querySelector('tk-profile-extras')).toBeNull();
+    expect(root.querySelector('tk-streak-panel')).toBeNull();
   });
 });

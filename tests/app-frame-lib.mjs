@@ -47,7 +47,7 @@ function measureTop({ insets, parent }) {
   const back = bar.querySelector('.back');
   if ((back?.getAttribute('href') ?? null) !== parent) problems.push(`Zurück führt zu ${back?.getAttribute('href') ?? 'nichts'} statt ${parent ?? 'nichts'}`);
   if (back && !back.textContent.trim()) problems.push('Zurück ohne Namen');
-  const actions = [...bar.querySelectorAll('.head-tools a, .head-tools button')];
+  const actions = [...bar.querySelectorAll('.head-tools a, .head-tools button')].filter((el) => !el.closest('dialog'));
   if (actions.length > 2) problems.push(`${actions.length} Aktionen in der Kopfzeile`);
   const frame = { left: insets.left, top: insets.top, right: innerWidth - insets.right, bottom: innerHeight - insets.bottom };
   const inside = (el, what) => {
