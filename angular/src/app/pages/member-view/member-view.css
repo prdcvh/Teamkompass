@@ -13,6 +13,28 @@ app-member-view .sign-out {
   white-space: nowrap;
 }
 
+/* Schmales Handy mit Meldung („Laden fehlgeschlagen“) neben Flamme und „Abmelden“: enger, sonst hat das längste Wort keinen
+   Platz (SCRUM-556). Der farbige Punkt entfällt; die Meldung steht als Text da und noch einmal ganz unter dem Titel. */
+@media (max-width: 22.5em) {
+  app-member-view tk-page-head:has(.sync > .text) > .head-bar > .head-tools {
+    gap: calc(var(--tk-space-1) / 2);
+  }
+
+  app-member-view tk-page-head > .head-bar > .head-tools > tk-sync-status::before {
+    display: none;
+  }
+
+  app-member-view tk-page-head:has(.sync > .text) tk-streak-panel > .flame {
+    padding: 0;
+    font-size: min(var(--tk-text-sm), 14px);
+  }
+
+  app-member-view tk-page-head:has(.sync > .text) tk-streak-panel > .flame > tk-icon:first-child {
+    width: 20px;
+    height: 20px;
+  }
+}
+
 /* Am Computer stehen „Abmelden“ und Speicher-Anzeige neben dem Titel, die Auswahl darunter in ganzer Breite. */
 app-member-view tk-page-head > .picker {
   flex: 1 1 100%;

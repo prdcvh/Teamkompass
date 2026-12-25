@@ -6,7 +6,6 @@ import { ProfileService } from '../../core/profile/profile.service';
 import { RecordsStateService } from '../../core/records/records-state.service';
 import { SelfReportsService } from '../../core/self-report/self-reports.service';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
-import { visibleText } from '../../core/testing/visible-text';
 import { StreakPanel } from './streak-panel';
 
 /** Serien in der Ansicht von Spieler und Eltern (SCRUM-194) mit fester Uhr: Mittwoch, 11.11.2026, 10:00 Uhr. */
@@ -77,13 +76,16 @@ describe('StreakPanel: eigene Serien mit Pause-Schutz', () => {
     });
     // e3 und e4 liegen in der Verletzung (offenes Ende) und zählen weder dafür noch dagegen: e1 + e2 bleiben.
     await settle(fixture, root, () => text(root.querySelector('[data-testid="check-in-streak"] .count')) === '2');
-    expect(text(root.querySelector('[data-testid="streak-pause"]'))).toContain('Deine Serie ruht');
+    expect(text(root.querySelector('[data-testid="streak-pause"]'))).toBe('Deine Serie pausiert und bleibt erhalten.');
+    expect(root.querySelector('.flame')?.getAttribute('aria-label')).toBe('Deine Check-in-Serie: 2 in Folge, pausiert');
+    expect(root.querySelector('[data-testid="streak-rest"]')).not.toBeNull();
   });
 
   it('Eltern sehen die Serie ihres Kindes', async () => {
     const { fixture, root } = await render('parent');
     await settle(fixture, root, () => root.querySelector('[data-testid="streaks"]') !== null);
     expect(text(root.querySelector('h2'))).toBe('Serien von Jonas Keller');
+    await settle(fixture, root, () => root.querySelector('.flame')?.getAttribute('aria-label') === 'Check-in-Serie von Jonas Keller: 1 in Folge');
   });
 
   it('Lern-Serie: Wochen mit bestätigter Stufe in Folge, Pause-Wochen zählen nicht', async () => {
@@ -108,31 +110,56 @@ describe('StreakPanel: eigene Serien mit Pause-Schutz', () => {
     expect(text(root.querySelector('[data-testid="learning-streak"]'))).toContain('Wochen mit Lernfortschritt in Folge');
   });
 
-  // SCRUM-468: je Serie nur Zahl und Name; Zählweise auf Abruf, Sichtbarkeit bleibt stehen.
-  it('Zählweise und Pause-Schutz stehen hinter dem Info-Knopf, die Sichtbarkeit bleibt sichtbar', async () => {
+  // SCRUM-468/556: In der Kopfzeile steht nur Flamme und Zahl; alles andere im Blatt dahinter.
+  it('Flamme: nur die Zahl; Antippen öffnet Zählweise, Pause-Schutz, Bestwert und wahre Sichtbarkeit (SCRUM-516)', async () => {
     for (const role of ['player', 'parent'] as const) {
       TestBed.resetTestingModule();
       const { fixture, root } = await render(role, (firebase) => {
-        firebase.planning.breaksDoc = { breaks: { b1: { name: 'Winterpause', startDate: '2026-11-10', endDate: '2026-11-20' } } };
         firebase.learning.progress.set('p1', { playerId: 'p1', paths: { lp1: { a: '2026-11-03' } } });
       });
-      await settle(fixture, root, () => root.querySelector('[data-testid="learning-streak"]') !== null && root.querySelector('[data-testid="streak-pause"]') !== null);
-      const visible = visibleText(root);
-      expect(visible).toContain('Nur für dich sichtbar. Es gibt keine Rangliste.');
-      expect(visible).toContain(role === 'parent' ? 'Pause: Die Serie ruht gerade und reißt nicht.' : 'Pause: Deine Serie ruht gerade und reißt nicht.');
-      for (const moved of ['Termine in Folge, bei denen', 'mindestens eine Stufe', 'Abwesenheit']) expect(visible).not.toContain(moved);
-      const info = text(root.querySelector('tk-info .body'));
-      expect(info).toContain('Termine in Folge, bei denen die Anstrengung angegeben wurde.');
-      expect(info).toContain('Wochen, in denen der Trainer mindestens eine Stufe im Lernpfad bestätigt hat.');
-      expect(info).toContain('In Ferien, Pausen oder bei Abwesenheit ruht die Serie.');
+      await settle(fixture, root, () => root.querySelector('[data-testid="learning-streak"]') !== null && root.querySelector('[data-testid="check-in-streak"]') !== null);
+      const flame = root.querySelector<HTMLButtonElement>('.flame')!;
+      expect(text(flame)).toBe('1');
+      expect(flame.getAttribute('aria-haspopup')).toBe('dialog');
+      expect(flame.getAttribute('aria-expanded')).toBe('false');
+      flame.click();
+      fixture.detectChanges();
+      expect(flame.getAttribute('aria-expanded')).toBe('true');
+      const details = text(root.querySelector('dialog'));
+      for (const part of ['Termine in Folge, bei denen die Anstrengung angegeben wurde.', 'Wochen, in denen der Trainer mindestens eine Stufe im Lernpfad bestätigt hat.', 'In Ferien, Pausen oder bei Abwesenheit ruht die Serie', 'Längste Serie bisher: 2', 'Es gibt keine Rangliste.']) expect(details).toContain(part);
+      expect(details).toContain(role === 'parent' ? 'Sichtbar für dein Kind und Eltern mit Zugang' : 'Sichtbar für dich und für Eltern mit Zugang');
+      expect(details).not.toContain('Nur für dich');
     }
+  });
+
+  it('lädt noch: neutraler Platzhalter, keine Zahl', async () => {
+    const { fixture, root } = await render('player', (firebase) => vi.spyOn(firebase.selfReports, 'watchSelfReports').mockReturnValue(new Promise(() => undefined)));
+    await settle(fixture, root, () => root.querySelector('.flame') !== null);
+    expect(text(root.querySelector('.flame'))).toBe('…');
+    expect(root.querySelector('.flame')?.getAttribute('aria-label')).toBe('Deine Check-in-Serie: wird geladen');
+    expect(root.querySelector('[data-testid="check-in-streak"]')).toBeNull();
+  });
+
+  it.each(['Angaben', 'Pausen'])('Ladefehler (%s): keine Zahl, kurzer Hinweis im Blatt, „Erneut versuchen“ lädt neu', async (which) => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { fixture, root, firebase } = await render('player', (fake) => {
+      if (which === 'Angaben') fake.selfReports.watchErrors.set('selfReports', { code: 'unavailable' });
+      else vi.spyOn(fake.planning, 'watchBreaks').mockRejectedValueOnce({ code: 'unavailable' });
+    });
+    await settle(fixture, root, () => root.querySelector('.flame')?.getAttribute('aria-label') === 'Deine Check-in-Serie: gerade nicht verfügbar');
+    expect(text(root.querySelector('.flame'))).toBe('–');
+    expect(text(root.querySelector('dialog'))).toContain('Die Check-in-Serie kann gerade nicht angezeigt werden.');
+    firebase.selfReports.watchErrors.clear();
+    root.querySelector<HTMLButtonElement>('.retry')!.click();
+    await settle(fixture, root, () => text(root.querySelector('.flame')) === '1');
   });
 
   it('Serie bei null: ein kurzer Anstoß', async () => {
     const { fixture, root } = await render('player', (firebase) => firebase.selfReports.docs.delete('p1/selfReports'));
     await settle(fixture, root, () => root.querySelector('[data-testid="check-in-streak"]') !== null);
     expect(text(root.querySelector('[data-testid="check-in-streak"] .count'))).toBe('0');
-    expect(text(root.querySelector('[data-testid="check-in-streak"] small'))).toBe('Starte mit dem nächsten Check-in.');
+    expect(text(root.querySelector('[data-testid="check-in-streak"] small'))).toBe('Starte mit deinem nächsten Check-in.');
   });
 
   it('zeigt keine Rangliste, keine anderen Spieler und kein Wort von Vergleich', async () => {

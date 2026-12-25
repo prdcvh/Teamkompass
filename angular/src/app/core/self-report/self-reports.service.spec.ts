@@ -3,6 +3,7 @@ import type { Role } from '../auth/role';
 import { SessionService } from '../auth/session.service';
 import { eventFromDoc } from '../events/event';
 import { ProfileService } from '../profile/profile.service';
+import { SyncService } from '../shell/sync.service';
 import { TeamService } from '../team/team.service';
 import { FakeFirebase, provideFakeFirebase } from '../testing/fake-firebase';
 import { SelfReportsService } from './self-reports.service';
@@ -124,6 +125,17 @@ describe('SelfReportsService', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     expect(await service.save(event, 3, null)).toBe(false);
     expect(service.saving()).toBe(false);
+  });
+
+  it('nur das Befinden scheitert: Die Meldung nennt die gespeicherte Anstrengung (SCRUM-556)', async () => {
+    const service = setup('player', 'p1');
+    service.start('p1');
+    await vi.waitFor(() => expect(service.wellnessReadable()).toBe(true));
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const save = firebase.selfReports.saveSelfReport.bind(firebase.selfReports);
+    vi.spyOn(firebase.selfReports, 'saveSelfReport').mockImplementation((playerId, kind, eventId, data) => (kind === 'wellness' ? Promise.reject({ code: 'unavailable' }) : save(playerId, kind, eventId, data)));
+    expect(await service.save(event, 3, { fatigue: 2, sleep: null, soreness: null, stress: null })).toBe(false);
+    expect(TestBed.inject(SyncService).detail()).toContain('Deine Anstrengung ist gespeichert, dein Befinden aber nicht.');
   });
 
   it('Profil und Teamauswertung rechnen mit dem Spielerwert (Minuten × Anstrengung)', async () => {
