@@ -142,4 +142,37 @@ describe('ExtraSessionsCard: Kurzansicht und Übernahme', () => {
     await settle(() => expect(text(root.querySelector('[data-testid="xs-remove-error"]'))).toContain('Löschen hat nicht geklappt'));
     expect(root.querySelectorAll('.xs-list li')).toHaveLength(1);
   });
+
+  it('Zurücksetzen des Dienstes klappt die Übernahme zu und verwirft Fehler, ohne selbst neu zu suchen', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { firebase, root, settle, service } = await render('player', {
+      mutate: (f) => {
+        secondTeam(f);
+        f.extraSessions.set('p1', 'a1', stored({ by: 'player', byUid: 'u1' }));
+      },
+    });
+    await settle(() => expect(root.querySelector('[data-testid="xs-import"]')).not.toBeNull());
+    toggle(root).click();
+    await settle(() => expect(root.querySelector('.xs-candidates button')).not.toBeNull());
+    firebase.extraSessions.saveError = { code: 'unavailable' };
+    root.querySelector<HTMLButtonElement>('.xs-candidates button')!.click();
+    await settle(() => expect(root.querySelector('[data-testid="xs-take-error"]')).not.toBeNull());
+    const remove = () => root.querySelectorAll<HTMLButtonElement>('.xs-list button')[1];
+    remove().click();
+    await settle(() => expect(text(remove())).toBe('Wirklich löschen?'));
+    remove().click();
+    await settle(() => expect(root.querySelector('[data-testid="xs-remove-error"]')).not.toBeNull());
+
+    service.retry();
+    await settle(() => expect(root.querySelectorAll('.xs-list li')).toHaveLength(1));
+    expect(toggle(root).getAttribute('aria-expanded')).toBe('false');
+    expect(root.querySelector('.xs-import-body')).toBeNull();
+    expect(root.querySelector('[data-testid="xs-remove-error"]')).toBeNull();
+    expect(otherReads(firebase)).toHaveLength(1);
+    // Erst der nächste Tipp sucht wieder; der alte Fehler ist weg.
+    toggle(root).click();
+    await settle(() => expect(root.querySelector('.xs-candidates')).not.toBeNull());
+    expect(otherReads(firebase)).toHaveLength(2);
+    expect(root.querySelector('[data-testid="xs-take-error"]')).toBeNull();
+  });
 });

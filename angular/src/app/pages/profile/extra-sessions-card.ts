@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import type { ImportCandidate } from '../../core/analysis/extra-session-import';
 import {
   EXTRA_MINUTES_MAX,
@@ -86,14 +86,16 @@ export class ExtraSessionsCard {
   protected readonly savedNote = signal('');
   protected readonly confirmDelete = signal<string | null>(null);
   protected readonly confirmAll = signal(false);
-  protected readonly allError = signal('');
+  /** Wechselt mit dem Spieler und jedem Zurücksetzen des Dienstes; dann gelten Fehler und offene Abschnitte nicht mehr. */
+  private readonly context = computed(() => `${this.service.resets()}|${this.player().id}`);
+  protected readonly allError = linkedSignal({ source: this.context, computation: () => '' });
   protected readonly deleting = signal<string | null>(null);
-  protected readonly removeError = signal('');
+  protected readonly removeError = linkedSignal({ source: this.context, computation: () => '' });
 
-  /** Übernahme aus dem anderen Team: erst das Öffnen liest dort etwas. */
-  protected readonly importOpen = signal(false);
+  /** Übernahme aus dem anderen Team: erst das Öffnen liest dort etwas. Zurückgesetzt wird zugeklappt, ohne neue Suche. */
+  protected readonly importOpen = linkedSignal({ source: this.context, computation: () => false });
   protected readonly taking = signal<ImportCandidate | null>(null);
-  protected readonly takeError = signal('');
+  protected readonly takeError = linkedSignal({ source: this.context, computation: () => '' });
   protected readonly takes = 'Übernommen werden nur Datum, Art, Minuten und Anstrengung – keine Noten, keine Notizen.';
   protected readonly requirement = computed(() =>
     this.parent()
@@ -176,8 +178,10 @@ export class ExtraSessionsCard {
     this.confirmDelete.set(null);
     this.removeError.set('');
     this.deleting.set(entry.id);
+    const context = this.context();
     const ok = await this.service.remove(entry.id);
     this.deleting.set(null);
+    if (context !== this.context()) return;
     if (ok) this.savedNote.set('Einheit gelöscht.');
     else this.removeError.set('Löschen hat nicht geklappt. Bitte noch einmal versuchen.');
   }
@@ -205,8 +209,10 @@ export class ExtraSessionsCard {
     if (this.service.saving()) return;
     this.takeError.set('');
     this.taking.set(candidate);
+    const context = this.context();
     const ok = await this.service.importCandidate(candidate);
     this.taking.set(null);
+    if (context !== this.context()) return;
     if (ok) this.savedNote.set('Einheit übernommen.');
     else this.takeError.set('Übernehmen hat nicht geklappt. Bitte noch einmal versuchen.');
   }

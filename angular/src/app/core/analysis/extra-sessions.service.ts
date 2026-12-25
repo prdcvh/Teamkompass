@@ -42,6 +42,8 @@ export class ExtraSessionsService {
   readonly candidates = signal<readonly ImportCandidate[] | null>(null);
   readonly candidatesLoading = signal(false);
   readonly candidatesError = signal('');
+  /** Zählt jedes Zurücksetzen (anderer Spieler, „Erneut versuchen“, Abmelden): Ansichten verwerfen dann ihren Stand. */
+  readonly resets = signal(0);
 
   private readonly role = computed(() => this.session.role());
   /** Eintragen dürfen der Trainer und der Spieler bzw. die Eltern für den eigenen Spieler (PO-Antwort 1). */
@@ -113,6 +115,7 @@ export class ExtraSessionsService {
 
   stop(): void {
     this.generation += 1;
+    this.resets.update((count) => count + 1);
     this.unsubscribe?.();
     this.unsubscribe = null;
     this.playerId.set(null);
