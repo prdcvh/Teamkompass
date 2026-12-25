@@ -32,17 +32,18 @@ app-member-view .club-logo {
   object-fit: contain;
 }
 
-/* Hinweis zur Veröffentlichung der Noten (SCRUM-115). */
+/* Statuszeile zur Freigabe der Bewertungen (SCRUM-115/557): ohne Fläche, der Regelfall ist keine Warnung. */
 app-member-view .release-note {
-  margin: 0 0 var(--tk-space-3);
-  padding: var(--tk-space-3);
-  border-radius: var(--tk-radius-md);
-  background: var(--tk-soft-amber, #fff4d6);
+  display: flex;
+  gap: var(--tk-space-3);
+  align-items: center;
+  color: var(--tk-muted);
   font-size: var(--tk-text-md);
-  overflow-wrap: anywhere;
 }
-app-member-view .release-note[data-state='on'] {
-  background: var(--tk-soft-green, #e3f5e8);
+app-member-view .release-note > p {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
 }
 
 /* Vergangene Termine einklappbar (SCRUM-402). */
@@ -77,10 +78,6 @@ app-member-view .group-title {
 app-member-view .group-title:focus {
   outline: none;
 }
-app-member-view .group .release-note {
-  margin: 0;
-}
-
 /* Sprungleiste: bricht auf dem Handy um, kein seitliches Scrollen. */
 app-member-view .jump {
   display: flex;

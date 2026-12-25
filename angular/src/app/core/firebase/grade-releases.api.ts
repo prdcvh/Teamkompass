@@ -22,6 +22,8 @@ export class GradeReleasesApi {
     const { doc, onSnapshot } = await import('firebase/firestore');
     return onSnapshot(
       doc(db, 'teams', this.team.id(), 'gradeReleases', playerId),
+      // Auch die Bestätigung durch den Server melden: sonst bliebe „keine Freigabe“ aus dem Zwischenspeicher offen.
+      { includeMetadataChanges: true },
       // Noch nicht bestätigte Server-Zeit als Schätzung, damit die eben gesetzte Freigabe sofort angezeigt wird.
       (snapshot) =>
         onData(snapshot.exists() ? snapshot.data({ serverTimestamps: 'estimate' }) : null, {
