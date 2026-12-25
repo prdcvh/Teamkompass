@@ -172,6 +172,19 @@ app-live .dock {
   border-top: 1px solid var(--tk-line);
 }
 
+/* Namenssuche (SCRUM-484): nur ein Zeichen, damit „Rückgängig“ daneben auch bei großer Schrift Platz hat. */
+app-live .find.tk-button {
+  flex: none;
+  width: 3.5rem;
+  min-height: 48px;
+  padding: 0;
+}
+
+app-live .find tk-icon {
+  width: 24px;
+  height: 24px;
+}
+
 app-live .dock-note {
   min-width: 0;
   font-size: var(--tk-text-sm);

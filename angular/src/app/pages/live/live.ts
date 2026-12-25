@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, OnDestroy, OnInit, afterEveryRender, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
@@ -7,6 +7,7 @@ import { WakeLockService } from '../../core/device/wake-lock.service';
 import { EventsService } from '../../core/events/events.service';
 import {
   MAX_CUSTOM_STEP,
+  DOUBLE_TAP_MS,
   MIN_CUSTOM_STEP,
   UNDO_VISIBLE_MS,
   type LiveChange,
@@ -18,6 +19,7 @@ import {
   isAway,
   liveRows,
   loadStepPrefs,
+  matchesName,
   parseCustomStep,
   pointsLabel,
   popChange,
@@ -35,6 +37,7 @@ import { SquadService } from '../../core/player/squad.service';
 import { RatingsService } from '../../core/ratings/ratings.service';
 import { SyncService } from '../../core/shell/sync.service';
 import { Button } from '../../ui/button/button';
+import { Icon } from '../../ui/icon/icon';
 
 /**
  * Live-Modus (SCRUM-213): Vollbildansicht für das Training. Eine Karte je anwesendem Spieler mit − links und + rechts,
@@ -43,7 +46,7 @@ import { Button } from '../../ui/button/button';
  */
 @Component({
   selector: 'app-live',
-  imports: [Button, RouterLink],
+  imports: [Button, Icon, RouterLink],
   templateUrl: './live.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -58,6 +61,7 @@ export class Live implements OnInit, OnDestroy {
   private readonly haptics = inject(HapticsService);
   private readonly outbox = inject(LiveOutboxService);
   private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
+  private readonly changes = inject(ChangeDetectorRef);
 
   protected readonly eventId = toSignal(this.route.paramMap.pipe(map((params) => params.get('id') ?? '')), { initialValue: '' });
   private readonly saved = loadStepPrefs(deviceStorage());
@@ -97,7 +101,28 @@ export class Live implements OnInit, OnDestroy {
   protected readonly present = computed(() => this.rows().filter((row) => !isAway(this.ratings.ratingFor(row.id).attendance)));
   protected readonly away = computed(() => this.rows().filter((row) => isAway(this.ratings.ratingFor(row.id).attendance)));
 
+  /*
+   * Namenssuche (SCRUM-484): nur, wenn mehr Spieler da sind, als auf den Bildschirm passen. Der Knopf dafür sitzt in der Leiste
+   * unten und kostet keine Höhe; gemessen wird deshalb einfach, ob die ungefilterte Liste hinter die Leiste reicht.
+   */
+  protected readonly searchable = signal(false);
+  protected readonly searchOpen = signal(false);
+  protected readonly query = signal('');
+  /** Angezeigte Karten: die anwesenden Spieler in fester Reihenfolge, bei offener Suche nur die Treffer. */
+  protected readonly shown = computed(() => {
+    const present = this.present();
+    const query = this.query();
+    if (!this.searchOpen() || !query.trim()) return present;
+    const fullNames = new Map(this.squad.players().map((player) => [player.id, player.name]));
+    return present.filter((row) => matchesName(fullNames.get(row.id) ?? row.label, query));
+  });
+  /** Wann die Liste zuletzt als Ganzes gewechselt hat (Suche auf/zu/geleert). */
+  private listChangedAt = -Infinity;
+  private scrollBeforeSearch = 0;
+  private readonly onResize = () => this.measure();
+
   constructor() {
+    afterEveryRender(() => this.measure());
     effect(() => {
       const id = this.eventId();
       untracked(() => {
@@ -106,6 +131,8 @@ export class Live implements OnInit, OnDestroy {
         this.sessionDeltas.set(new Map());
         this.summary.set(null);
         this.feedback.set(null);
+        this.searchOpen.set(false);
+        this.query.set('');
         if (id) this.ratings.start(id);
       });
     });
@@ -117,6 +144,7 @@ export class Live implements OnInit, OnDestroy {
     void this.wakeLock.keepAwake();
     window.addEventListener('online', this.onConnectivity);
     window.addEventListener('offline', this.onConnectivity);
+    window.addEventListener('resize', this.onResize);
     if (this.startHint()) this.hintTimer = setTimeout(() => this.startHint.set(false), 4000);
   }
 
@@ -124,8 +152,63 @@ export class Live implements OnInit, OnDestroy {
     this.wakeLock.release();
     window.removeEventListener('online', this.onConnectivity);
     window.removeEventListener('offline', this.onConnectivity);
+    window.removeEventListener('resize', this.onResize);
     clearTimeout(this.hintTimer);
     clearTimeout(this.feedbackTimer);
+  }
+
+  /** Nicht messen, solange gesucht wird (Liste gefiltert, Tastatur offen) oder das Feld „Andere…“ die Liste verschiebt. */
+  private measure(): void {
+    if (this.searchOpen() || this.customOpen()) return;
+    const list = this.host.nativeElement.querySelector('.players');
+    const dock = this.host.nativeElement.querySelector('.dock');
+    if (!list || !dock) return;
+    const bottom = list.getBoundingClientRect().bottom + window.scrollY;
+    this.searchable.set(bottom > window.innerHeight - dock.getBoundingClientRect().height + 0.5);
+  }
+
+  protected toggleSearch(): void {
+    if (!this.tapGuard('search', Date.now())) return;
+    if (this.searchOpen()) this.closeSearch();
+    else this.openSearch();
+  }
+
+  private openSearch(): void {
+    this.listChangedAt = Date.now();
+    this.scrollBeforeSearch = window.scrollY;
+    this.customOpen.set(false);
+    this.query.set('');
+    this.searchOpen.set(true);
+    // Sofort zeichnen und den Cursor noch im Tipp setzen, sonst öffnet das iPhone die Tastatur nicht.
+    this.changes.detectChanges();
+    document.documentElement.scrollTop = 0;
+    this.searchInput()?.focus({ preventScroll: true });
+  }
+
+  /** „Alle anzeigen“: wieder die ganze Liste, an der Stelle von vorher. */
+  protected closeSearch(): void {
+    this.listChangedAt = Date.now();
+    this.searchOpen.set(false);
+    this.query.set('');
+    this.changes.detectChanges();
+    document.documentElement.scrollTop = this.scrollBeforeSearch;
+  }
+
+  protected search(value: string): void {
+    if (!value.trim()) this.listChangedAt = Date.now(); // z. B. das × im Suchfeld: alle Karten sind wieder da
+    this.query.set(value);
+  }
+
+  protected hideKeyboard(): void {
+    this.searchInput()?.blur();
+  }
+
+  private readonly searchInput = () => this.host.nativeElement.querySelector<HTMLInputElement>('.search input');
+
+  /** Gerade ist die ganze Liste gewechselt: Ein nachprellender Tipp träfe die Karte, die jetzt zufällig unter dem Finger liegt. */
+  private justRearranged(): boolean {
+    const since = Date.now() - this.listChangedAt;
+    return since >= 0 && since < DOUBLE_TAP_MS;
   }
 
   protected points(id: string): number {
@@ -158,6 +241,8 @@ export class Live implements OnInit, OnDestroy {
   protected finish(): void {
     clearTimeout(this.feedbackTimer);
     this.feedback.set(null);
+    this.searchOpen.set(false);
+    this.query.set('');
     const present = new Set(this.present().map((row) => row.id));
     this.summary.set(sessionSummary(this.rows(), this.sessionDeltas(), present));
   }
@@ -192,6 +277,7 @@ export class Live implements OnInit, OnDestroy {
   });
 
   protected add(id: string, direction: 1 | -1): void {
+    if (this.justRearranged()) return;
     if (!this.tapGuard(`${id}:${direction}`, Date.now())) return; // Prellen: zählt nur einmal
     const delta = direction * this.step();
     const before = this.points(id);
@@ -200,11 +286,13 @@ export class Live implements OnInit, OnDestroy {
     this.undoStack.update((stack) => pushChange(stack, change));
     this.sessionDeltas.update((map) => addSessionDelta(map, id, delta));
     this.showFeedback(feedbackText(change, before + delta), direction);
+    this.hideKeyboard(); // die Leiste mit „Rückgängig“ wird sichtbar; die Treffer bleiben stehen
     this.highlight(id, direction);
   }
 
   /** Nimmt die letzte Änderung zurück (wiederholt: Schritt für Schritt weiter zurück). */
   protected undo(): void {
+    if (this.justRearranged()) return;
     if (!this.tapGuard('undo', Date.now())) return;
     const { change, rest } = popChange(this.undoStack());
     if (!change) return;
