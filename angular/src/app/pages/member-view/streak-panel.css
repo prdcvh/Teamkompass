@@ -49,10 +49,10 @@ tk-streak-panel > .flame > .count {
 /* Pausezeichen unten an der Flamme: braucht keine eigene Breite. */
 tk-streak-panel > .flame > tk-icon.rest {
   position: absolute;
-  bottom: var(--tk-space-1);
-  left: 0;
-  width: 16px;
-  height: 16px;
+  bottom: 6px;
+  left: -2px;
+  width: 14px;
+  height: 14px;
   color: var(--tk-ink);
   background: var(--tk-bg);
   border: 1px solid var(--tk-line-strong);
