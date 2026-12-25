@@ -22,7 +22,7 @@ import {
 import { GradeTrendCard } from '../profile/grade-trend-card';
 import { ProfileService } from '../../core/profile/profile.service';
 import { ATTENDANCE_LABELS, LEGACY_GRADE_HINT, type Rating, calculatedGrade, isLegacyGrade, ratingScaleOf } from '../../core/ratings/rating';
-import { releaseText } from '../../core/ratings/grade-release';
+import { releaseCutoffText, releaseStatusText } from '../../core/ratings/grade-release';
 import { type RatingScale, scoreLabel, scoreWithWord } from '../../core/ratings/rating-scale';
 import { RatingScaleService } from '../../core/ratings/rating-scale.service';
 import { effectiveStatus } from '../../core/records/availability';
@@ -36,6 +36,7 @@ import { SquadService } from '../../core/player/squad.service';
 import { BreakNotice } from '../../ui/break-notice/break-notice';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
+import { InfoButton } from '../../ui/info-button/info-button';
 import { InstallHint } from '../../ui/install-hint/install-hint';
 import { Status } from '../../ui/status/status';
 import { HomeRanking } from '../home/home-ranking/home-ranking';
@@ -89,7 +90,7 @@ const PAST_PREVIEW = 5;
  */
 @Component({
   selector: 'app-member-view',
-  imports: [PlayerInitials, RouterLink, Button, Card, InstallHint, Status, ProfileExtras, BreakNotice, LoadReportAction, HomeRanking, ConnectEmail, RsvpPanel, SelfReportPanel, SelfReportHistory, LearningPanel, LearningSummary, AlertsPanel, StreakPanel, PuzzlePanel, GradeTrendCard, ExtraSessionsCard, SelfAssessmentPanel, PageHead],
+  imports: [PlayerInitials, RouterLink, Button, Card, InstallHint, Status, ProfileExtras, BreakNotice, LoadReportAction, HomeRanking, ConnectEmail, RsvpPanel, SelfReportPanel, SelfReportHistory, LearningPanel, LearningSummary, AlertsPanel, StreakPanel, PuzzlePanel, GradeTrendCard, ExtraSessionsCard, SelfAssessmentPanel, PageHead, InfoButton],
   templateUrl: './member-view.html',
   // SCRUM-403: profile-stats.css fehlte – Kennzahlen, Balken und Terminliste waren in der Spieleransicht ungestaltet.
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -148,8 +149,8 @@ export class MemberView implements OnInit {
     const role = this.role();
     if (role === 'scout') return 'Nur ansehen: Kompetenzprofil, Notenverlauf und Statistik.';
     if (role === 'physio') return 'Nur ansehen: Status, Abwesenheiten, Verletzungen und Messwerte.';
-    if (role === 'parent') return 'Profil, Einsätze, veröffentlichte Noten und Förderplan.';
-    return 'Deine Einsätze, deine veröffentlichten Noten, dein Förderplan und deine Entwicklung.';
+    if (role === 'parent') return 'Profil, Einsätze, freigegebene Bewertungen und Förderplan.';
+    return 'Deine Einsätze, deine freigegebenen Bewertungen, dein Förderplan und deine Entwicklung.';
   });
 
   protected readonly historyHeading = computed(() => (this.physio() ? 'Anstrengung und Befinden' : this.role() === 'parent' ? 'Angaben nach den Terminen' : 'Deine Angaben nach den Terminen'));
@@ -172,7 +173,19 @@ export class MemberView implements OnInit {
    * (SCRUM-115) – sonst sehen sie nur ihre Werte.
    */
   protected readonly gradesShown = computed(() => this.scout() || this.profile.gradesReleased());
-  protected readonly releaseText = computed(() => releaseText(this.profile.release()));
+  /** Statuszeile zur Freigabe und der Hintergrund dazu hinter dem Info-Knopf (SCRUM-557). */
+  protected readonly releaseLabel = computed(() => releaseStatusText(this.profile.releaseStatus(), this.profile.release()));
+  protected readonly releaseHelp = computed(() => {
+    const help =
+      this.role() === 'parent'
+        ? 'Der Trainer gibt die Bewertungen frei. Einsätze, Tore, Vorlagen und Anwesenheit sind auch ohne Freigabe sichtbar.'
+        : 'Dein Trainer gibt deine Bewertungen frei. Einsätze, Tore, Vorlagen und Anwesenheit kannst du auch ohne Freigabe sehen.';
+    const status = this.profile.releaseStatus();
+    const release = this.profile.release();
+    if (status === 'error') return `${help} Lade die Seite neu, um die Freigabe noch einmal zu prüfen.`;
+    if (status === 'active' && release) return `${help} Die aktuelle Freigabe umfasst alles, was bis zum ${releaseCutoffText(release)} bewertet wurde.`;
+    return help;
+  });
   /**
    * Termine mit Werten für Spieler und Eltern (neueste zuerst): alle vergangenen Termine, bei denen die Anwesenheit
    * gesetzt ist – mit Minuten, Toren, Vorlagen und, falls veröffentlicht, der Note.

@@ -45,12 +45,36 @@ describe('Spieleransicht: „So sehe ich mich“', () => {
     expect(root.querySelector<HTMLInputElement>('input[name="learning"][value="often"]')!.checked).toBe(true);
     expect(text(root.querySelector('[data-testid="self-learning"]'))).toContain('Deine Antwort vom 01.12.2026');
     expect(root.querySelector<HTMLInputElement>('input[name="afterMistake"][value=""]')!.checked).toBe(true);
-    expect(text(root.querySelector('[data-testid="self-assessment-visibility"]'))).toContain('du und deine Trainer');
-    expect(text(root.querySelector('[data-testid="self-assessment-visibility"]'))).toContain('deine Eltern');
-    // Auskunft für Kinder und Eltern, was gespeichert wird (SCRUM-406, SCRUM-339).
-    expect(visibleText(panel()!)).toContain('Gespeichert ist immer nur deine letzte Antwort.');
     expect(panel()!.querySelector('textarea, input[type="text"]')).toBeNull();
     expect(save(root).disabled).toBe(true);
+  });
+
+  it('zeigt vor der ersten Frage nur kurzen Einstieg und wer mitliest (SCRUM-553)', async () => {
+    const { root, until, panel } = await render('player');
+    await until(() => expect(root.querySelector('[data-testid="self-learning"]')).not.toBeNull());
+    const visible = visibleText(panel()!);
+    // Ohne Leerzeichen verglichen: zwischen den Elementen steht im textContent keines.
+    expect(visible.slice(0, visible.indexOf('Nach einem Fehler')).replaceAll(' ', '')).toBe(
+      'So sehe ich mich Dein Blick auf die letzten Wochen. Freiwillig, ohne Noten. Das sehen du, deine Trainer und alle mit deinem Spielerzugang.'.replaceAll(' ', ''),
+    );
+    expect(visible).toContain('Du kannst Antworten ändern oder löschen.');
+    expect(visible).not.toContain('nur für dich');
+  });
+
+  it('hält die ausführliche Erklärung hinter dem Info-Knopf bereit, auf und zu (SCRUM-553)', async () => {
+    const { root, until, panel, firebase } = await render('player');
+    await until(() => expect(root.querySelector('[data-testid="self-learning"]')).not.toBeNull());
+    const trigger = panel()!.querySelector<HTMLButtonElement>('tk-info > .trigger')!;
+    expect(trigger.getAttribute('type')).toBe('button');
+    expect(trigger.getAttribute('aria-label')).toBe('Erklärung: Was passiert mit deinen Antworten?');
+    const help = text(panel()!.querySelector('tk-info .body'));
+    for (const part of ['freiwillig', 'kein Richtig oder Falsch', 'keine Noten', 'Auch deine Eltern', 'Spielerzugang für dich', 'nur deine letzte Antwort']) expect(help).toContain(part);
+    trigger.click();
+    await until(() => expect(trigger.getAttribute('aria-expanded')).toBe('true'));
+    panel()!.querySelector<HTMLButtonElement>('tk-info .done')!.click();
+    await until(() => expect(trigger.getAttribute('aria-expanded')).toBe('false'));
+    // Die Hilfe speichert nichts.
+    expect(firebase.selfAssessments.calls).toEqual(['read:p1']);
   });
 
   it('speichert nur Geändertes mit eigenem Konto; „keine Antwort“ löscht', async () => {

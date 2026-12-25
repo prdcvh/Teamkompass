@@ -10,6 +10,7 @@ import { playerFromDoc } from '../app/core/player/player';
 import { ratingFromDoc } from '../app/core/ratings/rating';
 import { buildScoutProfiles } from '../app/core/scout/scout-profile';
 import { FakeFirebase, provideFakeFirebase } from '../app/core/testing/fake-firebase';
+import { seedCourse } from './seed-course';
 import { WeatherProvider } from '../app/core/weather/weather-provider';
 
 /** Festes Beispielwetter (kalt, Regen), damit Wetter und Kleidungsgrafik mitgemessen werden. */
@@ -276,6 +277,7 @@ if (new URLSearchParams(location.search).get('skala') === 'stufen') {
     ['p1', { attendance: 'present', effort: 3, technique: 1.5, tactics: 3, comprehension: 1.5, grade: 2.4, scale: 'levels', note: 'Super mitgemacht', playerId: 'p1' }],
   ]));
 }
+seedCourse(fake, new URLSearchParams(location.search).get('verlauf'));
 // Noten veröffentlicht (SCRUM-115): ?noten=frei gibt die Noten von p1 bis jetzt frei (unbefristet). Ohne den Parameter
 // sieht der Spieler nur seine Werte.
 if (new URLSearchParams(location.search).get('noten') === 'frei') {
