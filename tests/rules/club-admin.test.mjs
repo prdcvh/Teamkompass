@@ -26,6 +26,7 @@ after(async () => { await env.cleanup(); });
 const HIDDEN = [
   "players/p1", "players/p2", "players/p1/absences/a1", "players/p1/measurements/m1", "players/p1/maturity/parents",
   "players/p1/wellness/e1", "events/e1/ratings/p1", "events/e1/privateNotes/p1", "events/e1/responses/p1",
+  "events/e1/liveTeams/teamRot12345", "events/e1/liveTeamPlayers/p1",
   "playerCards/p2", "notifications/acoach", "meta/playerView", "meta/playerStats", "meta/operations", "meta/measurementPlan", "appState/current"
 ];
 // Was ein Trainer liest und der Vereinsadmin mitlesen darf (keine Gesundheitsdaten).
@@ -57,6 +58,8 @@ async function seedTeam(db, teamId, prefix, clubId) {
   await setDoc(doc(db, t("events/e1/ratingValues/p1")), { playerId: "p1", attendance: "present", minutes: 60 });
   await setDoc(doc(db, t("events/e1/ratingGrades/p1")), { playerId: "p1", grade: 2, ratedAt: Timestamp.now() });
   await setDoc(doc(db, t("events/e1/privateNotes/p1")), { note: "intern" });
+  await setDoc(doc(db, t("events/e1/liveTeams/teamRot12345")), { name: "Team Rot", color: "red", order: 1 });
+  await setDoc(doc(db, t("events/e1/liveTeamPlayers/p1")), { playerId: "p1", team: "teamRot12345" });
   await setDoc(doc(db, t("events/e1/responses/p1")), { playerId: "p1", status: "no", reason: "krank", by: "player" });
   await setDoc(doc(db, t("events/e1/responses/p2")), { playerId: "p2", status: "yes", reason: "", by: "player" });
   await setDoc(doc(db, t("gradeReleases/p1")), { playerId: "p1", publishedUntil: Timestamp.now(), expiresAt: null });
@@ -121,7 +124,7 @@ test("2. Keine Gesundheitsdaten, keine Rueckmeldungen/Notizen, keine Spieler-Cod
   const db = as("adminA");
   for (const path of HIDDEN) await denied(path, getDoc(doc(db, `teams/A1/${path}`)));
   for (const name of ["players", "players/p1/absences", "players/p1/measurements", "players/p1/maturity", "players/p1/wellness",
-    "events/e1/ratings", "events/e1/privateNotes", "invites", "playerCards", "notifications"]) {
+    "events/e1/ratings", "events/e1/privateNotes", "events/e1/liveTeams", "events/e1/liveTeamPlayers", "invites", "playerCards", "notifications"]) {
     await denied(name, getDocs(collection(db, `teams/A1/${name}`)));
   }
   await assertFails(getDocs(query(collection(db, "teams/A1/players"), where("consentStatus", "!=", "revoked"))));

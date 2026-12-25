@@ -398,8 +398,8 @@ service cloud.firestore {
       //   koennen Regeln nicht) - Name, Nummer und Positionen liest er stattdessen aus meta/clubOverview;
       // - absences, measurements, maturity, wellness und Absagen MIT Grund (responses mit reason != '');
       // - die vollstaendigen Bewertungsdokumente events/*/ratings (die Rueckmeldung kann einen Abwesenheitsgrund
-      //   enthalten) und die internen Notizen privateNotes - Noten und Werte liest er aus ratingGrades, ratingValues
-      //   und playerStats.
+      //   enthalten), die internen Notizen privateNotes und die Live-Teams (liveTeams, liveTeamPlayers) - Noten und
+      //   Werte liest er aus ratingGrades, ratingValues und playerStats.
       // Ebenfalls nicht: Einladungscodes fuer Spieler (invites - damit koennte er sich als Spieler/Eltern anmelden),
       // Spielerkarten (playerCards), persoenliche Einstellungen anderer Konten (notifications) und technische
       // Kennzeichen (meta/playerView, meta/playerStats, meta/operations, appState).
@@ -1354,6 +1354,38 @@ service cloud.firestore {
         match /privateNotes/{playerId} {
           allow read, delete: if isTrainer();
           allow create, update: if isTrainer() && eventActive(eventId);
+        }
+
+        // Teams im Live-Modus (SCRUM-561): Leibchen-Teams eines Trainings, gemeinsam fuer alle Trainer dieses Teams. Eigene
+        // Pfade statt eines Felds am Termin, weil den Termin auch Spieler, Eltern, Medizin und Vereinsadmin lesen. Gelesen
+        // und geschrieben wird nur vom Trainer; gespeichert sind nur Kennungen der Spieler, keine Namen.
+        // - liveTeams/{id}: Name, Farbe und Reihenfolge eines Teams.
+        // - liveTeamPlayers/{playerId}: das Team dieses Spielers. Ein Dokument je Spieler: Er ist damit immer in
+        //   hoechstens einem Team, und gleichzeitige Aenderungen an verschiedenen Spielern ueberschreiben einander nicht.
+        //   Zuordnen geht nur zu einem Team, das es (nach diesem Schreibvorgang) gibt.
+        match /liveTeams/{liveTeamId} {
+          allow read, delete: if isTrainer();
+          allow create, update: if isTrainer()
+            && eventActive(eventId)
+            && liveTeamId.matches('^[A-Za-z0-9]{8,40}$')
+            && request.resource.data.keys().hasOnly(['name', 'color', 'order'])
+            && request.resource.data.name is string
+            && request.resource.data.name.size() <= 20
+            && request.resource.data.name.trim().size() > 0
+            && request.resource.data.color in ['red', 'blue', 'yellow', 'green', 'orange', 'purple', 'white', 'black']
+            && request.resource.data.order is int
+            && request.resource.data.order > 0;
+        }
+
+        match /liveTeamPlayers/{playerId} {
+          allow read, delete: if isTrainer();
+          allow create, update: if isTrainer()
+            && eventActive(eventId)
+            && request.resource.data.keys().hasOnly(['playerId', 'team'])
+            && request.resource.data.playerId == playerId
+            && request.resource.data.team is string
+            && request.resource.data.team.matches('^[A-Za-z0-9]{8,40}$')
+            && existsAfter(/databases/$(database)/documents/teams/$(teamId)/events/$(eventId)/liveTeams/$(request.resource.data.team));
         }
 
         // Zu-/Absagen (SCRUM-175): Spieler bzw. Eltern antworten nur fuer den eigenen Spieler (Dokument-ID =

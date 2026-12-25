@@ -84,7 +84,7 @@ describe('Live-Modus (Logik)', () => {
     expect(UNDO_LIMIT).toBeGreaterThanOrEqual(10);
     let stack = [] as ReturnType<typeof pushChange>;
     expect(popChange(stack)).toEqual({ change: null, rest: [] });
-    for (let i = 1; i <= UNDO_LIMIT + 5; i++) stack = pushChange(stack, { playerId: 'p1', label: 'Max', delta: i });
+    for (let i = 1; i <= UNDO_LIMIT + 5; i++) stack = pushChange(stack, { playerIds: ['p1'], label: 'Max', delta: i });
     expect(stack).toHaveLength(UNDO_LIMIT);
     const popped: number[] = [];
     for (let step = popChange(stack); step.change; step = popChange(step.rest)) popped.push(step.change.delta);

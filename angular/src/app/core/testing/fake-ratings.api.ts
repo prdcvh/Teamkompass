@@ -239,18 +239,28 @@ export class FakeRatingsApi implements Pick<RatingsApi, keyof RatingsApi> {
     }
   }
 
-  async addPoints(eventId: string, playerId: string, changeId: string, delta: number): Promise<void> {
-    this.calls.push(`addPoints:${eventId}:${playerId}:${delta}`);
+  /** Test-Hilfe: Diese Spieler scheitern (Teilerfolg beim einzelnen Nachsenden, SCRUM-561). */
+  addPointsFailsFor: ReadonlySet<string> = new Set();
+
+  addPoints(eventId: string, playerId: string, changeId: string, delta: number): Promise<void> {
+    return this.addPointsToAll(eventId, [{ id: changeId, playerId, delta }]);
+  }
+
+  async addPointsToAll(eventId: string, changes: readonly { readonly id: string; readonly playerId: string; readonly delta: number }[]): Promise<void> {
+    for (const { playerId, delta } of changes) this.calls.push(`addPoints:${eventId}:${playerId}:${delta}`);
     if (this.addPointsError) throw this.addPointsError;
     if (this.savePointsError) throw this.savePointsError;
+    if (changes.some(({ playerId }) => this.addPointsFailsFor.has(playerId))) throw { code: 'unavailable' };
     const store = this.privateNotes.get(eventId) ?? new Map<string, Record<string, unknown>>();
-    const current = store.get(playerId);
-    const live = current?.['live'] && typeof current['live'] === 'object' ? (current['live'] as Record<string, unknown>) : {};
-    store.set(playerId, { ...current, playerId, live: { ...live, [changeId]: delta } });
+    for (const { id, playerId, delta } of changes) {
+      const current = store.get(playerId);
+      const live = current?.['live'] && typeof current['live'] === 'object' ? (current['live'] as Record<string, unknown>) : {};
+      store.set(playerId, { ...current, playerId, live: { ...live, [id]: delta } });
+    }
     this.privateNotes.set(eventId, store);
     const sent = this.offline ? new Promise<void>((resolve) => this.parked.push(resolve)) : Promise.resolve();
     this.emitSub('privateNotes', eventId);
-    this.pushPrivateDoc(eventId, playerId);
+    for (const { playerId } of changes) this.pushPrivateDoc(eventId, playerId);
     await sent;
   }
 
