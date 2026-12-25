@@ -107,7 +107,7 @@ describe('MemberView (Ansicht für Spieler, Eltern und Medizin)', () => {
       // Keine Spielerauswahl (nur die Zeitraumwahl des Notenverlaufs, SCRUM-265).
       expect(root(fixture).querySelector('select:not([data-testid="trend-period"])')).toBeNull();
       expect(text(fixture)).toContain('Notenverlauf');
-      expect(text(fixture, '.release-note')).toContain('veröffentlicht');
+      expect(text(fixture, '.release-note [role="status"]')).toMatch(/^Bewertungen bis \d\d\.\d\d\.\d{4} freigegeben · unbefristet sichtbar$/);
       // SCRUM-115: Kommentare der Bewertung sieht der Spieler nie.
       expect(text(fixture)).not.toContain('Starkes Spiel');
       // Nichts von anderen Spielern oder internen Notizen.
@@ -146,7 +146,7 @@ describe('MemberView (Ansicht für Spieler, Eltern und Medizin)', () => {
       expect(text(fixture)).not.toContain('Notenverlauf');
       expect(text(fixture)).not.toContain('Kompetenzprofil');
       expect(text(fixture)).not.toContain('Notenschnitt');
-      expect(text(fixture, '.release-note')).toContain('Noten erscheinen hier, sobald der Trainer sie veröffentlicht. Einsätze, Tore, Vorlagen und Anwesenheit sind immer sichtbar.');
+      expect(text(fixture, '.release-note [role="status"]')).toBe('Bewertungen noch nicht freigegeben');
       expect(text(fixture)).toContain('55 Min. · 2 Tore · 1 Vorlagen');
       expect(text(fixture)).toContain('Verfügbarkeit');
       expect(text(fixture)).toContain('Einsatzminuten55');
