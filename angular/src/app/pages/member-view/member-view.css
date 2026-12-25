@@ -35,7 +35,7 @@ app-member-view .club-logo {
 /* Statuszeile zur Freigabe der Bewertungen (SCRUM-115/557): ohne Fläche, der Regelfall ist keine Warnung. */
 app-member-view .release-note {
   display: flex;
-  gap: var(--tk-space-3);
+  gap: var(--tk-space-2);
   align-items: center;
   color: var(--tk-muted);
   font-size: var(--tk-text-md);
@@ -44,6 +44,11 @@ app-member-view .release-note > p {
   min-width: 0;
   margin: 0;
   overflow-wrap: anywhere;
+}
+/* Ohne seitlich negative Ränder: bei großer Schrift ragte der Info-Knopf sonst aus der Zeile. */
+app-member-view .release-note > tk-info > .trigger {
+  flex: none;
+  margin-inline: 0;
 }
 
 /* Vergangene Termine einklappbar (SCRUM-402). */
