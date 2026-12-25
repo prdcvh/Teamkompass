@@ -146,25 +146,32 @@ html[data-large-text] app-lineup :is(.chip, .slot) {
   font-size: clamp(12px, 3.4vw, var(--tk-text-xs));
 }
 
-/* Live-Modus: Name über den Tasten, nicht dazwischen. */
-html[data-large-text] app-live .live {
-  --pad: min(3rem, 24vw);
+/* Live-Modus (SCRUM-324): eine Karte je Zeile; oben bricht alles um, statt abgeschnitten zu werden. Der Kopf würde sonst den
+   halben Bildschirm festhalten, deshalb nimmt er die volle Breite und scrollt mit. */
+html[data-large-text] app-live .players {
+  grid-template-columns: minmax(0, 1fr);
 }
 
-html[data-large-text] app-live .player {
-  grid-template-columns: var(--pad) var(--pad);
-  justify-content: space-around;
-  row-gap: var(--tk-space-2);
+html[data-large-text] app-live :is(h1, .save) {
+  white-space: normal;
 }
 
-html[data-large-text] app-live .player .who {
-  grid-row: 1;
-  grid-column: 1 / -1;
+html[data-large-text] app-live .bar {
+  position: static;
+  flex-wrap: wrap;
 }
 
-html[data-large-text] app-live h1 {
+html[data-large-text] app-live .bar-main {
   flex-basis: 100%;
-  display: block;
+}
+
+/* Mit Suchknopf daneben (SCRUM-484) kann „Rückgängig“ drei Zeilen brauchen: unten mehr Platz zum Hochscrollen lassen. */
+html[data-large-text] app-live .live {
+  padding-bottom: calc(var(--dock) * 2);
+}
+
+html[data-large-text] app-live .step-title {
+  width: 100%;
 }
 
 html[data-large-text] :is(app-member-view, app-profile) .badge {
@@ -190,10 +197,6 @@ html[data-large-text] tk-dialog .tools {
 html[data-large-text] tk-dialog form > .tk-button {
   min-height: fit-content;
   padding-block: var(--tk-space-2);
-}
-
-html[data-large-text] app-live .player .pad {
-  min-width: var(--pad);
 }
 
 html[data-large-text] tk-disclosure > .toggle > .tail {

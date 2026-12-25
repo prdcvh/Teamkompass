@@ -48,3 +48,28 @@ export function releaseText(release: GradeRelease | null, now: Date = new Date()
   const until = expiresAt ? `sichtbar bis ${dateLabel(expiresAt)}` : 'unbefristet sichtbar';
   return `Noten bis ${dateTimeLabel(release.publishedUntil)} veröffentlicht, ${until}.`;
 }
+
+/**
+ * Stand der Freigabe für die Statuszeile der Spieleransicht (SCRUM-557). `loading`/`error` = noch nicht bzw. nicht
+ * prüfbar, dann nie „nicht freigegeben“ behaupten. `revoked` nur, wenn eine gültige Freigabe bei offener Ansicht
+ * verschwunden ist – nach dem Neuladen ist das nicht mehr von „nie freigegeben“ zu unterscheiden (`none`).
+ */
+export type ReleaseStatus = 'loading' | 'error' | 'active' | 'expired' | 'revoked' | 'none';
+
+/** Zeitpunkt, bis zu dem vergebene Bewertungen zur Freigabe gehören. */
+export function releaseCutoffText(release: GradeRelease): string {
+  return dateTimeLabel(release.publishedUntil);
+}
+
+/** Kurze Statuszeile für Spieler und Eltern; „Bewertungen“, weil die Skala auch Stufen sein können. */
+export function releaseStatusText(status: ReleaseStatus, release: GradeRelease | null): string {
+  if (status === 'loading') return 'Freigabe wird geprüft …';
+  if (status === 'error') return 'Freigabe konnte nicht geprüft werden';
+  if (status === 'revoked') return 'Freigabe zurückgenommen';
+  if (status === 'expired' && release?.expiresAt) return `Freigabe abgelaufen am ${dateLabel(release.expiresAt)}`;
+  if (status === 'active' && release) {
+    const until = release.expiresAt ? `sichtbar bis ${dateLabel(release.expiresAt)}` : 'unbefristet sichtbar';
+    return `Bewertungen bis ${dateLabel(release.publishedUntil)} freigegeben · ${until}`;
+  }
+  return 'Bewertungen noch nicht freigegeben';
+}

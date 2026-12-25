@@ -104,14 +104,13 @@
         <section class="group" id="bereich-entwicklung" data-group="entwicklung" [attr.aria-labelledby]="member() ? 'bereich-entwicklung-titel' : null">
           @if (member()) {
             <h2 class="group-title" id="bereich-entwicklung-titel">{{ developmentTitle() }}</h2>
-            <!-- Noten erst nach Veröffentlichung durch den Trainer (SCRUM-115). -->
-            <p class="release-note" role="status" [attr.data-state]="gradesShown() ? 'on' : 'off'">
-              @if (gradesShown()) {
-                {{ releaseText() }}
-              } @else {
-                Noten erscheinen hier, sobald der Trainer sie veröffentlicht. Einsätze, Tore, Vorlagen und Anwesenheit sind immer sichtbar.
-              }
-            </p>
+            <!-- Bewertungen erst nach Freigabe durch den Trainer (SCRUM-115); kurze Statuszeile (SCRUM-557). -->
+            <div class="release-note">
+              <p role="status" [attr.data-state]="profile.releaseStatus()">{{ releaseLabel() }}</p>
+              <tk-info topic="Freigabe der Bewertungen">
+                <p>{{ releaseHelp() }}</p>
+              </tk-info>
+            </div>
           }
 
           <h2 class="section-title">Übersicht</h2>

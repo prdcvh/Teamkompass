@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import {
   DEVELOPMENT_METHOD,
   DEVELOPMENT_PERIODS,
@@ -6,12 +6,12 @@ import {
   developmentPeriod,
   developmentSummary,
 } from '../../core/profile/development';
-import { LEVEL_LABEL_LEFT } from '../../core/profile/grade-chart';
+import { NARROW_LEVELS } from '../../core/profile/grade-chart';
 import { type GradedEvent, trendChart } from '../../core/profile/profile';
 import type { RatingScale } from '../../core/ratings/rating-scale';
 import { formatDate } from '../../core/shared/dates';
 import { Card } from '../../ui/card/card';
-import { maxWidth } from '../../core/shell/layout.service';
+import { injectNarrowViewport, maxWidth } from '../../core/shell/layout.service';
 import { ChartLabels } from '../../ui/chart-labels/chart-labels';
 import { EmptyState } from '../../ui/empty-state/empty-state';
 import { InfoButton } from '../../ui/info-button/info-button';
@@ -45,7 +45,7 @@ const NARROW_QUERY = maxWidth(600);
         @if (!empty()) {
         <p class="range" data-testid="trend-range">{{ period().label }}: {{ formatDate(period().from) }} – {{ formatDate(period().to) }}</p>
         @if (chart().points.length > 0) {
-        <svg appChartLabels class="chart" [attr.viewBox]="'0 0 ' + chart().width + ' ' + chart().height" role="img" [attr.aria-label]="ariaLabel()">
+        <svg appChartLabels class="chart" [attr.data-place-labels]="chart().compactLabels ? '' : null" [attr.viewBox]="'0 0 ' + chart().width + ' ' + chart().height" role="img" [attr.aria-label]="ariaLabel()">
           @for (line of chart().grid; track line.grade) {
             <line [attr.x1]="chart().plotLeft" [attr.y1]="line.y" [attr.x2]="chart().width - 24" [attr.y2]="line.y" class="grid" />
             <text [attr.x]="line.x" [attr.y]="line.y + 4" class="axis">{{ line.label }}</text>
@@ -61,13 +61,13 @@ const NARROW_QUERY = maxWidth(600);
               <line [attr.x1]="gap.x1" [attr.y1]="gap.y1" [attr.x2]="gap.x2" [attr.y2]="gap.y2" class="gap" />
             }
             @for (marker of chart().markers; track $index) {
-              <line [attr.x1]="marker.x" y1="30" [attr.x2]="marker.x" [attr.y2]="chart().height - 38" class="marker" />
+              <line [attr.x1]="marker.x" y1="30" [attr.x2]="marker.x" [attr.y2]="chart().height - (chart().compactLabels ? 54 : 38)" class="marker" />
               <text [attr.x]="marker.x + 4" y="24" class="marker-label">{{ marker.label }}</text>
             }
             @for (point of chart().points; track $index) {
               <circle [attr.cx]="point.x" [attr.cy]="point.y" r="6" class="dot" [class.last]="$last" tabindex="0" [attr.aria-label]="point.title"><title>{{ point.title }}</title></circle>
               @if (point.showValue) {
-                <text [attr.x]="point.x" [attr.y]="point.y - 14" class="value" text-anchor="middle">{{ point.valueLabel }}</text>
+                <text [attr.x]="point.x" [attr.y]="point.y - 14" class="value" text-anchor="middle">@if (point.valueLines.length > 1) {@for (line of point.valueLines; track $index) {<tspan [attr.x]="point.x" [attr.dy]="$index ? '1.1em' : null">{{ line }} </tspan>}} @else {{{ point.valueLabel }}}</text>
               }
             }
         </svg>
@@ -108,25 +108,15 @@ export class GradeTrendCard {
   protected readonly formatDate = formatDate;
   protected readonly periodKey = signal<DevelopmentPeriodKey>('season');
   protected readonly period = computed(() => developmentPeriod(this.periodKey(), this.today(), this.graded()));
-  /** Schmales Gerät: Stufenbeschriftung braucht mehr Platz links (SCRUM-399). */
-  protected readonly narrow = signal(typeof matchMedia === 'function' && matchMedia(NARROW_QUERY).matches);
+  /** Schmales Gerät: lange Stufenbeschriftungen brauchen ein anderes Layout (SCRUM-399, SCRUM-477). */
+  protected readonly narrow = injectNarrowViewport(NARROW_QUERY);
   protected readonly chart = computed(() =>
-    trendChart(this.graded(), this.scale(), this.period(), {
-      leftMargin: this.narrow() && this.scale() === 'levels' ? LEVEL_LABEL_LEFT : undefined,
-    }),
+    trendChart(this.graded(), this.scale(), this.period(), this.narrow() && this.scale() === 'levels' ? NARROW_LEVELS : {}),
   );
   protected readonly development = computed(() => developmentSummary(this.graded(), this.period(), this.today()));
   protected readonly ariaLabel = computed(() =>
     `${this.scale() === 'levels' ? 'Verlauf der Kompetenzstufen' : 'Notenverlauf (1 ist die beste Note)'}, ${this.period().label}: ${this.chart().summary}`,
   );
-
-  constructor() {
-    if (typeof matchMedia !== 'function') return;
-    const query = matchMedia(NARROW_QUERY);
-    const update = () => this.narrow.set(query.matches);
-    query.addEventListener('change', update);
-    inject(DestroyRef).onDestroy(() => query.removeEventListener('change', update));
-  }
 
   protected setPeriod(value: string): void {
     if (DEVELOPMENT_PERIODS.some((option) => option.value === value)) this.periodKey.set(value as DevelopmentPeriodKey);

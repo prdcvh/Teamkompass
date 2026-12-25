@@ -129,6 +129,19 @@ describe('Live-Modus: Beenden und Zusammenfassung (SCRUM-217)', () => {
     expect(text(root(fixture).querySelector('.sum-row .given'))).toBe('+1');
   });
 
+  it('in der Zusammenfassung gibt es keine Leiste mit Rückgängig; „Weiter live“ bringt sie zurück (SCRUM-324)', async () => {
+    const fixture = await render();
+    tap(fixture, 'Plus 1 für Elias');
+    expect(undoButton(fixture)).not.toBeNull();
+    root(fixture).querySelector<HTMLButtonElement>('button.end')!.click();
+    fixture.detectChanges();
+    expect(root(fixture).querySelector('.dock')).toBeNull();
+    qa<HTMLButtonElement>(fixture, '.sum-actions button')[0]!.click();
+    fixture.detectChanges();
+    expect(root(fixture).querySelector('.dock')).not.toBeNull();
+    expect(undoButton(fixture)).toBeNull();
+  });
+
   it('Beenden ohne Tipps: Hinweis, alle anwesenden Spieler unter „Keine Punkte“', async () => {
     const fixture = await render();
     root(fixture).querySelector<HTMLButtonElement>('button.end')!.click();
