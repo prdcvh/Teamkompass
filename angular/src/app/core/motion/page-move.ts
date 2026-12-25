@@ -17,7 +17,7 @@ export interface PageChange {
 /** Tiefe einer Seite: 0 = Bereich, 1 = Seite aus „Mehr“, 2 = einzelner Spieler, Termin usw., 3 = Live-Modus darüber. */
 function level(path: string, sidebar: boolean): number {
   if (isOutside(path)) return 3;
-  if (isTabPath(path) || path === '/ansicht' || (sidebar && isMenuPath(path))) return 0;
+  if (isTabPath(path) || (sidebar && isMenuPath(path))) return 0;
   return path === '/profile' || path.split('/').length > 2 ? 2 : 1;
 }
 

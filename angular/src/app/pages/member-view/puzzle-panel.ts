@@ -33,7 +33,8 @@ export class PuzzlePanel {
   protected readonly videoLinkAt = videoLinkAt;
   private readonly allowed = computed(() => this.role() === 'player' || this.role() === 'parent');
   protected readonly parent = computed(() => this.role() === 'parent');
-  protected readonly ready = computed(() => this.allowed() && this.puzzles.load() === 'ready' && this.puzzles.puzzles().length > 0);
+  /** Steht hier etwas? Sonst sagt „Wissen“, dass es noch leer ist (SCRUM-328). */
+  readonly filled = computed(() => this.allowed() && this.puzzles.load() === 'ready' && this.puzzles.puzzles().length > 0);
 
   /** Gerade beantwortetes Rätsel, dessen Erklärung angezeigt wird (bis „Nächstes Rätsel“). */
   protected readonly revealed = signal<string | null>(null);

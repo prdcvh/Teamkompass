@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, booleanAttribute, computed, inject, input, signal } from '@angular/core';
 import { SessionService } from '../../core/auth/session.service';
 import { type TeamEvent, formatDate } from '../../core/events/event';
 import { RSVP_REASON_MAX, type RsvpAnswer, type RsvpStatus } from '../../core/rsvp/rsvp';
@@ -18,13 +18,13 @@ import { Chip, type Tone } from '../../ui/chip/chip';
   template: `
     @if (rsvp.canAnswer()) {
       <tk-card>
-        <section class="rsvp" aria-labelledby="rsvp-title">
-          <h2 id="rsvp-title">Nächste Termine</h2>
+        <section class="rsvp" [attr.aria-labelledby]="titleId()">
+          <h2 [id]="titleId()">{{ next() ? 'Nächster Termin' : 'Nächste Termine' }}</h2>
           <p class="rsvp-hint">{{ parent() ? 'Sag für dein Kind zu oder ab.' : 'Sag dem Trainerteam, ob du dabei bist.' }}</p>
           @if (rsvp.error()) {
             <p class="rsvp-error" role="alert">{{ rsvp.error() }}</p>
           }
-          @if (view().weekEmpty) {
+          @if (!next() && view().weekEmpty) {
             <p class="rsvp-hint rsvp-week-empty">Diese Woche keine Termine mehr. Der nächste Termin:</p>
           }
           @for (event of visible(); track event.id) {
@@ -76,7 +76,7 @@ import { Chip, type Tone } from '../../ui/chip/chip';
           } @empty {
             <p class="rsvp-hint">Keine anstehenden Termine.</p>
           }
-          @if (view().more.length > 0) {
+          @if (!next() && view().more.length > 0) {
             <button
               tkButton
               type="button"
@@ -92,6 +92,10 @@ import { Chip, type Tone } from '../../ui/chip/chip';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RsvpPanel {
+  /** Nur den allernächsten Termin zeigen, für „Heute“ (SCRUM-328); die ganze Liste steht unter „Termine“. */
+  readonly next = input(false, { transform: booleanAttribute });
+
+  protected readonly titleId = computed(() => (this.next() ? 'rsvp-next-title' : 'rsvp-title'));
   protected readonly rsvp = inject(RsvpService);
   private readonly session = inject(SessionService);
 
@@ -99,7 +103,11 @@ export class RsvpPanel {
   protected readonly reasonMax = RSVP_REASON_MAX;
   protected readonly view = this.rsvp.weekView;
   protected readonly expanded = signal(false);
-  protected readonly visible = computed(() => (this.expanded() ? [...this.view().shown, ...this.view().more] : this.view().shown));
+  protected readonly visible = computed(() => {
+    const { shown, more } = this.view();
+    if (this.next()) return shown.slice(0, 1);
+    return this.expanded() ? [...shown, ...more] : shown;
+  });
 
   protected status(event: TeamEvent): RsvpStatus {
     return this.rsvp.own(event.id)?.status ?? 'open';

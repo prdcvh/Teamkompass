@@ -13,6 +13,7 @@ import { FakeFirebase, provideFakeFirebase } from '../app/core/testing/fake-fire
 import { seedFromQuery } from './seed-query';
 import { WeatherProvider } from '../app/core/weather/weather-provider';
 import { seedRanking } from './ranking.e2e';
+import { seedParent } from './seed-parent';
 import { SampleWeatherProvider } from './weather.e2e';
 
 /** Heute (lokal) als `YYYY-MM-DD`: ein Training „heute“ zeigt auf der Startseite den Knopf „Live-Modus: …“ (SCRUM-308). */
@@ -235,6 +236,7 @@ fake.teams.memberships.set('e2e-multi', [
   { teamId: 'Team0000000000000001', role: 'trainer', playerId: null, expiresAt: null },
   { teamId: 'Team0000000000000002', role: 'parent', playerId: 'p1', expiresAt: null },
 ]);
+seedParent(fake);
 fake.teams.metas.set('U14', { name: 'Test-Team U14 (Angular)', label: 'U14 Test', clubId: 'test-verein', clubName: 'Test-Verein (Angular-Test)', logoUrl: null });
 // Vereinsvergleich (SCRUM-197): eingeschaltet, zwei weitere Teams des Test-Vereins mit Spielern des Jahrgangs 2012.
 fake.comparison.enabled.add('test-verein');
@@ -337,12 +339,13 @@ bootstrapApplication(App, {
         else sync.applySnapshot({ fromCache: shown === 'offline', hasPendingWrites: true });
         sync.applySnapshot = sync.reset = sync.clearError = () => undefined;
       }
-      // ?as=player | player-email | physio | scout | none wählt eine andere Rolle bzw. „nicht angemeldet“ (Anmeldeseite).
+      // ?as=player | player-email | parent | physio | scout | none wählt eine andere Rolle bzw. „nicht angemeldet“ (Anmeldeseite).
       const as = new URLSearchParams(location.search).get('as');
       const user =
         as === 'none' ? null
         : as === 'player' ? { uid: 'e2e-player', isAnonymous: true, email: null }
         : as === 'player-email' ? { uid: 'e2e-player-email', isAnonymous: false, email: 'kind@example.org' }
+        : as === 'parent' ? { uid: 'e2e-parent', isAnonymous: false, email: 'eltern@example.org' }
         : as === 'physio' ? { uid: 'e2e-physio', isAnonymous: false, email: 'physio@example.org' }
         : as === 'scout' ? { uid: 'e2e-scout', isAnonymous: false, email: 'scout@example.org' }
         : as === 'multi' ? { uid: 'e2e-multi', isAnonymous: false, email: 'multi@example.org' }

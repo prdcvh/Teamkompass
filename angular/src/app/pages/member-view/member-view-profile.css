@@ -18,38 +18,6 @@ app-member-view .section-title {
   margin: var(--tk-space-2) 0 calc(var(--tk-space-2) * -1);
 }
 
-/* Einklappbare Listen (SCRUM-226): Überschrift ist die Tippfläche (>= 44 px), Pfeil zeigt den Zustand. */
-app-member-view .fold > summary:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
-  display: flex;
-  align-items: center;
-  gap: var(--tk-space-2);
-  min-height: 44px;
-  cursor: pointer;
-  list-style: none;
-}
-
-app-member-view .fold > summary:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *)::-webkit-details-marker {
-  display: none;
-}
-
-app-member-view .fold > summary:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *)::before {
-  content: '▸';
-  color: var(--tk-muted);
-}
-
-app-member-view .fold[open] > summary:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *)::before {
-  content: '▾';
-}
-
-app-member-view .fold > summary .section-title {
-  margin: 0;
-}
-
-app-member-view .fold > summary:focus-visible:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
-  outline: 2px solid var(--tk-primary, currentColor);
-  outline-offset: 2px;
-}
-
 app-member-view .muted:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
   margin: 0;
   color: var(--tk-muted);

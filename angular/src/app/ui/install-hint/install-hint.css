@@ -52,33 +52,3 @@ tk-install-hint .actions {
   flex-wrap: wrap;
   gap: var(--tk-space-2);
 }
-
-tk-install-hint .steps {
-  display: grid;
-  gap: var(--tk-space-3);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-tk-install-hint .steps li {
-  display: flex;
-  align-items: center;
-  gap: var(--tk-space-3);
-}
-
-tk-install-hint .symbol {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  color: var(--tk-red);
-  background: var(--tk-soft-red);
-  border-radius: 50%;
-}
-
-tk-install-hint .symbol tk-icon {
-  width: 1.375rem;
-  height: 1.375rem;
-}

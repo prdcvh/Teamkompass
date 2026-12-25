@@ -9,7 +9,7 @@ import { seasonStartYear } from '../../core/shared/season';
 import { Icon } from '../../ui/icon/icon';
 import { Switch } from '../../ui/switch/switch';
 
-/** Desktop-Navigation (Figma „Sidebar“, 240 px): dieselben Namen, Gruppen und Reihenfolge wie Tab-Leiste und „Mehr“ (SCRUM-318). */
+/** Desktop-Navigation (Figma „Sidebar“, 240 px): dieselben Namen, Gruppen und Reihenfolge wie Tab-Leiste und „Mehr“ (SCRUM-318), für Spieler und Eltern ihre fünf Bereiche (SCRUM-328). */
 @Component({
   selector: 'tk-sidebar',
   imports: [RouterLink, Icon, Switch],

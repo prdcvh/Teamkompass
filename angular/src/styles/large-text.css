@@ -412,7 +412,7 @@ html[data-large-text] app-live-teams tk-dialog .panel .confirm-actions:last-chil
 /* Spieleransicht (SCRUM-560): Schilder, Knöpfe und Überschriften brechen nur zwischen Wörtern um, solange das Wort in die
    Zeile passt. Statt ein Wort zu zerhacken, rutscht der Nachbar (Schild, „?“, Pfeil) in die nächste Zeile. Lange Wörter,
    die auch allein nicht passen, trennt ein `&shy;` im Text; sonst bricht `overflow-wrap` sie als letzte Möglichkeit. */
-html[data-large-text] app-member-view .page :is(h1, h2, h3, h4, summary, button, a, .tk-button, .puzzle-title, .header strong, tk-status) {
+html[data-large-text] app-member-view .page :is(h1, h2, h3, h4, button, a, .tk-button, .puzzle-title, .header strong, tk-status) {
   hyphens: manual;
   overflow-wrap: break-word;
 }
@@ -455,7 +455,7 @@ html[data-large-text] app-member-view .page :is(.answer, .next) {
 
 /* Reserve für lange Überschriften: „Verfügbarkeit“ passt bei 320 px und 200 % sonst nur auf den Pixel genau und wird je
    nach Schriftdarstellung des Geräts zerhackt. „Situationsrätsel“ steht ohne Karte und darf dafür in den Seitenrand. */
-html[data-large-text] app-member-view .page :is(.group > .fold, .columns > tk-card, tk-section-head[data-kind][data-framed]) {
+html[data-large-text] app-member-view .page :is(.fold, .columns > tk-card, tk-section-head[data-kind][data-framed]) {
   padding-inline: var(--tk-space-1);
 }
 

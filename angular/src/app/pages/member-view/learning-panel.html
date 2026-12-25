@@ -38,23 +38,26 @@
             <p class="all-done">Alle Stufen geschafft – stark!</p>
           }
 
-          <ol class="steps">
-            @for (entry of view.levels; track entry.level.id) {
-              <li [attr.data-state]="entry.state">
-                <span class="mark" aria-hidden="true">{{ entry.state === 'done' ? '✓' : entry.number }}</span>
-                <span class="text">
-                  Stufe {{ entry.number }}: {{ entry.level.title }}
-                  <small class="muted">
-                    @switch (entry.state) {
-                      @case ('done') { bestätigt am {{ formatDate(entry.confirmedAt) }} }
-                      @case ('next') { als Nächstes }
-                      @default { später }
-                    }
-                  </small>
-                </span>
-              </li>
-            }
-          </ol>
+          <!-- Der nächste Schritt steht schon oben; die ganze Liste auf Wunsch (SCRUM-328). -->
+          <tk-disclosure summary="Alle Stufen" [count]="view.total">
+            <ol class="steps">
+              @for (entry of view.levels; track entry.level.id) {
+                <li [attr.data-state]="entry.state">
+                  <span class="mark" aria-hidden="true">{{ entry.state === 'done' ? '✓' : entry.number }}</span>
+                  <span class="text">
+                    Stufe {{ entry.number }}: {{ entry.level.title }}
+                    <small class="muted">
+                      @switch (entry.state) {
+                        @case ('done') { bestätigt am {{ formatDate(entry.confirmedAt) }} }
+                        @case ('next') { als Nächstes }
+                        @default { später }
+                      }
+                    </small>
+                  </span>
+                </li>
+              }
+            </ol>
+          </tk-disclosure>
         </div>
       </tk-card>
     }

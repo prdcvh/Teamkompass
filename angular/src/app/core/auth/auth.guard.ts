@@ -3,8 +3,9 @@ import { type CanActivateChildFn, type CanActivateFn, Router } from '@angular/ro
 import { CurrentTeam } from '../team/current-team.service';
 import { AuthService } from './auth.service';
 import { INVITE_PARAM, inviteCodeFromParam } from './invite-link';
-import { homeFor } from './role';
+import { homeFor, isMember } from './role';
 import { SessionService } from './session.service';
+import { MEMBER_ANCHORS } from '../shell/navigation';
 
 /** Vereinsübersicht – das Einzige, was ein Vereinsadmin ohne eigenes Team sieht (SCRUM-289). */
 export const CLUB_HOME = '/verein';
@@ -75,6 +76,19 @@ export const memberViewGuard: CanActivateFn = () => {
   const role = inject(SessionService).role();
   if (inject(AuthService).status() === 'clubAdmin') return inject(Router).createUrlTree([CLUB_HOME]);
   return role === null || role === 'trainer' ? inject(Router).createUrlTree(['/start']) : true;
+};
+
+/**
+ * Die Bereiche von Spielern und Eltern unter `/ansicht` (SCRUM-328). Medizin und Scouts haben nur die eine Seite
+ * `/ansicht` und landen dort. Trainer und Vereinsadmins hat schon {@link memberViewGuard} weitergeschickt.
+ */
+export const memberTabGuard: CanActivateFn = () =>
+  isMember(inject(SessionService).role()) ? true : inject(Router).createUrlTree(['/ansicht'], { queryParamsHandling: 'preserve' });
+
+/** `/ansicht`: Sprungmarken der früheren langen Seite (SCRUM-403) führen in den Tab, in dem ihr Inhalt jetzt steht. */
+export const memberAnchorGuard: CanActivateFn = (route) => {
+  const target = MEMBER_ANCHORS[route.fragment ?? ''];
+  return target && isMember(inject(SessionService).role()) ? inject(Router).createUrlTree([target], { queryParams: route.queryParams }) : true;
 };
 
 function isClubUrl(url: string | undefined): boolean {

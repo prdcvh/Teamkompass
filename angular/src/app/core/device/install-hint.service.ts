@@ -28,13 +28,10 @@ export class InstallHintService {
   private readonly installed = signal(false);
   private readonly stored = signal<StoredHint>(this.read());
 
+  /** Welcher Weg auf diesem Gerät geht, auch wenn der Hinweis geschlossen wurde; `null` = schon installiert oder kein Weg. */
+  readonly available = computed<InstallMode | null>(() => (this.installed() ? null : installMode(this.device(), this.prompt() !== null)));
   /** Welche Variante des Hinweises gezeigt wird; `null` = kein Hinweis. */
-  readonly mode = computed<InstallMode | null>(() => {
-    if (this.installed()) return null;
-    const mode = installMode(this.device(), this.prompt() !== null);
-    if (!mode || isSuppressed(this.stored(), Date.now())) return null;
-    return mode;
-  });
+  readonly mode = computed<InstallMode | null>(() => (isSuppressed(this.stored(), Date.now()) ? null : this.available()));
 
   constructor() {
     const view = this.view;

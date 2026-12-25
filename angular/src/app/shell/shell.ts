@@ -16,7 +16,8 @@ import { TabBar } from './tab-bar/tab-bar';
 /**
  * Rahmen um alle Seiten. Es gibt genau ein Router-Outlet: Desktop ergänzt eine Sidebar, Handy
  * eine Tab-Leiste. So bleibt die Seite beim Wechsel der Variante bestehen.
- * Spieler, Eltern, Medizin und Scouts haben keine Navigation (nur ihre eine Ansicht, Figma 01c/01d).
+ * Spieler und Eltern haben dieselben Leisten mit ihren fünf Bereichen (SCRUM-328). Medizin und Scouts haben keine
+ * Navigation (nur ihre eine Ansicht, Figma 01c/01d).
  */
 @Component({
   selector: 'tk-shell',

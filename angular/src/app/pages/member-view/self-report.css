@@ -64,13 +64,13 @@ tk-self-report-panel .sr-wellness {
 tk-self-report-panel .sr-wellness {
   margin: 0;
   gap: var(--tk-space-3);
-  padding: var(--tk-space-3) 0 0;
+  padding: 0;
   border: 0;
   border-top: 1px solid var(--tk-line);
 }
-tk-self-report-panel .sr-wellness legend {
-  padding: 0 var(--tk-space-1);
-  font-weight: 600;
+tk-self-report-panel .sr-questions {
+  display: grid;
+  gap: var(--tk-space-3);
 }
 tk-self-report-panel .sr-form .tk-label {
   display: grid;

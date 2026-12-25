@@ -26,7 +26,7 @@ tk-learning-panel p {
 }
 
 tk-learning-panel .path,
-tk-learning-panel .head,
+tk-learning-panel .path > .head,
 tk-learning-panel .next {
   display: grid;
   gap: var(--tk-space-2);
