@@ -71,6 +71,8 @@ app-live .given.negative {
 
 /* Noch nicht gesendet (SCRUM-216): steht unter der Zahl, ohne die Karte höher zu machen. */
 app-live .waiting {
+  margin-inline: calc(-1 * var(--tk-space-1)); /* macht die Spalte nicht breiter, sonst rücken die Tasten beim Tippen */
+  pointer-events: none;
   font-size: var(--tk-text-sm);
   font-weight: 700;
   line-height: var(--tk-leading-tight);

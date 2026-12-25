@@ -145,7 +145,7 @@
   }
 
   <p class="tk-sr-only feedback" role="status">{{ feedback()?.text }}</p>
-  @if (!summary() && ready() && isTraining() && !failed() && present().length > 0) {
+  @if (!summary() && ready() && isTraining() && !failed() && !event()?.deleting && present().length > 0) {
     <!-- Feste Leiste: immer da, damit der Rückgängig-Knopf nie plötzlich auf einer Plus-/Minus-Taste erscheint. -->
     <div class="dock">
       @if (undoOffer(); as offer) {

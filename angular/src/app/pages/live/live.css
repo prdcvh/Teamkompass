@@ -54,6 +54,7 @@ app-live h1 {
 
 app-live .end.tk-button {
   min-height: 48px;
+  padding-inline: var(--tk-space-2); /* schmal halten: daneben steht der Speicherhinweis in einer Zeile */
 }
 
 /* Speicherhinweis (SCRUM-216): immer oben sichtbar. Beim Speichern bleibt er einzeilig, damit die Karten darunter nicht bei
@@ -62,7 +63,7 @@ app-live .save {
   margin: 0;
   overflow: hidden;
   font-size: var(--tk-text-sm);
-  font-weight: 700;
+  font-weight: 600;
   line-height: var(--tk-leading-snug);
   white-space: nowrap;
   text-overflow: ellipsis;
