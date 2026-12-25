@@ -84,7 +84,8 @@ describe('Einordnung der Belastung (SCRUM-554)', () => {
       }
       expect(player.also?.key).toBe(trainer.also?.key);
       expect(player.gap?.key).toBe(trainer.gap?.key);
-      expect(player.more.map((entry) => entry.key)).toEqual(trainer.more.map((entry) => entry.key));
+      const others = ({ more, reason }: LoadGuidance) => more.map((entry) => entry.key).filter((other) => other !== reason.key);
+      expect(others(player)).toEqual(others(trainer));
       // Rechenmodell und Regelwerk bleiben unverändert: dieselben Werte wie die Rechnung ohne diese Anzeige.
       const without = assessment.failed.includes('extra') ? null : [];
       const wellness = assessment.failed.includes('wellness') ? null : (inputs.wellness ?? usual);

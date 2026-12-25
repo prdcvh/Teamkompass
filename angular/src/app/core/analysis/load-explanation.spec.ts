@@ -86,12 +86,12 @@ describe('Belastung erklären (SCRUM-276)', () => {
     }
   });
 
-  it('starke Belastungsspitze: Grund „sehr viel höher als gewohnt“, zuerst nachfragen, dann die Handlung der Stufe', () => {
+  it('starke Belastungsspitze: Grund „sehr viel mehr als gewohnt“, zuerst nachfragen, dann die Handlung der Stufe', () => {
     const result = risk([...weeks(12, 7), entry(6), entry(4), entry(1, 9), entry(1, 8), entry(0, 9), entry(0, 8)]);
     expect(result.status).toBe('review');
     const x = loadExplanation(result);
     expect(x.noticed).toEqual([
-      'Die Belastung der letzten 7 Tage ist sehr viel höher als für diesen Spieler gewohnt.',
+      'Zuletzt sehr viel mehr Belastung als für diesen Spieler gewohnt.',
       'Zwei sehr anstrengende Einheiten kurz hintereinander.',
     ]);
     expect(x.checks[0]).toBe(PLAIN_SIGNALS.spike.check);
@@ -229,7 +229,7 @@ describe('Belastung erklären (SCRUM-276)', () => {
     it('Teamzeile: zwei wichtigste Gründe und die erste Prüfung aus derselben Erklärung', () => {
       const x = loadExplanation(risk(items, { well: null }));
       expect(loadExplanationLine(x)).toBe(
-        'Die Belastung der letzten 7 Tage ist sehr viel höher als für diesen Spieler gewohnt · Zwei sehr anstrengende Einheiten kurz hintereinander – Prüfen: ' + PLAIN_SIGNALS.spike.check,
+        'Zuletzt sehr viel mehr Belastung als für diesen Spieler gewohnt · Zwei sehr anstrengende Einheiten kurz hintereinander – Prüfen: ' + PLAIN_SIGNALS.spike.check,
       );
     });
 

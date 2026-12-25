@@ -94,12 +94,12 @@ describe('Profile (Spielerprofil)', () => {
     expect(text(q(fixture, '[data-test="risk-data-notes"]'))).toMatch(/^Nicht beurteilbar: .*Befinden/);
   });
 
-  it('Belastung: Status, Grund und nächste Aktion sichtbar, Werte und Erklärung hinter „?“ (SCRUM-276, SCRUM-512)', async () => {
+  it('Belastung: Stufe, Grund und nächster Schritt sichtbar, Werte und Erklärung in den Details (SCRUM-276, SCRUM-512, SCRUM-554)', async () => {
     const fixture = await render({ view: 'belastung' });
     const box = q(fixture, '.risk')!;
     const short = visibleText(box);
-    expect(qa(fixture, '[data-test="lx-noticed"] li').length).toBeGreaterThan(0);
-    expect(qa(fixture, '[data-test="risk-next"], [data-test="risk-backfill"]').length).toBeGreaterThan(0);
+    expect(qa(fixture, '[data-test="load-reason"]').length).toBeGreaterThan(0);
+    expect(qa(fixture, '[data-test="load-step"], [data-test="risk-backfill"]').length).toBeGreaterThan(0);
     expect(short).not.toMatch(/\bAU\b|Fitness|-fach|%|Regelwerk|Vergleich möglich|Alter/);
     // Zu wenig eigene Historie: kein Normalbereich, sondern ausdrücklich „noch kein persönlicher Vergleich“.
     expect(q(fixture, '[data-test="lx-comparison"]')?.getAttribute('data-key')).toBe('unknown');
@@ -107,8 +107,8 @@ describe('Profile (Spielerprofil)', () => {
     // Alter nur als Kontext, mit dem festen Zusatz.
     expect(text(q(fixture, '[data-test="risk-age-context"]'))).toContain('keine Diagnose und keine Trainings- oder Einsatzfreigabe');
     const details = q(fixture, '[data-test="risk-details"]')!;
-    expect(details.closest('tk-info')).not.toBeNull();
-    expect(text(details)).toContain('Datengrundlage (letzte 4 Wochen)');
+    expect(details.closest('tk-disclosure')).not.toBeNull();
+    expect(text(details)).toContain('Welche Angaben zählen?');
     expect(text(details)).toContain('Regelwerk Version');
     expect(text(details)).toContain('Müdigkeit (7 Tage)');
   });
@@ -121,7 +121,7 @@ describe('Profile (Spielerprofil)', () => {
       fixture.detectChanges();
       expect(text(q(fixture, '[data-test="risk-backfill"]'))).toBe('Anwesenheit nachtragen');
     });
-    expect(fixture.debugElement.query(By.directive(LoadExplanationCard)).componentInstance.openEventId()).toBe('offen');
+    expect(fixture.debugElement.query(By.directive(LoadExplanationCard)).componentInstance.assessment().openEventId).toBe('offen');
   });
 
   it('zeigt Statistik-Karten mit den berechneten Werten', async () => {

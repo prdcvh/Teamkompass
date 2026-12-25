@@ -1,5 +1,6 @@
 import { CurrentTeam } from '../../core/team/current-team.service';
 import { LOAD_STATUS } from '../../core/analysis/load-status';
+import { visibleText } from '../../core/testing/visible-text';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -116,9 +117,13 @@ describe('MemberView (Ansicht für Spieler, Eltern und Medizin)', () => {
       expect(text(fixture)).not.toContain('GEHEIME');
       expect(text(fixture)).not.toContain('Interne Planung');
       expect(text(fixture)).not.toContain('Belastungsindikator');
-      // SCRUM-138: Der Spieler sieht seine eigene Wochenbelastung, aber nicht die Ampel des Trainers (Stufe, Gründe).
-      expect(text(fixture, '.sr-week')).toContain('Schnitt der 3 Wochen davor');
-      for (const tier of ['Unauffällig', 'Beobachten', 'Anpassen', 'Keine auffälligen Belastungsfaktoren', ...Object.values(LOAD_STATUS).map((status) => status.label)]) expect(text(fixture)).not.toContain(tier);
+      // SCRUM-554: dieselbe Stufe wie beim Trainer, aber mit eigenem Schritt und ohne Traineraufgaben (früher nur eine Zahl).
+      const load = root(fixture).querySelector('tk-member-load-card')!;
+      expect(Object.values(LOAD_STATUS).map((status) => status.label)).toContain(load.querySelector('[data-testid="load-level"]')?.textContent);
+      expect(visibleText(load)).not.toMatch(/\d{3}|\bAU\b/);
+      expect(load.textContent).toContain('Schnitt der 3 Wochen davor');
+      expect(load.querySelector('a')).toBeNull();
+      for (const trainerOnly of ['Anwesenheit nachtragen', 'Was kann ich als Trainer prüfen?', 'Müdigkeit (7 Tage)', 'Unauffällig', 'Anpassen']) expect(load.textContent).not.toContain(trainerOnly);
     });
 
     it('liest nur die eigenen Kopien und eigene Daten, nie Bewertungen, Kader, Notizen, Gegner oder Aufstellung', async () => {

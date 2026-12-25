@@ -47,7 +47,7 @@ export interface LoadGuidance {
   readonly gap: LoadGap | null;
   /** Was wegen des Widerrufs nicht mitzählt; leer, wenn alles zählt. */
   readonly limit: string;
-  /** Alle Gründe und Lücken außer dem ersten, nach Wichtigkeit, mit Schritt – für die Details. */
+  /** Alle Gründe und Lücken nach Wichtigkeit mit Schritt, soweit er nicht schon vorn steht – für die Details. */
   readonly more: readonly LoadReason[];
   /** Fehlende Anwesenheit ist (auch) der Grund: Nachtragen hilft. */
   readonly attendanceMissing: boolean;
@@ -175,13 +175,15 @@ export function loadGuidance(assessment: LoadAssessment, audience: LoadAudience)
   const top = ordered[0];
   const second = warned ? (found[1] ?? null) : null;
   const gap = warned ? (gaps[0] ?? null) : missing && gaps[0]?.key === 'failed' ? (gaps[1] ?? null) : null;
-  // Auch die zweite Warnung und die Lücke: Ihr Schritt steht nur in den Details.
-  const rest = [...found, ...gaps, ...infos, ...notes].filter((entry) => entry.key !== top.key);
+  const step = stepOf(top, assessment, audience, status, plan);
+  // Auch die zweite Warnung und die Lücke: Ihr Schritt steht nur in den Details. Ebenso der eigene Schritt des ersten
+  // Grundes, wenn vorn die allgemeinere Handlung der Stufe steht.
+  const rest = [...found, ...gaps, ...infos, ...notes].filter((entry) => entry.key !== top.key || (status === 'review' && entry.step !== step));
 
   return {
     status,
     level: LOAD_STATUS[status].label,
-    reason: { ...top, step: stepOf(top, assessment, audience, status, plan) },
+    reason: { ...top, step },
     also: second,
     gap,
     limit: limitText(assessment, audience),

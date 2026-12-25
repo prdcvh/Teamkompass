@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import type { Role } from '../../core/auth/role';
 import { SessionService } from '../../core/auth/session.service';
 import { type ConsentStatus, playerFromDoc } from '../../core/player/player';
+import { ExtraSessionsService } from '../../core/analysis/extra-sessions.service';
 import { ProfileService } from '../../core/profile/profile.service';
 import { RecordsStateService } from '../../core/records/records-state.service';
 import { SelfReportsService } from '../../core/self-report/self-reports.service';
@@ -44,6 +45,7 @@ describe('SelfReportPanel: Anstrengung und Befinden nach dem Termin', () => {
     TestBed.inject(ProfileService).start('p1');
     TestBed.inject(RecordsStateService).start('p1');
     TestBed.inject(SelfReportsService).start('p1');
+    TestBed.inject(ExtraSessionsService).start('p1');
     const fixture = TestBed.createComponent(SelfReportPanel);
     fixture.componentRef.setInput('player', playerFromDoc('p1', player));
     const root = fixture.nativeElement as HTMLElement;
@@ -77,7 +79,7 @@ describe('SelfReportPanel: Anstrengung und Befinden nach dem Termin', () => {
       expect(text(root.querySelector('.sr-done'))).toBe('Gespeichert');
     });
     // Belastung der Woche rechnet mit dem Spielerwert: Montag 90 × 4 + Dienstag 90 × 7.
-    expect(text(root.querySelector('.sr-week'))).toContain('990');
+    expect(text(root.querySelector('tk-member-load-card tk-load-details .risk-compare'))).toContain('990');
   });
 
   it('Befinden übersprungen: nur die Anstrengung wird gespeichert', async () => {
@@ -132,30 +134,29 @@ describe('SelfReportPanel: Anstrengung und Befinden nach dem Termin', () => {
   });
 
   // SCRUM-468: kurze Primäransicht; Rechenweg und Einzelheiten hinter dem Info-Knopf, Datenschutzhinweis bleibt sichtbar.
-  it('Einzelheiten und Rechenweg stehen hinter den Info-Knöpfen, der Datenschutzhinweis bleibt sichtbar', async () => {
+  it('Einzelheiten stehen hinter dem Info-Knopf, der Rechenweg in den Details zur Belastung; der Datenschutzhinweis bleibt sichtbar', async () => {
     const { root } = await render('player');
     const visible = visibleText(root);
     expect(visible).toContain('Sie sehen nur du, dein Trainerteam und ggf. die medizinische Betreuung.');
     expect(visible).toContain('Die Fragen zum Befinden sind freiwillig.');
     expect(visible).toContain('mit welchem Zugang die Angaben eingetragen wurden.');
-    expect(visible).toContain('Nur Termine dieses Teams');
     expect(visible).toContain('Offen bis Mittwoch, 04.11. um 24 Uhr.');
     for (const moved of ['Minuten × Anstrengung', 'nicht der Plan', 'Am besten bald', 'bis dahin ändern']) expect(visible).not.toContain(moved);
-    const [event, week] = [...root.querySelectorAll('tk-info .body')].map(text);
+    const [event] = [...root.querySelectorAll('tk-info .body')].map(text);
+    const week = text(root.querySelector('tk-member-load-card tk-disclosure .panel'));
     expect(event).toContain('Gemeint ist nur diese Einheit vom 03.11.2026, wie sie tatsächlich gelaufen ist – nicht der ganze Tag und nicht der Plan.');
     expect(event).toContain('Du kannst deine Angabe bis dahin ändern.');
-    expect(week).toContain('Belastung = Minuten × Anstrengung.');
-    expect(week).toContain('zählt dein Wert, sonst der des Trainerteams.');
+    expect(week).toContain('Belastung = Minuten × Anstrengung (0 bis 10).');
+    expect(week).toContain('zählt dein eigener Wert, sonst der Wert des Trainerteams.');
     expect([...root.querySelectorAll('tk-info .trigger')].map((button) => button.getAttribute('aria-label'))).toEqual([
       'Erklärung zur Anstrengung: Training Dienstag, 03.11.2026, 18:00 Uhr · Training',
-      'Erklärung: Wie wird die Belastung berechnet?',
     ]);
   });
 
   it('Eltern: Kurzfassung und Rechenweg beziehen sich auf das Kind', async () => {
     const { root } = await render('parent');
     expect(visibleText(root)).toContain('so, wie sie sich für dein Kind angefühlt hat.');
-    expect(text(root)).toContain('Wurde für Jonas Keller eine Anstrengung angegeben, zählt dieser Wert, sonst der des Trainerteams.');
+    expect(text(root)).toContain('zählt der eigene Wert deines Kindes, sonst der Wert des Trainerteams.');
   });
 
   it('ohne gewählte Anstrengung: Hinweis, nichts gespeichert', async () => {

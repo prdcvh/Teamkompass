@@ -7,9 +7,9 @@ Ein gemeinsames Modell: `angular/src/app/core/analysis/load-status.ts`, gerechne
 
 | Anzeige | Wann | Nächster Schritt |
 | --- | --- | --- |
-| **Weiter wie geplant** | genügend Angaben, kein Warnhinweis | Training wie geplant fortsetzen, Anwesenheit weiter eintragen. Keine Garantie. |
-| **Genauer hinschauen** | ein Hinweis (z. B. Wachstumsschub zur Beobachtung) | Mit dem Spieler sprechen, nächste Einheiten bewusst beobachten. |
-| **Belastung überprüfen** | starke Belastungsspitze oder zwei Hinweise aus verschiedenen Bereichen | Umfang/Anstrengung der nächsten Einheiten überprüfen, auf Erholung achten. |
+| **Weiter wie geplant** | genügend Angaben, kein Warnhinweis | Plan fortsetzen und Rückmeldungen weiter beobachten. Keine Garantie. |
+| **Genauer hinschauen** | ein Hinweis (z. B. Wachstumsschub zur Beobachtung) | Den konkreten Anlass mit dem Spieler prüfen. |
+| **Belastung überprüfen** | starke Belastungsspitze oder zwei Hinweise aus verschiedenen Bereichen | Umfang und Anstrengung der nächsten Einheit anhand der erkannten Gründe überprüfen, Erholung besprechen. |
 | **Noch nicht beurteilbar** | kein Hinweis und zu wenige, veraltete oder fehlende Angaben | „Angaben ergänzen: …“ mit den konkreten Schritten. Keine Entwarnung. |
 
 Die Stufen sind Hinweise zur Trainingssteuerung – keine Verletzungswahrscheinlichkeit (keine Prozentzahl) und keine
@@ -239,12 +239,12 @@ das Ergebnis von `injuryRisk`; die Erklärung selbst ändert weder Regelwerk noc
 
 - **Was ist aufgefallen?** Höchstens drei Gründe ohne Zahlen und Fachbegriffe: zuerst die auslösenden Signale, dann
   weitere Hinweise (gemeldete Schmerzen vor Rückkehr nach Verletzung, harten Einheiten, Erholung, Wachstum), Infos zuletzt.
-  Bei „Noch nicht beurteilbar“ stehen zuerst die fehlenden Angaben. Weitere Gründe werden gezählt (im Profil „hinter ‚?‘“,
-  in den Berichten „in den technischen Details“), nie verschwiegen. Ausnahme: Die Info „Wiedereinstieg nach Pause“ erscheint bei lückenhaften Angaben nicht in
+  Bei „Noch nicht beurteilbar“ stehen zuerst die fehlenden Angaben. Weitere Gründe werden gezählt (in den Berichten „in
+  den technischen Details“), nie verschwiegen. Ausnahme: Die Info „Wiedereinstieg nach Pause“ erscheint bei lückenhaften Angaben nicht in
   der Kurzfassung (sie entsteht dann oft nur aus nicht eingetragener Anwesenheit, Befund 1), nur in den Details. Ohne Grund: „In den erfassten Daten ist nichts aufgefallen – das ist keine Garantie.“
 - **Was kann ich als Trainer prüfen?** Je Grund ein fester Prüfschritt plus die Handlung der Stufe; der erste Schritt ist
   die empfohlene nächste Prüfung. Bei „Noch nicht beurteilbar“ zuerst „Angaben ergänzen: …“. Bei „Weiter wie geplant“ mit
-  eigenem Grund (z. B. Schmerzen allein) entfällt „Training wie geplant fortsetzen“.
+  eigenem Grund (z. B. Schmerzen allein) entfällt „Plan fortsetzen …“.
 - **Letzte 7 Tage im Vergleich zu den eigenen Wochen davor.** Nur aus den Ergebnissen der Spitzenrechnung
   (abklingende Mittel 7/28 Tage, SCRUM-176): Belastungsspitze → „mehr als gewohnt“, gewohnte hohe Belastung,
   Wiedereinstieg, keine Belastung, Verhältnis ab 1,5 ohne Spitze → „kein deutlicher Sprung über das Gewohnte“, sonst „kein
@@ -255,16 +255,41 @@ das Ergebnis von `injuryRisk`; die Erklärung selbst ändert weder Regelwerk noc
   Altersgruppe.“ Das Alter erzeugt keinen Grund und keinen Prüfschritt.
 - **Wachstum.** Bei einem Wachstumsschub verweist das Profil auf den vorhandenen Verlauf „Wachstum, Belastung und
   Befinden“ (SCRUM-257), die Berichte nennen ihn; keine zweite Grafik.
-- **Spielerprofil (SCRUM-512).** Sofort sichtbar sind nur Status, die Gründe (bei mehreren Datenlücken eine: keine Angaben
-  vor fehlender Anwesenheit vor veraltet vor zu wenig Vergleich), die nächste Aktion, die Kurz-Einschränkung („keine
-  Verletzungswahrscheinlichkeit und keine Einsatzfreigabe“) und getrennt die Verfügbarkeit. Bei lückenhaften Angaben führt
-  „Anwesenheit nachtragen“ zum jüngsten Termin der letzten 4 Wochen ohne Anwesenheit. Prüfschritte, Vergleich, Alter,
-  technische Werte und Regelwerk stehen hinter „?“.
-- **Technische Details** (im Profil hinter „?“, in den Berichten unter „Technische Details“): Auslöser, jeder Grund mit
+- **Spielerprofil und „Mein Profil“.** Aufbau und Texte: nächster Abschnitt (SCRUM-554).
+- **Technische Details** (im Profil in „Details zur Belastung“, in den Berichten unter „Technische Details“): Auslöser, jeder Grund mit
   Datengrundlage, Belastung in AU (Minuten × Anstrengung), Schnitt der 3 Wochen davor, Müdigkeit/Fitness/Verhältnis,
   gewohnte Spitzenwoche, Datengrundlage mit geschätzten Minuten, Datenlücken, Regelwerk-Version.
 - Keine Prozentzahl, keine Wahrscheinlichkeit und kein Vergleich zwischen Spielern. Die Teamübersicht zeigt je Spieler
   die zwei wichtigsten Gründe und die erste Prüfung.
+
+## Eine Einordnung für Trainer, Spieler und Eltern (SCRUM-554)
+
+Trainerprofil (Übersicht und „Belastung“) und „Mein Profil“ zeigen dieselbe Einordnung in fester Reihenfolge: Stufe,
+wichtigster Grund, **Jetzt:** nächster Schritt, dann eine weitere Warnung („Außerdem“) und/oder die Datenlücke
+(„Angaben unvollständig“). Zahlen, Zeitraum, Aufteilung, Vergleich, Quelle, Stand und Regelwerk-Version stehen in
+„Details zur Belastung“. Schwellen, Rechenmodell, gespeicherte Werte und Regelwerk 2.2 bleiben unverändert.
+
+| Datei (`angular/src/app/core/analysis/`) | Aufgabe |
+| --- | --- |
+| `load-assessment.service.ts` | lädt nichts selbst, wartet auf alle Quellen: `loading`, `failed` oder `ready` |
+| `load-assessment.ts` | was in `injuryRisk` hineingeht – für alle Rollen dasselbe |
+| `load-guidance.ts` | gezeigte Stufe, Grund, Schritt, Warnung, Datenlücke |
+| `load-explanation.ts` / `load-member-texts.ts` | Wortlaut für Trainer bzw. für Spieler und Eltern |
+
+- **Datengrundlage.** Termine mit eigener Anstrengung (sonst Trainerwert), Einheiten außerhalb des Teams, Abwesenheiten,
+  Messwerte und das Befinden. Früher rechnete „Mein Profil“ ohne Befinden. Nach einem Widerruf zählen Befinden und
+  Einheiten außerhalb des Teams in keiner Rolle mehr, auch nicht beim Trainer; die Anzeige sagt es.
+- **Gezeigte Stufe.** Sie weicht nur zweimal vom Rechenergebnis ab, nie an Schwellen: (1) Gemeldete Beschwerden oder
+  schlechte Erholung stehen mindestens unter „Genauer hinschauen“. (2) „Weiter wie geplant“ gibt es nicht, solange ein Teil
+  nicht geladen werden konnte oder eine Belastung von 0 nur an fehlender Anwesenheit der letzten 7 Tage liegt. Teamübersicht,
+  Start-Dashboard und Berichte zeigen weiter das Rechenergebnis.
+- **Belastung 0.** „Keine Belastung erfasst“ mit Grund (nicht dabei, kein Termin) ist etwas anderes als eine fehlende
+  Angabe, veraltete Angaben oder ein Ladefehler; jeder Fall hat einen eigenen Satz.
+- **Laden und Fehler** zeigen nie eine Stufe; bekannte Beschwerden bleiben sichtbar. „Erneut versuchen“ lädt nur das
+  Fehlende, Eingaben im Formular bleiben stehen.
+- **Aktionen.** „Anwesenheit nachtragen“ (jüngster Termin ohne Anwesenheit) nur für Trainer. Spieler und Eltern bekommen
+  „Jetzt angeben“, wenn zu einem Termin die eigene Angabe fehlt.
+- **Verfügbarkeit** steht getrennt. Wer nicht „Fit“ ist, liest nie „weiter nach Plan“.
 
 ## Einheiten außerhalb des Teams (SCRUM-274, SCRUM-463)
 

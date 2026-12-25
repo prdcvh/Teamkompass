@@ -49,21 +49,21 @@ describe('Profil: kompakte Darstellung (SCRUM-450)', () => {
     expect(infoButton(card, 'Wie wird die Entwicklung berechnet?')).not.toBeNull();
   });
 
-  it('Belastungsstufe: Grund, nächste Aktion und Kurz-Warnung sichtbar, alles Weitere hinter „?“ (SCRUM-512)', async () => {
+  it('Belastungsstufe: Grund, nächste Aktion und Kurz-Warnung sichtbar, alles Weitere in „Details zur Belastung“ (SCRUM-512, SCRUM-554)', async () => {
     const { fixture } = await renderProfile({ view: 'belastung', id: 'p1' });
     await settle(fixture);
     const risk = q(fixture, '.risk')!;
     expect(visible(risk.querySelector('[data-test="risk-disclaimer"]'))).toBe('Hinweis zur Trainingssteuerung – keine Verletzungswahrscheinlichkeit und keine Einsatzfreigabe.');
     expect(visible(risk)).toContain('Noch nicht beurteilbar');
     expect(visible(risk)).toContain('Keine erfassten Termine in den letzten 4 Wochen');
-    expect(visible(risk)).toContain('Anwesenheit der letzten Termine eintragen');
-    for (const hidden of ['Regelwerk Version', 'Die Stufe zeigt, ob die Belastung', 'Was kann ich als Trainer prüfen?', 'persönlicher Vergleich', 'Alter als Kontext']) {
+    expect(visible(risk)).toContain('Weiter Anwesenheit und Rückmeldungen erfassen.');
+    for (const hidden of ['Regelwerk Version', 'Zu wenige, veraltete oder fehlende Angaben', 'Letzte 7 Tage', 'persönlicher Vergleich', 'Alter als Kontext']) {
       expect(visible(risk)).not.toContain(hidden);
       expect(text(risk)).toContain(hidden);
     }
     // Die Erklärung steht einmal, nicht zusätzlich zur Kurz-Warnung.
-    expect(text(risk).split('Die Stufe zeigt, ob die Belastung')).toHaveLength(2);
-    expect(infoButton(risk, 'Details zur Belastung')).not.toBeNull();
+    expect(text(risk).split('Zu wenige, veraltete oder fehlende Angaben')).toHaveLength(2);
+    expect(text(risk.querySelector('tk-disclosure > button'))).toBe('Details zur Belastung');
   });
 
   it('Entwicklungsraster: Einleitung hinter „?“, ein Kurzstatus ohne aktuelle Beobachtung, Kriterien in einer Aufklappzeile', async () => {
