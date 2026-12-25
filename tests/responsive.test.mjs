@@ -23,6 +23,7 @@ import { checkCoachCards, checkCoachContrast } from './coach-checks.mjs';
 import { checkAttendance } from './attendance-checks.mjs';
 import { checkFileCancel } from './file-dialog-checks.mjs';
 import { checkMemberWords } from './member-words-checks.mjs';
+import { checkMemberTabs, checkMemberTabWays } from './member-tab-checks.mjs';
 import { checkLive } from './live-checks.mjs';
 import { checkCoachFocus, checkCoachImages, checkCoachViews, checkCoachWays } from './coach-views-checks.mjs';
 
@@ -45,7 +46,7 @@ export const WIDTHS = [320, 360, 390, 768, 1024, 1280, 1440, 1920];
 export const ROUTES = [
   '/start', '/aufgaben', '/kader', '/events', '/events/e1', '/events/e1/live', '/events/e2', '/events/e3', '/events/e4', '/planung', '/wissen', '/profile', '/profile/p1', '/teamanalyse',
   '/gegneranalyse', '/aufstellung', '/mehr', '/suche', '/zugaenge', '/trainer-konto', '/scout-zugang', '/medizin-zugang', '/export', '/einstellungen', '/anpassung', '/styleguide',
-  '/anmelden?as=none', '/ansicht?as=player', '/ansicht?as=player-email', '/ansicht?as=physio', '/ansicht?as=scout',
+  '/anmelden?as=none', '/ansicht?as=player', '/ansicht/termine?as=player', '/ansicht/wissen?as=player', '/ansicht/rangliste?as=player', '/ansicht/ich?as=player&noten=frei', '/ansicht/ich?as=player-email', '/ansicht?as=physio', '/ansicht?as=scout',
   // „Heute“ am Spieltag und ohne kommenden Termin (SCRUM-319).
   '/start?heute=spiel', '/start?termine=keine',
   // Registrierung, Teamauswahl und Einstieg (SCRUM-181).
@@ -252,6 +253,17 @@ test('Spielerprofil: jede Ansicht passt aufs Handy, höchstens 2,5 Bildschirme, 
     problems.push(...await checkProfileWays(env), ...await checkProfileViews(env, measure, shownProblems));
   });
   assert.deepEqual(problems, [], `Spielerprofil:\n${problems.join('\n')}`);
+});
+
+test('Spieler und Eltern: fünf Tabs, höchstens 2,5 Bildschirme, alles antippbar, Zurück und Neuladen bleiben im Tab (SCRUM-328)', { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
+  buildOnce();
+  const problems = [];
+  await withCleanup(async (cleanup) => {
+    const { base, browser } = await startServerAndBrowser(cleanup);
+    const env = { base, browser, cleanup, openPage };
+    problems.push(...await checkMemberTabWays(env), ...await checkMemberTabs(env, measure, shownProblems));
+  });
+  assert.deepEqual(problems, [], `Spieler- und Eltern-Ansicht:\n${problems.join('\n')}`);
 });
 
 test('Coach-Ansichten: Zustände bei 320/360/390 px hell und dunkel, ganze Wörter, keine toten Tippflächen (SCRUM-489)', { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
@@ -807,7 +819,7 @@ test('Auswahlknöpfe und Häkchen: volle Größe bei 200 % Schrift, Skalenzeilen
     // Stellen, an denen die Auswahl neben langem Text bis auf einen Strich zusammenlief.
     for (const [route, clicks, scope] of [
       ['/events/e1', [/^\s*Details/], 'tk-event-details'],
-      ['/ansicht?as=player', [], 'tk-self-assessment-panel'],
+      ['/ansicht/ich?as=player', [/^\s*So sehe ich mich/], 'tk-self-assessment-panel'],
       ['/messplan', [/Messrunde starten/, /Messung eintragen/, /Sitzhöhe/], 'tk-measurement-dialog'],
       ['/profile/p1', [/^\s*Belastung\s*$/, /Reife-Kompass/, /Angaben ergänzen/], 'tk-maturity-card'],
     ]) {

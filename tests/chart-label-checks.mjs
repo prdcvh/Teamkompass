@@ -15,8 +15,8 @@ const CASES = [
   'lernt,kann,sicher,kann,lernt,sicher,kann,sicher', 'kann,kann,kann,kann,kann,kann,kann,kann',
 ].map((verlauf) => ({ route: `/profile/p1?bereich=leistung&skala=stufen&verlauf=${verlauf}`, card: 'tk-grade-trend-card' }))
   .concat(['sicher,sicher,sicher', 'lernt,kann,sicher', 'lernt,lernt,lernt'].map((verlauf) => ({ route: `/teamanalyse?skala=stufen&verlauf=${verlauf}`, card: 'app-team-analysis' })))
-  // Spieleransicht: dieselbe Karte.
-  .concat(['sicher,lernt,kann', 'lernt,lernt,lernt'].map((verlauf) => ({ route: `/ansicht?as=player&noten=frei&skala=stufen&verlauf=${verlauf}`, card: 'tk-grade-trend-card' })));
+  // Spieleransicht: dieselbe Karte, zugeklappt unter „Ich“ (SCRUM-328).
+  .concat(['sicher,lernt,kann', 'lernt,lernt,lernt'].map((verlauf) => ({ route: `/ansicht/ich?as=player&noten=frei&skala=stufen&verlauf=${verlauf}`, card: 'tk-grade-trend-card', open: '[data-testid="fold-trend"] > .toggle' })));
 
 /** Läuft im Browser. */
 function measureLabels(card) {
@@ -106,8 +106,9 @@ export async function checkChartLabels({ base, browser, cleanup, openPage }) {
     const context = await browser.newContext({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
     cleanup.add(`Diagramm ${width}px`, () => context.close());
     const page = await openPage(context);
-    for (const { route, card } of CASES) {
+    for (const { route, card, open } of CASES) {
       await page.goto(base + route);
+      if (open) await page.locator(open).click();
       await page.locator(`${card} svg[data-place-labels]`).waitFor();
       await page.locator('#tk-splash').waitFor({ state: 'detached' });
       await page.evaluate(() => document.fonts.ready);

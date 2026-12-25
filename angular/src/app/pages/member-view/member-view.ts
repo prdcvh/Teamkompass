@@ -90,13 +90,14 @@ export class MemberView implements OnInit {
       default:
     }
     const parent = this.data.parent();
+    // \u00ad: gewollte Trennstelle, falls das Wort bei sehr großer Schrift nicht in die Zeile passt.
     switch (this.tab()) {
       case '/ansicht/termine':
         return 'Termine';
       case '/ansicht/wissen':
         return 'Wissen';
       case '/ansicht/rangliste':
-        return 'Rangliste';
+        return 'Rang\u00adliste';
       case '/ansicht/ich':
         return !parent ? 'Mein Profil' : player ? `Profil von ${player.name}` : 'Profil';
       default:

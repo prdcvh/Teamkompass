@@ -463,6 +463,26 @@ html[data-large-text] app-member-view .page tk-puzzle-panel h2.title {
   margin-inline: calc(var(--tk-space-1) * -1);
 }
 
+/* Spieler und Eltern (SCRUM-328): „Rangliste“ ist länger als die Trainer-Namen. Bei großer Schrift bekommt jeder Tab so viel
+   Platz, wie sein Name braucht, sonst stießen die Namen aneinander. */
+html[data-large-text] tk-tab-bar nav.members a {
+  flex: 1 1 auto;
+  min-width: var(--tk-touch);
+}
+
+/* „Ich“ (SCRUM-328): Kennzahlen mit schmalem Rand, der Wert bleibt rechts, auch in der zweiten Zeile; Note ganz in der Karte. */
+html[data-large-text] app-member-view .page .figures .tk-row {
+  padding-inline: var(--tk-space-2);
+}
+
+html[data-large-text] app-member-view .page .figures .tk-row > .value {
+  margin-left: auto;
+}
+
+html[data-large-text] app-member-view .page .grade strong {
+  font-size: var(--tk-text-lg);
+}
+
 /* Rangliste (SCRUM-559): schmale Ränder und eine schmale Platzspalte, damit lange Namen ganz bleiben. */
 html[data-large-text] app-member-view .page tk-member-ranking tk-card {
   padding-inline: var(--tk-space-1);

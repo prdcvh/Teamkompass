@@ -1,4 +1,4 @@
-<nav aria-label="Hauptnavigation">
+<nav aria-label="Hauptnavigation" [class.members]="menu.member()">
   @for (item of menu.bar(); track item.path) {
     <!-- „page“ nur auf der Seite selbst; auf ihren Unterseiten (Profil, Event) ist der Bereich markiert, aber der Link führt woandershin. -->
     <a [routerLink]="item.path" [class.active]="menu.activeTab() === item.path" [attr.aria-current]="menu.activeTab() === item.path ? (menu.path() === item.path ? 'page' : 'true') : null" (click)="again(item.path)">

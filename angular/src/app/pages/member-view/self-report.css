@@ -68,6 +68,10 @@ tk-self-report-panel .sr-wellness {
   border: 0;
   border-top: 1px solid var(--tk-line);
 }
+/* „keine Angabe“ so hoch wie die Kästchen darüber: gut zu treffen (SCRUM-328). */
+tk-self-report-panel tk-scale .scale-none .scale-box {
+  min-height: var(--tk-touch);
+}
 tk-self-report-panel .sr-questions {
   display: grid;
   gap: var(--tk-space-3);

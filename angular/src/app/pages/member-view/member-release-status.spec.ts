@@ -37,7 +37,7 @@ describe('MemberView: Statuszeile zur Freigabe', () => {
   const root = (fixture: { nativeElement: unknown }) => fixture.nativeElement as HTMLElement;
   const text = (fixture: { nativeElement: unknown }, selector?: string) => {
     const element = selector ? root(fixture).querySelector(selector) : root(fixture);
-    return element?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+    return element?.textContent?.replaceAll('\u00ad', '').replace(/\s+/g, ' ').trim() ?? '';
   };
 
   async function settled(fixture: { detectChanges: () => void }, check: () => void) {

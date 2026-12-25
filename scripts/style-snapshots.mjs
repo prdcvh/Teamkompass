@@ -37,7 +37,7 @@ const angular = join(root, 'angular');
 const SHOTS = [
   '/start', '/aufgaben', '/kader', '/events', '/events/e1', '/events/e1/live', '/events/e2', '/events/e3', '/events/e4', '/planung', '/wissen', '/profile', '/profile/p1',
   '/teamanalyse', '/gegneranalyse', '/aufstellung', '/mehr', '/suche', '/zugaenge', '/trainer-konto', '/scout-zugang', '/medizin-zugang', '/export',
-  '/einstellungen', '/styleguide', '/anmelden?as=none', '/ansicht?as=player', '/ansicht?as=player-email', '/ansicht?as=physio', '/ansicht?as=scout',
+  '/einstellungen', '/styleguide', '/anmelden?as=none', '/ansicht?as=player', '/ansicht/termine?as=player', '/ansicht/wissen?as=player', '/ansicht/rangliste?as=player', '/ansicht/ich?as=player', '/ansicht/ich?as=player-email', '/ansicht?as=physio', '/ansicht?as=scout',
   '/registrieren?as=none&code=ABCDEFGHJKLMNPQR', '/team-waehlen?as=multi', '/willkommen?as=fresh', '/feldtests',
 ].map((path) => ({ path }))
   .concat([
@@ -65,7 +65,7 @@ const SHOTS = [
     // Zustände aus SCRUM-449–453: alle Aufklapper offen, Info-Dialog offen (Profil und Spieleransicht).
     { name: 'profil-aufgeklappt', path: '/profile/p1', clickAll: 'tk-disclosure > .toggle' },
     { name: 'profil-info', path: '/profile/p1', click: { css: 'tk-info > .trigger' } },
-    { name: 'ansicht-aufgeklappt', path: '/ansicht?as=player', clickAll: 'tk-disclosure > .toggle' },
+    { name: 'ansicht-aufgeklappt', path: '/ansicht/ich?as=player&noten=frei', clickAll: 'tk-disclosure > .toggle' },
     // SCRUM-461: übrige Seiten und Dialoge (Verein, Messplan, Abmelden, Zugang erzeugen, Eintrag bearbeiten).
     { path: '/verein' },
     { path: '/messplan' },

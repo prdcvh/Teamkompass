@@ -186,7 +186,7 @@ describe('Shell (in der App)', () => {
     });
     expect(TestBed.inject(Router).url).toBe('/ansicht/rangliste');
     expect(root.querySelector('app-member-view')).toBe(view);
-    expect(root.querySelector('h1')?.textContent?.trim()).toBe('Rangliste');
+    expect(root.querySelector('h1')?.textContent?.replace('\u00ad', '').trim()).toBe('Rangliste');
   });
 });
 

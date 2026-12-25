@@ -116,6 +116,10 @@ app-member-view tk-member-hints,
 app-member-view tk-member-access:not([hidden]) {
   display: block;
 }
+/* Der Hinweis soll ganz zu lesen sein, auch auf 320 px. */
+app-member-view tk-member-hints .tk-row > .text > .label {
+  white-space: normal;
+}
 app-member-view tk-member-hints .later {
   display: grid;
   flex: none;
@@ -131,6 +135,11 @@ app-member-view tk-member-hints .later {
 app-member-view tk-member-hints .later > tk-icon {
   width: 1.25rem;
   height: 1.25rem;
+}
+
+/* Gleich breite Ziffern, damit die Zahlen untereinander stehen. */
+app-member-view tk-extra-sessions-card .xs-calc b {
+  font-variant-numeric: tabular-nums;
 }
 
 /* „Ich“: eine Karte je Thema, die ganze Kopfzeile ist die Tippfläche. Karten darin verlieren ihre eigene Fläche. */

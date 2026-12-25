@@ -78,6 +78,9 @@ tk-learning-panel .label {
 }
 
 tk-learning-panel .link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tk-touch);
   color: var(--tk-blue);
 }
 

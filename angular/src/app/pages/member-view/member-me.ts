@@ -44,7 +44,7 @@ export class MemberMe {
       ...(this.data.gradesShown() ? graded : []),
       { label: 'Teilnahmen', value: String(f.attendances) },
       { label: 'Tore + Vorlagen', value: `${f.games.goals} + ${f.games.assists}` },
-      { label: 'Einsatzminuten', value: String(f.games.minutes) },
+      { label: 'Einsatz\u00adminuten', value: String(f.games.minutes) },
       { label: 'Einsatzquote', value: `${f.games.appearanceRate}%` },
     ];
   });
