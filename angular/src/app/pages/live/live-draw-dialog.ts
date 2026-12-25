@@ -49,13 +49,13 @@ export class LiveDrawDialog {
   /** Seit dem Losen ist jemand dazugekommen oder gegangen: So wird nicht übernommen. */
   protected readonly stale = computed(() => !!this.draw() && this.draw()?.present !== presentKey(this.rows()));
 
+  /** Namen in derselben Reihenfolge wie später auf den Teamkarten; wer gegangen ist, steht nicht mehr da. */
   protected readonly preview = computed(() => {
-    const labels = new Map(this.rows().map((row) => [row.id, row.label]));
     return (this.draw()?.teams ?? []).map(({ id, create, members }) => ({
       id,
       name: create.name,
       color: create.color,
-      members: members.flatMap((member) => labels.get(member) ?? []),
+      members: this.rows().filter((row) => members.includes(row.id)).map((row) => row.label),
     }));
   });
 

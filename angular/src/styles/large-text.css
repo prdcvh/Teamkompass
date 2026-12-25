@@ -409,6 +409,14 @@ html[data-large-text] app-live-teams tk-dialog .panel .confirm-actions:last-chil
   position: static;
 }
 
+/* „Teams auslosen“ (SCRUM-563): Kopf und Knopfzeile ragen nur so weit nach außen, wie der schmale Rand oben breit ist. */
+@media (max-width: 45em) {
+  html[data-large-text] app-live-draw-dialog tk-dialog > dialog > .panel > :is(header, .confirm-actions:last-child) {
+    margin-inline: calc(-1 * var(--tk-space-2));
+    padding-inline: var(--tk-space-2);
+  }
+}
+
 /* Spieleransicht (SCRUM-560): Schilder, Knöpfe und Überschriften brechen nur zwischen Wörtern um, solange das Wort in die
    Zeile passt. Statt ein Wort zu zerhacken, rutscht der Nachbar (Schild, „?“, Pfeil) in die nächste Zeile. Lange Wörter,
    die auch allein nicht passen, trennt ein `&shy;` im Text; sonst bricht `overflow-wrap` sie als letzte Möglichkeit. */
