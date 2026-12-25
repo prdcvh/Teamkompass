@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { birthQuarterCounts, positionCoverage, teamStats, teamTrend, thinPositions, trainingFocusCounts } from '../../core/analysis/analysis';
-import { LayoutService } from '../../core/shell/layout.service';
+import { LayoutService, injectNarrowViewport, maxWidth } from '../../core/shell/layout.service';
 import { todayIso } from '../../core/shared/dates';
+import { NARROW_LEVELS } from '../../core/profile/grade-chart';
 import { numberLabel, plotChart } from '../../core/profile/profile';
 import { scoreLabel } from '../../core/ratings/rating-scale';
 import { RatingScaleService } from '../../core/ratings/rating-scale.service';
@@ -73,6 +74,8 @@ export class TeamAnalysis implements OnInit {
 
   /** Bewertungsskala des Teams (SCRUM-188). */
   protected readonly scale = inject(RatingScaleService).scale;
+  /** Gleicher Umbruch wie im Notenverlauf des Profils (SCRUM-477). */
+  private readonly narrow = injectNarrowViewport(maxWidth(600));
   /** Teamform in der Skala des Teams: bei Kompetenzstufen Raster und Beschriftung mit Stufen, Werte unverändert. */
   protected readonly teamForm = computed(() => {
     const chart = this.trend();
@@ -84,7 +87,7 @@ export class TeamAnalysis implements OnInit {
       kind,
       date,
     }));
-    return plotChart(points, 'levels');
+    return plotChart(points, 'levels', this.narrow() ? NARROW_LEVELS : {});
   });
 
   // Ohne Daten steht „–“ oder eine Statuszeile statt einer 0, die wie ein Ergebnis aussieht (SCRUM-482).

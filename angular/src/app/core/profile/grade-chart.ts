@@ -14,12 +14,6 @@ const CHART_LEFT = 54;
 const CHART_RIGHT = 24;
 const CHART_TOP = 46;
 const CHART_BOTTOM = 38;
-/**
- * Linker Rand für Kompetenzstufen auf schmalen Geräten (SCRUM-399): die Stufenbeschriftung („sicher“) ist dort in
- * Diagrammeinheiten größer und reicht über den Standardrand (CHART_LEFT) hinaus. Nur die Karte im Profil setzt ihn.
- */
-export const LEVEL_LABEL_LEFT = 80;
-
 /** Rasterlinie mit Achsenbeschriftung (Schulnote „1“ … „6“ oder Stufe „lernt“/„kann“/„sicher“, SCRUM-188). */
 export interface GridLine {
   readonly y: number;
@@ -68,6 +62,8 @@ export interface PlottedPoint extends PlotPoint {
   readonly valueLabel: string;
   /** Wert am Punkt beschriften? Der letzte immer, sonst nur mit genug Abstand zur nächsten Beschriftung. */
   readonly showValue: boolean;
+  /** `valueLabel` in Zeilen: nur mit `compactLabels` bei langen Stufennamen zwei („kann es“ / „sicher“, SCRUM-477). */
+  readonly valueLines: readonly string[];
 }
 
 export interface PlotChart {
@@ -75,6 +71,8 @@ export interface PlotChart {
   readonly height: number;
   /** X-Position, an der die Kurve beginnt (linker Rand des Diagrammbereichs). */
   readonly plotLeft: number;
+  /** true: Die Seite ordnet die Beschriftungen nach dem Zeichnen überschneidungsfrei an (ui/chart-labels/place-labels.ts). */
+  readonly compactLabels: boolean;
   readonly grid: readonly GridLine[];
   readonly points: readonly PlottedPoint[];
   readonly path: string;
@@ -102,8 +100,25 @@ export interface PlotOptions {
   readonly to?: string;
   /** Beschriftung der Markierung bei einem Wechsel von `group`. */
   readonly groupChangeLabel?: string;
-  /** Linker Rand des Diagrammbereichs; ohne Angabe CHART_LEFT (54). */
+  /** Linker Rand, oberer Rand und Höhe; ohne Angabe CHART_LEFT, CHART_TOP und CHART_HEIGHT. */
   readonly leftMargin?: number;
+  readonly topMargin?: number;
+  readonly height?: number;
+  /** Wertbeschriftungen umbrechen und überschneidungsfrei anordnen (SCRUM-477). */
+  readonly compactLabels?: boolean;
+}
+
+/**
+ * Kompetenzstufen auf schmalen Geräten (SCRUM-399, SCRUM-477): Die Schrift ist dort in Diagrammeinheiten fast dreimal so
+ * groß. Breiterer linker Rand für die Achse („sicher“), mehr Höhe für zweizeilige Werte und Platz über der obersten Stufe
+ * für die Markierung „Skala gewechselt“. Punkte, Werte und Reihenfolge bleiben gleich.
+ */
+export const NARROW_LEVELS = { leftMargin: 146, topMargin: 96, height: 380, compactLabels: true } as const satisfies PlotOptions;
+
+/** „kann es sicher“ → „kann es“ / „sicher“; bis zwei Wörter bleiben in einer Zeile. */
+export function labelLines(label: string): readonly string[] {
+  const words = label.split(' ');
+  return words.length > 2 ? [words.slice(0, -1).join(' '), words[words.length - 1]] : [label];
 }
 
 /** Mindestabstand zweier Wertbeschriftungen in Diagrammeinheiten. */
@@ -160,8 +175,11 @@ function timeTicks(from: string, to: string, xOf: (date: string) => number): Axi
 export function plotChart(input: readonly PlotPoint[], scale: RatingScale = 'grades', options: PlotOptions = {}): PlotChart {
   const left = options.leftMargin ?? CHART_LEFT;
   const plotWidth = CHART_WIDTH - left - CHART_RIGHT;
-  const plotHeight = CHART_HEIGHT - CHART_TOP - CHART_BOTTOM;
-  const y = (grade: number) => CHART_TOP + ((grade - 1) / 5) * plotHeight;
+  const height = options.height ?? CHART_HEIGHT;
+  const top = options.topMargin ?? CHART_TOP;
+  const compactLabels = options.compactLabels ?? false;
+  const plotHeight = height - top - CHART_BOTTOM;
+  const y = (grade: number) => top + ((grade - 1) / 5) * plotHeight;
   const dates = input.map((entry) => entry.date ?? '');
   const timeScaled = input.length > 0 && dates.every((date) => isIsoDate(date));
   const sorted = [...dates].sort();
@@ -191,7 +209,11 @@ export function plotChart(input: readonly PlotPoint[], scale: RatingScale = 'gra
       labelledX = placed[index].x;
     }
   }
-  const points = placed.map((point, index) => ({ ...point, showValue: show[index] }));
+  const points = placed.map((point, index) => ({
+    ...point,
+    showValue: show[index],
+    valueLines: compactLabels ? labelLines(point.valueLabel) : [point.valueLabel],
+  }));
   // Abschnitte: neuer Abschnitt bei Wechsel der Gruppe (Markierung) oder bei einer Lücke über 6 Wochen (gestrichelt).
   const segments: (typeof points)[] = [];
   const markers: ChartMarker[] = [];
@@ -215,13 +237,14 @@ export function plotChart(input: readonly PlotPoint[], scale: RatingScale = 'gra
   const ticks = timeScaled ? timeTicks(from, to, xOfDate) : points.map((point) => ({ x: point.x, label: point.label }));
   return {
     width: CHART_WIDTH,
-    height: CHART_HEIGHT,
+    height,
     plotLeft: left,
+    compactLabels,
     grid,
     points,
     path: segments.map((segment) => smoothPath(segment)).join(' '),
     area: segments
-      .map((segment) => areaPath(segment, CHART_HEIGHT - CHART_BOTTOM))
+      .map((segment) => areaPath(segment, height - CHART_BOTTOM))
       .filter(Boolean)
       .join(' '),
     summary: points.map((point) => `${point.label}${point.kind ? ` ${point.kind}` : ''} ${noteWord(scale)} ${scoreLabel(point.grade, scale)}`).join(', '),
@@ -249,7 +272,7 @@ export function trendChart(
   graded: readonly GradedEvent[],
   scale: RatingScale = 'grades',
   period?: { readonly from: string; readonly to: string },
-  display: { readonly leftMargin?: number } = {},
+  display: Pick<PlotOptions, 'leftMargin' | 'topMargin' | 'height' | 'compactLabels'> = {},
 ): TrendChart {
   const shown = period ? graded.filter((entry) => entry.event.date >= period.from && entry.event.date <= period.to) : graded;
   return plotChart(
@@ -261,6 +284,6 @@ export function trendChart(
       group: entryScale(entry),
     })),
     scale,
-    { from: period?.from, to: period?.to, groupChangeLabel: 'Skala gewechselt', leftMargin: display.leftMargin },
+    { from: period?.from, to: period?.to, groupChangeLabel: 'Skala gewechselt', ...display },
   );
 }

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import type { ImportCandidate } from '../../core/analysis/extra-session-import';
 import {
   EXTRA_MINUTES_MAX,
@@ -25,6 +25,7 @@ import { todayIso } from '../../core/shared/dates';
 import { CurrentTeam } from '../../core/team/current-team.service';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
+import { Disclosure } from '../../ui/disclosure/disclosure';
 import { InfoButton } from '../../ui/info-button/info-button';
 import { Scale } from '../../ui/scale/scale';
 import { SectionHead } from '../../ui/section-head/section-head';
@@ -39,11 +40,12 @@ const AUTHOR_LABELS: Readonly<Record<ExtraSession['by'], string>> = { trainer: '
  * Eintragen, korrigieren und löschen: Trainer und der Spieler bzw. die Eltern (PO-Antwort 1); Spieler/Eltern übernehmen
  * Einheiten aus ihrem eigenen anderen TeamKompass-Team auf Tipp (PO-Antwort 3). Bei widerrufener Einwilligung keine
  * Anzeige (PO-Antwort 4) – der Trainer kann vorhandene Einträge nur noch löschen. Andere Rollen sehen den Abschnitt nicht.
+ * Die Übernahme steht zugeklappt unter „Einheit eintragen“ und sucht erst beim Öffnen (SCRUM-555).
  * Der Dienst {@link ExtraSessionsService} wird von der Seite gestartet (Profil bzw. „Mein Profil“).
  */
 @Component({
   selector: 'tk-extra-sessions-card',
-  imports: [Button, Card, InfoButton, Scale, SectionHead],
+  imports: [Button, Card, Disclosure, InfoButton, Scale, SectionHead],
   templateUrl: './extra-sessions-card.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -84,7 +86,22 @@ export class ExtraSessionsCard {
   protected readonly savedNote = signal('');
   protected readonly confirmDelete = signal<string | null>(null);
   protected readonly confirmAll = signal(false);
-  protected readonly allError = signal('');
+  /** Wechselt mit dem Spieler und jedem Zurücksetzen des Dienstes; dann gelten Fehler und offene Abschnitte nicht mehr. */
+  private readonly context = computed(() => `${this.service.resets()}|${this.player().id}`);
+  protected readonly allError = linkedSignal({ source: this.context, computation: () => '' });
+  protected readonly deleting = signal<string | null>(null);
+  protected readonly removeError = linkedSignal({ source: this.context, computation: () => '' });
+
+  /** Übernahme aus dem anderen Team: erst das Öffnen liest dort etwas. Zurückgesetzt wird zugeklappt, ohne neue Suche. */
+  protected readonly importOpen = linkedSignal({ source: this.context, computation: () => false });
+  protected readonly taking = signal<ImportCandidate | null>(null);
+  protected readonly takeError = linkedSignal({ source: this.context, computation: () => '' });
+  protected readonly takes = 'Übernommen werden nur Datum, Art, Minuten und Anstrengung – keine Noten, keine Notizen.';
+  protected readonly requirement = computed(() =>
+    this.parent()
+      ? 'Geht nur, wenn dein Kind mit diesem Zugang auch in einem zweiten Team in TeamKompass ist.'
+      : 'Geht nur, wenn du mit diesem Zugang auch in einem zweiten Team in TeamKompass bist.',
+  );
 
   protected readonly intro = computed(() =>
     this.trainer()
@@ -96,6 +113,7 @@ export class ExtraSessionsCard {
   protected kindLabel = (kind: ExtraSessionKind) => EXTRA_SESSION_KIND_LABELS[kind];
   protected settingLabel = (setting: ExtraSessionSetting) => EXTRA_SESSION_SETTING_LABELS[setting];
   protected load = extraSessionLoad;
+  protected exertionWord = (value: number) => EXERTIONS[value]?.word ?? '';
   protected duplicateText = duplicateText;
 
   protected byLabel(entry: ExtraSession): string {
@@ -129,6 +147,7 @@ export class ExtraSessionsCard {
 
   protected async submit(domEvent: Event): Promise<void> {
     domEvent.preventDefault();
+    if (this.service.saving()) return;
     const form = domEvent.target as HTMLFormElement;
     const value = (name: string) => (form.elements.namedItem(name) as RadioNodeList | HTMLInputElement | HTMLSelectElement | null)?.value ?? '';
     const number = (name: string) => (value(name) === '' ? Number.NaN : Number(value(name)));
@@ -151,12 +170,20 @@ export class ExtraSessionsCard {
   }
 
   protected async remove(entry: ExtraSession): Promise<void> {
+    if (this.deleting() !== null) return;
     if (this.confirmDelete() !== entry.id) {
       this.confirmDelete.set(entry.id);
       return;
     }
     this.confirmDelete.set(null);
-    if (await this.service.remove(entry.id)) this.savedNote.set('Einheit gelöscht.');
+    this.removeError.set('');
+    this.deleting.set(entry.id);
+    const context = this.context();
+    const ok = await this.service.remove(entry.id);
+    this.deleting.set(null);
+    if (context !== this.context()) return;
+    if (ok) this.savedNote.set('Einheit gelöscht.');
+    else this.removeError.set('Löschen hat nicht geklappt. Bitte noch einmal versuchen.');
   }
 
   protected async removeAll(): Promise<void> {
@@ -168,7 +195,25 @@ export class ExtraSessionsCard {
     this.allError.set((await this.service.removeAll()) ? '' : 'Nicht alles konnte gelöscht werden. Bitte noch einmal versuchen.');
   }
 
+  protected toggleImport(open: boolean): void {
+    this.importOpen.set(open);
+    this.takeError.set('');
+    if (open && this.service.candidates() === null) this.search();
+  }
+
+  protected search(): void {
+    if (!this.service.candidatesLoading()) void this.service.findCandidates();
+  }
+
   protected async take(candidate: ImportCandidate): Promise<void> {
-    if (await this.service.importCandidate(candidate)) this.savedNote.set('Einheit übernommen.');
+    if (this.service.saving()) return;
+    this.takeError.set('');
+    this.taking.set(candidate);
+    const context = this.context();
+    const ok = await this.service.importCandidate(candidate);
+    this.taking.set(null);
+    if (context !== this.context()) return;
+    if (ok) this.savedNote.set('Einheit übernommen.');
+    else this.takeError.set('Übernehmen hat nicht geklappt. Bitte noch einmal versuchen.');
   }
 }
