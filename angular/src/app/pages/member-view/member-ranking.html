@@ -1,0 +1,68 @@
+<section class="ranking" aria-labelledby="member-ranking-title">
+  <div class="title-row">
+    <h2 id="member-ranking-title">Rangliste</h2>
+    <tk-info topic="Wofür gibt es Punkte?">
+      <p>Punkte vergibt der Trainer, zum Beispiel im Training. Spiele zählen nur, wenn der Trainer für sie Punkte vergibt.</p>
+      <p>Die Woche geht von Montag bis Sonntag. Gezeigt werden die ersten fünf Plätze; bei gleichen Punkten teilt man sich den Platz.</p>
+      <p>Die Liste wird neu berechnet, wenn der Trainer die Startseite der App öffnet.</p>
+    </tk-info>
+  </div>
+
+  @if (ranking.load() === 'error') {
+    <div class="notice" role="alert">
+      <p>{{ ranking.error() }}</p>
+      <button tkButton type="button" (click)="ranking.retry()">Erneut versuchen</button>
+    </div>
+  } @else if (ranking.load() !== 'ready') {
+    <p class="muted" role="status">Rangliste wird geladen …</p>
+  } @else {
+    <tk-segmented label="Zeitraum der Rangliste" idPrefix="member-ranking" [options]="spans" [value]="span()" (valueChange)="choose($event)" />
+    <p class="range">{{ range() }}</p>
+
+    @if (leaders().length === 0) {
+      <tk-empty [text]="span() === 'week' ? 'Noch keine Punkte in dieser Woche' : 'Noch keine Punkte in diesem Monat'" />
+    } @else {
+      <tk-card>
+        <div class="mvp">
+          <p class="mvp-head">
+            <span><span class="badge">MVP</span><span class="tk-sr-only">, Platz 1</span></span>
+            @if (leaders()[0].points !== undefined) {
+              <span class="points">{{ pointsText(leaders()[0].points!) }}</span>
+            }
+          </p>
+          <ul class="mvp-names" aria-label="MVP" [attr.data-count]="leaders().length">
+            @for (entry of leaders(); track $index) {
+              <li [class.own]="isOwn(entry)">
+                <span class="name">{{ entry.name }}</span>
+                @if (isOwn(entry)) {
+                  <tk-chip tone="blue">{{ marker() }}</tk-chip>
+                }
+              </li>
+            }
+          </ul>
+        </div>
+
+        @if (others().length > 0) {
+          <ol class="places" aria-label="Weitere Plätze">
+            @for (entry of others(); track $index) {
+              <li [class.own]="isOwn(entry)">
+                <span class="rank"><span class="tk-sr-only">Platz </span>{{ entry.rank }}</span>
+                <span class="line">
+                  <span class="who">
+                    <span class="name">{{ entry.name }}</span>
+                    @if (isOwn(entry)) {
+                      <tk-chip tone="blue">{{ marker() }}</tk-chip>
+                    }
+                  </span>
+                  @if (entry.points !== undefined) {
+                    <span class="points">{{ pointsText(entry.points) }}</span>
+                  }
+                </span>
+              </li>
+            }
+          </ol>
+        }
+      </tk-card>
+    }
+  }
+</section>

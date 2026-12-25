@@ -7,6 +7,7 @@ import { AppUpdateService } from '../app/core/device/app-update.service';
 import { SyncService } from '../app/core/shell/sync.service';
 import { AuthApi } from '../app/core/firebase/auth.api';
 import { playerFromDoc } from '../app/core/player/player';
+import { monthPeriod, weekPeriod } from '../app/core/points/ranking';
 import { ratingFromDoc } from '../app/core/ratings/rating';
 import { buildScoutProfiles } from '../app/core/scout/scout-profile';
 import { FakeFirebase, provideFakeFirebase } from '../app/core/testing/fake-firebase';
@@ -264,6 +265,14 @@ fake.registration.adminClubs = [{ clubId: 'c2', name: 'FC Beispiel', logoUrl: SA
 // schon mit E-Mail verbundener Spieler-Zugang.
 fake.access.invites.set('e2e-einladung', { role: 'player', playerId: 'p1', expiresAt: null, expiresAtRaw: null });
 fake.access.members.set('e2e-player-email', { role: 'player', playerId: 'p1' });
+// Rangliste (SCRUM-559), so wie Spieler sie lesen: diese Woche ein MVP, im Monat teilen sich sieben Spieler den ersten Platz
+// (mit p1 und dem langen Namen). Trainer rechnen ihre Liste selbst.
+const rankingEntry = ([rank, player, points]: readonly number[]) => ({ rank, name: names[player - 1], points });
+fake.ranking.doc = {
+  week: { ...weekPeriod(today()), entries: [[1, 2, 9], [2, 3, 7], [3, 1, 5], [3, 4, 5], [5, 5, 3]].map(rankingEntry) },
+  month: { ...monthPeriod(today()), entries: [1, 2, 3, 4, 5, 6, 7].map((player) => rankingEntry([1, player, 22])) },
+  updatedAt: '',
+};
 // Funkloch (SCRUM-216): Browser „offline“ (DevTools bzw. Playwright `setOffline`) hält Live-Punkte wie Firestore ohne
 // Netz zurück, bis der Browser wieder online ist.
 window.addEventListener('offline', () => fake.ratings.goOffline());

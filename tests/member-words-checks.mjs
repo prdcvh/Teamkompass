@@ -73,7 +73,7 @@ export async function checkMemberWords({ base, open }) {
       await items.nth(1).locator('button[value="no"]').click();
       for (const label of ['Zugesagt', 'Abgesagt']) await page.locator('tk-rsvp-panel tk-chip', { hasText: label }).first().waitFor();
       await page.locator('[data-testid="xs-list"]').waitFor();
-      await page.locator('app-home-ranking h2').first().waitFor();
+      await page.locator('tk-member-ranking tk-segmented').waitFor();
       await measure('');
       for (const fold of await page.locator('app-member-view details > summary').all()) await fold.click();
       await page.locator('[data-testid="history-toggle"]').click();
