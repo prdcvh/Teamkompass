@@ -1,4 +1,4 @@
-import { addSessionDelta, sessionSummary, signedLabel, DEFAULT_STEP_PREFS, DOUBLE_TAP_MS, UNDO_LIMIT, changeLabel, createTapGuard, feedbackText, popChange, pushChange, LIVE_STEPS, STEP_STORAGE_KEY, isAway, liveRows, loadStepPrefs, parseCustomStep, pointsLabel, saveStepPrefs, stepOptions } from './live';
+import { addSessionDelta, sessionSummary, signedLabel, DEFAULT_STEP_PREFS, DOUBLE_TAP_MS, UNDO_LIMIT, changeLabel, createTapGuard, feedbackText, popChange, pushChange, LIVE_STEPS, STEP_STORAGE_KEY, isAway, liveRows, loadStepPrefs, parseCustomStep, pointsLabel, saveStepPrefs, stepOptions, undoLabel } from './live';
 
 describe('Live-Modus (Logik)', () => {
   it('feste Schrittweiten 1, 2, 3, 5; Standard ist 1', () => {
@@ -76,6 +76,8 @@ describe('Live-Modus (Logik)', () => {
     expect(changeLabel({ label: 'Max', delta: -2 })).toBe('Max −2');
     expect(feedbackText({ label: 'Max', delta: 2 }, 7)).toBe('Max +2 → 7');
     expect(feedbackText({ label: 'Max', delta: -2 }, -1)).toBe('Max −2 → −1');
+    expect(undoLabel({ label: 'Max', delta: 2 })).toBe('+2 Max – Rückgängig');
+    expect(undoLabel({ label: 'Jonas B.', delta: -3 })).toBe('−3 Jonas B. – Rückgängig');
   });
 
   it('Rückgängig-Stapel: neueste zuerst, mindestens die letzten 10, Überlauf wirft die ältesten weg', () => {

@@ -133,7 +133,12 @@ export function changeLabel(change: Pick<LiveChange, 'label' | 'delta'>): string
   return `${change.label} ${change.delta < 0 ? '−' : '+'}${Math.abs(change.delta)}`;
 }
 
-/** Große Rückmeldung nach einem Tipp, z. B. „Max +2 → 7“ bzw. „Max −2 → −1“. */
+/** Beschriftung des Knopfs nach einem Tipp (SCRUM-324), z. B. „+1 Jonas – Rückgängig“: die Änderung zuerst. */
+export function undoLabel(change: Pick<LiveChange, 'label' | 'delta'>): string {
+  return `${signedLabel(change.delta)} ${change.label} – Rückgängig`;
+}
+
+/** Ansage nach einem Tipp für Vorleseprogramme, z. B. „Max +2 → 7“ bzw. „Max −2 → −1“. */
 export function feedbackText(change: Pick<LiveChange, 'label' | 'delta'>, total: number): string {
   return `${changeLabel(change)} → ${pointsLabel(total)}`;
 }

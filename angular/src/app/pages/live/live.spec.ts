@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 import { SessionService } from '../../core/auth/session.service';
+import { HapticsService } from '../../core/device/haptics.service';
 import { WakeLockService } from '../../core/device/wake-lock.service';
 import { pointsFromDoc } from '../../core/points/points';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
@@ -155,18 +156,19 @@ describe('Live (Live-Modus, SCRUM-213/214/215)', () => {
     fixture.detectChanges();
   };
 
-  it('zeigt nach jedem Tipp die neue Punktzahl groß und einen Rückgängig-Knopf mit Namen und Änderung', async () => {
+  it('zeigt nach jedem Tipp unten „+1 Name – Rückgängig“ und sagt die neue Punktzahl an (SCRUM-324)', async () => {
     const fixture = await render();
     expect(feedback(fixture)).toBe('');
     expect(undoButton(fixture)).toBeNull();
+    expect(text(root(fixture).querySelector('.dock'))).toBe('3 Spieler da');
     tap(fixture, 'Plus 1 für Elias');
     expect(feedback(fixture)).toBe('Elias +1 → 2');
-    expect(text(undoButton(fixture))).toBe('Rückgängig: Elias +1');
+    expect(text(undoButton(fixture))).toBe('+1 Elias – Rückgängig');
     tap(fixture, 'Schrittweite 2');
     tap(fixture, 'Minus 2 für Jonas K.');
     expect(feedback(fixture)).toBe('Jonas K. −2 → −2');
-    expect(text(undoButton(fixture))).toBe('Rückgängig: Jonas K. −2');
-    expect(root(fixture).querySelector('.feedback.down')).not.toBeNull();
+    expect(text(undoButton(fixture))).toBe('−2 Jonas K. – Rückgängig');
+    expect(root(fixture).querySelector('.undo.down')).not.toBeNull();
   });
 
   it('Rückgängig nimmt genau die letzte Änderung zurück, mehrfach Schritt für Schritt', async () => {
@@ -178,12 +180,15 @@ describe('Live (Live-Modus, SCRUM-213/214/215)', () => {
     expect(text(qa(fixture, '.player')[0]!.querySelector('.score'))).toBe('5');
     undo(fixture); // Elias +3 zurück
     expect(text(qa(fixture, '.player')[0]!.querySelector('.score'))).toBe('2');
-    expect(text(undoButton(fixture))).toBe('Rückgängig: Jonas B. −3');
+    expect(text(undoButton(fixture))).toBe('−3 Jonas B. – Rückgängig');
+    expect(text(root(fixture).querySelector('.dock-note'))).toBe('Zurückgenommen');
+    expect(feedback(fixture)).toBe('Zurückgenommen: Elias +3 → 2');
     undo(fixture);
     expect(text(qa(fixture, '.player')[1]!.querySelector('.score'))).toBe('0');
     undo(fixture);
     expect(text(qa(fixture, '.player')[0]!.querySelector('.score'))).toBe('1');
     expect(undoButton(fixture)).toBeNull(); // nichts mehr zurückzunehmen
+    expect(text(root(fixture).querySelector('.dock'))).toBe('Zurückgenommen: Elias +1 → 1');
     // Rückgängig schreibt als Gegen-Increment, nicht als Endwert.
     await vi.waitFor(() => expect(firebase.calls).toContain('addPoints:e1:p2:-3'));
     expect(firebase.calls.some((call) => call.startsWith('savePoints'))).toBe(false);
@@ -241,6 +246,45 @@ describe('Live (Live-Modus, SCRUM-213/214/215)', () => {
     expect(qa(fixture, 'button').some((button) => /lösch|entfern|zurücksetzen/i.test(text(button)))).toBe(false);
   });
 
+  /** jsdom kennt Web Animations nicht: aufzeichnen, was auf welchem Element liefe. */
+  const recordAnimations = () => {
+    const played: string[] = [];
+    Element.prototype.animate = function (this: Element) {
+      played.push(this.classList.contains('score') ? 'Zahl' : 'Karte');
+      return {} as Animation;
+    };
+    return played;
+  };
+
+  it('jeder Tipp lässt Karte und Zahl sofort reagieren und vibriert, auch beim Rückgängig (SCRUM-324)', async () => {
+    const vibrate = vi.fn();
+    const fixture = await render();
+    vi.spyOn(TestBed.inject(HapticsService), 'play').mockImplementation(vibrate);
+    const played = recordAnimations();
+    try {
+      tap(fixture, 'Plus 1 für Elias');
+      expect(played).toEqual(['Karte', 'Zahl']);
+      undo(fixture);
+      expect(played).toEqual(['Karte', 'Zahl', 'Karte', 'Zahl']);
+      expect(vibrate.mock.calls).toEqual([['tap'], ['tap']]);
+    } finally {
+      delete (Element.prototype as { animate?: unknown }).animate;
+    }
+  });
+
+  it('bei „weniger Bewegung“ springt die Zahl nicht, die Karte blinkt nur farbig (SCRUM-324)', async () => {
+    const fixture = await render();
+    const played = recordAnimations();
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('reduced-motion'), addEventListener: () => undefined, removeEventListener: () => undefined }));
+    try {
+      tap(fixture, 'Plus 1 für Elias');
+      expect(played).toEqual(['Karte']);
+    } finally {
+      vi.unstubAllGlobals();
+      delete (Element.prototype as { animate?: unknown }).animate;
+    }
+  });
+
   it('bei einem Spiel gibt es keinen Live-Modus', async () => {
     const fixture = await render({ game: true });
     expect(text(root(fixture).querySelector('.notice'))).toContain('nur bei Trainings');
@@ -263,8 +307,9 @@ describe('Live (Live-Modus, SCRUM-213/214/215)', () => {
     expect(text(qa(fixture, '.player')[0]!.querySelector('.score'))).toBe('3');
     expect(text(status())).toBe('Offline – wird gespeichert, sobald Netz da ist (3 Änderungen warten)');
     expect(status()!.classList.contains('offline')).toBe(true);
-    expect(text(qa(fixture, '.player')[0]!.querySelector('.waiting'))).toBe('noch nicht gesendet (2)');
-    expect(text(qa(fixture, '.player')[2]!.querySelector('.waiting'))).toBe('noch nicht gesendet (1)');
+    expect(text(qa(fixture, '.player')[0]!.querySelector('.waiting .tk-sr-only'))).toBe('noch nicht gesendet (2)');
+    expect(text(qa(fixture, '.player')[0]!.querySelector('.waiting [aria-hidden]'))).toBe('2 offen');
+    expect(text(qa(fixture, '.player')[2]!.querySelector('.waiting .tk-sr-only'))).toBe('noch nicht gesendet (1)');
     expect(qa(fixture, '.player')[1]!.querySelector('.waiting')).toBeNull();
 
     firebase.ratings.goOnline();

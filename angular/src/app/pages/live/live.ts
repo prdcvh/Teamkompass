@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { map } from 'rxjs';
@@ -12,7 +12,6 @@ import {
   type LiveChange,
   type SessionSummary,
   addSessionDelta,
-  changeLabel,
   createTapGuard,
   deviceStorage,
   feedbackText,
@@ -27,6 +26,7 @@ import {
   sessionSummary,
   signedLabel,
   stepOptions,
+  undoLabel,
 } from '../../core/live/live';
 import { LiveOutboxService } from '../../core/live/live-outbox.service';
 import { liveSaveStatus } from '../../core/live/live-outbox';
@@ -34,15 +34,16 @@ import { reducedMotion } from '../../core/motion/reduced-motion';
 import { SquadService } from '../../core/player/squad.service';
 import { RatingsService } from '../../core/ratings/ratings.service';
 import { SyncService } from '../../core/shell/sync.service';
+import { Button } from '../../ui/button/button';
 
 /**
- * Live-Modus (SCRUM-213): Vollbildansicht für das Training. Große Zeile je anwesendem Spieler mit − links und + rechts;
- * jeder Tipp ändert die Trainingspunkte des Spielers um die eingestellte Schrittweite (auch unter 0). Die Reihenfolge ist
+ * Live-Modus (SCRUM-213): Vollbildansicht für das Training. Eine Karte je anwesendem Spieler mit − links und + rechts,
+ * zwei nebeneinander, sodass am Handy 14 Spieler ohne Scrollen zu sehen sind (SCRUM-324); jeder Tipp ändert die Trainingspunkte des Spielers um die eingestellte Schrittweite (auch unter 0). Die Reihenfolge ist
  * alphabetisch und hängt nie von den Punkten ab. Nur Trainer (Route), nur Trainings.
  */
 @Component({
   selector: 'app-live',
-  imports: [RouterLink],
+  imports: [Button, RouterLink],
   templateUrl: './live.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -56,6 +57,7 @@ export class Live implements OnInit, OnDestroy {
   private readonly wakeLock = inject(WakeLockService);
   private readonly haptics = inject(HapticsService);
   private readonly outbox = inject(LiveOutboxService);
+  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
 
   protected readonly eventId = toSignal(this.route.paramMap.pipe(map((params) => params.get('id') ?? '')), { initialValue: '' });
   private readonly saved = loadStepPrefs(deviceStorage());
@@ -182,14 +184,14 @@ export class Live implements OnInit, OnDestroy {
   private readonly undoStack = signal<LiveChange[]>([]);
   private readonly tapGuard = createTapGuard();
   private feedbackTimer: ReturnType<typeof setTimeout> | undefined;
-  /** Große Rückmeldung nach dem letzten Tipp, z. B. „Max +2 → 7“. */
-  protected readonly feedback = signal<{ text: string; direction: 1 | -1 } | null>(null);
+  /** Rückmeldung zum letzten Tipp: `text` wird vorgelesen („Max +2 → 7“), unten steht dazu kurz der Rückgängig-Knopf. */
+  protected readonly feedback = signal<{ text: string; direction: 1 | -1; undone: boolean } | null>(null);
   protected readonly undoOffer = computed(() => {
     const change = this.undoStack().at(-1);
-    return this.feedback() && change ? changeLabel(change) : null;
+    return this.feedback() && change ? { text: undoLabel(change), direction: change.delta < 0 ? -1 : 1 } : null;
   });
 
-  protected add(id: string, direction: 1 | -1, event?: Event): void {
+  protected add(id: string, direction: 1 | -1): void {
     if (!this.tapGuard(`${id}:${direction}`, Date.now())) return; // Prellen: zählt nur einmal
     const delta = direction * this.step();
     const before = this.points(id);
@@ -198,7 +200,7 @@ export class Live implements OnInit, OnDestroy {
     this.undoStack.update((stack) => pushChange(stack, change));
     this.sessionDeltas.update((map) => addSessionDelta(map, id, delta));
     this.showFeedback(feedbackText(change, before + delta), direction);
-    this.flash(event, direction);
+    this.highlight(id, direction);
   }
 
   /** Nimmt die letzte Änderung zurück (wiederholt: Schritt für Schritt weiter zurück). */
@@ -210,25 +212,31 @@ export class Live implements OnInit, OnDestroy {
     if (!this.ratings.addPoints(change.playerId, -change.delta)) return;
     this.undoStack.set(rest);
     this.sessionDeltas.update((map) => addSessionDelta(map, change.playerId, -change.delta));
-    this.showFeedback(`Zurückgenommen: ${feedbackText(change, before - change.delta)}`, change.delta < 0 ? 1 : -1);
+    const direction = change.delta < 0 ? 1 : -1;
+    this.showFeedback(`Zurückgenommen: ${feedbackText(change, before - change.delta)}`, direction, true);
+    this.highlight(change.playerId, direction);
   }
 
   private labelOf(id: string): string {
     return this.rows().find((row) => row.id === id)?.label ?? '';
   }
 
-  private showFeedback(text: string, direction: 1 | -1): void {
-    this.feedback.set({ text, direction });
+  private showFeedback(text: string, direction: 1 | -1, undone = false): void {
+    this.feedback.set({ text, direction, undone });
     clearTimeout(this.feedbackTimer);
     this.feedbackTimer = setTimeout(() => this.feedback.set(null), UNDO_VISIBLE_MS);
     this.haptics.play('tap');
   }
 
-  /** Zeile blinkt kurz auf (Web Animations; ohne Unterstützung oder bei „weniger Bewegung“ bleibt nur der Text). */
-  private flash(event: Event | undefined, direction: 1 | -1): void {
-    const row = (event?.currentTarget as HTMLElement | null)?.closest('li');
-    if (!row?.animate || reducedMotion()) return;
-    row.animate([{ backgroundColor: direction > 0 ? '#9be3ae' : '#ffb3b3' }, { backgroundColor: 'transparent' }], { duration: 600, easing: 'ease-out' });
+  /**
+   * Die Karte blinkt in der Farbe der Richtung auf und die Zahl springt (Web Animations, im selben Bild wie die Vibration).
+   * Bei „weniger Bewegung“ bleibt nur das Aufblinken: Farbe ja, Springen nein.
+   */
+  private highlight(id: string, direction: 1 | -1): void {
+    const card = [...this.host.nativeElement.querySelectorAll<HTMLElement>('li.player')].find((item) => item.dataset['id'] === id);
+    if (!card?.animate) return;
+    card.animate([{ backgroundColor: `var(--live-flash-${direction > 0 ? 'up' : 'down'})` }, { backgroundColor: 'var(--tk-surface)' }], { duration: 600, easing: 'ease-out' });
+    if (!reducedMotion()) card.querySelector('.score')?.animate([{ transform: 'scale(1.6)' }, { transform: 'scale(1)' }], { duration: 300, easing: 'ease-out' });
   }
 
   protected chooseStep(step: number): void {
