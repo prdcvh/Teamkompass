@@ -23,10 +23,18 @@ tk-self-assessment-panel small {
   font-size: var(--tk-text-sm);
 }
 
-tk-self-assessment-panel .who {
-  padding: var(--tk-space-3);
-  background: var(--tk-soft-blue);
-  border-radius: var(--tk-radius-md);
+/* SCRUM-553: Überschrift mit Info-Knopf, darunter der kurze Einstieg und wer mitliest – ohne Hinweiskarte. */
+tk-self-assessment-panel .title-row {
+  display: flex;
+  align-items: center;
+  /* Am Touchgerät ragt die 44-px-Trefferfläche 12 px über den Punkt hinaus: Abstand, damit sie den Titel nicht verdeckt. */
+  gap: var(--tk-space-4);
+  padding-inline-end: var(--tk-space-3);
+}
+
+tk-self-assessment-panel .lead {
+  display: grid;
+  gap: var(--tk-space-1);
 }
 
 tk-self-assessment-panel fieldset {
