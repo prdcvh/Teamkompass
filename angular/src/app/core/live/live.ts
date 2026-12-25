@@ -99,6 +99,35 @@ export function liveRows(players: readonly Pick<Player, 'id' | 'name'>[]): LiveR
     });
 }
 
+/** Für die Suche: klein, ohne Akzente und Umlautpunkte („Müller“ → „muller“, „Łukasz“ → „lukasz“). */
+function fold(text: string): string {
+  return text
+    .toLocaleLowerCase('de')
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .replace(/ß/g, 'ss')
+    .replace(/[øłđæœı]/g, (letter) => ({ ø: 'o', ł: 'l', đ: 'd', æ: 'ae', œ: 'oe', ı: 'i' })[letter] ?? letter);
+}
+
+/** Wie `fold`, aber Umlaute ausgeschrieben („Müller“ → „mueller“). */
+function spellOut(text: string): string {
+  return fold(text.toLocaleLowerCase('de').normalize('NFC').replace(/[äöü]/g, (letter) => ({ ä: 'ae', ö: 'oe', ü: 'ue' })[letter] ?? letter));
+}
+
+const words = (text: string): string[] => text.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+
+/**
+ * Namenssuche im Live-Modus (SCRUM-484): Jedes eingegebene Wort muss der Anfang eines Namensteils sein (Vor- oder Nachname).
+ * „muller“, „mueller“ und „Mül“ finden „Müller“. Eine leere Eingabe passt auf alle.
+ */
+export function matchesName(name: string, query: string): boolean {
+  const parts = [...words(fold(name)), ...words(spellOut(name))];
+  return words(fold(query)).every((word, index) => {
+    const spelled = words(spellOut(query))[index] ?? word;
+    return parts.some((part) => part.startsWith(word) || part.startsWith(spelled));
+  });
+}
+
 /** Zwei Tipps auf denselben Knopf innerhalb dieser Zeit gelten als Prellen und zählen nur einmal (SCRUM-215). */
 export const DOUBLE_TAP_MS = 300;
 /** So viele Änderungen lassen sich Schritt für Schritt zurücknehmen (Ticket: mindestens 10). */
@@ -133,7 +162,12 @@ export function changeLabel(change: Pick<LiveChange, 'label' | 'delta'>): string
   return `${change.label} ${change.delta < 0 ? '−' : '+'}${Math.abs(change.delta)}`;
 }
 
-/** Große Rückmeldung nach einem Tipp, z. B. „Max +2 → 7“ bzw. „Max −2 → −1“. */
+/** Beschriftung des Knopfs nach einem Tipp (SCRUM-324), z. B. „+1 Jonas – Rückgängig“: die Änderung zuerst. */
+export function undoLabel(change: Pick<LiveChange, 'label' | 'delta'>): string {
+  return `${signedLabel(change.delta)} ${change.label} – Rückgängig`;
+}
+
+/** Ansage nach einem Tipp für Vorleseprogramme, z. B. „Max +2 → 7“ bzw. „Max −2 → −1“. */
 export function feedbackText(change: Pick<LiveChange, 'label' | 'delta'>, total: number): string {
   return `${changeLabel(change)} → ${pointsLabel(total)}`;
 }

@@ -16,11 +16,13 @@ import { checkMoves, checkPressed } from './motion-checks.mjs';
 import { measureDesign } from './design-measure-lib.mjs';
 import { checkPages, checkStates, checkWays } from './app-frame-lib.mjs';
 import { checkProfileViews, checkProfileWays } from './profile-checks.mjs';
+import { checkChartLabels } from './chart-label-checks.mjs';
 import { checkSquadList } from './squad-checks.mjs';
 import { checkKeyboard, checkSquadMetrics, checkTouchTargets } from './ui-checks.mjs';
 import { checkCoachCards, checkCoachContrast } from './coach-checks.mjs';
 import { checkAttendance } from './attendance-checks.mjs';
 import { checkFileCancel } from './file-dialog-checks.mjs';
+import { checkLive } from './live-checks.mjs';
 import { checkCoachFocus, checkCoachImages, checkCoachViews, checkCoachWays } from './coach-views-checks.mjs';
 
 const root = resolve(fileURLToPath(import.meta.url), '..', '..');
@@ -270,6 +272,16 @@ test('Coach-Ansichten: Weg Heute → Kader → Profil → Reiter → zurück, si
     problems.push(...await checkCoachWays(env), ...await checkCoachFocus(env), ...await checkCoachImages(env));
   });
   assert.deepEqual(problems, [], `Coach-Ansichten:\n${problems.join('\n')}`);
+});
+
+test('Live-Modus: 14 Spieler ohne Scrollen, große Tasten, 7 : 1 hell und dunkel (SCRUM-324)', { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
+  buildOnce();
+  let problems = [];
+  await withCleanup(async (cleanup) => {
+    const { base, browser } = await startServerAndBrowser(cleanup);
+    problems = await checkLive({ base, browser, cleanup, openPage });
+  });
+  assert.deepEqual(problems, [], `Live-Modus:\n${problems.join('\n')}`);
 });
 
 test('Kader-Statusübersicht: keine Gruppe überlappt, bis 200 % Schrift (SCRUM-533)', { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
@@ -1052,4 +1064,14 @@ test('Blatt von unten: ziehen, umkehren, Rückfrage, Tastatur, Fokus; Desktop bl
     }
   });
   assert.deepEqual(failures, [], `Blatt von unten:\n${failures.join('\n')}`);
+});
+
+test('Kompetenzstufen-Diagramme am Handy: Werte, Achse und Markierung überdecken sich nicht (SCRUM-477)', { skip: playwright ? false : 'Playwright nicht installiert', timeout: 600_000 }, async () => {
+  buildOnce();
+  const failures = [];
+  await withCleanup(async (cleanup) => {
+    const { base, browser } = await startServerAndBrowser(cleanup);
+    failures.push(...(await checkChartLabels({ base, browser, cleanup, openPage })));
+  });
+  assert.deepEqual(failures, [], failures.join('\n'));
 });
