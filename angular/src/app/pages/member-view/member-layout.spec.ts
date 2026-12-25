@@ -47,7 +47,8 @@ async function render(role: Role) {
 
 const groupIds = (root: HTMLElement) => [...root.querySelectorAll<HTMLElement>('section.group')].map((group) => group.dataset['group']);
 const group = (root: HTMLElement, name: string) => root.querySelector<HTMLElement>(`section.group[data-group="${name}"]`);
-const textOf = (element: Element | null | undefined) => element?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+/** Text ohne weiche Trennstellen (SCRUM-560). */
+const textOf = (element: Element | null | undefined) => element?.textContent?.replaceAll('\u00ad', '').replace(/\s+/g, ' ').trim() ?? '';
 /** `a` steht im Dokument vor `b`. */
 const before = (a: Element | null, b: Element | null) => !!a && !!b && (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 
