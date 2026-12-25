@@ -5,7 +5,7 @@
 
 /** Läuft im Browser: zerhackte Wörter, umbrechende Schilder und seitliches Scrollen. */
 function splitWords() {
-  const scope = 'app-member-view :is(h1, h2, h3, h4, summary, button, a, tk-chip, tk-status, .sr-done)';
+  const scope = 'app-member-view :is(h1, h2, h3, h4, summary, button, a, tk-chip, tk-status, .sr-done, tk-member-ranking .name)';
   const problems = [];
   const lines = (range) => {
     const tops = [...range.getClientRects()].filter((rect) => rect.width > 0.5).map((rect) => rect.top);
@@ -73,8 +73,11 @@ export async function checkMemberWords({ base, open }) {
       await items.nth(1).locator('button[value="no"]').click();
       for (const label of ['Zugesagt', 'Abgesagt']) await page.locator('tk-rsvp-panel tk-chip', { hasText: label }).first().waitFor();
       await page.locator('[data-testid="xs-list"]').waitFor();
-      await page.locator('app-home-ranking h2').first().waitFor();
+      await page.locator('tk-member-ranking tk-segmented').waitFor();
       await measure('');
+      // SCRUM-559: auch die Namen der Monatsliste (sieben auf Platz 1, mit dem langen Namen) bleiben ganz.
+      await page.locator('#member-ranking-month').click();
+      await measure(', Monat');
       for (const fold of await page.locator('app-member-view details > summary').all()) await fold.click();
       await page.locator('[data-testid="history-toggle"]').click();
       await measure(', aufgeklappt');
