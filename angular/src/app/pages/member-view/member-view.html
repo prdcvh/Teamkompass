@@ -13,6 +13,10 @@
     @if (team.choices().length > 1) {
       <a tkButton size="sm" class="sign-out" routerLink="/team-waehlen">Team wechseln</a>
     }
+    <!-- Check-in-Serie als Flamme (SCRUM-194/556): nur Spieler und Eltern, Einzelheiten im Blatt dahinter. -->
+    @if (member() && player(); as p) {
+      <tk-streak-panel headActions [player]="p" />
+    }
     <a headActions tkButton size="sm" class="sign-out" routerLink="/abmelden">Abmelden</a>
     @if (picks() && players().length > 0) {
       <label headExtra class="picker">
@@ -94,8 +98,6 @@
           <tk-self-report-panel [player]="p" />
           <!-- Einheiten außerhalb des Teams (SCRUM-274): Auswahl, Schule, zweites Team – zählen zur Belastung. -->
           <tk-extra-sessions-card [player]="p" />
-          <!-- Eigene Serien (SCRUM-194): nur Spieler und Eltern, keine Rangliste. -->
-          <tk-streak-panel [player]="p" />
         </section>
       }
 
