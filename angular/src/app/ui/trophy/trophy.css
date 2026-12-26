@@ -34,9 +34,10 @@ tk-trophy .cup {
   stroke-linejoin: round;
 }
 
-/* Die Ziffer wächst mit dem Pokal (Einheiten der Zeichnung), nicht mit den Schriftstufen. */
-tk-trophy text {
-  fill: var(--tk-trophy-ink);
-  stroke: none;
-  font: 800 11px var(--tk-font);
+tk-trophy .digit {
+  fill: none;
+  stroke: var(--tk-trophy-ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }

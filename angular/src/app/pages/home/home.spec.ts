@@ -151,8 +151,8 @@ describe('Home (Seite „Heute“, SCRUM-319)', () => {
       expect(week.querySelector('h2')?.textContent).toBe('MVP der Woche');
       expect(month.querySelector('h2')?.textContent).toBe('MVP des Monats');
       const rows = [...week.querySelectorAll('li')].map((li) => li.textContent?.replace(/\s+/g, ' ').trim());
-      // Ziffer auf dem Kelch und Vorlesetext des Pokals, dann Name und Punkte.
-      expect(rows).toEqual(['1Goldpokal, Platz 1 <b>Ben</b> MVP5 Punkte', '1Goldpokal, Platz 1 Ali Adler MVP5 Punkte']);
+      // Vorlesetext des Pokals, dann Name und Punkte.
+      expect(rows).toEqual(['Goldpokal, Platz 1 <b>Ben</b> MVP5 Punkte', 'Goldpokal, Platz 1 Ali Adler MVP5 Punkte']);
       expect(root(fixture).querySelector('app-home-ranking b')).toBeNull();
     });
 

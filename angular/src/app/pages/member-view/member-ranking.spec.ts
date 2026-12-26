@@ -126,12 +126,12 @@ describe('Rangliste der Spieleransicht (SCRUM-559)', () => {
       const month = [entry(1, 'Ali', 9), entry(2, 'Ben', 7), entry(3, 'Cem', 5), entry(4, 'Dan', 3), entry(5, 'Eva', 1), entry(6, 'Fin', 0), entry(6, 'Gil', 0), entry(8, 'Hal', -1), entry(9, 'Ida', -4)];
       const view = await render({ week: month });
       expect(trophies(view.root)).toEqual(['gold', 'silver', 'bronze']);
-      expect([...view.root.querySelectorAll('tk-trophy text')].map(view.clean)).toEqual(['1', '2', '3']);
+      expect([...view.root.querySelectorAll('tk-trophy .digit')].map((el) => el.getAttribute('data-place'))).toEqual(['1', '2', '3']);
       expect(view.all('tk-trophy .tk-sr-only')).toEqual(['Goldpokal, Platz 1', 'Silberpokal, Platz 2', 'Bronzepokal, Platz 3']);
-      // Bei den Pokalzeilen liest man die Ziffer auf dem Kelch und den Text für Screenreader.
+      // Bei den Pokalzeilen steht im Text nur, was Screenreader lesen; die Ziffer auf dem Kelch ist gezeichnet.
       expect(places(view)).toEqual([
-        '2Silberpokal, Platz 2 | Ben 7 Punkte',
-        '3Bronzepokal, Platz 3 | Cem 5 Punkte',
+        'Silberpokal, Platz 2 | Ben 7 Punkte',
+        'Bronzepokal, Platz 3 | Cem 5 Punkte',
         'Platz 4 | Dan 3 Punkte',
         'Platz 5 | Eva 1 Punkt',
         'Platz 6 | Fin 0 Punkte',
