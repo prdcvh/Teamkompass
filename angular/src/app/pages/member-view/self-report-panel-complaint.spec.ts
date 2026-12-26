@@ -38,14 +38,30 @@ describe('SelfReportPanel: Beschwerden-Frage', () => {
       fixture.detectChanges();
       expect(root.querySelector('#sr-week')).not.toBeNull();
     });
-    const select = (name: string, value: string) => (root.querySelector<HTMLSelectElement>(`select[name="${name}"]`)!.value = value);
-    const submit = () => root.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    const radio = (name: string, value: string) => root.querySelector<HTMLInputElement>(`input[type="radio"][name="${name}"][value="${value}"]`)!;
+    // Die Beschwerden sind Antippfelder (SCRUM-329), die Stelle ist eine Auswahlliste.
+    const select = (name: string, value: string) => {
+      if (name === 'complaint') radio(name, value).click();
+      else root.querySelector<HTMLSelectElement>(`select[name="${name}"]`)!.value = value;
+    };
+    // Wie ein Nutzer: nach einem Speichern erst „Angabe ändern“, dann „Weiter“ bis „Speichern“.
+    const submit = () => {
+      fixture.detectChanges();
+      root.querySelector<HTMLButtonElement>('.sr-change')?.click();
+      fixture.detectChanges();
+      for (let step = 0; step < 8; step++) {
+        const button = root.querySelector<HTMLButtonElement>('.sr-form button[type="submit"]')!;
+        const last = button.textContent!.trim() === 'Speichern';
+        button.click();
+        fixture.detectChanges();
+        if (last) return;
+      }
+    };
     // Anstrengung über die antippbare Skala (SCRUM-270).
     const exertion = (value: string) => root.querySelector<HTMLInputElement>(`input[type="radio"][name="exertion"][value="${value}"]`)!.click();
     // Auswahl wie durch den Nutzer (mit `change`), damit die Nachfrage nach der Stärke erscheint.
     const choose = (value: string) => {
       select('complaint', value);
-      root.querySelector('select[name="complaint"]')!.dispatchEvent(new Event('change'));
       fixture.detectChanges();
     };
     const level = (value: string) => root.querySelector<HTMLInputElement>(`input[type="radio"][name="painLevel"][value="${value}"]`);
@@ -63,20 +79,20 @@ describe('SelfReportPanel: Beschwerden-Frage', () => {
     for (const extra of [{}, { complaintConsent: false }]) {
       TestBed.resetTestingModule();
       const { root } = await render(extra);
-      expect(root.querySelector('fieldset')).not.toBeNull();
-      expect(root.querySelector('select[name="complaint"]')).toBeNull();
+      expect(root.querySelector('[data-step="fatigue"]')).not.toBeNull();
+      expect(root.querySelector('[name="complaint"]')).toBeNull();
     }
   });
 
-  it('mit Zusatz: Frage mit „keine Angabe“ vorausgewählt; Schmerzen mit Stelle werden gespeichert', async () => {
+  it('mit Zusatz: Frage mit „Überspringen“ vorausgewählt; Schmerzen mit Stelle werden gespeichert', async () => {
     const { root, firebase, select, submit, exertion } = await render({ complaintConsent: true });
-    const complaint = root.querySelector<HTMLSelectElement>('select[name="complaint"]')!;
-    expect(complaint.value).toBe('');
-    expect([...complaint.options].map((option) => option.text)).toEqual([
-      '– keine Angabe –',
+    const options = [...root.querySelectorAll<HTMLInputElement>('input[name="complaint"]')];
+    expect(options.find((option) => option.checked)!.value).toBe('');
+    expect(options.map((option) => text(option.closest('label')))).toEqual([
       'Nein, keine Beschwerden',
       'Ja, Schmerzen (mehr als normaler Muskelkater)',
       'Ja, ich fühle mich krank',
+      'Überspringen',
     ]);
     expect(text(root.querySelector('[data-test="complaint-note"]'))).toContain('Die App stellt keine Diagnose.');
     exertion('3');

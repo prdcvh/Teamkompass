@@ -1,7 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import type { Role } from '../../core/auth/role';
 import { SessionService } from '../../core/auth/session.service';
-import { weekEnd } from '../../core/rsvp/rsvp';
 import { addDays, todayIso } from '../../core/shared/dates';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
 import { RsvpPanel } from './rsvp-panel';
@@ -14,9 +13,9 @@ describe('RsvpPanel: Nächste Termine (SCRUM-205)', () => {
     firebase.events.events.set('e1', { type: 'Training', title: 'Training morgen', date: addDays(todayIso(), 1), startTime: '17:30' });
     firebase.events.events.set('alt', { type: 'Training', title: 'Training gestern', date: addDays(todayIso(), -1) });
     if (extra) {
-      const end = weekEnd(todayIso());
-      firebase.events.events.set('spaet', { type: 'Spiel', title: 'Spiel später', date: addDays(end, 3) });
-      firebase.events.events.set('spaeter', { type: 'Training', title: 'Training noch später', date: addDays(end, 9) });
+      // Sicher nach dieser Woche, egal an welchem Wochentag der Test läuft.
+      firebase.events.events.set('spaet', { type: 'Spiel', title: 'Spiel später', date: addDays(todayIso(), 10) });
+      firebase.events.events.set('spaeter', { type: 'Training', title: 'Training noch später', date: addDays(todayIso(), 16) });
     }
     TestBed.configureTestingModule({ providers: [...provideFakeFirebase(firebase)] });
     const session = TestBed.inject(SessionService);
@@ -30,59 +29,150 @@ describe('RsvpPanel: Nächste Termine (SCRUM-205)', () => {
     return { fixture, root, firebase };
   }
 
-  it('Spieler: nur kommende Termine; Absage mit Grund wird gespeichert und angezeigt', async () => {
-    const { fixture, root, firebase } = await render('player');
+  type Rendered = Awaited<ReturnType<typeof render>>;
+  async function until({ fixture }: Rendered, check: () => void) {
     await vi.waitFor(() => {
+      TestBed.tick();
       fixture.detectChanges();
-      expect(root.querySelectorAll('.rsvp-item')).toHaveLength(1);
+      check();
     });
-    expect(text(root.querySelector('.rsvp-item'))).toContain('Training morgen');
-    expect(text(root.querySelector('tk-chip'))).toBe('Noch offen');
-    root.querySelector<HTMLInputElement>('input[name="reason"]')!.value = 'Familienfeier';
-    [...root.querySelectorAll<HTMLButtonElement>('.rsvp-actions button')].find((button) => text(button) === 'Ich kann nicht')!.click();
-    await vi.waitFor(() => expect(firebase.rsvp.responses.get('e1')?.get('p1')).toMatchObject({ status: 'no', reason: 'Familienfeier', by: 'player' }));
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(text(root.querySelector('tk-chip'))).toBe('Abgesagt');
-    });
+  }
+  const item = (root: HTMLElement, id = 'e1') => root.querySelector<HTMLElement>(`[data-event="${id}"]`)!;
+  const thumb = (root: HTMLElement, answer: 'yes' | 'no', id = 'e1') => item(root, id).querySelector<HTMLButtonElement>(`.rsvp-actions button[value="${answer}"]`)!;
+  const reason = (root: HTMLElement, id = 'e1') => item(root, id).querySelector<HTMLInputElement>('input[name="reason"]');
+  const stored = (firebase: FakeFirebase, id = 'e1') => firebase.rsvp.responses.get(id)?.get('p1');
+  const button = (root: HTMLElement, label: string, id = 'e1') => [...item(root, id).querySelectorAll('button')].find((entry) => text(entry) === label);
+
+  it('offen: großer Stand in Worten mit Zeichen, zwei Daumen mit Namen, kein Grund und keine Hinweistexte', async () => {
+    const view = await render('player');
+    const { root } = view;
+    await until(view, () => expect(root.querySelectorAll('.rsvp-item')).toHaveLength(1));
+    expect(text(item(root).querySelector('h3'))).toBe('Training morgen');
+    expect(text(item(root).querySelector('tk-chip'))).toBe('Noch offen');
+    expect(item(root).querySelector('tk-chip tk-icon')?.getAttribute('data-icon')).toBe('question');
+    expect([...item(root).querySelectorAll('.rsvp-actions tk-icon')].map((icon) => icon.getAttribute('data-icon'))).toEqual(['thumb-up', 'thumb-down']);
+    expect([...item(root).querySelectorAll('.rsvp-actions button')].map((entry) => entry.getAttribute('aria-label'))).toEqual(['Ich bin dabei: Training morgen', 'Ich kann nicht: Training morgen']);
+    expect([...item(root).querySelectorAll('.rsvp-actions button')].map((entry) => entry.getAttribute('aria-pressed'))).toEqual(['false', 'false']);
+    expect(item(root).querySelector('input, label')).toBeNull();
+    expect(text(root)).not.toContain('Sag dem Trainerteam');
+    expect(text(root)).not.toContain('Diese Woche keine Termine');
+    // Jeder Termin ist eine eigene Karte.
+    expect(item(root).closest('tk-card')!.querySelectorAll('.rsvp-item')).toHaveLength(1);
   });
 
-  it('SCRUM-401: Termine außerhalb der Woche erst nach „Weitere Termine“; leere Woche zeigt Hinweis', async () => {
-    const { fixture, root } = await render('player', 'p1', true);
-    const end = weekEnd(todayIso());
-    const button = () => root.querySelector<HTMLButtonElement>('.rsvp-more');
-    const titles = () => [...root.querySelectorAll('.rsvp-item strong')].map(text);
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(titles().length).toBeGreaterThan(0);
-    });
-    const withinWeek = addDays(todayIso(), 1) <= end;
-    if (withinWeek) {
-      expect(titles()).toEqual(['Training morgen']);
-      expect(root.querySelector('.rsvp-week-empty')).toBeNull();
-    } else {
-      expect(titles()).toEqual(['Training morgen']); // morgen liegt schon in der nächsten Woche: Hinweis + nächster Termin
-      expect(root.querySelector('.rsvp-week-empty')).not.toBeNull();
-    }
-    expect(text(button())).toBe('Weitere Termine anzeigen (2)');
-    button()!.click();
-    fixture.detectChanges();
+  it('Daumen hoch: sofort gespeichert und markiert, weiterhin kein Grund', async () => {
+    const view = await render('player');
+    const { root, firebase } = view;
+    await until(view, () => expect(root.querySelector('.rsvp-item')).not.toBeNull());
+    thumb(root, 'yes').click();
+    await vi.waitFor(() => expect(stored(firebase)).toMatchObject({ status: 'yes', reason: '', by: 'player' }));
+    await until(view, () => expect(text(item(root).querySelector('tk-chip'))).toBe('Zugesagt'));
+    expect(thumb(root, 'yes').getAttribute('aria-pressed')).toBe('true');
+    expect(item(root).querySelector('tk-chip tk-icon')?.getAttribute('data-icon')).toBe('check');
+    expect(reason(root)).toBeNull();
+    expect(button(root, 'Grund angeben')).toBeUndefined();
+  });
+
+  it('Daumen runter: Absage gilt sofort ohne Grund; das Feld öffnet sich, „Fertig“ speichert den Grund', async () => {
+    const view = await render('player');
+    const { root, firebase } = view;
+    await until(view, () => expect(root.querySelector('.rsvp-item')).not.toBeNull());
+    thumb(root, 'no').click();
+    await vi.waitFor(() => expect(stored(firebase)).toMatchObject({ status: 'no', reason: '' }));
+    await until(view, () => expect(reason(root)).not.toBeNull());
+    expect(text(item(root).querySelector('tk-chip'))).toBe('Abgesagt');
+    expect(reason(root)!.getAttribute('aria-label')).toBe('Grund bei Absage: Training morgen');
+    reason(root)!.value = '  Familienfeier ';
+    button(root, 'Fertig')!.click();
+    await vi.waitFor(() => expect(stored(firebase)).toMatchObject({ status: 'no', reason: 'Familienfeier', by: 'player' }));
+    await until(view, () => expect(reason(root)).toBeNull());
+    expect(text(item(root).querySelector('.rsvp-reason p'))).toBe('Grund: Familienfeier');
+    // Erneut öffnen: der gespeicherte Grund steht im Feld.
+    button(root, 'Grund ändern')!.click();
+    view.fixture.detectChanges();
+    expect(reason(root)!.value).toBe('Familienfeier');
+  });
+
+  it('„Überspringen“: die Absage bleibt ohne Grund, nichts wird noch einmal gespeichert', async () => {
+    const view = await render('player');
+    const { root, firebase } = view;
+    await until(view, () => expect(root.querySelector('.rsvp-item')).not.toBeNull());
+    thumb(root, 'no').click();
+    await until(view, () => expect(reason(root)).not.toBeNull());
+    reason(root)!.value = 'doch nicht';
+    const writes = firebase.calls.length;
+    button(root, 'Überspringen')!.click();
+    view.fixture.detectChanges();
+    expect(reason(root)).toBeNull();
+    expect(firebase.calls).toHaveLength(writes);
+    expect(stored(firebase)).toMatchObject({ status: 'no', reason: '' });
+    expect(button(root, 'Grund angeben')).toBeDefined();
+  });
+
+  it('Wechsel zurück zur Zusage: Feld und Grund verschwinden; erneute Absage beginnt ohne Grund', async () => {
+    const view = await render('player');
+    const { root, firebase } = view;
+    firebase.rsvp.set('e1', 'p1', { playerId: 'p1', status: 'no', reason: 'Familienfeier', by: 'player' });
+    await until(view, () => expect(text(item(root).querySelector('.rsvp-reason p'))).toBe('Grund: Familienfeier'));
+    thumb(root, 'yes').click();
+    await until(view, () => expect(text(item(root).querySelector('tk-chip'))).toBe('Zugesagt'));
+    expect(item(root).querySelector('.rsvp-reason, .rsvp-form')).toBeNull();
+    expect(stored(firebase)).toMatchObject({ status: 'yes', reason: '' });
+    await until(view, () => expect(thumb(root, 'no').disabled).toBe(false));
+    thumb(root, 'no').click();
+    await until(view, () => expect(reason(root)?.value).toBe(''));
+  });
+
+  it('SCRUM-401/329: mehrere Termine – erst diese Woche, jede Aktion trifft ihren Termin', async () => {
+    const view = await render('player', 'p1', true);
+    const { root, firebase } = view;
+    const more = () => root.querySelector<HTMLButtonElement>('.rsvp-more');
+    const titles = () => [...root.querySelectorAll('.rsvp-item h3')].map(text);
+    await until(view, () => expect(titles()).toEqual(['Training morgen']));
+    expect(text(more())).toBe('Weitere Termine anzeigen (2)');
+    more()!.click();
+    view.fixture.detectChanges();
     expect(titles()).toEqual(['Training morgen', 'Spiel später', 'Training noch später']);
-    expect(text(button())).toBe('Weniger Termine anzeigen');
-    button()!.click();
-    fixture.detectChanges();
+    expect(root.querySelectorAll('.rsvp tk-card')).toHaveLength(3);
+    thumb(root, 'no', 'spaet').click();
+    await until(view, () => expect(reason(root, 'spaet')).not.toBeNull());
+    expect(root.querySelectorAll('input[name="reason"]')).toHaveLength(1);
+    reason(root, 'spaet')!.value = 'Klassenfahrt';
+    button(root, 'Fertig', 'spaet')!.click();
+    await vi.waitFor(() => expect(stored(firebase, 'spaet')).toMatchObject({ status: 'no', reason: 'Klassenfahrt' }));
+    expect(stored(firebase, 'e1')).toBeUndefined();
+    expect(stored(firebase, 'spaeter')).toBeUndefined();
+    expect(text(item(root).querySelector('tk-chip'))).toBe('Noch offen');
+    await until(view, () => expect(thumb(root, 'yes', 'spaeter').disabled).toBe(false));
+    thumb(root, 'yes', 'spaeter').click();
+    await vi.waitFor(() => expect(stored(firebase, 'spaeter')).toMatchObject({ status: 'yes' }));
+    expect(stored(firebase, 'spaet')).toMatchObject({ status: 'no' });
+    more()!.click();
+    view.fixture.detectChanges();
     expect(titles()).toEqual(['Training morgen']);
   });
 
-  it('Eltern: Knöpfe „Zusagen“/„Absagen“, Antwort für das eigene Kind', async () => {
-    const { fixture, root, firebase } = await render('parent');
-    await vi.waitFor(() => {
-      fixture.detectChanges();
-      expect(root.querySelectorAll('.rsvp-actions button')).toHaveLength(2);
-    });
-    expect([...root.querySelectorAll('.rsvp-actions button')].map(text)).toEqual(['Zusagen', 'Absagen']);
-    root.querySelector<HTMLButtonElement>('.rsvp-actions button')!.click();
-    await vi.waitFor(() => expect(firebase.rsvp.responses.get('e1')?.get('p1')).toMatchObject({ status: 'yes', by: 'parent' }));
+  it('Speichern fehlgeschlagen: Meldung, das Feld bleibt mit dem Text offen', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const view = await render('player');
+    const { root, firebase } = view;
+    await until(view, () => expect(root.querySelector('.rsvp-item')).not.toBeNull());
+    thumb(root, 'no').click();
+    await until(view, () => expect(button(root, 'Fertig')?.disabled).toBe(false));
+    vi.spyOn(firebase.rsvp, 'saveResponse').mockRejectedValue({ code: 'unavailable' });
+    reason(root)!.value = 'Zahnarzt';
+    button(root, 'Fertig')!.click();
+    await until(view, () => expect(text(root.querySelector('.rsvp-error'))).toContain('konnte nicht gespeichert werden'));
+    expect(reason(root)!.value).toBe('Zahnarzt');
+  });
+
+  it('Eltern: Daumen „Zusagen“/„Absagen“, Antwort für das eigene Kind', async () => {
+    const view = await render('parent');
+    const { root, firebase } = view;
+    await until(view, () => expect(root.querySelectorAll('.rsvp-actions button')).toHaveLength(2));
+    expect([...root.querySelectorAll('.rsvp-actions button')].map((entry) => entry.getAttribute('aria-label'))).toEqual(['Zusagen: Training morgen', 'Absagen: Training morgen']);
+    thumb(root, 'yes').click();
+    await vi.waitFor(() => expect(stored(firebase)).toMatchObject({ status: 'yes', by: 'parent' }));
   });
 
   it('Trainer, Medizin, Scout und Zugänge ohne Spieler sehen nichts', async () => {

@@ -30,12 +30,30 @@ const GONE: Readonly<Record<string, string>> = {
   'Bestätigt:': 'Kurzfassung; unter „Wissen“ je Stufe mit Datum',
   'Stufe 1 Grundstellung (08.12.2026)': 'Kurzfassung; unter „Wissen“ je Stufe mit Datum',
   'Nächster Schritt: Stufe 2 – Flache Bälle': 'Kurzfassung; unter „Wissen“ ausführlich',
+  // SCRUM-329: Daumen statt Textknöpfen, keine Hinweistexte, Grund nur beim abgesagten Termin, Check-in Frage für Frage.
+  'Ich bin dabei': 'jetzt Daumen hoch; der Name für Vorlesegeräte bleibt',
+  'Ich kann nicht': 'jetzt Daumen runter; der Name für Vorlesegeräte bleibt',
+  Zusagen: 'jetzt Daumen hoch; der Name für Vorlesegeräte bleibt',
+  Absagen: 'jetzt Daumen runter; der Name für Vorlesegeräte bleibt',
+  'Sag dem Trainerteam, ob du dabei bist.': 'Hinweistext entfernt',
+  'Sag für dein Kind zu oder ab.': 'Hinweistext entfernt',
+  'aria-label: Grund bei Absage: Hallentraining im Januar': 'Termin ist nicht abgesagt: kein Feld',
+  'aria-label: Grund bei Absage: Training morgen': 'Termin ist nicht abgesagt: kein Feld',
+  'aria-label: Grund bei Absage: Training nächste Woche': 'Termin ist nicht abgesagt: kein Feld',
+  'keine Angabe': 'heißt bei den Befindensfragen „Überspringen“',
+  'aria-label: Hast du gerade Schmerzen oder fühlst du dich krank? Training gestern': 'Antippfelder statt Auswahlliste; die Frage steht als Überschrift der Gruppe',
+  'Wie geht es dir?': 'Überschrift erst ab Frage 2 (self-report-panel.spec.ts)',
+  Speichern: 'erst bei der letzten Frage, vorher „Weiter“',
 };
 /** Darf dazukommen: Überschriften und Wege, keine Angabe über jemanden. */
 const NEW: readonly string[] = [
   'Hallo Jonas!', 'Hallo!', 'Termine', 'Wissen', 'Rangliste', 'MVP der Woche', 'MVP des Monats', 'Nächster Termin', 'Kennzahlen',
   'Bewertete Termine', 'Zugang', 'Alle Stufen', 'freiwillig', 'href: /ansicht/ich#zugang',
+  // SCRUM-329: die eigene Absage mit Grund als Text, Schritte des Check-ins.
+  'Grund:', 'Familienfeier', 'Grund ändern', 'aria-label: Grund ändern: Testspiel', 'Fertig', 'Überspringen', 'Weiter',
 ];
+/** Neue Namen für Vorlesegeräte und die Zählung der Fragen (SCRUM-329). */
+const NEW_SHAPES = [/^aria-label: Antwort: /, /^(aria-label: )?Frage \d von \d(: |$)/];
 /** Steht in den Beispieldaten, geht aber weder Spieler noch Eltern etwas an. */
 const SECRET = ['GEHEIM', 'Fremder Fritz', 'Nur für Fritz', 'Bänderriss', 'Interne Planung'];
 
@@ -90,7 +108,7 @@ describe('Spieleransicht: sichtbare Inhalte vorher und nachher', () => {
     const added = [...contents].filter((text) => !was.has(text));
     if (isMember(scenario.role)) {
       expect(missing.filter((text) => !(text in GONE)), 'fehlt nach dem Umbau').toEqual([]);
-      expect(added.filter((text) => !NEW.includes(text)), 'war vorher nicht zu sehen').toEqual([]);
+      expect(added.filter((text) => !NEW.includes(text) && !NEW_SHAPES.some((shape) => shape.test(text))), 'war vorher nicht zu sehen').toEqual([]);
       for (const secret of SECRET) expect([...contents].filter((text) => text.includes(secret))).toEqual([]);
     } else {
       // Medizin und Scout: Wort für Wort dieselbe Seite.

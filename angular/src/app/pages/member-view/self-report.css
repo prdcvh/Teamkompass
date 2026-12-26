@@ -13,7 +13,7 @@ tk-self-report-panel .sr {
 }
 /* Die Überschrift im Dialog eines Info-Knopfs behält ihre eigene Gestaltung (SCRUM-468). */
 tk-self-report-panel h2:not(:where(tk-info) *),
-tk-self-report-panel p,
+tk-self-report-panel p:not(:where(tk-info) *),
 tk-self-report-panel legend {
   margin: 0;
 }
@@ -23,14 +23,15 @@ tk-self-report-panel h2:not(:where(tk-info) *) {
 tk-self-report-panel .sr-title {
   display: flex;
   align-items: flex-start;
+  justify-content: space-between;
   gap: var(--tk-space-2);
   min-width: 0;
 }
 tk-self-report-panel .sr-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--tk-space-2);
+  display: grid;
+  gap: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 tk-self-report-panel .sr-head small:not(:where(tk-scale) *),
 tk-self-report-panel .sr-hint,
@@ -40,41 +41,137 @@ tk-self-report-panel .sr-optional {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
-tk-self-report-panel .sr-head > div:not(:where(tk-scale) *),
 tk-self-report-panel .sr-info {
   display: grid;
   gap: 0;
   min-width: 0;
   overflow-wrap: anywhere;
 }
+/* Bestätigung nach dem Speichern (SCRUM-329). */
+tk-self-report-panel .sr-result {
+  display: grid;
+  justify-items: start;
+  gap: var(--tk-space-2);
+}
+tk-self-report-panel .sr-result:empty {
+  display: none;
+}
+tk-self-report-panel .sr-result:focus:not(:focus-visible),
+tk-self-report-panel .sr-step:focus {
+  outline: none;
+}
+tk-self-report-panel .sr-done,
+tk-self-report-panel .sr-streak {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tk-space-2);
+  font-weight: 700;
+}
 tk-self-report-panel .sr-done {
-  flex: none;
-  padding: 0 var(--tk-space-3);
+  padding: var(--tk-space-2) var(--tk-space-3);
   border-radius: var(--tk-radius-pill);
   background: var(--tk-soft-green);
   color: var(--tk-ink);
-  font-size: var(--tk-text-sm);
-  font-weight: 600;
+  font-size: var(--tk-text-xl);
 }
-tk-self-report-panel .sr-form,
-tk-self-report-panel .sr-wellness {
+tk-self-report-panel .sr-streak {
+  font-size: var(--tk-text-lg);
+}
+tk-self-report-panel .sr-done tk-icon,
+tk-self-report-panel .sr-streak tk-icon {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+}
+tk-self-report-panel .sr-form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--tk-space-2);
 }
-tk-self-report-panel .sr-wellness {
-  margin: 0;
-  gap: var(--tk-space-3);
-  padding: 0;
-  border: 0;
-  border-top: 1px solid var(--tk-line);
+tk-self-report-panel .sr-form[hidden],
+tk-self-report-panel .sr-step[hidden],
+tk-self-report-panel .sr-label[hidden],
+tk-self-report-panel .sr-form .tk-label[hidden] {
+  display: none;
 }
-/* „keine Angabe“ so hoch wie die Kästchen darüber: gut zu treffen (SCRUM-328). */
+tk-self-report-panel .sr-step {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--tk-space-3);
+  min-width: 0;
+}
+/* Anstrengung am Handy in zwei Reihen (0–5, 6–10): Jedes Feld ist breit genug zum Antippen (SCRUM-329). Die fünf
+   Befindens-Fragen bleiben je eine Reihe und rücken dafür enger zusammen. */
+@container scale (max-width: 39.99rem) {
+  tk-self-report-panel tk-scale[data-kind='exertion'] .scale-options {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+tk-self-report-panel tk-scale[data-kind='wellness'] .scale-options {
+  column-gap: min(var(--tk-space-1), 0.6vw);
+}
+/* „Überspringen“ ist ein Knopf zum Weitergehen: gut zu treffen und nicht wie eine Antwort hervorgehoben. */
 tk-self-report-panel tk-scale .scale-none .scale-box {
   min-height: var(--tk-touch);
+  min-width: 7rem;
+  font-weight: 600;
 }
-tk-self-report-panel .sr-questions {
+tk-self-report-panel tk-scale[data-kind='wellness'] .scale-foot {
+  justify-content: flex-end;
+}
+tk-self-report-panel tk-scale[data-kind='wellness'] .scale-current {
+  margin-inline-end: auto;
+}
+tk-self-report-panel .sr-choices {
   display: grid;
-  gap: var(--tk-space-3);
+  gap: var(--tk-space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+tk-self-report-panel .sr-choices legend {
+  margin-bottom: var(--tk-space-2);
+  font-weight: 600;
+}
+tk-self-report-panel .sr-choice {
+  position: relative;
+  display: grid;
+}
+/* Das echte Radio liegt unsichtbar über der Zeile, wie bei der Skala. */
+tk-self-report-panel .sr-choice input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+tk-self-report-panel .sr-choice span {
+  display: flex;
+  align-items: center;
+  min-height: var(--tk-touch);
+  padding: var(--tk-space-2) var(--tk-space-3);
+  border: 1px solid var(--tk-line-strong);
+  border-radius: var(--tk-radius-md);
+  background: var(--tk-surface);
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+tk-self-report-panel .sr-choice:not(.sr-skip) input:checked + span {
+  border-color: var(--tk-ink);
+  background: var(--tk-ink);
+  color: var(--tk-surface);
+}
+tk-self-report-panel .sr-choice input:focus-visible + span {
+  outline: 2px solid var(--tk-red);
+  outline-offset: 2px;
+}
+@media (forced-colors: active) {
+  tk-self-report-panel .sr-choice:not(.sr-skip) input:checked + span {
+    border: 3px solid Highlight;
+  }
 }
 tk-self-report-panel .sr-form .tk-label {
   display: grid;
@@ -92,8 +189,14 @@ tk-self-report-panel .sr-actions {
   gap: var(--tk-space-2);
 }
 tk-self-report-panel .sr-actions button {
-  flex: 0 1 11.25rem;
+  flex: 1 1 7rem;
   min-height: 44px;
+}
+tk-self-report-panel .sr-actions .sr-back {
+  flex-grow: 0;
+}
+tk-self-report-panel .sr-actions .sr-change {
+  flex: 0 1 11.25rem;
 }
 tk-self-report-panel .sr-alert {
   padding: var(--tk-space-2) var(--tk-space-3);
