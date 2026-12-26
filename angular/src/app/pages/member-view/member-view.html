@@ -48,7 +48,8 @@
   @if (data.member() && visited().has('/ansicht/ich')) {
     <!-- Außerhalb der Ladezustände: Die Geräte-Einstellungen gehen auch ohne Profil (SCRUM-572). -->
     <tk-list-group class="settings-entry" [hidden]="tab() !== '/ansicht/ich'">
-      <a tkRow icon="gear" [routerLink]="settingsPath">Einstellungen</a>
+      <!-- &shy;: gewollte Trennstellen für sehr große Schrift auf schmalen Handys. -->
+      <a tkRow icon="gear" [routerLink]="settingsPath">Ein&shy;stel&shy;lungen</a>
     </tk-list-group>
   }
 
