@@ -80,20 +80,8 @@ export class SelfReportsService {
     this.stop();
     const generation = ++this.generation;
     this.playerId.set(playerId);
-    this.open(generation, playerId, 'selfReports', (docs, meta) => {
-      const entries = docs.flatMap((entry) => {
-        const report = selfReportFromDoc(entry.id, entry.data);
-        return report ? [[entry.id, report] as const] : [];
-      });
-      this.reports.set(new Map(entries));
-      this.loaded.set(true);
-      this.checkIns.received(!meta.hasPendingWrites);
-    });
-    this.open(generation, playerId, 'wellness', (docs) => {
-      this.wellness.set(new Map(docs.map((entry) => [entry.id, wellnessFromDoc(entry.id, entry.data)])));
-      this.wellnessReadable.set(true);
-      this.wellnessFailed.set(false);
-    });
+    this.open(generation, playerId, 'selfReports');
+    this.open(generation, playerId, 'wellness');
   }
 
   stop(): void {
@@ -117,6 +105,14 @@ export class SelfReportsService {
     const playerId = this.playerId();
     this.stop();
     if (playerId) this.start(playerId);
+  }
+
+  /** Nur die nicht geladenen Angaben neu abonnieren: Geladenes und ein offenes Formular bleiben stehen (SCRUM-554). */
+  reloadFailed(): void {
+    const playerId = this.playerId();
+    if (!playerId) return;
+    if (this.failed()) this.open(this.generation, playerId, 'selfReports');
+    if (this.wellnessFailed()) this.open(this.generation, playerId, 'wellness');
   }
 
   /**
@@ -230,7 +226,24 @@ export class SelfReportsService {
     }
   }
 
-  private open(generation: number, playerId: string, kind: SelfReportKind, apply: (docs: RawDoc[], meta: SnapshotMeta) => void): void {
+  private apply(kind: SelfReportKind, docs: RawDoc[], meta: SnapshotMeta): void {
+    if (kind === 'wellness') {
+      this.wellness.set(new Map(docs.map((entry) => [entry.id, wellnessFromDoc(entry.id, entry.data)])));
+      this.wellnessReadable.set(true);
+      this.wellnessFailed.set(false);
+      return;
+    }
+    const entries = docs.flatMap((entry) => {
+      const report = selfReportFromDoc(entry.id, entry.data);
+      return report ? [[entry.id, report] as const] : [];
+    });
+    this.reports.set(new Map(entries));
+    this.loaded.set(true);
+    this.failed.set(false);
+    this.checkIns.received(!meta.hasPendingWrites);
+  }
+
+  private open(generation: number, playerId: string, kind: SelfReportKind): void {
     const onError = (error: unknown) => {
       if (generation !== this.generation) return;
       console.warn(`Spielerangaben (${kind}) nicht lesbar`, error);
@@ -248,7 +261,7 @@ export class SelfReportsService {
         kind,
         (docs, meta) => {
           if (generation !== this.generation) return;
-          apply(docs, meta);
+          this.apply(kind, docs, meta);
           this.sync.applySnapshot(meta);
         },
         onError,

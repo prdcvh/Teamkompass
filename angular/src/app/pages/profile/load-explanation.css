@@ -1,59 +1,18 @@
 /* Globale Styles von <tk-load-explanation> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“.
-   Belastungsübersicht im Spielerprofil (SCRUM-512): Status, Grund, nächste Aktion; Details im Dialog hinter „?“. */
+   Belastung im Spielerprofil (SCRUM-512/554): Einordnung, Aktion, Details zum Aufklappen, getrennt davon die Verfügbarkeit. */
 tk-load-explanation {
   display: block;
 }
 
 tk-load-explanation .risk {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--tk-space-2);
 }
 
-tk-load-explanation .risk-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--tk-space-3);
-  font-size: var(--tk-text-md);
-}
-
-/* Titel mit Info-Knopf (SCRUM-450). */
-tk-load-explanation .risk-title {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--tk-space-2);
-}
-
-tk-load-explanation .risk-name {
+tk-load-explanation h2 {
+  margin: 0;
   font-size: var(--tk-text-lg);
-  font-weight: 700;
-}
-
-tk-load-explanation .risk-level {
-  padding: 0 var(--tk-space-3);
-  color: var(--tk-green);
-  background: var(--tk-soft-green, transparent);
-  border-radius: var(--tk-radius-pill);
-}
-
-tk-load-explanation .risk[data-status='watch'] .risk-level {
-  color: var(--tk-blue, #2563eb);
-  background: transparent;
-  border: 1px solid currentColor;
-}
-
-tk-load-explanation .risk[data-status='review'] .risk-level {
-  color: var(--tk-amber);
-  background: transparent;
-  border: 2px solid currentColor;
-}
-
-/* „Noch nicht beurteilbar“ (SCRUM-269): eigener Datenstatus, keine Stufe – neutral und gestrichelt, nie grün. */
-tk-load-explanation .risk[data-status='insufficient'] .risk-level {
-  color: var(--tk-muted);
-  background: transparent;
-  border: 1px dashed currentColor;
 }
 
 tk-load-explanation .risk-check {
@@ -65,51 +24,17 @@ tk-load-explanation .risk-check {
   border-radius: var(--tk-radius-pill);
 }
 
-tk-load-explanation .risk-short {
-  display: grid;
-  justify-items: start;
-  gap: var(--tk-space-2);
-  font-size: var(--tk-text-md);
-  overflow-wrap: anywhere;
-}
-
-tk-load-explanation .risk-short p {
-  margin: 0;
-}
-
-tk-load-explanation .risk-reasons {
-  margin: 0;
-  padding-left: var(--tk-space-5);
-  font-size: var(--tk-text-md);
-  font-weight: 600;
-}
-
-/* Ein einzelner Grund steht als Satz da, nicht als Aufzählung. */
-tk-load-explanation .risk-reasons li:only-child {
-  margin-left: calc(-1 * var(--tk-space-5));
-  list-style: none;
-}
-
-tk-load-explanation .risk-reasons li + li {
-  margin-top: 0;
-}
-
-tk-load-explanation .risk-gap {
-  color: var(--tk-amber);
-  font-weight: 600;
-}
-
-tk-load-explanation .risk small {
+tk-load-explanation .risk > small {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-tk-load-explanation .risk small.risk-availability {
+tk-load-explanation .risk > small.risk-availability {
   padding-top: var(--tk-space-1);
   border-top: 1px solid var(--tk-line);
 }
 
-tk-load-explanation .risk small.risk-availability[data-availability='verletzt'] {
+tk-load-explanation .risk > small.risk-availability[data-availability='verletzt'] {
   color: var(--tk-red);
 }
 
@@ -128,61 +53,4 @@ tk-load-explanation .lx-link {
 tk-load-explanation .lx-link:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;
-}
-
-/* Details im Dialog: Überschriften je Thema, Text nie breiter als das Fenster. */
-tk-load-explanation .risk-details {
-  display: grid;
-  gap: var(--tk-space-2);
-  font-size: var(--tk-text-sm);
-  overflow-wrap: anywhere;
-}
-
-tk-load-explanation .risk-details p,
-tk-load-explanation .risk-details h3 {
-  margin: 0;
-}
-
-tk-load-explanation .risk-details h3 {
-  margin-top: var(--tk-space-2);
-  font-size: var(--tk-text-sm);
-  font-weight: 700;
-}
-
-tk-load-explanation .risk-details ol,
-tk-load-explanation .risk-details ul {
-  margin: 0;
-  padding-left: var(--tk-space-5);
-}
-
-tk-load-explanation .risk-details li + li {
-  margin-top: 0;
-}
-
-tk-load-explanation .risk-details small {
-  display: block;
-}
-
-tk-load-explanation .risk-signals li[data-role='info'] {
-  color: var(--tk-muted);
-}
-
-tk-load-explanation .risk-compare {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--tk-space-3);
-}
-
-tk-load-explanation .risk-compare div {
-  display: grid;
-  align-content: start;
-  gap: 0;
-}
-
-tk-load-explanation .risk-compare span {
-  color: var(--tk-muted);
-}
-
-tk-load-explanation .risk-compare strong {
-  font-size: var(--tk-text-lg);
 }

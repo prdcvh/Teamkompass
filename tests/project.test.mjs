@@ -599,15 +599,23 @@ test("Angular zeigt das Vereinslogo statt des „TK“-Zeichens (SCRUM-76)", asy
 });
 
 test("Belastungsanzeige im Profil trennt 7-Tage-Wert und Wochenschnitt (SCRUM-135)", async () => {
-  // Seit SCRUM-512 steht die Belastungsanzeige samt Werten in <tk-load-explanation> (Werte hinter „?“).
-  assert.match(await read("angular/src/app/pages/profile/profile.html"), /<tk-load-explanation \[risk\]="r"/);
-  const html = await read("angular/src/app/pages/profile/load-explanation.ts");
+  // Seit SCRUM-554 stehen beide Werte in <tk-load-details> („Details zur Belastung“), einmal für Trainer, Spieler und
+  // Eltern. Beide Ansichten müssen diesen Baustein zeigen und dürfen die Werte nicht selbst noch einmal ausgeben.
+  assert.match(await read("angular/src/app/pages/profile/profile.html"), /<tk-load-explanation \[assessment\]="current\.assessment"/);
+  assert.match(await read("angular/src/app/pages/member-view/self-report-panel.html"), /<tk-member-load-card/);
+  for (const card of ["profile/load-explanation.ts", "member-view/member-load-card.ts"]) {
+    const source = await read(`angular/src/app/pages/${card}`);
+    assert.match(source, /<tk-disclosure summary="Details zur Belastung">\s*<tk-load-details \[assessment\]=/, card);
+    assert.doesNotMatch(source, /risk\.(load|baseline)\b/, card);
+  }
+  const html = await read("angular/src/app/pages/profile/load-details.ts");
+  assert.match(html, /unit = computed\(\(\) => \(this\.trainer\(\) \? 'AU' : 'Belastungseinheiten'\)\)/);
   // Die Beschriftung kommt seit SCRUM-463 aus einer Funktion, die Profil, Berichte und Hinweise teilen: Sie muss am
   // 7-Tage-Wert hängen und in jedem Fall „Belastung letzte 7 Tage“ sagen.
-  assert.match(html, /<span>\{\{ loadWeekLabel\(r\.loadScope\) \}\}<\/span><strong>\{\{ numberLabel\(r\.load\) \}\} AU<\/strong>/);
+  assert.match(html, /<span>\{\{ loadWeekLabel\(r\.loadScope\) \}\}<\/span><strong>\{\{ numberLabel\(r\.load\) \}\} \{\{ unit\(\) \}\}<\/strong>/);
   const label = (await read("angular/src/app/core/analysis/extra-sessions.ts")).match(/export function loadWeekLabel[^{]*\{([\s\S]*?)\n\}/)?.[1] ?? "";
   assert.deepEqual(label.match(/'Belastung[^']*'/g), ["'Belastung letzte 7 Tage (alles Bekannte)'", "'Belastung letzte 7 Tage (nur dieses Team)'"]);
-  assert.match(html, /<span>Schnitt der 3 Wochen davor<\/span><strong>\{\{ numberLabel\(r\.baseline\) \}\} AU<\/strong>/);
+  assert.match(html, /<span>Schnitt der 3 Wochen davor<\/span><strong>\{\{ numberLabel\(r\.baseline\) \}\} \{\{ unit\(\) \}\}<\/strong>/);
   assert.equal(html.includes("Ø Belastung {{ numberLabel(r.load) }}"), false);
 });
 

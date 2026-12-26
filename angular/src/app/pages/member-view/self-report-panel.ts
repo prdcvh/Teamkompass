@@ -1,12 +1,8 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
-import { injuryRisk } from '../../core/analysis/risk';
-import { ExtraSessionsService } from '../../core/analysis/extra-sessions.service';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, input, signal } from '@angular/core';
 import { SessionService } from '../../core/auth/session.service';
 import { EXERTIONS, type TeamEvent, formatDate } from '../../core/events/event';
 import type { Player } from '../../core/player/player';
 import { ProfileService } from '../../core/profile/profile.service';
-import { MeasurementsService } from '../../core/records/measurements.service';
-import { RecordsStateService } from '../../core/records/records-state.service';
 import {
   ORIGIN_NOTICE,
   SELF_REPORT_NOTICE,
@@ -39,15 +35,16 @@ import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { InfoButton } from '../../ui/info-button/info-button';
 import { Scale } from '../../ui/scale/scale';
+import { MemberLoadCard } from './member-load-card';
 
 /**
  * „Wie anstrengend war die Einheit insgesamt für dich?“ für Spieler und Eltern (SCRUM-138): je Termin mit Teilnahme ab dessen Ende bis
  * zum Ende des Folgetags. Dazu – nur mit dokumentierter Einwilligung – 4 freiwillige Fragen zum Befinden, und die
- * eigene Wochenbelastung (letzte 7 Tage gegen den eigenen Schnitt). Andere Rollen sehen hier nichts.
+ * Einordnung der eigenen Belastung (`<tk-member-load-card>`, SCRUM-554). Andere Rollen sehen hier nichts.
  */
 @Component({
   selector: 'tk-self-report-panel',
-  imports: [Button, Card, InfoButton, Scale],
+  imports: [Button, Card, InfoButton, MemberLoadCard, Scale],
   templateUrl: './self-report-panel.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -56,10 +53,8 @@ export class SelfReportPanel {
 
   protected readonly reports = inject(SelfReportsService);
   private readonly profile = inject(ProfileService);
-  private readonly records = inject(RecordsStateService);
-  private readonly measurements = inject(MeasurementsService);
-  private readonly extraSessions = inject(ExtraSessionsService);
   private readonly session = inject(SessionService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   /** Uhr der Anzeige; jede Minute neu, damit eine Frage zur richtigen Zeit erscheint bzw. verschwindet. */
   protected readonly now = signal(new Date());
@@ -102,21 +97,8 @@ export class SelfReportPanel {
   /** Termine, bei denen ohne gewählte Anstrengung auf „Speichern“ getippt wurde (Hinweis statt stillem Nichtstun). */
   protected readonly missing = signal<ReadonlySet<string>>(new Set());
 
-  /** Eigene Wochenbelastung (Minuten × Anstrengung), gleiche Rechnung wie die Ampel des Trainers. */
-  protected readonly week = computed(() => {
-    if (!this.records.ready() || this.profile.loading()) return null;
-    const player = this.player();
-    const risk = injuryRisk(player, this.profile.items(), this.records.absences(), this.measurements.measurements(), this.now(), null, this.extraSessions.sessionsFor(player.id));
-    // SCRUM-274: eigene Teambelastung und bekannte Gesamtbelastung (mit Einheiten außerhalb des Teams) getrennt.
-    return {
-      load: Math.round(risk.load),
-      baseline: Math.round(risk.baseline),
-      total: risk.loadScope === 'known-total',
-      team: Math.round(risk.teamLoad),
-      extra: Math.round(risk.extraLoad),
-      scopeText: risk.loadScopeText,
-    };
-  });
+  /** Jüngster Termin, zu dem die eigene Angabe noch fehlt (Ziel von „Jetzt angeben“ in der Belastungskarte). */
+  protected readonly unanswered = computed(() => this.open().find((item) => !this.reports.reports().has(item.event.id))?.event ?? null);
 
   constructor() {
     const timer = setInterval(() => this.now.set(new Date()), 60_000);
@@ -148,6 +130,15 @@ export class SelfReportPanel {
     return `Offen bis ${weekday}, ${formatDate(last).slice(0, 6)} um 24 Uhr`;
   }
 
+  /** Zum Formular dieses Termins: Überschrift in Sicht und im Fokus, damit Tastatur und Screenreader dort weitermachen. */
+  protected toReport(event: TeamEvent): void {
+    const heading = this.host.nativeElement.querySelector<HTMLElement>(`[id="sr-${event.id}"]`);
+    if (!heading) return;
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+    heading.scrollIntoView?.({ block: 'center' });
+  }
+
   protected exertionOf(event: TeamEvent): number | null {
     return this.reports.reports().get(event.id)?.exertion ?? null;
   }
@@ -176,8 +167,6 @@ export class SelfReportPanel {
     const value = (domEvent.target as HTMLSelectElement).value;
     this.chosenComplaint.update((map) => new Map(map).set(event.id, value));
   }
-
-  protected number = (value: number) => value.toLocaleString('de-DE');
 
   protected submit(domEvent: Event, event: TeamEvent): void {
     domEvent.preventDefault();

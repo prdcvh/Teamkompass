@@ -55,8 +55,6 @@ export interface LoadExplanation {
 /** Überschriften – gleich in Profil, Bericht und Protokoll. */
 export const NOTICED_HEADING = 'Was ist aufgefallen?';
 export const CHECKS_HEADING = 'Was kann ich als Trainer prüfen?';
-/** Dieselbe Überschrift für Spieler und Eltern, die ihr eigenes Profil ansehen (gleiche Prüfschritte, andere Ansprache). */
-export const CHECKS_HEADING_OTHERS = 'Was der Trainer prüfen kann';
 export const COMPARISON_HEADING = 'Letzte 7 Tage im Vergleich zu den eigenen Wochen davor';
 export const AGE_HEADING = 'Alter als Kontext';
 
@@ -79,17 +77,17 @@ export const PLAIN_SIGNALS: Readonly<Record<LoadSignalKey, PlainSignal>> = {
   spike: {
     text: (signal) =>
       signal.role === 'strong'
-        ? 'Die Belastung der letzten 7 Tage ist sehr viel höher als für diesen Spieler gewohnt.'
-        : 'Die Belastung der letzten 7 Tage ist deutlich höher als für diesen Spieler gewohnt.',
-    check: 'Nachfragen, wie sich die letzten Einheiten angefühlt haben, und Umfang oder Anstrengung der nächsten Einheit bewusst planen.',
+        ? 'Zuletzt sehr viel mehr Belastung als für diesen Spieler gewohnt.'
+        : 'Zuletzt deutlich mehr Belastung als für diesen Spieler gewohnt.',
+    check: 'Vor der nächsten harten Einheit nach Erholung fragen und Umfang bzw. Anstrengung gemeinsam überprüfen.',
   },
   'hard-sessions': {
     text: () => 'Zwei sehr anstrengende Einheiten kurz hintereinander.',
-    check: 'Vor der nächsten harten Einheit auf genug Erholung achten, z. B. eine lockere Einheit dazwischen.',
+    check: 'Die Abfolge der nächsten Einheiten prüfen und vor der nächsten harten Einheit genug Erholung einplanen, z. B. eine lockere Einheit dazwischen.',
   },
   recovery: {
     text: () => 'Das Befinden (Schlaf, Müdigkeit, Muskelkater, Stress) ist schlechter als bei diesem Spieler üblich.',
-    check: 'Nachfragen, wie es mit Schlaf, Müdigkeit und dem Alltag (Schule, Stress) aussieht.',
+    check: 'Nachfragen, wie es mit Schlaf, Müdigkeit und dem Alltag (Schule, Stress) aussieht, und den Plan bei Bedarf anpassen.',
   },
   pain: {
     text: (signal) => `${signal.label}.`,
@@ -101,11 +99,11 @@ export const PLAIN_SIGNALS: Readonly<Record<LoadSignalKey, PlainSignal>> = {
   },
   'injury-return': {
     text: () => 'Der Spieler ist erst vor kurzem nach einer Verletzung zurückgekehrt.',
-    check: 'Nach der Verletzung schrittweise steigern und nachfragen, ob noch etwas zu spüren ist.',
+    check: 'Den Wiedereinstieg wie abgesprochen Schritt für Schritt fortsetzen und nach Beschwerden fragen. Medizinische Vorgaben gelten weiter.',
   },
   reentry: {
     text: () => 'Nach einer Pause steigt die Belastung wieder an – das ist erwartbar.',
-    check: 'Langsam steigern statt sofort voll einzusteigen.',
+    check: 'Schrittweise wieder einsteigen lassen statt sofort voll zu belasten.',
   },
   habituated: {
     text: () => 'Zuletzt viel Belastung, aber in einem Umfang, den dieser Spieler schon öfter hatte.',
@@ -117,7 +115,7 @@ export const PLAIN_SIGNALS: Readonly<Record<LoadSignalKey, PlainSignal>> = {
   },
   'after-absence': {
     text: () => 'Kurz nach einer Abwesenheit (z. B. Urlaub) wieder dabei.',
-    check: 'Langsam wieder einsteigen lassen.',
+    check: 'Schrittweise wieder einsteigen lassen.',
   },
   'duplicate-entry': {
     text: (signal) => `${signal.label}.`,

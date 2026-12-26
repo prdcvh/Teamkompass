@@ -66,7 +66,7 @@ describe('Handlungsstufen und Datenstatus (SCRUM-269)', () => {
     expect(result).toMatchObject({ status: 'continue', signalStage: 'continue', level: 'Weiter wie geplant', reasons: [] });
     expect(result.reason).toBe('Kein Warnhinweis in den erfassten Daten');
     expect(result.meaning).toContain('keine Garantie');
-    expect(result.action).toBe('Training wie geplant fortsetzen und Anwesenheit weiter eintragen.');
+    expect(result.action).toBe('Plan fortsetzen und Rückmeldungen weiter beobachten.');
     expect(result.coverage).toMatchObject({ observed: 8, unrecorded: 0, sessions: 8, historyWeeks: 3, lastObserved: dayAgo(1), sufficient: true, issues: [], issueText: '' });
     // Die Testtermine haben keine eingetragenen Minuten: geschätzt (SCRUM-271), genannt, aber kein Hindernis.
     expect(result.coverage.summary).toBe('8 Termine erfasst (letzte 4 Wochen), davon 8 mit Teilnahme · Vergleich aus 3 von 3 Wochen · Minuten bei 8 Teilnahmen geschätzt');
@@ -124,7 +124,7 @@ describe('Handlungsstufen und Datenstatus (SCRUM-269)', () => {
   it('ein vorhandener Hinweis wird nie durch „nicht beurteilbar“ verdeckt; die Lücken werden zusätzlich genannt', () => {
     const back = risk([], player(), [absence({ kind: 'injury', label: 'Verletzung', from: '2026-09-20', to: dayAgo(5) })]);
     expect(back).toMatchObject({ status: 'watch', level: 'Genauer hinschauen', reasons: ['Rückkehr nach Verletzung'] });
-    expect(back.action).toBe('Mit dem Spieler sprechen und die nächsten Einheiten bewusst beobachten.');
+    expect(back.action).toBe('Den konkreten Anlass mit dem Spieler prüfen.');
     expect(back.coverage.sufficient).toBe(false);
     expect(back.signals).toEqual([{ key: 'injury-return', label: 'Rückkehr nach Verletzung', role: 'hint', basis: `Verletzung bis ${dayAgo(5).split('-').reverse().join('.')}, Rückkehr innerhalb von 21 Tagen` }]);
     expect(back.trigger).toEqual({ rule: 'single', keys: ['injury-return'], text: 'Rückkehr nach Verletzung (ein Hinweis allein)' });

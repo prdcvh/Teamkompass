@@ -5,7 +5,7 @@ tk-self-report-panel {
   display: contents;
 }
 
-/* Angaben der Spieler (SCRUM-138): Abfrage, Wochenbelastung und Verlauf. */
+/* Angaben der Spieler (SCRUM-138): Abfrage und Verlauf. */
 tk-self-report-panel .sr {
   display: grid;
   gap: var(--tk-space-3);
@@ -90,25 +90,6 @@ tk-self-report-panel .sr-actions {
 tk-self-report-panel .sr-actions button {
   flex: 0 1 11.25rem;
   min-height: 44px;
-}
-tk-self-report-panel .sr-week {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--tk-space-2);
-}
-tk-self-report-panel .stat {
-  display: grid;
-  align-content: start;
-  gap: var(--tk-space-1);
-  padding: var(--tk-space-2) 0 0;
-  border-top: 1px solid var(--tk-line);
-}
-tk-self-report-panel .stat span:not(:where(tk-scale) *) {
-  color: var(--tk-muted);
-  font-size: var(--tk-text-sm);
-}
-tk-self-report-panel .stat strong:not(:where(tk-scale) *) {
-  font-size: var(--tk-text-xl);
 }
 tk-self-report-panel .sr-alert {
   padding: var(--tk-space-2) var(--tk-space-3);

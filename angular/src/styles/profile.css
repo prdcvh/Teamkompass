@@ -38,6 +38,8 @@
 @import '../app/pages/profile/learning-summary.css';
 @import '../app/pages/profile/load-curve-card.css';
 @import '../app/pages/profile/load-explanation.css';
+@import '../app/pages/profile/load-verdict.css';
+@import '../app/pages/profile/load-details.css';
 @import '../app/pages/profile/load-report-action.css';
 @import '../app/pages/profile/maturity-card.css';
 @import '../app/pages/profile/measurement-dialog.css';

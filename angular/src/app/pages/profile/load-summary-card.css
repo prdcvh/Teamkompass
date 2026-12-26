@@ -9,12 +9,6 @@ tk-load-summary-card p {
   margin: 0;
 }
 
-tk-load-summary-card .line {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--tk-space-2);
-}
-
 tk-load-summary-card small {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);

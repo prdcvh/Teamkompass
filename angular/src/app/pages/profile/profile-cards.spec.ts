@@ -7,6 +7,8 @@ import type { Player } from '../../core/player/player';
 import type { EventRating, GradedEvent } from '../../core/profile/profile';
 import { BLANK_RATING } from '../../core/ratings/rating';
 import { visibleText } from '../../core/testing/visible-text';
+import { assessLoad } from '../../core/analysis/load-assessment';
+import type { LoadState } from '../../core/analysis/load-assessment.service';
 import { LoadSummaryCard } from './load-summary-card';
 import { RecentGradesCard } from './recent-grades-card';
 import { TeamLoadCard } from './team-load-card';
@@ -52,21 +54,26 @@ describe('Profil: Kurzkarten', () => {
   });
   const riskOf = (items: EventRating[], who = player): InjuryRisk => injuryRisk(who, items, [], [], NOW);
 
+  const stateOf = (items: EventRating[], who = player): LoadState => ({
+    kind: 'ready',
+    assessment: assessLoad({ player: who, items, absences: [], measurements: [], wellness: [], extraSessions: [], failed: [] }, NOW),
+  });
+
   describe('Belastung in Kurzform', () => {
     it('zu wenig Daten: „Noch nicht beurteilbar“ neutral, nie grün, mit Pflichthinweis und nächstem Schritt', () => {
-      const fixture = render(LoadSummaryCard, { risk: riskOf([]) });
+      const fixture = render(LoadSummaryCard, { load: stateOf([]) });
       const level = q(fixture, '[data-testid="load-level"]')!;
       expect(text(level)).toBe('Noch nicht beurteilbar');
       expect(level.getAttribute('data-tone')).toBe('neutral');
       const shown = visibleText(q(fixture, 'tk-card')!);
-      expect(shown).toContain('Als Nächstes:');
+      expect(shown).toContain('Jetzt:');
       expect(shown).toContain('keine Verletzungswahrscheinlichkeit und keine Einsatzfreigabe');
     });
 
     it('Verfügbarkeit steht getrennt und ändert die Stufe nicht', () => {
       const items = ['2026-10-14', '2026-10-07', '2026-09-30', '2026-09-23'].map((day) => entry(day));
       const levels = [player, { ...player, status: 'Verletzt' } as Player].map((who) => {
-        const fixture = render(LoadSummaryCard, { risk: riskOf(items, who) });
+        const fixture = render(LoadSummaryCard, { load: stateOf(items, who) });
         return [text(q(fixture, '[data-testid="load-level"]')), text(q(fixture, '.availability'))];
       });
       expect(levels[0][0]).toBe(levels[1][0]);
@@ -75,9 +82,9 @@ describe('Profil: Kurzkarten', () => {
     });
 
     it('solange nichts geladen ist, steht keine Stufe da', () => {
-      const fixture = render(LoadSummaryCard, { risk: null });
+      const fixture = render(LoadSummaryCard, { load: { kind: 'loading', complaint: null } satisfies LoadState });
       expect(q(fixture, '[data-testid="load-level"]')).toBeNull();
-      expect(text(q(fixture, '[role="status"]'))).toBe('Wird geladen …');
+      expect(text(q(fixture, '[role="status"]'))).toBe('Belastung wird geladen …');
     });
   });
 

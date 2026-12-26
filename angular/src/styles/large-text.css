@@ -443,9 +443,9 @@ html[data-large-text] app-member-view .page .header > .who {
   flex: 1 1 6rem;
 }
 
-/* Wochenzahlen untereinander, sonst bricht „1.590“ mitten in der Zahl. */
-html[data-large-text] app-member-view .page .sr-week {
-  grid-template-columns: minmax(0, 1fr);
+/* „Details zur Belastung“ (SCRUM-554): Wert unter die Beschriftung, sonst bricht „1.590“ mitten in der Zahl. */
+html[data-large-text] tk-load-details .risk-compare div {
+  display: grid;
 }
 
 /* Schmaler Rand, damit lange Wörter in Überschrift und Antwort ganz bleiben. */
