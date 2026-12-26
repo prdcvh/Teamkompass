@@ -28,7 +28,7 @@ import { Icon, type IconName } from '../../ui/icon/icon';
           <tk-card>
             <article class="rsvp-item" [attr.data-event]="event.id" [attr.data-status]="status(event)">
               <div class="rsvp-info">
-                <h3>{{ event.title || event.type }}</h3>
+                <strong>{{ event.title || event.type }}</strong>
                 <small>{{ detail(event) }}</small>
               </div>
               <div class="rsvp-answer">

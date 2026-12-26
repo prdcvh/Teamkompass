@@ -72,7 +72,7 @@ describe('SelfReportPanel: Beschwerden-Frage', () => {
         fixture.detectChanges();
         check();
       });
-    return { root, firebase, select, submit, exertion, choose, level, saved, update };
+    return { root, firebase, radio, select, submit, exertion, choose, level, saved, update };
   }
 
   it('ohne Zusatz-Einwilligung keine Frage', async () => {
@@ -120,6 +120,24 @@ describe('SelfReportPanel: Beschwerden-Frage', () => {
     submit();
     await vi.waitFor(() => expect(firebase.selfReports.docs.get('p1/selfReports')?.get('e1')).toBeDefined());
     expect(firebase.selfReports.docs.get('p1/wellness')).toBeUndefined();
+  });
+
+  it('Antippen der Antwort speichert den Check-in; bei „Schmerzen“ erst „Speichern“ (SCRUM-329)', async () => {
+    const { root, firebase, exertion, radio, saved, update } = await render({ complaintConsent: true });
+    const finger = (value: string) => {
+      vi.setSystemTime(new Date(Date.now() + 1000));
+      radio('complaint', value).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+    };
+    exertion('3');
+    for (let step = 1; step < 6; step++) {
+      root.querySelector<HTMLButtonElement>('.sr-form button[type="submit"]')!.click();
+      await update(() => expect(root.querySelector('.sr-progress')!.textContent).toContain(`Frage ${step + 1} von 6`));
+    }
+    finger('pain');
+    await update(() => expect(root.querySelector('tk-scale[name="painLevel"]')).not.toBeNull());
+    expect(firebase.selfReports.docs.get('p1/selfReports')?.get('e1')).toBeUndefined();
+    finger('none');
+    await update(() => expect(saved()).toMatchObject({ complaint: 'none' }));
   });
 
   it('Stärke wird nur bei Schmerzen gefragt: 0–10, freiwillig, und beim Wechsel weg von „Schmerzen“ verworfen', async () => {

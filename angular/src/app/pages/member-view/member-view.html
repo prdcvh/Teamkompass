@@ -65,8 +65,10 @@
              stehen, was dort halb ausgefüllt ist. -->
         @if (visited().has('/ansicht')) {
           <div class="tab" data-tab="heute" [hidden]="tab() !== '/ansicht'">
-            <tk-rsvp-panel next />
-            <tk-self-report-panel [player]="p" />
+            <!-- Ein offener Check-in steht vor dem nächsten Termin (SCRUM-329): So ist er ohne Scrollen erledigt. -->
+            <tk-self-report-panel [player]="p">
+              <tk-rsvp-panel next />
+            </tk-self-report-panel>
           </div>
         }
         @if (visited().has('/ansicht/termine')) {

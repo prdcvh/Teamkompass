@@ -41,6 +41,7 @@ import { Scale } from '../../ui/scale/scale';
 import { MemberLoadCard } from './member-load-card';
 
 type Step = 'exertion' | WellnessField | 'complaint';
+const DOUBLE_TAP_MS = 300;
 
 /**
  * „Wie anstrengend war die Einheit insgesamt für dich?“ für Spieler und Eltern (SCRUM-138): je Termin mit Teilnahme ab dessen Ende bis
@@ -121,14 +122,18 @@ export class SelfReportPanel implements OnInit {
   private readonly step = signal<ReadonlyMap<string, number>>(new Map());
   /** Schon beantwortete Termine, deren Angabe gerade geändert wird. */
   private readonly editing = signal<ReadonlySet<string>>(new Set());
+  /** Zeitpunkt des letzten Weiterspringens (gegen Doppeltipps). */
+  private arrived = 0;
   /** Termine, deren Speichern noch läuft. */
   protected readonly sending = signal<ReadonlySet<string>>(new Set());
 
   /** Stand der eigenen Serie für die Bestätigung; null, solange er nicht sicher berechnet werden kann. */
   protected readonly streak = computed(() => {
     if (this.streaks.state(this.player()) !== 'ready') return null;
-    const current = this.streaks.of(this.streaks.answered(), this.now()).current;
-    return current > 0 ? `${current} ${current === 1 ? 'Check-in' : 'Check-ins'} in Folge` : null;
+    const { current, pausedToday } = this.streaks.of(this.streaks.answered(), this.now());
+    // Keine „0“ als Antwort auf einen Check-in; in Ferien oder bei Abwesenheit ruht die Serie (wie bei der Flamme).
+    if (current === 0) return pausedToday ? 'Serie pausiert' : null;
+    return `${current} ${current === 1 ? 'Check-in' : 'Check-ins'} in Folge${pausedToday ? ' · Serie pausiert' : ''}`;
   });
 
   constructor() {
@@ -232,6 +237,7 @@ export class SelfReportPanel implements OnInit {
   }
 
   private goTo(event: TeamEvent, index: number): void {
+    this.arrived = Date.now();
     this.step.update((map) => new Map(map).set(event.id, index));
     // Der angetippte Wert verschwindet mit seiner Frage: Fokus auf die neue, ohne die Seite zu verschieben.
     this.focusLater(event, `[data-step="${this.steps()[index]}"]`);
@@ -254,6 +260,8 @@ export class SelfReportPanel implements OnInit {
   protected tapped(domEvent: Event): void {
     const input = domEvent.target as HTMLInputElement;
     if (input.type !== 'radio' || (domEvent as MouseEvent).detail !== 1) return;
+    // Ein Doppeltipp beantwortet nicht versehentlich gleich die nächste Frage – bei den Beschwerden würde er speichern.
+    if (Date.now() - this.arrived < DOUBLE_TAP_MS) return domEvent.preventDefault();
     const id = input.closest<HTMLElement>('[data-event]')?.dataset['event'];
     const event = this.open().find((item) => item.event.id === id)?.event;
     if (!event || input.name !== this.stepName(event)) return;

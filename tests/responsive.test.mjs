@@ -23,7 +23,7 @@ import { checkCoachCards, checkCoachContrast } from './coach-checks.mjs';
 import { checkAttendance } from './attendance-checks.mjs';
 import { checkFileCancel } from './file-dialog-checks.mjs';
 import { checkMemberWords } from './member-words-checks.mjs';
-import { checkMemberTabs, checkMemberTabWays } from './member-tab-checks.mjs';
+import { checkMemberTabs, checkMemberTabWays, checkRsvpAndCheckIn } from './member-tab-checks.mjs';
 import { checkLive } from './live-checks.mjs';
 import { checkCoachFocus, checkCoachImages, checkCoachViews, checkCoachWays } from './coach-views-checks.mjs';
 
@@ -261,7 +261,7 @@ test('Spieler und Eltern: fünf Tabs, höchstens 2,5 Bildschirme, alles antippba
   await withCleanup(async (cleanup) => {
     const { base, browser } = await startServerAndBrowser(cleanup);
     const env = { base, browser, cleanup, openPage };
-    problems.push(...await checkMemberTabWays(env), ...await checkMemberTabs(env, measure, shownProblems));
+    problems.push(...await checkMemberTabWays(env), ...await checkRsvpAndCheckIn(env), ...await checkMemberTabs(env, measure, shownProblems));
   });
   assert.deepEqual(problems, [], `Spieler- und Eltern-Ansicht:\n${problems.join('\n')}`);
 });

@@ -47,7 +47,7 @@ describe('RsvpPanel: Nächste Termine (SCRUM-205)', () => {
     const view = await render('player');
     const { root } = view;
     await until(view, () => expect(root.querySelectorAll('.rsvp-item')).toHaveLength(1));
-    expect(text(item(root).querySelector('h3'))).toBe('Training morgen');
+    expect(text(item(root).querySelector('strong'))).toBe('Training morgen');
     expect(text(item(root).querySelector('tk-chip'))).toBe('Noch offen');
     expect(item(root).querySelector('tk-chip tk-icon')?.getAttribute('data-icon')).toBe('question');
     expect([...item(root).querySelectorAll('.rsvp-actions tk-icon')].map((icon) => icon.getAttribute('data-icon'))).toEqual(['thumb-up', 'thumb-down']);
@@ -127,7 +127,7 @@ describe('RsvpPanel: Nächste Termine (SCRUM-205)', () => {
     const view = await render('player', 'p1', true);
     const { root, firebase } = view;
     const more = () => root.querySelector<HTMLButtonElement>('.rsvp-more');
-    const titles = () => [...root.querySelectorAll('.rsvp-item h3')].map(text);
+    const titles = () => [...root.querySelectorAll('.rsvp-item strong')].map(text);
     await until(view, () => expect(titles()).toEqual(['Training morgen']));
     expect(text(more())).toBe('Weitere Termine anzeigen (2)');
     more()!.click();
@@ -150,6 +150,25 @@ describe('RsvpPanel: Nächste Termine (SCRUM-205)', () => {
     more()!.click();
     view.fixture.detectChanges();
     expect(titles()).toEqual(['Training morgen']);
+  });
+
+  it('Grund geht auch, solange die Absage noch nicht beim Server ist (schlechtes Netz)', async () => {
+    const view = await render('player');
+    const { root, firebase } = view;
+    await until(view, () => expect(root.querySelector('.rsvp-item')).not.toBeNull());
+    const write = firebase.rsvp.saveResponse.bind(firebase.rsvp);
+    // Wie Firestore offline: sofort lokal zu sehen, die Bestätigung kommt nicht.
+    const save = vi.spyOn(firebase.rsvp, 'saveResponse').mockImplementation((...args) => {
+      void write(...args);
+      return new Promise<void>(() => undefined);
+    });
+    thumb(root, 'no').click();
+    await until(view, () => expect(button(root, 'Fertig')?.disabled).toBe(false));
+    expect(thumb(root, 'yes').disabled).toBe(true);
+    reason(root)!.value = 'Krank';
+    button(root, 'Fertig')!.click();
+    await until(view, () => expect(stored(firebase)).toMatchObject({ status: 'no', reason: 'Krank' }));
+    expect(save).toHaveBeenCalledTimes(2);
   });
 
   it('Speichern fehlgeschlagen: Meldung, das Feld bleibt mit dem Text offen', async () => {

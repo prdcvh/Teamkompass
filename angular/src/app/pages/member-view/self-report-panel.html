@@ -70,7 +70,7 @@
               </div>
             }
             <p class="sr-label" [hidden]="stepName(item.event) === 'exertion' || stepName(item.event) === 'complaint'">
-              <span data-test="wellness-direction">{{ direction }}</span> <span class="sr-optional">(freiwillig)</span>
+              <span data-test="wellness-direction">{{ direction }}</span>&ngsp;<span class="sr-optional">(freiwillig)</span>
             </p>
             @if (showComplaint()) {
               <div class="sr-step" data-step="complaint" role="group" tabindex="-1" [attr.aria-label]="stepLabel(steps().length - 1, 'complaint')" [hidden]="stepName(item.event) !== 'complaint'">
@@ -89,6 +89,7 @@
                     </label>
                   }
                 </fieldset>
+                <small class="sr-label">Die Antwort speichert den Check-in. Bei Schmerzen fragen wir noch kurz nach.</small>
                 <label class="tk-label" [hidden]="!asksPainLevel(item.event)">
                   <span class="sr-label">{{ painAreaQuestion }}</span>
                   <select class="tk-input" name="painArea" [attr.aria-label]="painAreaQuestion + ' ' + title(item.event)">
@@ -127,7 +128,12 @@
       </section>
     </tk-card>
   }
+}
 
+<!-- Unter „Heute“ liegt hier der nächste Termin: nach dem offenen Check-in, vor der Belastung. -->
+<ng-content />
+
+@if (reports.canAnswer()) {
   <tk-member-load-card
     [player]="player()"
     [now]="now()"

@@ -21,7 +21,9 @@ function tap(root: HTMLElement, name: string, value: string): void {
 function finger(root: HTMLElement, name: string, value: string): void {
   const input = root.querySelector<HTMLInputElement>(`input[type="radio"][name="${name}"][value="${value}"]`);
   if (!input) throw new Error(`Kein Feld ${name}=${value}`);
-  input.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+  // Mit Abstand zum vorigen Tipp (kein Doppeltipp); die Uhr steht im Test sonst.
+  vi.setSystemTime(new Date(Date.now() + 1000));
+  input.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
 }
 
 /** „Weiter“ bis zur letzten Frage, dann „Speichern“. */
@@ -132,6 +134,20 @@ describe('SelfReportPanel: Anstrengung und Befinden nach dem Termin', () => {
     expect(firebase.calls.filter((call) => call.startsWith('saveSelfReport'))).toHaveLength(2);
   });
 
+  it('ein Doppeltipp beantwortet nicht gleich die nächste Frage', async () => {
+    const { fixture, root } = await render('player');
+    finger(root, 'exertion', '7');
+    fixture.detectChanges();
+    const next = root.querySelector<HTMLInputElement>('input[name="fatigue"][value="3"]')!;
+    const second = new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 });
+    next.dispatchEvent(second);
+    fixture.detectChanges();
+    // Abgebrochen: Das Feld bleibt ungewählt.
+    expect(second.defaultPrevented).toBe(true);
+    expect(next.checked).toBe(false);
+    expect(current(root)).toEqual(['fatigue']);
+  });
+
   it('jede Befindensfrage hat „Überspringen“; Pfeiltasten wählen nur, „Zurück“ geht zur Frage davor', async () => {
     const { fixture, root } = await render('player');
     expect([...root.querySelectorAll('.sr-step .scale-none')].map(text)).toEqual(['Überspringen', 'Überspringen', 'Überspringen', 'Überspringen']);
@@ -161,6 +177,18 @@ describe('SelfReportPanel: Anstrengung und Befinden nach dem Termin', () => {
       TestBed.tick();
       fixture.detectChanges();
       expect(text(root.querySelector('[data-testid="sr-streak"]'))).toBe('3 Check-ins in Folge');
+    });
+  });
+
+  it('in einer Pause: die Bestätigung sagt, dass die Serie ruht, statt „0“', async () => {
+    const { fixture, root } = await render('player', 'granted', (firebase) => (firebase.planning.breaksDoc = { breaks: { b1: { name: 'Herbstferien', startDate: '2026-11-01', endDate: '2026-11-08' } } }));
+    finger(root, 'exertion', '4');
+    fixture.detectChanges();
+    save(fixture, root);
+    await vi.waitFor(() => {
+      TestBed.tick();
+      fixture.detectChanges();
+      expect(text(root.querySelector('[data-testid="sr-streak"]'))).toBe('Serie pausiert');
     });
   });
 

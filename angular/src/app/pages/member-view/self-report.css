@@ -72,7 +72,7 @@ tk-self-report-panel .sr-done {
   border-radius: var(--tk-radius-pill);
   background: var(--tk-soft-green);
   color: var(--tk-ink);
-  font-size: var(--tk-text-xl);
+  font-size: min(var(--tk-text-xl), 7.5vw);
 }
 tk-self-report-panel .sr-streak {
   font-size: var(--tk-text-lg);
@@ -110,11 +110,16 @@ tk-self-report-panel .sr-step {
 tk-self-report-panel tk-scale[data-kind='wellness'] .scale-options {
   column-gap: min(var(--tk-space-1), 0.6vw);
 }
+/* Vor dem ersten Tipp keine Zeile „Noch nichts gewählt“: Der Check-in bleibt auf einen Blick (SCRUM-329). */
+tk-self-report-panel .sr-step tk-scale[data-kind='exertion']:not(:has(input:checked)) .scale-foot {
+  display: none;
+}
 /* „Überspringen“ ist ein Knopf zum Weitergehen: gut zu treffen und nicht wie eine Antwort hervorgehoben. */
 tk-self-report-panel tk-scale .scale-none .scale-box {
   min-height: var(--tk-touch);
-  min-width: 7rem;
+  min-width: min(7rem, 40vw);
   font-weight: 600;
+  font-size: min(var(--tk-text-sm), 6.5vw);
 }
 tk-self-report-panel tk-scale[data-kind='wellness'] .scale-foot {
   justify-content: flex-end;

@@ -51,6 +51,7 @@ const NEW: readonly string[] = [
   'Bewertete Termine', 'Zugang', 'Alle Stufen', 'freiwillig', 'href: /ansicht/ich#zugang',
   // SCRUM-329: die eigene Absage mit Grund als Text, Schritte des Check-ins.
   'Grund:', 'Familienfeier', 'Grund ändern', 'aria-label: Grund ändern: Testspiel', 'Fertig', 'Überspringen', 'Weiter',
+  'Die Antwort speichert den Check-in. Bei Schmerzen fragen wir noch kurz nach.',
 ];
 /** Neue Namen für Vorlesegeräte und die Zählung der Fragen (SCRUM-329). */
 const NEW_SHAPES = [/^aria-label: Antwort: /, /^(aria-label: )?Frage \d von \d(: |$)/];
