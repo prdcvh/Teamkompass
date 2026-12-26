@@ -36,15 +36,17 @@
                   } @else {
                     <span class="rank"><span aria-hidden="true">–</span><span class="tk-sr-only">ohne Platz</span></span>
                   }
-                  <span class="name">
-                    {{ entry.name }}
-                    @if (isMvp(entry)) {
-                      <span class="mvp">MVP</span>
+                  <span class="line">
+                    <span class="name">
+                      {{ entry.name }}
+                      @if (isMvp(entry)) {
+                        <span class="mvp">MVP</span>
+                      }
+                    </span>
+                    @if (entry.points !== undefined) {
+                      <span class="points">{{ pointsText(entry.points) }}</span>
                     }
                   </span>
-                  @if (entry.points !== undefined) {
-                    <span class="points">{{ pointsText(entry.points) }}</span>
-                  }
                 </li>
               }
             </ol>

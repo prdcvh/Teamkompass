@@ -111,7 +111,7 @@ export class RankingService {
       const [events, players] = await Promise.all([this.events.whenLoaded(), this.squad.whenLoaded()]);
       // Nach einem Ladefehler sind die Listen leer: nicht rechnen, sonst überschriebe „alle 0“ die gute Rangliste.
       if (generation !== this.generation) return;
-      if (this.events.load() !== 'ready' || this.squad.load() !== 'ready') throw new Error('Kader oder Termine nicht geladen');
+      if (this.events.load() === 'error' || this.squad.load() === 'error') throw new Error('Kader oder Termine nicht geladen');
       const today = todayIso();
       const week = weekPeriod(today);
       const month = monthPeriod(today);

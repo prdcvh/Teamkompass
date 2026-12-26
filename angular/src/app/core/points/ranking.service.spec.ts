@@ -187,6 +187,27 @@ describe('RankingService (MVP der Woche/des Monats)', () => {
     expect(firebase.calls).not.toContain('saveRanking');
   });
 
+  it('Teamwechsel: nichts vom alten Team bleibt stehen, gezeigt wird nur die Liste des neuen (SCRUM-571)', async () => {
+    const service = setup('player');
+    const list = (name: string) => ({
+      week: { from: '2026-10-19', to: '2026-10-25', entries: [{ rank: 1, name, points: 5 }], complete: true },
+      month: { from: '2026-10-01', to: '2026-10-31', entries: [{ rank: 1, name, points: 5 }], complete: true },
+      updatedAt: 'x',
+    });
+    firebase.ranking.doc = list('Alt');
+    await service.start();
+    // Wie TeamSwitch: erst abmelden und abbauen, dann das neue Team öffnen.
+    TestBed.inject(SessionService).role.set(null);
+    TestBed.tick();
+    expect(service.week().entries).toEqual([]);
+    expect(service.month().entries).toEqual([]);
+    firebase.ranking.doc = list('Neu');
+    TestBed.inject(SessionService).role.set('player');
+    await service.start();
+    expect(shape(service.week())).toEqual(['1 Neu 5']);
+    expect(shape(service.month())).toEqual(['1 Neu 5']);
+  });
+
   it('Scouts und Abgemeldete lesen nichts', async () => {
     const service = setup('scout');
     await service.start();
