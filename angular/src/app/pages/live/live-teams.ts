@@ -5,6 +5,7 @@ import { LiveTeamsService } from '../../core/live/live-teams.service';
 import { Button } from '../../ui/button/button';
 import { Dialog } from '../../ui/dialog/dialog';
 import { Icon } from '../../ui/icon/icon';
+import { LiveDrawDialog } from './live-draw-dialog';
 import { LiveSession } from './live-session';
 import { LiveTeamDialog } from './live-team-dialog';
 
@@ -17,11 +18,11 @@ export interface TeamTap {
 
 /**
  * Ansicht „Teams“ im Live-Modus (SCRUM-561): je Team eine Karte mit Minus und Plus für alle seine anwesenden Spieler, dazu
- * anlegen, bearbeiten und löschen. Die Punkte vergibt die Seite (`tapped`), hier wird nur eingeteilt.
+ * anlegen, auslosen, bearbeiten und löschen. Die Punkte vergibt die Seite (`tapped`), hier wird nur eingeteilt.
  */
 @Component({
   selector: 'app-live-teams',
-  imports: [Button, Dialog, Icon, LiveTeamDialog],
+  imports: [Button, Dialog, Icon, LiveDrawDialog, LiveTeamDialog],
   templateUrl: './live-teams.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -42,6 +43,7 @@ export class LiveTeams {
   /** Offenes Blatt: Kennung des Teams, „new“ beim Anlegen, null = zu. */
   protected readonly editing = signal<string | null>(null);
   protected readonly clearing = signal(false);
+  protected readonly drawing = signal(false);
 
   constructor() {
     // Ändert ein anderer Trainer die Teams, rücken Karten: Ein Tipp im selben Moment soll nicht das falsche Team treffen.
@@ -60,6 +62,7 @@ export class LiveTeams {
   }
 
   protected retry(): void {
+    this.drawing.set(false);
     const eventId = this.service.eventId();
     if (eventId) this.service.start(eventId);
   }

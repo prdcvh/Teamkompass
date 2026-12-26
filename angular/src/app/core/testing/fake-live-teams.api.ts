@@ -1,6 +1,6 @@
 import type { LiveTeamsApi, LiveTeamsCollection } from '../firebase/live-teams.api';
 import type { RawDoc, SnapshotMeta } from '../firebase/types';
-import type { LiveTeamChange } from '../live/live-teams';
+import type { LiveTeamChange, LiveTeamDraft } from '../live/live-teams';
 
 interface Listener {
   readonly name: LiveTeamsCollection;
@@ -65,6 +65,18 @@ export class FakeLiveTeamsApi implements Pick<LiveTeamsApi, keyof LiveTeamsApi> 
   deleteTeams(eventId: string, ids: readonly string[]): Promise<void> {
     this.calls.push(`deleteTeams:${eventId}:${ids.join()}`);
     return this.write(eventId, () => ids.forEach((id) => this.store('liveTeams', eventId).delete(id)));
+  }
+
+  replaceTeams(eventId: string, removeIds: readonly string[], drafts: readonly LiveTeamDraft[]): Promise<void> {
+    this.calls.push(`replaceTeams:${eventId}:${removeIds.join()}`);
+    return this.write(eventId, () => {
+      const teams = this.store('liveTeams', eventId);
+      removeIds.forEach((id) => teams.delete(id));
+      for (const { id, create, members } of drafts) {
+        teams.set(id, { ...create });
+        for (const playerId of members) this.store('liveTeamPlayers', eventId).set(playerId, { playerId, team: id });
+      }
+    });
   }
 
   goOffline(): void {

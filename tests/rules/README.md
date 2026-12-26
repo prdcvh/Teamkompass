@@ -153,5 +153,5 @@ Termin kurz auf heute“: möglich, aber das zweite Konto und das abweichende Da
 `live-teams.test.mjs`: Teams im Live-Modus (SCRUM-561) unter `events/{e}/liveTeams/{id}` (Name, Farbe, Reihenfolge) und
 `events/{e}/liveTeamPlayers/{playerId}` (Kennung des Teams, keine Namen) – lesen und schreiben nur Trainer dieses Teams, nie
 Spieler, Eltern, Medizin, Scouts, Vereinsadmin, andere Teams oder abgelaufene Zugänge; Form und Werte; zuordnen nur zu einem
-vorhandenen Team; zwei Trainer gleichzeitig, ohne Netz und beim Löschen von Team oder Termin; Löschen eines Termins geht auch
+vorhandenen Team; ausgeloste Teams ersetzen die alten in einem Schreibvorgang (SCRUM-563); zwei Trainer gleichzeitig, ohne Netz und beim Löschen von Team oder Termin; Löschen eines Termins geht auch
 mit den alten Regeln.

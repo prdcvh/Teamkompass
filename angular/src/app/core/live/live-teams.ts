@@ -53,6 +53,16 @@ export interface LiveTeamChange {
 
 export const newTeamId = (): string => newChangeId();
 
+/** So viele Teams lassen sich auslosen (SCRUM-563). */
+export const DRAW_COUNTS = [2, 3, 4] as const;
+
+/** Ein ausgelostes, noch nicht gespeichertes Team samt seinen Spielern. */
+export interface LiveTeamDraft {
+  readonly id: string;
+  readonly create: Omit<LiveTeam, 'id'>;
+  readonly members: readonly string[];
+}
+
 const isColor = (value: unknown): value is TeamColor => TEAM_COLORS.some((color) => color.key === value);
 const same = (a: string, b: string): boolean => a.trim().toLocaleLowerCase('de') === b.trim().toLocaleLowerCase('de');
 
@@ -110,4 +120,30 @@ export function groupByTeam(present: readonly LiveRow[], teams: readonly LiveTea
 export function pickedChanges(teamId: string, picks: ReadonlyMap<string, boolean>, assignments: ReadonlyMap<string, string>): Pick<LiveTeamChange, 'assign' | 'release'> {
   const changed = [...picks].filter(([id, picked]) => picked !== (assignments.get(id) === teamId));
   return { assign: changed.filter(([, picked]) => picked).map(([id]) => id), release: changed.filter(([, picked]) => !picked).map(([id]) => id) };
+}
+
+/**
+ * Lost die Spieler auf `count` Teams aus (SCRUM-563): mischen (Fisher-Yates) und reihum verteilen, so unterscheiden sich die
+ * Teams um höchstens einen Spieler (den Zusatzspieler bekommen die ersten). Rein zufällig, ohne Noten oder Positionen.
+ * `random` liefert Zahlen von 0 bis unter 1. Weniger Spieler als Teams: keine Teams.
+ */
+export function drawTeams(playerIds: readonly string[], count: number, random: () => number): string[][] {
+  if (count < 1 || playerIds.length < count) return [];
+  const mixed = [...playerIds];
+  for (let last = mixed.length - 1; last > 0; last--) {
+    const pick = Math.floor(random() * (last + 1));
+    [mixed[last], mixed[pick]] = [mixed[pick], mixed[last]];
+  }
+  return Array.from({ length: count }, (_, team) => mixed.filter((_, index) => index % count === team));
+}
+
+/** Macht aus den ausgelosten Gruppen neue Teams: Farben ab der ersten, Namen dazu, Reihenfolge ab `order`. */
+export function draftTeams(groups: readonly (readonly string[])[], order: number): LiveTeamDraft[] {
+  const drafts: LiveTeamDraft[] = [];
+  for (const members of groups) {
+    const color = nextColor(drafts.map((draft) => ({ id: draft.id, ...draft.create })));
+    const name = defaultTeamName(color, drafts.map((draft) => draft.create.name));
+    drafts.push({ id: newTeamId(), create: { name, color, order: order + drafts.length }, members });
+  }
+  return drafts;
 }

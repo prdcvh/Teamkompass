@@ -36,11 +36,14 @@
   }
   <div class="team-actions">
     <button tkButton type="button" [variant]="cards().length === 0 ? 'primary' : 'neutral'" (click)="editing.set('new')">Team anlegen</button>
+    <button tkButton type="button" variant="neutral" (click)="drawing.set(true)">Teams auslosen</button>
     @if (cards().length > 0) {
       <button tkButton type="button" variant="ghost" (click)="clearing.set(true)">Alle Teams löschen</button>
     }
   </div>
 }
+
+<app-live-draw-dialog [open]="drawing() && service.load() === 'ready'" [rows]="rows()" (closed)="drawing.set(false)" />
 
 <app-live-team-dialog [target]="editing()" [rows]="rows()" (closed)="editing.set(null)" />
 
