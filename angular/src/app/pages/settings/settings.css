@@ -1,29 +1,29 @@
-/* Globale Styles von <tk-club-admin-card>, <tk-competence-settings-card>, <tk-rating-scale-card>, <app-settings> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
-:is(tk-club-admin-card, tk-competence-settings-card, tk-rating-scale-card, app-settings) {
+/* Globale Styles von <tk-club-admin-card>, <tk-competence-settings-card>, <tk-device-data-card>, <tk-display-settings-card>, <tk-rating-scale-card>, <app-settings> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+:is(tk-club-admin-card, tk-competence-settings-card, tk-device-data-card, tk-display-settings-card, tk-rating-scale-card, app-settings) {
   display: block;
 }
 
-:is(tk-club-admin-card, tk-competence-settings-card, tk-rating-scale-card, app-settings) .page {
+:is(tk-club-admin-card, tk-competence-settings-card, tk-device-data-card, tk-display-settings-card, tk-rating-scale-card, app-settings) .page {
   display: grid;
   gap: var(--tk-space-4);
   max-width: 45rem;
 }
 
-:is(tk-club-admin-card, tk-competence-settings-card, tk-rating-scale-card, app-settings) h2:not(:where(tk-dialog > dialog > .panel > header, tk-info > .trigger) *),
-:is(tk-club-admin-card, tk-competence-settings-card, tk-rating-scale-card, app-settings) p:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
+:is(tk-club-admin-card, tk-competence-settings-card, tk-device-data-card, tk-display-settings-card, tk-rating-scale-card, app-settings) h2:not(:where(tk-dialog > dialog > .panel > header, tk-info > .trigger) *),
+:is(tk-club-admin-card, tk-competence-settings-card, tk-device-data-card, tk-display-settings-card, tk-rating-scale-card, app-settings) p:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   margin: 0;
 }
 
-:is(tk-club-admin-card, tk-competence-settings-card, tk-rating-scale-card, app-settings) h2:not(:where(tk-dialog > dialog > .panel > header, tk-info > .trigger) *) {
+:is(tk-club-admin-card, tk-competence-settings-card, tk-device-data-card, tk-display-settings-card, tk-rating-scale-card, app-settings) h2:not(:where(tk-dialog > dialog > .panel > header, tk-info > .trigger) *) {
   font-size: var(--tk-text-lg);
 }
 
-:is(tk-club-admin-card, tk-competence-settings-card, tk-rating-scale-card, app-settings) .muted:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
+:is(tk-club-admin-card, tk-competence-settings-card, tk-device-data-card, tk-display-settings-card, tk-rating-scale-card, app-settings) .muted:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
 
-:is(tk-club-admin-card, tk-competence-settings-card, tk-rating-scale-card, app-settings) .panel:not(:where(tk-dialog > dialog > .panel > header, tk-info > .trigger) *):not(:where(tk-dialog > dialog > .panel)) {
+:is(tk-club-admin-card, tk-competence-settings-card, tk-device-data-card, tk-display-settings-card, tk-rating-scale-card, app-settings) .panel:not(:where(tk-dialog > dialog > .panel > header, tk-info > .trigger) *):not(:where(tk-dialog > dialog > .panel)) {
   display: grid;
   gap: var(--tk-space-3);
   min-width: 0;
@@ -31,45 +31,45 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-:is(tk-club-admin-card, tk-competence-settings-card, tk-rating-scale-card, app-settings) .row:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
+:is(tk-club-admin-card, tk-competence-settings-card, tk-device-data-card, tk-display-settings-card, tk-rating-scale-card, app-settings) .row:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   display: flex;
   gap: var(--tk-space-3);
   align-items: center;
   justify-content: space-between;
 }
 
-:is(tk-club-admin-card, tk-competence-settings-card, tk-rating-scale-card, app-settings) .rule-row > div:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *):not(:where(tk-info .body, tk-dialog > dialog > .panel)) {
+:is(tk-club-admin-card, tk-competence-settings-card, tk-device-data-card, tk-display-settings-card, tk-rating-scale-card, app-settings) .rule-row > div:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *):not(:where(tk-info .body, tk-dialog > dialog > .panel)) {
   display: grid;
   gap: 0;
   min-width: 0;
 }
 
-:is(tk-club-admin-card, tk-competence-settings-card, tk-rating-scale-card, app-settings) .actions {
+:is(tk-club-admin-card, tk-competence-settings-card, tk-device-data-card, tk-display-settings-card, tk-rating-scale-card, app-settings) .actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--tk-space-3);
 }
 
-:is(tk-club-admin-card, tk-competence-settings-card, tk-rating-scale-card, app-settings) .field:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
+:is(tk-club-admin-card, tk-competence-settings-card, tk-device-data-card, tk-display-settings-card, tk-rating-scale-card, app-settings) .field:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   display: grid;
   gap: var(--tk-space-2);
   min-width: 0;
   max-width: 24rem;
 }
 
-:is(tk-club-admin-card, tk-competence-settings-card, tk-rating-scale-card, app-settings) .field select:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *),
-:is(tk-club-admin-card, tk-competence-settings-card, tk-rating-scale-card, app-settings) .field input:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
+:is(tk-club-admin-card, tk-competence-settings-card, tk-device-data-card, tk-display-settings-card, tk-rating-scale-card, app-settings) .field select:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *),
+:is(tk-club-admin-card, tk-competence-settings-card, tk-device-data-card, tk-display-settings-card, tk-rating-scale-card, app-settings) .field input:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   min-width: 0;
   max-width: 100%;
 }
 
 /* Knöpfe brechen bei schmalen Bildschirmen um, statt die Spalte auf ihre volle Textbreite zu zwingen (SCRUM-410). */
-:is(tk-club-admin-card, tk-competence-settings-card, tk-rating-scale-card, app-settings) .tk-button:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
+:is(tk-club-admin-card, tk-competence-settings-card, tk-device-data-card, tk-display-settings-card, tk-rating-scale-card, app-settings) .tk-button:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   flex-shrink: 1;
   max-width: 100%;
 }
 
-:is(tk-club-admin-card, tk-competence-settings-card, tk-rating-scale-card, app-settings) .log {
+:is(tk-club-admin-card, tk-competence-settings-card, tk-device-data-card, tk-display-settings-card, tk-rating-scale-card, app-settings) .log {
   display: grid;
   gap: var(--tk-space-2);
   margin: 0;
@@ -77,31 +77,31 @@
   list-style: none;
 }
 
-:is(tk-club-admin-card, tk-competence-settings-card, tk-rating-scale-card, app-settings) .log li:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
+:is(tk-club-admin-card, tk-competence-settings-card, tk-device-data-card, tk-display-settings-card, tk-rating-scale-card, app-settings) .log li:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   display: flex;
   gap: var(--tk-space-3);
   justify-content: space-between;
 }
 
-:is(tk-club-admin-card, tk-competence-settings-card, tk-rating-scale-card, app-settings) .confirm-actions {
+:is(tk-club-admin-card, tk-competence-settings-card, tk-device-data-card, tk-display-settings-card, tk-rating-scale-card, app-settings) .confirm-actions {
   display: flex;
   gap: var(--tk-space-3);
   justify-content: flex-end;
   margin-top: var(--tk-space-4);
 }
 
-:is(tk-club-admin-card, tk-competence-settings-card, tk-rating-scale-card, app-settings) .error:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
+:is(tk-club-admin-card, tk-competence-settings-card, tk-device-data-card, tk-display-settings-card, tk-rating-scale-card, app-settings) .error:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   color: var(--tk-red-dark);
   font-size: var(--tk-text-sm);
 }
 
 /* Vereinsadmin: Trainer-Einladungen (SCRUM-181). */
-:is(tk-club-admin-card, tk-competence-settings-card, tk-rating-scale-card, app-settings) h3:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
+:is(tk-club-admin-card, tk-competence-settings-card, tk-device-data-card, tk-display-settings-card, tk-rating-scale-card, app-settings) h3:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   margin: var(--tk-space-2) 0 0;
   font-size: var(--tk-text-md);
 }
 
-:is(tk-club-admin-card, tk-competence-settings-card, tk-rating-scale-card, app-settings) .invite-result:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
+:is(tk-club-admin-card, tk-competence-settings-card, tk-device-data-card, tk-display-settings-card, tk-rating-scale-card, app-settings) .invite-result:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   display: grid;
   gap: var(--tk-space-2);
   padding: var(--tk-space-3);
@@ -109,11 +109,11 @@
   border-radius: var(--tk-radius-md);
 }
 
-:is(tk-club-admin-card, tk-competence-settings-card, tk-rating-scale-card, app-settings) .invite-result .link code:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
+:is(tk-club-admin-card, tk-competence-settings-card, tk-device-data-card, tk-display-settings-card, tk-rating-scale-card, app-settings) .invite-result .link code:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   overflow-wrap: anywhere;
 }
 
-:is(tk-club-admin-card, tk-competence-settings-card, tk-rating-scale-card, app-settings) .invites:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
+:is(tk-club-admin-card, tk-competence-settings-card, tk-device-data-card, tk-display-settings-card, tk-rating-scale-card, app-settings) .invites:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   display: grid;
   gap: var(--tk-space-2);
   margin: 0;
@@ -121,7 +121,7 @@
   list-style: none;
 }
 
-:is(tk-club-admin-card, tk-competence-settings-card, tk-rating-scale-card, app-settings) .invites li:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
+:is(tk-club-admin-card, tk-competence-settings-card, tk-device-data-card, tk-display-settings-card, tk-rating-scale-card, app-settings) .invites li:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   display: flex;
   flex-wrap: wrap;
   gap: var(--tk-space-2);
@@ -131,14 +131,14 @@
 }
 
 /* Vereinslogo (SCRUM-182). */
-:is(tk-club-admin-card, tk-competence-settings-card, tk-rating-scale-card, app-settings) .club-logo:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
+:is(tk-club-admin-card, tk-competence-settings-card, tk-device-data-card, tk-display-settings-card, tk-rating-scale-card, app-settings) .club-logo:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   display: flex;
   flex-wrap: wrap;
   gap: var(--tk-space-3);
   align-items: center;
 }
 
-:is(tk-club-admin-card, tk-competence-settings-card, tk-rating-scale-card, app-settings) .club-logo-preview:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
+:is(tk-club-admin-card, tk-competence-settings-card, tk-device-data-card, tk-display-settings-card, tk-rating-scale-card, app-settings) .club-logo-preview:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   flex: none;
   width: 4rem;
   height: 4rem;
@@ -148,7 +148,7 @@
   border-radius: var(--tk-radius-md);
 }
 
-:is(tk-club-admin-card, tk-competence-settings-card, tk-rating-scale-card, app-settings) .club-logo-preview.empty:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
+:is(tk-club-admin-card, tk-competence-settings-card, tk-device-data-card, tk-display-settings-card, tk-rating-scale-card, app-settings) .club-logo-preview.empty:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   display: grid;
   place-items: center;
   color: var(--tk-muted);
@@ -156,12 +156,12 @@
   text-align: center;
 }
 
-:is(tk-club-admin-card, tk-competence-settings-card, tk-rating-scale-card, app-settings) .club-logo-actions:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
+:is(tk-club-admin-card, tk-competence-settings-card, tk-device-data-card, tk-display-settings-card, tk-rating-scale-card, app-settings) .club-logo-actions:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   display: flex;
   flex-wrap: wrap;
   gap: var(--tk-space-2);
 }
 
-:is(tk-club-admin-card, tk-competence-settings-card, tk-rating-scale-card, app-settings) .file-input:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
+:is(tk-club-admin-card, tk-competence-settings-card, tk-device-data-card, tk-display-settings-card, tk-rating-scale-card, app-settings) .file-input:not(:where(tk-info > .trigger, tk-dialog > dialog > .panel > header) *) {
   display: none;
 }

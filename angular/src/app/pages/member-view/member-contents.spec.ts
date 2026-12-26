@@ -35,6 +35,8 @@ const GONE: Readonly<Record<string, string>> = {
 const NEW: readonly string[] = [
   'Hallo Jonas!', 'Hallo!', 'Termine', 'Wissen', 'Rangliste', 'MVP der Woche', 'MVP des Monats', 'Nächster Termin', 'Kennzahlen',
   'Bewertete Termine', 'Zugang', 'Alle Stufen', 'freiwillig', 'href: /ansicht/ich#zugang',
+  // Weg zu den Geräte-Einstellungen (SCRUM-572).
+  'Einstellungen', 'href: /ansicht/ich/einstellungen',
 ];
 /** Steht in den Beispieldaten, geht aber weder Spieler noch Eltern etwas an. */
 const SECRET = ['GEHEIM', 'Fremder Fritz', 'Nur für Fritz', 'Bänderriss', 'Interne Planung'];
