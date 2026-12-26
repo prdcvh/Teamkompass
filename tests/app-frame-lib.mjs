@@ -3,7 +3,7 @@
 
 /** Übergeordnete Seite je Seite, wenn man sie direkt über einen Link öffnet; null = kein „Zurück“. */
 export const PARENTS = {
-  '/start': null, '/aufgaben': '/start', '/kader': null, '/events': null, '/profile': '/kader', '/teamanalyse': null, '/mehr': null, '/ansicht?as=player': null, '/ansicht?as=physio': null, '/ansicht?as=scout': null,
+  '/start': null, '/aufgaben': '/start', '/kader': null, '/events': null, '/profile': '/kader', '/teamanalyse': null, '/mehr': null, '/ansicht?as=player': null, '/ansicht/termine?as=player': null, '/ansicht/wissen?as=player': null, '/ansicht/rangliste?as=player': null, '/ansicht/ich?as=player': null, '/ansicht?as=physio': null, '/ansicht?as=scout': null,
   '/events/e1': '/events', '/events/e2': '/events', '/profile/p1': '/kader', '/verein': '/mehr', '/verein/U14': '/verein', '/verein?as=player': '/ansicht',
   '/planung': '/mehr', '/wissen': '/mehr', '/gegneranalyse': '/mehr', '/aufstellung': '/mehr', '/messplan': '/mehr', '/feldtests': '/mehr',
   '/suche': '/mehr', '/zugaenge': '/mehr', '/export': '/mehr', '/anpassung': '/mehr', '/einstellungen': '/mehr', '/willkommen?as=fresh': '/start',

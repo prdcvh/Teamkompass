@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard, registerGuard, memberViewGuard, teamChoiceGuard, trainerGuard } from './core/auth/auth.guard';
+import { authGuard, guestGuard, registerGuard, memberAnchorGuard, memberTabGuard, memberViewGuard, teamChoiceGuard, trainerGuard } from './core/auth/auth.guard';
 import { moduleGuard, modulesReadyGuard } from './core/modules/module.guard';
 import { Shell } from './shell/shell';
 
@@ -45,7 +45,20 @@ export const routes: Routes = [
     canActivate: [authGuard, modulesReadyGuard],
     children: [
       // Die eine Ansicht für Spieler, Eltern, Medizin und Scouts (Figma 01c/01d); der Trainer wird zur Übersicht geschickt.
-      { path: 'ansicht', canActivate: [memberViewGuard], loadComponent: () => import('./pages/member-view/member-view').then((m) => m.MemberView) },
+      // Die Unterseiten sind die Tabs von Spielern und Eltern (SCRUM-328). Sie haben keine eigene Komponente: `MemberView`
+      // bleibt beim Tab-Wechsel stehen, damit angefangene Eingaben und laufende Abos erhalten bleiben.
+      {
+        path: 'ansicht',
+        canActivate: [memberViewGuard],
+        loadComponent: () => import('./pages/member-view/member-view').then((m) => m.MemberView),
+        children: [
+          { path: '', pathMatch: 'full', canActivate: [memberAnchorGuard], children: [] },
+          { path: 'termine', canActivate: [memberTabGuard], children: [] },
+          { path: 'wissen', canActivate: [memberTabGuard], children: [] },
+          { path: 'rangliste', canActivate: [memberTabGuard], children: [] },
+          { path: 'ich', canActivate: [memberTabGuard], children: [] },
+        ],
+      },
       // Vereinsübersicht (SCRUM-183): für Vereinsadmins unabhängig von der Rolle im geöffneten Team; was sie sehen,
       // entscheiden die Regeln (nur Teams des eigenen Vereins, nur lesen, keine Gesundheitsdaten).
       { path: 'verein', loadComponent: () => import('./pages/club/club').then((m) => m.Club) },

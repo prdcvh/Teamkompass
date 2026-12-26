@@ -10,8 +10,9 @@ import { buildScoutProfiles } from '../../core/scout/scout-profile';
 import { LayoutService } from '../../core/shell/layout.service';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
 import { MemberView } from './member-view';
+import { ANY_ROUTE, openAllTabs } from './testing/member-tabs';
 
-/** Aufgeräumte Spieleransicht (SCRUM-403): Spielerkarte zuerst, dann Bereiche; Selteneres eingeklappt. */
+/** Aufgeräumte Spieleransicht (SCRUM-403), seit SCRUM-328 auf fünf Tabs verteilt; Medizin und Scout behalten ihre eine Seite. */
 async function render(role: Role) {
   const firebase = new FakeFirebase();
   firebase.players.players.set('p1', { name: 'Jonas Keller', positions: ['TW'], number: 1, birthdate: '2012-05-05', status: 'Fit', consentStatus: 'granted' });
@@ -27,7 +28,7 @@ async function render(role: Role) {
     for (const [id, doc] of buildScoutProfiles(players, events, ratings)) firebase.scout.profiles.set(id, JSON.parse(JSON.stringify(doc)) as Record<string, unknown>);
   }
   TestBed.configureTestingModule({
-    providers: [provideRouter([]), ...provideFakeFirebase(firebase), { provide: LayoutService, useValue: { isMobile: signal(true) } }],
+    providers: [provideRouter(ANY_ROUTE), ...provideFakeFirebase(firebase), { provide: LayoutService, useValue: { isMobile: signal(true) } }],
   });
   const session = TestBed.inject(SessionService);
   session.role.set(role);
@@ -41,7 +42,7 @@ async function render(role: Role) {
       fixture.detectChanges();
       check();
     });
-  await settled(() => expect(root.querySelector('.header')).not.toBeNull());
+  await settled(() => expect(root.querySelector('tk-rsvp-panel, .header')).not.toBeNull());
   return { root, settled };
 }
 
@@ -53,62 +54,61 @@ const textOf = (element: Element | null | undefined) => element?.textContent?.re
 const before = (a: Element | null, b: Element | null) => !!a && !!b && (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 
 describe('Spieleransicht aufgeräumt (SCRUM-403)', () => {
-  it.each(['player', 'parent'] as const)('%s: Spielerkarte zuerst, dann Diese Woche, Entwicklung, Mitmachen, Rückblick', async (role) => {
+  it.each(['player', 'parent'] as const)('%s: jeder Inhalt steht in seinem Tab und nur dort (SCRUM-328)', async (role) => {
     const { root, settled } = await render(role);
+    await openAllTabs();
     await settled(() => expect(textOf(root)).toContain('Orientierung'));
-    expect(groupIds(root)).toEqual(['woche', 'entwicklung', 'mitmachen', 'rueckblick']);
-    // Die Spielerkarte steht vor allen Bereichen.
-    expect(before(root.querySelector('.header'), group(root, 'woche'))).toBe(true);
-    expect(textOf(group(root, 'woche')?.querySelector('.group-title'))).toBe('Diese Woche');
-    expect(textOf(group(root, 'entwicklung')?.querySelector('.group-title'))).toBe(role === 'parent' ? 'Entwicklung' : 'Meine Entwicklung');
-
-    // Serien: nur als Flamme in der Kopfzeile, vor „Abmelden“, keine Karte mehr (SCRUM-556).
-    expect(root.querySelectorAll('tk-streak-panel')).toHaveLength(1);
-    expect(before(root.querySelector('.head-tools > tk-streak-panel .flame'), root.querySelector('.head-tools > .sign-out'))).toBe(true);
-    // Diese Woche: Zu-/Absage, Selbstauskunft.
-    const week = group(root, 'woche')!;
-    for (const selector of ['tk-rsvp-panel', 'tk-self-report-panel']) expect(week.querySelector(selector)).not.toBeNull();
-    // Entwicklung: Kennzahlen vor Notenverlauf/Kompetenzprofil, dazu Verfügbarkeit und Förderpläne.
-    const development = group(root, 'entwicklung')!;
-    expect(before(development.querySelector('.cards'), development.querySelector('.columns'))).toBe(true);
-    expect(textOf(development)).toContain('Verfügbarkeit');
-    expect(textOf(development)).toContain('Förderpläne');
-    expect(textOf(development)).toContain('Orientierung');
-    expect(textOf(development)).not.toContain('Abwesenheiten und Verletzungen');
-    // Mitmachen: Lernpfad, Rätsel, Rangliste.
-    const join = group(root, 'mitmachen')!;
-    for (const selector of ['tk-learning-panel', 'tk-puzzle-panel', 'tk-member-ranking']) expect(join.querySelector(selector)).not.toBeNull();
-    expect(week.querySelector('tk-member-ranking')).toBeNull();
-
-    // Rückblick: vergangene Termine (SCRUM-402), eigene Angaben und Abwesenheiten/Messwerte – alles eingeklappt.
-    const past = group(root, 'rueckblick')!;
-    expect(past.querySelector('[data-testid="history-toggle"]')?.getAttribute('aria-expanded')).toBe('false');
-    const reports = past.querySelector<HTMLDetailsElement>('details[data-testid="fold-self-reports"]')!;
-    const health = past.querySelector<HTMLDetailsElement>('details[data-testid="fold-health"]')!;
-    expect(reports.open).toBe(false);
-    expect(health.open).toBe(false);
-    expect(reports.querySelector('tk-self-report-history')).not.toBeNull();
-    expect(textOf(health.querySelector('summary'))).toBe('Abwesenheiten und Messwerte');
-    // Nichts geht verloren: Abwesenheit und Messwerte stehen im eingeklappten Teil (nur einmal auf der Seite).
+    const tab = (name: string) => root.querySelector<HTMLElement>(`[data-tab="${name}"]`)!;
+    const only = (name: string, selector: string, count = 1) => {
+      expect(root.querySelectorAll(selector), selector).toHaveLength(count);
+      expect(tab(name).querySelectorAll(selector), `${name}: ${selector}`).toHaveLength(count);
+    };
+    // Heute: der nächste Termin und die Selbstauskunft. Die ganze Terminliste steht unter „Termine“.
+    expect(tab('heute').querySelectorAll('tk-rsvp-panel')).toHaveLength(1);
+    expect(textOf(tab('heute').querySelector('tk-rsvp-panel h2'))).toBe('Nächster Termin');
+    only('heute', 'tk-self-report-panel');
+    expect(tab('termine').querySelectorAll('tk-rsvp-panel')).toHaveLength(1);
+    expect(textOf(tab('termine').querySelector('tk-rsvp-panel h2'))).toBe('Nächste Termine');
+    only('termine', '[data-testid="history-toggle"]');
+    only('termine', 'tk-extra-sessions-card');
+    only('wissen', 'tk-learning-panel');
+    only('wissen', 'tk-puzzle-panel');
+    expect(root.querySelectorAll('tk-member-ranking')).toHaveLength(1);
+    expect(tab('rangliste').tagName).toBe('TK-MEMBER-RANKING');
+    // Ich: Karte und Kennzahlen offen, alles Weitere eine Zeile zum Aufklappen.
+    const me = tab('ich');
+    only('ich', '.header');
+    expect(before(me.querySelector('.header'), me.querySelector('[data-testid="figures"]'))).toBe(true);
+    const folds = [...me.querySelectorAll<HTMLElement>('tk-disclosure')].map((fold) => [textOf(fold.querySelector('.toggle .head')), fold.querySelector('.toggle')?.getAttribute('aria-expanded')]);
+    expect(folds).toEqual([
+      ['Verfügbarkeit', 'false'],
+      ['Förderpläne 1', 'false'],
+      ...(role === 'player' ? [['So sehe ich mich', 'false']] : []),
+      [role === 'player' ? 'Deine Angaben nach den Terminen' : 'Angaben nach den Terminen', 'false'],
+      ['Abwesenheiten und Messwerte', 'false'],
+    ]);
+    // Nichts geht verloren: Abwesenheit und Messwerte stehen im eingeklappten Teil, getrennt von den Förderplänen.
+    const health = me.querySelector('[data-testid="fold-health"]')!;
     await settled(() => expect(textOf(health)).toContain('Schule'));
     expect(textOf(health)).toContain('Messwerte');
     expect(textOf(health)).not.toContain('Förderpläne');
     expect(root.querySelectorAll('#absences-title')).toHaveLength(1);
     expect(root.querySelectorAll('#plans-title')).toHaveLength(1);
+    // Zugang und Abmelden gehören zu „Ich“, die Serien bleiben als Flamme in der Kopfzeile (SCRUM-556).
+    expect(textOf(root.querySelector('tk-member-access a[href="/abmelden"]'))).toBe('Abmelden');
+    expect(root.querySelectorAll('a[href="/abmelden"]')).toHaveLength(1);
+    expect(root.querySelectorAll('tk-streak-panel')).toHaveLength(1);
+    expect(root.querySelector('.head-tools > tk-streak-panel .flame')).not.toBeNull();
+    // Keine Kennung doppelt, obwohl zwei Terminlisten da sind: sonst zeigt ein Vorlesegerät den falschen Titel an.
+    const ids = [...root.querySelectorAll('[id]')].map((element) => element.id);
+    expect(ids.filter((id, index) => ids.indexOf(id) !== index)).toEqual([]);
   });
 
-  it('Sprungleiste: ein Knopf je Bereich, springt zum Bereich, ohne die Seite zu verlassen', async () => {
+  it('die frühere Sprungleiste und ihre Bereiche gibt es nicht mehr', async () => {
     const { root } = await render('player');
-    const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-testid="jump-nav"] button')];
-    expect(buttons.map((button) => textOf(button))).toEqual(['Diese Woche', 'Entwicklung', 'Mitmachen', 'Rückblick']);
-    // Keine #-Links (die würden wegen der Basis-URL die Ansicht verlassen).
-    expect(root.querySelector('[data-testid="jump-nav"] a')).toBeNull();
-    const target = group(root, 'mitmachen')!;
-    const scroll = vi.fn();
-    target.scrollIntoView = scroll;
-    buttons[2].click();
-    expect(scroll).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
-    expect(document.activeElement).toBe(target.querySelector('.group-title'));
+    await openAllTabs();
+    expect(root.querySelector('[data-testid="jump-nav"]')).toBeNull();
+    expect(groupIds(root)).toEqual([]);
   });
 
   it('Medizin: keine Bereiche und nichts eingeklappt – Abwesenheiten direkt sichtbar', async () => {
@@ -116,7 +116,7 @@ describe('Spieleransicht aufgeräumt (SCRUM-403)', () => {
     await settled(() => expect(textOf(root)).toContain('Schule'));
     expect(groupIds(root)).toEqual([]);
     expect(root.querySelector('[data-testid="jump-nav"]')).toBeNull();
-    expect(root.querySelector('details[data-testid^="fold-"]')).toBeNull();
+    expect(root.querySelector('[data-testid^="fold-"]')).toBeNull();
     expect(root.querySelector('tk-self-report-history')).not.toBeNull();
     expect(root.querySelector('tk-streak-panel')).toBeNull();
     expect(textOf(root)).not.toContain('Förderpläne');

@@ -6,6 +6,7 @@ import { SessionService } from '../../core/auth/session.service';
 import { LayoutService } from '../../core/shell/layout.service';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
 import { MemberView } from './member-view';
+import { ANY_ROUTE, openTab } from './testing/member-tabs';
 import { visibleText } from '../../core/testing/visible-text';
 
 const text = (element: Element | null | undefined) => element?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
@@ -18,7 +19,7 @@ describe('Spieleransicht: „So sehe ich mich“', () => {
     firebase.selfAssessments.docs.set('p1', new Map([['learning', { playerId: 'p1', framework: 'selbst-1', answer: 'often', byUid: 'u1', updatedAt: new Date('2026-12-01T12:00:00') }]]));
     setup?.(firebase);
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), ...provideFakeFirebase(firebase), { provide: LayoutService, useValue: { isMobile: signal(false) } }],
+      providers: [provideRouter(ANY_ROUTE), ...provideFakeFirebase(firebase), { provide: LayoutService, useValue: { isMobile: signal(false) } }],
     });
     const session = TestBed.inject(SessionService);
     session.role.set(role);
@@ -31,6 +32,7 @@ describe('Spieleransicht: „So sehe ich mich“', () => {
         fixture.detectChanges();
         check();
       });
+    await openTab('/ansicht/ich');
     await until(() => expect(root.querySelector('.header')).not.toBeNull());
     await fixture.whenStable();
     fixture.detectChanges();

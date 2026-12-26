@@ -299,6 +299,12 @@ CSS-Dateien, `tests/responsive.test.mjs` misst die fertigen Seiten.
 - **Menüs (SCRUM-318):** Namen, Gruppen und Reihenfolge stehen einmal in `core/shell/navigation.ts`; `AppMenu`
   (`core/shell/app-menu.service.ts`) blendet Module und „Verein“ aus und weiß, welcher Eintrag offen ist. Tab-Leiste, Seite
   „Mehr“ (`/mehr`), Seitenleiste und Suche lesen nur daraus. Hauptbereiche setzen am Seitenkopf `search` (Lupe am Handy).
+- **Spieler und Eltern (SCRUM-328):** dieselbe Leiste mit `MEMBER_TABS` (Heute, Termine, Wissen, Rangliste, Ich), Adressen
+  `/ansicht` und `/ansicht/<tab>`. Alle Tabs gehören zu einer Komponente (`pages/member-view`): Ein Tab entsteht beim ersten
+  Öffnen und wird danach nur ausgeblendet, damit Eingaben stehen bleiben. Jeder Inhalt steht in genau einem Tab (Ausnahme:
+  der nächste Termin auch unter „Heute“), kein Tab ist länger als 2,5 Bildschirme (`tests/member-tab-checks.mjs`). Was wer
+  sieht, hält `member-contents.spec.ts` gegen `testing/contents-before.json` fest: Neues dort bewusst eintragen. Medizin
+  und Scouts haben weiter eine Seite ohne Leiste.
 - **Flächen:** Hintergrund, Karte (`--tk-shadow-card`), schwebend (`--tk-shadow-float`). Keine Karte in einer Karte:
   Abschnitte mit Trennlinie `--tk-line`. Ränder von Feldern und Knöpfen: `--tk-line-strong` (3:1).
 - **Farben:** Neue Text-/Flächenpaare in `pages/styleguide/contrast.ts` eintragen; der Test rechnet hell und dunkel nach.

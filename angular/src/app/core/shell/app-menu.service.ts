@@ -6,11 +6,15 @@ import { SessionService } from '../auth/session.service';
 import { RegistrationApi } from '../firebase/registration.api';
 import { groupsWithoutHidden, withoutHidden } from '../modules/app-modules';
 import { AppModulesService } from '../modules/app-modules.service';
-import { APP_ITEMS, CLUB_PATH, MORE_GROUPS, type NavItem, TAB_ITEMS, activePath, activeTab } from './navigation';
+import { APP_ITEMS, CLUB_PATH, MEMBER_TABS, MORE_GROUPS, MORE_PATH, type NavItem, TAB_ITEMS, activePath, activeTab } from './navigation';
+import { isMember } from '../auth/role';
+
+const MORE: NavItem = { path: MORE_PATH, label: 'Mehr', icon: 'more' };
 
 /**
- * Was der angemeldete Trainer gerade im Menü sieht (SCRUM-318), einmal für Tab-Leiste, „Mehr“, Seitenleiste und Suche:
- * ohne ausgeblendete Module (SCRUM-479), „Verein“ nur für Vereinsadmins. Reine Anzeige – Rechte prüfen Guards und Regeln.
+ * Was die angemeldete Person gerade im Menü sieht (SCRUM-318), einmal für Tab-Leiste, „Mehr“, Seitenleiste und Suche:
+ * Trainer ohne ausgeblendete Module (SCRUM-479), „Verein“ nur für Vereinsadmins; Spieler und Eltern nur ihre fünf Bereiche
+ * (SCRUM-328). Reine Anzeige – Rechte prüfen Guards und Regeln.
  */
 @Injectable({ providedIn: 'root' })
 export class AppMenu {
@@ -30,13 +34,18 @@ export class AppMenu {
   readonly path = computed(() => this.url().split(/[?#]/)[0]);
   /** Menüeintrag und Tab, zu denen sie gehört. */
   readonly active = computed(() => activePath(this.url()));
-  readonly activeTab = computed(() => activeTab(this.url()));
+  readonly activeTab = computed(() => (this.member() ? this.path() : activeTab(this.url())));
 
+  /** Spieler oder Eltern: das Menü mit fünf Bereichen statt des Trainer-Menüs. */
+  readonly member = computed(() => isMember(this.session.role()));
   private readonly trainerUid = computed(() => (this.session.role() === 'trainer' ? this.session.uid() : null));
   /** Konto, für das feststeht, dass es Vereinsadmin ist. */
   private readonly clubAdmin = signal<string | null>(null);
 
-  readonly tabs = computed(() => withoutHidden(TAB_ITEMS, this.hidden()));
+  /** Hauptbereiche; bei Spielern und Eltern gibt es darüber hinaus nichts, also auch kein „Mehr“. */
+  readonly tabs = computed<readonly NavItem[]>(() => (this.member() ? MEMBER_TABS : withoutHidden(TAB_ITEMS, this.hidden())));
+  /** Einträge der Leiste unten am Handy. */
+  readonly bar = computed<readonly NavItem[]>(() => (this.member() ? MEMBER_TABS : [...this.tabs(), MORE]));
   readonly groups = computed(() => {
     const uid = this.trainerUid();
     const isAdmin = uid !== null && this.clubAdmin() === uid;

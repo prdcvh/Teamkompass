@@ -30,6 +30,32 @@ export const TAB_ITEMS: readonly NavItem[] = [
   { path: '/teamanalyse', label: 'Analyse', icon: 'chart', title: 'Teamanalyse' },
 ];
 
+/**
+ * Die fünf Bereiche von Spielern und Eltern (SCRUM-328): Leiste unten am Handy, Seitenleiste am Computer. Alle liegen auf
+ * derselben Seite (`pages/member-view`); `/ansicht` selbst ist „Heute“.
+ */
+export const MEMBER_TABS = [
+  { path: '/ansicht', label: 'Heute', icon: 'grid' },
+  { path: '/ansicht/termine', label: 'Termine', icon: 'calendar' },
+  { path: '/ansicht/wissen', label: 'Wissen', icon: 'book' },
+  { path: '/ansicht/rangliste', label: 'Rangliste', icon: 'trophy' },
+  { path: '/ansicht/ich', label: 'Ich', icon: 'user' },
+] as const satisfies readonly NavItem[];
+export type MemberTabPath = (typeof MEMBER_TABS)[number]['path'];
+
+/** Sprungmarken der früheren langen Seite → Bereich, in dem ihr Inhalt jetzt steht. */
+export const MEMBER_ANCHORS: Readonly<Record<string, MemberTabPath>> = {
+  'bereich-entwicklung': '/ansicht/ich',
+  'bereich-mitmachen': '/ansicht/wissen',
+  'bereich-rueckblick': '/ansicht/termine',
+};
+
+/** Offener Bereich; alles andere unter `/ansicht` ist „Heute“. */
+export function memberTab(url: string): MemberTabPath {
+  const path = pathOf(url);
+  return MEMBER_TABS.find((item) => item.path === path)?.path ?? '/ansicht';
+}
+
 /** Alles Weitere, am Handy auf der Seite „Mehr“, am Computer in der Seitenleiste. */
 export const MORE_GROUPS: readonly NavGroup[] = [
   {
@@ -95,8 +121,8 @@ export const isBarrier = (path: string): boolean => /^\/(anmelden|registrieren|t
 /** Gleiche Seite mit anderem Inhalt (Spieler, Event, Team) zählt als eine Seite. */
 export const pageOf = (url: string): string => pathOf(url).replace(/^\/(events|profile|verein)\/[^/]+$/, '/$1/:id');
 
-/** Hauptbereich am Handy: ein Tab, auch „Mehr“. */
-export const isTabPath = (path: string): boolean => path === MORE_PATH || TAB_ITEMS.some((item) => item.path === path);
+/** Hauptbereich am Handy: ein Tab, auch „Mehr“ und die Tabs von Spielern und Eltern. */
+export const isTabPath = (path: string): boolean => path === MORE_PATH || [...TAB_ITEMS, ...MEMBER_TABS].some((item) => item.path === path);
 
 /** Seite mit eigenem Menüeintrag. */
 export const isMenuPath = (path: string): boolean => NAV_ITEMS.some((item) => item.path === path);
@@ -108,7 +134,7 @@ export function pageLabel(path: string): string {
   if (path.startsWith('/events/')) return 'Termin';
   if (path.startsWith('/profile/')) return 'Profil';
   if (path.startsWith('/verein/')) return 'Team';
-  return SHORT_LABELS[path] ?? NAV_ITEMS.find((item) => item.path === path)?.label ?? 'Zurück';
+  return SHORT_LABELS[path] ?? [...NAV_ITEMS, ...MEMBER_TABS].find((item) => item.path === path)?.label ?? 'Zurück';
 }
 
 /** Seiten ohne eigenen Menüeintrag, die zu einem anderen gehören. */

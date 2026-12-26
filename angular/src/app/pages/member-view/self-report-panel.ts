@@ -33,6 +33,7 @@ import {
 import { addDays } from '../../core/shared/dates';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
+import { Disclosure } from '../../ui/disclosure/disclosure';
 import { InfoButton } from '../../ui/info-button/info-button';
 import { Scale } from '../../ui/scale/scale';
 import { MemberLoadCard } from './member-load-card';
@@ -44,7 +45,7 @@ import { MemberLoadCard } from './member-load-card';
  */
 @Component({
   selector: 'tk-self-report-panel',
-  imports: [Button, Card, InfoButton, MemberLoadCard, Scale],
+  imports: [Button, Card, Disclosure, InfoButton, MemberLoadCard, Scale],
   templateUrl: './self-report-panel.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -99,6 +100,9 @@ export class SelfReportPanel {
 
   /** Jüngster Termin, zu dem die eigene Angabe noch fehlt (Ziel von „Jetzt angeben“ in der Belastungskarte). */
   protected readonly unanswered = computed(() => this.open().find((item) => !this.reports.reports().has(item.event.id))?.event ?? null);
+
+  /** Termine, bei denen die freiwilligen Fragen aufgeklappt sind. */
+  protected readonly wellnessOpen = signal<ReadonlySet<string>>(new Set());
 
   constructor() {
     const timer = setInterval(() => this.now.set(new Date()), 60_000);
@@ -166,6 +170,15 @@ export class SelfReportPanel {
   protected chooseComplaint(event: TeamEvent, domEvent: Event): void {
     const value = (domEvent.target as HTMLSelectElement).value;
     this.chosenComplaint.update((map) => new Map(map).set(event.id, value));
+  }
+
+  protected openWellness(event: TeamEvent, open: boolean): void {
+    this.wellnessOpen.update((set) => new Set([...set].filter((id) => id !== event.id).concat(open ? event.id : [])));
+  }
+
+  /** Anstrengung gewählt: Die freiwilligen Fragen klappen auf, damit sie niemand übersieht. */
+  protected answered(domEvent: Event, event: TeamEvent): void {
+    if ((domEvent.target as HTMLInputElement).name === 'exertion') this.openWellness(event, true);
   }
 
   protected submit(domEvent: Event, event: TeamEvent): void {

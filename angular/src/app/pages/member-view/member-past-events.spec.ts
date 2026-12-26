@@ -6,6 +6,7 @@ import { SessionService } from '../../core/auth/session.service';
 import { LayoutService } from '../../core/shell/layout.service';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
 import { MemberView } from './member-view';
+import { ANY_ROUTE, openTab } from './testing/member-tabs';
 
 /** Vergangene Termine in der Spieleransicht: eingeklappt, 5 neueste, „Ältere anzeigen“ (SCRUM-402). */
 const TOGGLE = '[data-testid="history-toggle"]';
@@ -20,7 +21,7 @@ async function render(role: Role) {
   }
   firebase.players.readablePlayerDocs = new Set(['p1']);
   TestBed.configureTestingModule({
-    providers: [provideRouter([]), ...provideFakeFirebase(firebase), { provide: LayoutService, useValue: { isMobile: signal(false) } }],
+    providers: [provideRouter(ANY_ROUTE), ...provideFakeFirebase(firebase), { provide: LayoutService, useValue: { isMobile: signal(false) } }],
   });
   const session = TestBed.inject(SessionService);
   session.role.set(role);
@@ -36,6 +37,7 @@ async function render(role: Role) {
   const click = (selector: string) => (root.querySelector(selector) as HTMLButtonElement).click();
   const titles = () => [...root.querySelectorAll('ul.history li strong')].map((e) => e.textContent?.trim());
   await fixture.whenStable();
+  await openTab('/ansicht/termine');
   await settled(() => expect(root.querySelector(TOGGLE)).not.toBeNull());
   return { root, settled, click, titles };
 }
@@ -66,9 +68,10 @@ describe('Spieleransicht: vergangene Termine (SCRUM-402)', () => {
     await settled(() => expect(titles()).toHaveLength(5));
   });
 
-  it('Übersicht und Verfügbarkeit bleiben ohne Aufklappen sichtbar', async () => {
-    const { root } = await render('player');
-    expect(root.textContent).toContain('Übersicht');
-    expect(root.textContent).toContain('Verfügbarkeit');
+  it('Übersicht und Verfügbarkeit bleiben ohne Aufklappen erreichbar: unter „Ich“ (SCRUM-328)', async () => {
+    const { root, settled } = await render('player');
+    await openTab('/ansicht/ich');
+    await settled(() => expect(root.querySelector('[data-testid="figures"]')?.textContent).toContain('Teilnahmen'));
+    expect(root.querySelector('[data-testid="fold-attendance"]')?.textContent).toContain('Verfügbarkeit');
   });
 });

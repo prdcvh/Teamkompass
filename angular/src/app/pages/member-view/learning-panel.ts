@@ -7,6 +7,7 @@ import type { Player } from '../../core/player/player';
 import { CurrentTeam } from '../../core/team/current-team.service';
 import { Card } from '../../ui/card/card';
 import { Chip } from '../../ui/chip/chip';
+import { Disclosure } from '../../ui/disclosure/disclosure';
 import { InfoButton } from '../../ui/info-button/info-button';
 
 /**
@@ -17,7 +18,7 @@ import { InfoButton } from '../../ui/info-button/info-button';
  */
 @Component({
   selector: 'tk-learning-panel',
-  imports: [Card, Chip, InfoButton],
+  imports: [Card, Chip, Disclosure, InfoButton],
   templateUrl: './learning-panel.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -45,6 +46,9 @@ export class LearningPanel {
       .map((path) => pathView(path, progress))
       .filter((view) => view.done > 0 || pathFitsPlayer(view.path, player, this.team.label()));
   });
+
+  /** Steht hier etwas? Sonst sagt „Wissen“, dass es noch leer ist (SCRUM-328). */
+  readonly filled = computed(() => this.views().length > 0);
 
   constructor() {
     effect(() => {

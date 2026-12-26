@@ -13,6 +13,7 @@
 @import '../app/ui/hero/hero.css';
 @import '../app/ui/icon/icon.css';
 @import '../app/ui/install-hint/install-hint.css';
+@import '../app/ui/install-hint/install-steps.css';
 @import '../app/ui/list-group/list-group.css';
 @import '../app/ui/list-row/list-row.css';
 @import '../app/ui/menu/menu.css';

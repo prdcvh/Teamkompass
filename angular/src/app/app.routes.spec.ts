@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { type ActivatedRouteSnapshot, provideRouter, Router, RouterOutlet, type Route, type Routes } from '@angular/router';
@@ -124,6 +125,51 @@ describe('App-Routen (SCRUM-224)', () => {
       state.role = role;
       expect((await open('/wissen')).router.url).toBe('/ansicht');
     }
+  });
+
+  describe('Tabs unter „/ansicht“ (SCRUM-328)', () => {
+    const TABS = ['/ansicht', '/ansicht/termine', '/ansicht/wissen', '/ansicht/rangliste', '/ansicht/ich'];
+    const landing = async (role: Role | null, url: string, status = 'ready') => {
+      TestBed.resetTestingModule();
+      Object.assign(state, { role, status });
+      return (await open(url)).router.url;
+    };
+
+    it.each(['player', 'parent'] as const)('%s: jede Adresse bleibt, auch direkt aufgerufen (Neuladen, Lesezeichen)', async (role) => {
+      for (const url of TABS) expect(await landing(role, url)).toBe(url);
+    });
+
+    it.each(['physio', 'scout'] as const)('%s: weiter nur die eine Ansicht', async (role) => {
+      for (const url of TABS) expect(await landing(role, url)).toBe('/ansicht');
+    });
+
+    it('Trainer gehen zu ihrer Startseite, Vereinsadmins zur Vereinsübersicht, ohne Anmeldung zur Anmeldung', async () => {
+      for (const url of TABS) {
+        expect(await landing('trainer', url)).toBe('/start');
+        expect(await landing(null, url, 'clubAdmin')).toBe('/verein');
+        expect(await landing(null, url, 'signedOut')).toBe('/anmelden');
+      }
+    });
+
+    it('alte Sprungmarken führen in den passenden Tab, bei Medizin und Scout bleibt alles, wie es war', async () => {
+      expect(await landing('player', '/ansicht#bereich-woche')).toBe('/ansicht#bereich-woche');
+      expect(await landing('player', '/ansicht#bereich-entwicklung')).toBe('/ansicht/ich');
+      expect(await landing('parent', '/ansicht?as=x#bereich-mitmachen')).toBe('/ansicht/wissen?as=x');
+      expect(await landing('player', '/ansicht#bereich-rueckblick')).toBe('/ansicht/termine');
+      expect(await landing('scout', '/ansicht#bereich-entwicklung')).toBe('/ansicht#bereich-entwicklung');
+    });
+
+    it('die Ansicht bleibt beim Tab-Wechsel stehen; Zurück führt in den Tab davor', async () => {
+      state.role = 'player';
+      const { harness, router } = await open('/ansicht');
+      router.setUpLocationChangeListener(); // macht sonst der Start der App
+      const page = harness.fixture.nativeElement.querySelector('tk-stub-page') as HTMLElement;
+      await router.navigateByUrl('/ansicht/wissen');
+      await router.navigateByUrl('/ansicht/ich');
+      expect(harness.fixture.nativeElement.querySelector('tk-stub-page')).toBe(page);
+      TestBed.inject(Location).back();
+      await vi.waitFor(() => expect(router.url).toBe('/ansicht/wissen'));
+    });
   });
 
   it('„/events/:id“ (Bewertung) bleibt in der Shell', async () => {

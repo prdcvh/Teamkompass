@@ -1,0 +1,34 @@
+/* Globale Styles von <tk-install-steps> (SCRUM-328): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-install-steps {
+  display: block;
+}
+
+tk-install-steps .steps {
+  display: grid;
+  gap: var(--tk-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+tk-install-steps .steps li {
+  display: flex;
+  align-items: center;
+  gap: var(--tk-space-3);
+}
+
+tk-install-steps .symbol {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  color: var(--tk-red);
+  background: var(--tk-soft-red);
+  border-radius: 50%;
+}
+
+tk-install-steps .symbol tk-icon {
+  width: 1.375rem;
+  height: 1.375rem;
+}

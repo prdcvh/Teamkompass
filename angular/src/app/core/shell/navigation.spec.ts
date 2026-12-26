@@ -1,6 +1,6 @@
 import type { Route } from '@angular/router';
 import { routes } from '../../app.routes';
-import { APP_ITEMS, MORE_GROUPS, NAV_ITEMS, TAB_ITEMS, activePath, activeTab } from './navigation';
+import { APP_ITEMS, MEMBER_ANCHORS, MEMBER_TABS, MORE_GROUPS, NAV_ITEMS, TAB_ITEMS, activePath, activeTab, memberTab } from './navigation';
 
 /** Alle Seiten im App-Rahmen aus den echten Routen, `:id` durch `x` ersetzt. */
 function shellPages(): string[] {
@@ -9,7 +9,8 @@ function shellPages(): string[] {
     for (const route of list) {
       if (route.redirectTo !== undefined) continue;
       const path = route.path ? `${prefix}/${route.path}` : prefix;
-      if (route.children) walk(route.children, path);
+      // Leere Kinderliste: Tab unter `/ansicht`, der keine eigene Komponente hat (SCRUM-328).
+      if (route.children?.length) walk(route.children, path);
       else paths.push(path.replace(/:\w+/, 'x'));
     }
   };
@@ -39,7 +40,22 @@ describe('Navigation (SCRUM-318)', () => {
     expect(new Set(paths).size).toBe(paths.length);
     expect(paths.filter((path) => !pages.includes(path))).toEqual([]);
     // Ohne Eintrag: „Mehr“ selbst, die Suche (Lupe und Suchfeld) und die Ansicht der anderen Rollen.
-    expect(pages.filter((page) => !paths.includes(activePath(page))).sort()).toEqual(['/ansicht', '/mehr', '/suche']);
+    const members = MEMBER_TABS.map((item) => item.path);
+    expect(pages.filter((page) => !paths.includes(activePath(page))).sort()).toEqual([...members, '/mehr', '/suche'].sort());
+  });
+
+  it('Spieler und Eltern: fünf Tabs in fester Reihenfolge, jede Adresse führt in ihren Tab (SCRUM-328)', () => {
+    expect(MEMBER_TABS.map((item) => [item.label, item.path])).toEqual([
+      ['Heute', '/ansicht'],
+      ['Termine', '/ansicht/termine'],
+      ['Wissen', '/ansicht/wissen'],
+      ['Rangliste', '/ansicht/rangliste'],
+      ['Ich', '/ansicht/ich'],
+    ]);
+    for (const { path } of MEMBER_TABS) expect(memberTab(`${path}?as=x#zugang`)).toBe(path);
+    expect(memberTab('/ansicht/gibt-es-nicht')).toBe('/ansicht');
+    // Sprungmarken der früheren langen Seite zeigen nur auf Bereiche, die es gibt.
+    for (const target of Object.values(MEMBER_ANCHORS)) expect(MEMBER_TABS.map((item) => item.path)).toContain(target);
   });
 
   it.each([

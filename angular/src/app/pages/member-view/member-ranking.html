@@ -1,6 +1,6 @@
 <section class="ranking" aria-labelledby="member-ranking-title">
   <div class="title-row">
-    <h2 id="member-ranking-title">Rangliste</h2>
+    <h2 id="member-ranking-title">{{ span() === 'week' ? 'MVP der Woche' : 'MVP des Monats' }}</h2>
     <tk-info topic="Wofür gibt es Punkte?">
       <p>Die Punkte trägt der Trainer ein. Trainings zählen immer, Spiele nur, wenn der Trainer dort Punkte vergibt.</p>
       <p>Die Woche geht von Montag bis Sonntag. Gezeigt werden die ersten fünf Plätze; bei gleichen Punkten teilt man sich den Platz.</p>

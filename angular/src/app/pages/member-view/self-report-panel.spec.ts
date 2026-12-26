@@ -82,6 +82,18 @@ describe('SelfReportPanel: Anstrengung und Befinden nach dem Termin', () => {
     expect(text(root.querySelector('tk-member-load-card tk-load-details .risk-compare'))).toContain('990');
   });
 
+  it('freiwillige Fragen sind zugeklappt und gehen mit der Anstrengung von selbst auf (SCRUM-328)', async () => {
+    const { fixture, root } = await render('player');
+    const toggle = () => root.querySelector('.sr-wellness tk-disclosure .toggle')?.getAttribute('aria-expanded');
+    expect(text(root.querySelector('.sr-wellness tk-disclosure .toggle'))).toContain('freiwillig');
+    expect(toggle()).toBe('false');
+    tap(root, 'exertion', '7');
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(toggle()).toBe('true');
+    });
+  });
+
   it('Befinden übersprungen: nur die Anstrengung wird gespeichert', async () => {
     const { root, firebase } = await render('player');
     tap(root, 'exertion', '2');

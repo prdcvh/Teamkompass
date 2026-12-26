@@ -7,22 +7,27 @@
       }
       {{ club() }}
     </p>
-    <p class="intro">{{ intro() }}</p>
-    <!-- Konto in mehreren Teams (z. B. Trainer hier, Eltern dort): zurück wechseln ohne Abmelden (SCRUM-182). Steht beim
-         Team und nicht in der Leiste, weil dort am Handy neben „Abmelden“ kein Platz ist. -->
+    @if (intro(); as text) {
+      <p class="intro">{{ text }}</p>
+    }
+    <!-- Konto in mehreren Teams (z. B. zwei Kinder, oder Trainer hier und Eltern dort): wechseln ohne Abmelden (SCRUM-182),
+         in jedem Tab an derselben Stelle (SCRUM-328). Steht beim Team und nicht in der Leiste, weil dort am Handy kein Platz ist. -->
     @if (team.choices().length > 1) {
       <a tkButton size="sm" class="sign-out" routerLink="/team-waehlen">Team wechseln</a>
     }
     <!-- Check-in-Serie als Flamme (SCRUM-194/556): nur Spieler und Eltern, Einzelheiten im Blatt dahinter. -->
-    @if (member() && player(); as p) {
+    @if (data.member() && data.player(); as p) {
       <tk-streak-panel headActions [player]="p" />
     }
-    <a headActions tkButton size="sm" class="sign-out" routerLink="/abmelden">Abmelden</a>
-    @if (picks() && players().length > 0) {
+    <!-- Spieler und Eltern melden sich unter „Ich“ ab (SCRUM-328). -->
+    @if (!data.member()) {
+      <a headActions tkButton size="sm" class="sign-out" routerLink="/abmelden">Abmelden</a>
+    }
+    @if (data.picks() && data.players().length > 0) {
       <label headExtra class="picker">
         <span class="tk-sr-only">Spieler wählen</span>
         <select class="tk-input" [value]="player()?.id ?? ''" (change)="choose($event)">
-          @for (entry of players(); track entry.id) {
+          @for (entry of data.players(); track entry.id) {
             <option [value]="entry.id" [selected]="entry.id === player()?.id">{{ entry.number }} · {{ entry.name }}</option>
           }
         </select>
@@ -30,136 +35,88 @@
     }
   </tk-page-head>
 
-  <tk-break-notice />
-  <tk-install-hint />
-  <tk-connect-email />
-
-  @if (unlinked()) {
-    <tk-card><div class="empty"><p>Mit diesem Zugang ist kein Spielerprofil verknüpft. Bitte wende dich an den Trainer.</p></div></tk-card>
-  } @else if (failed()) {
-    <div class="notice" role="alert">
-      <p>{{ errorText() }}</p>
-      <button tkButton type="button" (click)="retry()">Erneut versuchen</button>
+  @if (data.member()) {
+    <div class="tab" [hidden]="tab() !== '/ansicht'">
+      <tk-break-notice />
+      <tk-member-hints />
     </div>
-  } @else if (!loaded()) {
+  } @else {
+    <tk-break-notice />
+    <tk-install-hint />
+  }
+
+  @if (data.unlinked()) {
+    <tk-card><div class="empty"><p>Mit diesem Zugang ist kein Spielerprofil verknüpft. Bitte wende dich an den Trainer.</p></div></tk-card>
+  } @else if (data.failed()) {
+    <div class="notice" role="alert">
+      <p>{{ data.errorText() }}</p>
+      <button tkButton type="button" (click)="data.retry()">Erneut versuchen</button>
+    </div>
+  } @else if (!data.loaded()) {
     <p class="muted" role="status">Profil wird geladen …</p>
   } @else if (!player()) {
-    <tk-card><div class="empty"><p>{{ scout() ? 'Noch keine Spieler für die Scout-Ansicht freigegeben.' : physio() ? 'Noch kein Spieler im Kader.' : 'Das verknüpfte Spielerprofil wurde nicht gefunden. Bitte wende dich an den Trainer.' }}</p></div></tk-card>
-  } @else if (!ready()) {
+    <tk-card><div class="empty"><p>{{ data.scout() ? 'Noch keine Spieler für die Scout-Ansicht freigegeben.' : data.physio() ? 'Noch kein Spieler im Kader.' : 'Das verknüpfte Spielerprofil wurde nicht gefunden. Bitte wende dich an den Trainer.' }}</p></div></tk-card>
+  } @else if (!data.ready()) {
     <p class="muted" role="status">Bewertungen werden geladen …</p>
   } @else {
-    @if (physio()) {
-      <!-- Wenn-dann-Regeln (SCRUM-195): Hinweise zu Beschwerden, Schmerz und Befinden für alle Spieler. -->
-      <tk-alerts-panel />
-    }
     @if (player(); as p) {
-      <!-- SCRUM-403: Spielerkarte zuerst – wer, Status, Ø Note und Belastungsprotokoll auf einen Blick. -->
-      <tk-card>
-        <div class="header">
-          <div class="badge-col">
-            <tk-player-initials [name]="p.name" size="lg" />
-            <span class="number">{{ p.number }}</span>
-          </div>
-          <div class="who">
-            <strong>{{ p.name }}</strong>
-            <span>{{ positionText(p) }} · {{ formatDate(p.birthdate) }} · {{ age(p.birthdate) }} Jahre</span>
-            @if (p.healthHidden) {
-              <small class="muted health-hidden">Gesundheitsangaben ausgeblendet (Einwilligung widerrufen)</small>
-            } @else if (!scout()) {
-              <span class="status-line"><tk-status [label]="status()" />{{ injury() }}</span>
-            }
-          </div>
-          @if (!physio() && gradesShown()) {
-            <div class="grade">
-              <span>{{ scale() === 'levels' ? 'Ø Stufe' : 'Ø Note' }}</span>
-              <strong>{{ gradeLabel(figures().average) }}</strong>
-            </div>
-          }
-        </div>
-        @if (reportAllowed()) {
-          <div class="report-actions">
-            <tk-load-report-action [player]="p" [items]="profile.items()" [absences]="records.absences()" [measurements]="records.measurementList()" [extraSessions]="extraSessionList()" />
+      @if (data.member()) {
+        <!-- Die fünf Bereiche (SCRUM-328). Ein Tab entsteht beim ersten Öffnen und wird danach nur ausgeblendet: So bleibt
+             stehen, was dort halb ausgefüllt ist. -->
+        @if (visited().has('/ansicht')) {
+          <div class="tab" data-tab="heute" [hidden]="tab() !== '/ansicht'">
+            <tk-rsvp-panel next />
+            <tk-self-report-panel [player]="p" />
           </div>
         }
-      </tk-card>
+        @if (visited().has('/ansicht/termine')) {
+          <div class="tab" data-tab="termine" [hidden]="tab() !== '/ansicht/termine'">
+            <tk-rsvp-panel />
+            <tk-member-past-events />
+            <!-- Einheiten außerhalb des Teams (SCRUM-274): Auswahl, Schule, zweites Team – zählen zur Belastung. -->
+            <tk-extra-sessions-card [player]="p" />
+          </div>
+        }
+        @if (visited().has('/ansicht/wissen')) {
+          <tk-member-knowledge class="tab" data-tab="wissen" [hidden]="tab() !== '/ansicht/wissen'" [player]="p" [parent]="data.parent()" />
+        }
+        @if (visited().has('/ansicht/rangliste')) {
+          <tk-member-ranking data-tab="rangliste" [hidden]="tab() !== '/ansicht/rangliste'" [player]="p" />
+        }
+        @if (visited().has('/ansicht/ich')) {
+          <tk-member-me class="tab" data-tab="ich" [hidden]="tab() !== '/ansicht/ich'" [player]="p" />
+        }
+      } @else {
+        @if (data.physio()) {
+          <!-- Wenn-dann-Regeln (SCRUM-195): Hinweise zu Beschwerden, Schmerz und Befinden für alle Spieler. -->
+          <tk-alerts-panel />
+        }
+        <tk-member-card [player]="p" />
 
-      @if (member()) {
-        <!-- SCRUM-403: Sprungleiste zu den Bereichen. Knöpfe statt #-Links, weil #-Links wegen der Basis-URL die Seite verlassen. -->
-        <nav class="jump" aria-label="Bereiche der Seite" data-testid="jump-nav">
-          @for (group of groups; track group.id) {
-            <button tkButton size="sm" type="button" (click)="jump(group.id)">{{ group.label }}</button>
-          }
-        </nav>
+        @if (data.scout()) {
+          <section class="group" id="bereich-entwicklung" data-group="entwicklung">
+            <h2 class="section-title">Übersicht</h2>
+            <section class="cards" aria-label="Übersicht">
+              @for (card of cards(); track card.label) {
+                <article class="stat"><span>{{ card.label }}</span><strong>{{ card.value }}</strong></article>
+              }
+            </section>
 
-        <!-- Diese Woche (SCRUM-403): was Spieler und Eltern jede Woche brauchen. -->
-        <section class="group" id="bereich-woche" data-group="woche" aria-labelledby="bereich-woche-titel">
-          <h2 class="group-title" id="bereich-woche-titel">Diese Woche</h2>
-          <tk-rsvp-panel />
-          <tk-self-report-panel [player]="p" />
-          <!-- Einheiten außerhalb des Teams (SCRUM-274): Auswahl, Schule, zweites Team – zählen zur Belastung. -->
-          <tk-extra-sessions-card [player]="p" />
-        </section>
-      }
-
-      @if (!physio()) {
-        <!-- Entwicklung (SCRUM-403): Kennzahlen, Noten, Kompetenzen, Förderpläne. Scout: ohne Gruppenüberschrift. -->
-        <section class="group" id="bereich-entwicklung" data-group="entwicklung" [attr.aria-labelledby]="member() ? 'bereich-entwicklung-titel' : null">
-          @if (member()) {
-            <h2 class="group-title" id="bereich-entwicklung-titel">{{ developmentTitle() }}</h2>
-            <!-- Bewertungen erst nach Freigabe durch den Trainer (SCRUM-115); kurze Statuszeile (SCRUM-557). -->
-            <div class="release-note">
-              <p role="status" [attr.data-state]="profile.releaseStatus()">{{ releaseLabel() }}</p>
-              <tk-info topic="Freigabe der Bewertungen">
-                <p>{{ releaseHelp() }}</p>
-              </tk-info>
-            </div>
-          }
-
-          <h2 class="section-title">Übersicht</h2>
-          <section class="cards" aria-label="Übersicht">
-            @for (card of cards(); track card.label) {
-              <article class="stat"><span>{{ card.label }}</span><strong>{{ card.value }}</strong></article>
-            }
-          </section>
-
-          <section class="columns">
-            @if (gradesShown()) {
-              <tk-grade-trend-card [graded]="graded()" [scale]="scale()" [today]="today" />
-            }
-            <tk-card>
-              @if (gradesShown()) {
+            <section class="columns">
+              <tk-grade-trend-card [graded]="data.graded()" [scale]="data.scale()" [today]="data.today" />
+              <tk-card>
                 <h2>Kompetenzprofil</h2>
                 <ul class="bars">
-                  @for (skill of skills(); track skill.field) {
+                  @for (skill of data.skills(); track skill.field) {
                     <li>
-                      <div><strong>{{ skill.label }}</strong><span>{{ gradeLabel(skill.value) }}</span></div>
-                      <div class="bar" role="img" [attr.aria-label]="skill.label + ' ' + gradeLabel(skill.value)"><span [style.width.%]="gradeToPercent(skill.value)"></span></div>
+                      <div><strong>{{ skill.label }}</strong><span>{{ data.gradeLabel(skill.value) }}</span></div>
+                      <div class="bar" role="img" [attr.aria-label]="skill.label + ' ' + data.gradeLabel(skill.value)"><span [style.width.%]="gradeToPercent(skill.value)"></span></div>
                     </li>
                   }
                 </ul>
-              }
-              @if (member()) {
-                <!-- Bestätigte Lernpfad-Stufen (SCRUM-192). -->
-                <tk-learning-summary [player]="p" />
-                <h2>Verfügbarkeit</h2>
-                <ul class="bars">
-                  @for (row of attendance(); track row.label) {
-                    <li>
-                      <div><strong>{{ row.label }}</strong><span>{{ row.display }}</span></div>
-                      <div class="bar muted-bar" role="img" [attr.aria-label]="row.label + ' ' + row.display"><span [style.width.%]="row.percent"></span></div>
-                    </li>
-                  }
-                </ul>
-              }
-            </tk-card>
-          </section>
+              </tk-card>
+            </section>
 
-          @if (member()) {
-            <!-- Förderpläne mit Selbstreflexion gehören zur Entwicklung (SCRUM-403); Abwesenheiten/Messwerte stehen im Rückblick. -->
-            <tk-profile-extras part="plans" [editable]="false" [healthHidden]="!!p.healthHidden" />
-            <!-- Freiwillige Selbsteinschätzung (SCRUM-406): nur der Spieler selbst, nicht Eltern. -->
-            <tk-self-assessment-panel [player]="p" />
-          } @else {
             <h2 class="section-title">Events</h2>
             <tk-card>
               @if (history().length === 0) {
@@ -171,86 +128,28 @@
                       <div>
                         <strong>{{ entry.event.title }}</strong>
                         <small>
-                          {{ formatDate(entry.event.date) }} · {{ entry.event.type }}@if (entry.event.goalsFor !== null && entry.event.goalsAgainst !== null) { · {{ entry.event.goalsFor }}:{{ entry.event.goalsAgainst }}} · {{ noteWord(entryScale(entry)) }} {{ entryLabel(entry) }}@if (isLegacyGrade(entry.rating)) { · {{ legacyGradeHint }}}
+                          {{ formatDate(entry.event.date) }} · {{ entry.event.type }}@if (entry.event.goalsFor !== null && entry.event.goalsAgainst !== null) { · {{ entry.event.goalsFor }}:{{ entry.event.goalsAgainst }}} · {{ noteWord(data.scale()) }} {{ data.gradeOf(entry) }}@if (isLegacyGrade(entry.rating)) { · {{ legacyGradeHint }}}
                         </small>
                       </div>
-                      <span class="badge">{{ entryLabel(entry) }}</span>
+                      <span class="badge">{{ data.gradeOf(entry) }}</span>
                     </li>
                   }
                 </ul>
               }
             </tk-card>
-          }
-        </section>
-      }
-
-      @if (member()) {
-        <!-- Mitmachen (SCRUM-403): freiwillige Angebote. -->
-        <section class="group" id="bereich-mitmachen" data-group="mitmachen" aria-labelledby="bereich-mitmachen-titel">
-          <h2 class="group-title" id="bereich-mitmachen-titel">Mitmachen</h2>
-          <!-- Lernpfad und nächster Schritt (SCRUM-192), nur Spieler und Eltern. -->
-          <tk-learning-panel [player]="p" />
-          <!-- Situationsrätsel mit eigener Wertung (SCRUM-193), nur Spieler und Eltern. -->
-          <tk-puzzle-panel [player]="p" />
-          <tk-member-ranking [player]="p" />
-        </section>
-
-        <!-- Rückblick (SCRUM-403): selten gebraucht, darum eingeklappt. -->
-        <section class="group" id="bereich-rueckblick" data-group="rueckblick" aria-labelledby="bereich-rueckblick-titel">
-          <h2 class="group-title" id="bereich-rueckblick-titel">Rückblick</h2>
-          <tk-card>
-            <!-- Spieler/Eltern: alle vergangenen Termine mit Werten, Note nur wenn veröffentlicht, nie Kommentare (SCRUM-115). -->
-            @if (valueHistory().length === 0) {
-              <div class="empty"><p>Es gibt noch keine erfassten Termine.</p></div>
-            } @else {
-              <!-- SCRUM-402: standardmäßig eingeklappt; zuerst die 5 neuesten, dann „Ältere anzeigen“. -->
-              <button tkButton size="sm" type="button" class="history-toggle" data-testid="history-toggle" aria-controls="past-events-list" [attr.aria-expanded]="pastOpen()" (click)="togglePast()">
-                @if (pastOpen()) { Vergangene Termine einklappen } @else { Vergangene Termine ({{ valueHistory().length }}) anzeigen }
-              </button>
-              @if (pastOpen()) {
-                <div id="past-events-list">
-                  <ul class="history">
-                    @for (entry of visibleValueHistory(); track entry.event.id) {
-                      <li>
-                        <div>
-                          <strong>{{ entry.event.title }}</strong>
-                          <small>
-                            {{ formatDate(entry.event.date) }} · {{ entry.event.type }}@if (entry.event.goalsFor !== null && entry.event.goalsAgainst !== null) { · {{ entry.event.goalsFor }}:{{ entry.event.goalsAgainst }}} · {{ attendanceLabels[entry.rating.attendance] }}@if (gradesShown() && entry.grade !== null) { · {{ noteWord(ratingScale(entry.rating)) }} {{ scoreLabelFor(entry.rating, entry.grade) }}@if (isLegacyGrade(entry.rating)) { · {{ legacyGradeHint }}}}
-                          </small>
-                          @if (entry.event.type === 'Spiel' && entry.rating.attendance !== 'absent' && entry.rating.attendance !== 'excluded') {
-                            <p class="muted">{{ entry.rating.minutes ?? 0 }} Min. · {{ entry.rating.goals ?? 0 }} Tore · {{ entry.rating.assists ?? 0 }} Vorlagen</p>
-                          }
-                        </div>
-                        @if (gradesShown() && entry.grade !== null) {
-                          <span class="badge">{{ scoreLabelFor(entry.rating, entry.grade) }}</span>
-                        }
-                      </li>
-                    }
-                  </ul>
-                  @if (hiddenOlder() > 0) {
-                    <button tkButton size="sm" type="button" class="history-more" data-testid="history-more" (click)="showAllPast.set(true)">Ältere anzeigen ({{ hiddenOlder() }})</button>
-                  }
-                </div>
-              }
-            }
-          </tk-card>
-          <!-- Anstrengung und Befinden (SCRUM-138): die eigenen Angaben; eingeklappt (SCRUM-403), bleiben aber geladen. -->
-          <details class="fold" data-testid="fold-self-reports">
-            <summary>{{ historyHeading() }}</summary>
-            <tk-self-report-history [compare]="false" [heading]="historyHeading()" />
-          </details>
-          <details class="fold" data-testid="fold-health">
-            <summary>Abwesen&shy;heiten und Messwerte</summary>
-            <tk-profile-extras part="health" [editable]="false" [healthHidden]="!!p.healthHidden" />
-          </details>
-        </section>
-      }
-
-      @if (physio()) {
-        <!-- Medizin: Anstrengung und Befinden mit Trainerwert und Hinweisen, Abwesenheiten und Messwerte – offen wie bisher. -->
-        <tk-self-report-history [compare]="true" [heading]="historyHeading()" />
-        <tk-profile-extras [editable]="false" [showPlans]="false" [healthHidden]="!!p.healthHidden" />
+          </section>
+        }
+        @if (data.physio()) {
+          <!-- Medizin: Anstrengung und Befinden mit Trainerwert und Hinweisen, Abwesenheiten und Messwerte – offen wie bisher. -->
+          <tk-self-report-history [compare]="true" [heading]="data.reportsHeading()" />
+          <tk-profile-extras [editable]="false" [showPlans]="false" [healthHidden]="!!p.healthHidden" />
+        }
       }
     }
+  }
+
+  @if (data.member() && visited().has('/ansicht/ich')) {
+    <!-- Außerhalb der Ladezustände: Abmelden geht immer. -->
+    <tk-member-access [hidden]="tab() !== '/ansicht/ich'" />
   }
 </section>

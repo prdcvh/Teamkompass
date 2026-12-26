@@ -20,7 +20,7 @@
           }
         </div>
         <p class="sr-hint">{{ notice() }}</p>
-        <form class="sr-form" (submit)="submit($event, item.event)">
+        <form class="sr-form" (submit)="submit($event, item.event)" (change)="answered($event, item.event)">
           <tk-scale
             name="exertion"
             kind="exertion"
@@ -31,49 +31,54 @@
           />
           @if (showWellness()) {
             <fieldset class="sr-wellness">
-              <legend>Wie geht es dir? <span class="sr-optional">(freiwillig)</span></legend>
-              <small class="sr-label" data-test="wellness-direction">{{ direction }}</small>
-              @for (field of fields; track field) {
-                <tk-scale
-                  kind="wellness"
-                  noneLabel="keine Angabe"
-                  [name]="field"
-                  [label]="questions[field].label"
-                  [options]="options(field)"
-                  [value]="wellnessOf(item.event, field)"
-                />
-              }
-              @if (showComplaint()) {
-                <label class="tk-label">
-                  <span class="sr-label">{{ complaintQuestion }}</span>
-                  <select class="tk-input" name="complaint" [attr.aria-label]="complaintQuestion + ' ' + title(item.event)" (change)="chooseComplaint(item.event, $event)">
-                    <option value="" [selected]="complaintOf(item.event) === null">– keine Angabe –</option>
-                    @for (entry of complaintOptions; track entry.value) {
-                      <option [value]="entry.value" [selected]="complaintOf(item.event) === entry.value">{{ entry.label }}</option>
+              <legend class="tk-sr-only">Wie geht es dir? <span class="sr-optional">(freiwillig)</span></legend>
+              <!-- Freiwilliges erst nach der Anstrengung (SCRUM-328): Mit der Antwort darauf geht der Teil von selbst auf. -->
+              <tk-disclosure summary="Wie geht es dir?" hint="freiwillig" [expanded]="wellnessOpen().has(item.event.id)" (expandedChange)="openWellness(item.event, $event)">
+                <div class="sr-questions">
+                  <small class="sr-label" data-test="wellness-direction">{{ direction }}</small>
+                  @for (field of fields; track field) {
+                    <tk-scale
+                      kind="wellness"
+                      noneLabel="keine Angabe"
+                      [name]="field"
+                      [label]="questions[field].label"
+                      [options]="options(field)"
+                      [value]="wellnessOf(item.event, field)"
+                    />
+                  }
+                  @if (showComplaint()) {
+                    <label class="tk-label">
+                      <span class="sr-label">{{ complaintQuestion }}</span>
+                      <select class="tk-input" name="complaint" [attr.aria-label]="complaintQuestion + ' ' + title(item.event)" (change)="chooseComplaint(item.event, $event)">
+                        <option value="" [selected]="complaintOf(item.event) === null">– keine Angabe –</option>
+                        @for (entry of complaintOptions; track entry.value) {
+                          <option [value]="entry.value" [selected]="complaintOf(item.event) === entry.value">{{ entry.label }}</option>
+                        }
+                      </select>
+                    </label>
+                    <label class="tk-label">
+                      <span class="sr-label">{{ painAreaQuestion }}</span>
+                      <select class="tk-input" name="painArea" [attr.aria-label]="painAreaQuestion + ' ' + title(item.event)">
+                        <option value="" [selected]="painAreaOf(item.event) === null">– keine Angabe –</option>
+                        @for (entry of painAreas; track entry.value) {
+                          <option [value]="entry.value" [selected]="painAreaOf(item.event) === entry.value">{{ entry.label }}</option>
+                        }
+                      </select>
+                    </label>
+                    @if (asksPainLevel(item.event)) {
+                      <tk-scale
+                        name="painLevel"
+                        noneLabel="keine Angabe"
+                        [label]="painLevelQuestion"
+                        [hint]="painLevelHint"
+                        [options]="painLevels"
+                        [value]="painLevelOf(item.event)"
+                      />
                     }
-                  </select>
-                </label>
-                <label class="tk-label">
-                  <span class="sr-label">{{ painAreaQuestion }}</span>
-                  <select class="tk-input" name="painArea" [attr.aria-label]="painAreaQuestion + ' ' + title(item.event)">
-                    <option value="" [selected]="painAreaOf(item.event) === null">– keine Angabe –</option>
-                    @for (entry of painAreas; track entry.value) {
-                      <option [value]="entry.value" [selected]="painAreaOf(item.event) === entry.value">{{ entry.label }}</option>
-                    }
-                  </select>
-                </label>
-                @if (asksPainLevel(item.event)) {
-                  <tk-scale
-                    name="painLevel"
-                    noneLabel="keine Angabe"
-                    [label]="painLevelQuestion"
-                    [hint]="painLevelHint"
-                    [options]="painLevels"
-                    [value]="painLevelOf(item.event)"
-                  />
-                }
-                <small class="sr-label" data-test="complaint-note">{{ complaintNote }}</small>
-              }
+                    <small class="sr-label" data-test="complaint-note">{{ complaintNote }}</small>
+                  }
+                </div>
+              </tk-disclosure>
             </fieldset>
           }
           @if (missing().has(item.event.id)) {

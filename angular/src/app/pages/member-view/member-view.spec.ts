@@ -13,6 +13,7 @@ import { playerFromDoc } from '../../core/player/player';
 import { ratingFromDoc } from '../../core/ratings/rating';
 import { buildScoutProfiles } from '../../core/scout/scout-profile';
 import { MemberView } from './member-view';
+import { ANY_ROUTE, openAllTabs } from './testing/member-tabs';
 
 describe('MemberView (Ansicht für Spieler, Eltern und Medizin)', () => {
   let firebase: FakeFirebase;
@@ -41,7 +42,7 @@ describe('MemberView (Ansicht für Spieler, Eltern und Medizin)', () => {
     if (role === 'player' || role === 'parent') firebase.players.readablePlayerDocs = new Set(playerId ? [playerId] : []);
     options.mutate?.(firebase);
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), ...provideFakeFirebase(firebase), { provide: LayoutService, useValue: { isMobile: signal(false) } }],
+      providers: [provideRouter(ANY_ROUTE), ...provideFakeFirebase(firebase), { provide: LayoutService, useValue: { isMobile: signal(false) } }],
     });
     const session = TestBed.inject(SessionService);
     session.role.set(role);
@@ -50,15 +51,18 @@ describe('MemberView (Ansicht für Spieler, Eltern und Medizin)', () => {
     await fixture.whenStable();
     await vi.waitFor(() => {
       fixture.detectChanges();
-      expect(root(fixture).querySelector('.header, .notice, .empty')).not.toBeNull();
+      expect(root(fixture).querySelector('tk-rsvp-panel, .header, .notice, .empty')).not.toBeNull();
     });
+    // Spieler und Eltern (SCRUM-328): alle fünf Tabs öffnen, „Ich“ bleibt vorn. Was wo steht, prüft member-tabs.spec.ts.
+    if (role === 'player' || role === 'parent') await openAllTabs();
+    fixture.detectChanges();
     return fixture;
   }
 
   const root = (fixture: { nativeElement: unknown }) => fixture.nativeElement as HTMLElement;
   const text = (fixture: { nativeElement: unknown }, selector?: string) => {
     const element = selector ? root(fixture).querySelector(selector) : root(fixture);
-    return element?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+    return element?.textContent?.replaceAll('\u00ad', '').replace(/\s+/g, ' ').trim() ?? '';
   };
 
   async function settled(fixture: { detectChanges: () => void; whenStable: () => Promise<unknown> }, check: () => void) {
@@ -154,8 +158,8 @@ describe('MemberView (Ansicht für Spieler, Eltern und Medizin)', () => {
       expect(text(fixture, '.release-note [role="status"]')).toBe('Bewertungen noch nicht freigegeben');
       expect(text(fixture)).toContain('55 Min. · 2 Tore · 1 Vorlagen');
       expect(text(fixture)).toContain('Verfügbarkeit');
-      expect(text(fixture)).toContain('Einsatzminuten55');
-      expect(text(fixture)).toContain('Tore + Vorlagen2 + 1');
+      expect(text(fixture)).toContain('Einsatzminuten 55');
+      expect(text(fixture)).toContain('Tore + Vorlagen 2 + 1');
       expect(text(fixture)).not.toContain('Starkes Spiel');
       // Ohne Freigabe fragt die App keine Noten ab.
       expect(firebase.calls.filter((call) => call.startsWith('watchGradesDoc:'))).toEqual([]);
@@ -212,7 +216,8 @@ describe('MemberView (Ansicht für Spieler, Eltern und Medizin)', () => {
     it('bietet Abmelden an und verlinkt nicht in Trainer-Bereiche', async () => {
       const fixture = await render('player');
       const links = [...root(fixture).querySelectorAll('a')].map((link) => link.getAttribute('href'));
-      expect(links).toEqual(['/abmelden']);
+      // Dazu nur die Zeilen von „Heute“ zu den Einzelheiten unter „Ich“ (SCRUM-328).
+      expect(links.filter((link) => !link?.startsWith('/ansicht/ich#'))).toEqual(['/abmelden']);
     });
 
     it('Konto in mehreren Teams: bietet „Team wechseln“ an (SCRUM-182)', async () => {
@@ -223,7 +228,7 @@ describe('MemberView (Ansicht für Spieler, Eltern und Medizin)', () => {
       ]);
       fixture.detectChanges();
       const links = [...root(fixture).querySelectorAll('a')].map((link) => link.getAttribute('href'));
-      expect(links).toEqual(['/abmelden', '/team-waehlen']);
+      expect(links.filter((link) => !link?.startsWith('/ansicht/ich#'))).toEqual(['/team-waehlen', '/abmelden']);
     });
 
     it('meldet einen Fehler, wenn das Profil nicht gelesen werden darf', async () => {

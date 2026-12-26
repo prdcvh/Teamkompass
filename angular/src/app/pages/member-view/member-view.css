@@ -1,6 +1,7 @@
 /* Globale Styles von <app-member-view> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+/* Nicht breiter: Ab 40rem Kartenbreite schriebe die Anstrengungs-Skala ihre Worte in die Kästchen, dort brächen sie mitten durch. */
 app-member-view .page {
-  max-width: 45rem;
+  max-width: 42rem;
 }
 
 app-member-view .intro {
@@ -89,50 +90,85 @@ app-member-view .history-more {
   margin-top: var(--tk-space-3);
 }
 
-/* Bereiche der Spieleransicht (SCRUM-403): Diese Woche, Entwicklung, Mitmachen, Rückblick. */
+/* Kennzahlen, Notenverlauf und Events der Scouts. */
 app-member-view .group:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
   display: grid;
   gap: var(--tk-space-4);
   min-width: 0;
-  scroll-margin-top: var(--tk-space-4);
-}
-app-member-view .group-title {
-  margin: var(--tk-space-3) 0 0;
-  padding-bottom: var(--tk-space-2);
-  border-bottom: 1px solid var(--tk-line);
-  color: var(--tk-red);
-  font-size: var(--tk-text-sm);
-  font-weight: 700;
-  letter-spacing: var(--tk-track-eyebrow);
-  text-transform: uppercase;
-}
-app-member-view .group-title:focus {
-  outline: none;
-}
-/* Sprungleiste: bricht auf dem Handy um, kein seitliches Scrollen. */
-app-member-view .jump {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--tk-space-2);
 }
 
-/* Eingeklappte Bereiche im Rückblick: wie eine Karte, Tippfläche >= 44 px (Muster aus SCRUM-226). */
-app-member-view .group > .fold {
-  min-width: 0;
-  padding: 0 var(--tk-space-4);
-  background: var(--tk-surface);
-  border-radius: var(--tk-radius-lg);
-  box-shadow: var(--tk-shadow-card);
+/* Die fünf Bereiche von Spielern und Eltern (SCRUM-328): Karten untereinander wie auf der Trainer-Seite. */
+app-member-view .tab:not([hidden]),
+app-member-view .access {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--tk-space-4);
 }
-app-member-view .group > .fold > summary:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
-  font-weight: 600;
+app-member-view .page > [hidden] {
+  display: none;
 }
-app-member-view .group > .fold[open] {
+/* Ohne Hinweis kein doppelter Abstand unter dem Titel. */
+app-member-view .page > .tab:not(:has(> :not(:empty))) {
+  display: none;
+}
+app-member-view tk-member-card,
+app-member-view tk-member-past-events,
+app-member-view tk-member-hints,
+app-member-view tk-member-access:not([hidden]) {
+  display: block;
+}
+/* Der Hinweis soll ganz zu lesen sein, auch auf 320 px. */
+app-member-view tk-member-hints .tk-row > .text > .label {
+  white-space: normal;
+}
+app-member-view tk-member-hints .later {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--tk-touch);
+  min-height: var(--tk-touch);
+  padding: 0;
+  color: var(--tk-muted);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+app-member-view tk-member-hints .later > tk-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+/* Gleich breite Ziffern, damit die Zahlen untereinander stehen. */
+app-member-view tk-extra-sessions-card .xs-calc b {
+  font-variant-numeric: tabular-nums;
+}
+
+/* „Ich“: eine Karte je Thema, die ganze Kopfzeile ist die Tippfläche. Karten darin verlieren ihre eigene Fläche. */
+app-member-view .fold {
+  padding-block: 0;
+}
+app-member-view .fold > tk-disclosure > .toggle {
+  min-height: 3.25rem;
+}
+app-member-view .fold > tk-disclosure > .panel {
   padding-bottom: var(--tk-space-4);
+}
+app-member-view .fold tk-card {
+  padding: 0;
+  background: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+app-member-view .fold .bars {
+  margin-bottom: 0;
+}
+/* Die Zeile zum Aufklappen heißt schon so; für Vorlesegeräte bleibt die Überschrift am Abschnitt. */
+app-member-view .fold[data-heading='hidden'] tk-section-head > .text > .title {
+  display: none;
 }
 
 /* Spielerkarte zweispaltig, Ø Note in eigener Zeile; Notenverlauf und Kompetenzprofil untereinander (SCRUM-403). Gilt in jeder
-   Fensterbreite: Die Seite ist überall nur so breit wie ein Handy (shell.css, „focused“). */
+   Fensterbreite: Die Seite ist überall schmal. */
 app-member-view .header {
   grid-template-columns: auto 1fr;
 }

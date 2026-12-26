@@ -10,12 +10,14 @@
   </div>
 
   <ul class="main">
-    <li>
-      <a [routerLink]="search" [class.active]="menu.active() === search" [attr.aria-current]="menu.active() === search ? 'page' : null">
-        <tk-icon name="search" />
-        Suche
-      </a>
-    </li>
+    @if (!menu.member()) {
+      <li>
+        <a [routerLink]="search" [class.active]="menu.active() === search" [attr.aria-current]="menu.active() === search ? 'page' : null">
+          <tk-icon name="search" />
+          Suche
+        </a>
+      </li>
+    }
     @for (item of menu.tabs(); track item.path) {
       <li>
         <a [routerLink]="item.path" [class.active]="menu.active() === item.path" [attr.aria-current]="menu.active() === item.path ? 'page' : null">
@@ -26,10 +28,25 @@
     }
   </ul>
 
-  @for (group of menu.groups(); track group.title) {
-    <p class="group">{{ group.title }}</p>
-    <ul class="areas">
-      @for (item of group.items; track item.path) {
+  <!-- Spieler und Eltern (SCRUM-328): nur ihre fünf Bereiche; „Abmelden“ steht unter „Ich“. -->
+  @if (!menu.member()) {
+    @for (group of menu.groups(); track group.title) {
+      <p class="group">{{ group.title }}</p>
+      <ul class="areas">
+        @for (item of group.items; track item.path) {
+          <li>
+            <a [routerLink]="item.path" [class.active]="menu.active() === item.path" [attr.aria-current]="menu.active() === item.path ? 'page' : null">
+              <tk-icon [name]="item.icon" />
+              {{ item.label }}
+            </a>
+          </li>
+        }
+      </ul>
+    }
+
+    <p class="group">App</p>
+    <ul class="app">
+      @for (item of appItems; track item.path) {
         <li>
           <a [routerLink]="item.path" [class.active]="menu.active() === item.path" [attr.aria-current]="menu.active() === item.path ? 'page' : null">
             <tk-icon [name]="item.icon" />
@@ -37,41 +54,29 @@
           </a>
         </li>
       }
+      @if (team.choices().length > 1) {
+        <li>
+          <a routerLink="/team-waehlen">
+            <tk-icon name="repeat" />
+            Team wechseln
+          </a>
+        </li>
+      }
+      <li>
+        <label class="toggle">
+          <tk-icon name="moon" />
+          <span>Dunkelmodus</span>
+          <input tkSwitch [checked]="theme.dark()" (change)="theme.toggle()" />
+        </label>
+      </li>
+      <li>
+        <a routerLink="/abmelden" class="danger">
+          <tk-icon name="logout" />
+          Abmelden
+        </a>
+      </li>
     </ul>
   }
-
-  <p class="group">App</p>
-  <ul class="app">
-    @for (item of appItems; track item.path) {
-      <li>
-        <a [routerLink]="item.path" [class.active]="menu.active() === item.path" [attr.aria-current]="menu.active() === item.path ? 'page' : null">
-          <tk-icon [name]="item.icon" />
-          {{ item.label }}
-        </a>
-      </li>
-    }
-    @if (team.choices().length > 1) {
-      <li>
-        <a routerLink="/team-waehlen">
-          <tk-icon name="repeat" />
-          Team wechseln
-        </a>
-      </li>
-    }
-    <li>
-      <label class="toggle">
-        <tk-icon name="moon" />
-        <span>Dunkelmodus</span>
-        <input tkSwitch [checked]="theme.dark()" (change)="theme.toggle()" />
-      </label>
-    </li>
-    <li>
-      <a routerLink="/abmelden" class="danger">
-        <tk-icon name="logout" />
-        Abmelden
-      </a>
-    </li>
-  </ul>
 
   <div class="foot">
     <div class="season">
@@ -82,7 +87,9 @@
       <span class="badge" aria-hidden="true">{{ session.initials() }}</span>
       <div>
         <strong>{{ session.displayName() }}</strong>
-        <small>Trainer</small>
+        @if (!menu.member()) {
+          <small>Trainer</small>
+        }
       </div>
     </div>
   </div>

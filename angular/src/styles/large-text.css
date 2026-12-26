@@ -420,7 +420,7 @@ html[data-large-text] app-live-teams tk-dialog .panel .confirm-actions:last-chil
 /* Spieleransicht (SCRUM-560): Schilder, Knöpfe und Überschriften brechen nur zwischen Wörtern um, solange das Wort in die
    Zeile passt. Statt ein Wort zu zerhacken, rutscht der Nachbar (Schild, „?“, Pfeil) in die nächste Zeile. Lange Wörter,
    die auch allein nicht passen, trennt ein `&shy;` im Text; sonst bricht `overflow-wrap` sie als letzte Möglichkeit. */
-html[data-large-text] app-member-view .page :is(h1, h2, h3, h4, summary, button, a, .tk-button, .puzzle-title, .header strong, tk-status) {
+html[data-large-text] app-member-view .page :is(h1, h2, h3, h4, button, a, .tk-button, .puzzle-title, .header strong, tk-status) {
   hyphens: manual;
   overflow-wrap: break-word;
 }
@@ -463,12 +463,32 @@ html[data-large-text] app-member-view .page :is(.answer, .next) {
 
 /* Reserve für lange Überschriften: „Verfügbarkeit“ passt bei 320 px und 200 % sonst nur auf den Pixel genau und wird je
    nach Schriftdarstellung des Geräts zerhackt. „Situationsrätsel“ steht ohne Karte und darf dafür in den Seitenrand. */
-html[data-large-text] app-member-view .page :is(.group > .fold, .columns > tk-card, tk-section-head[data-kind][data-framed]) {
+html[data-large-text] app-member-view .page :is(.fold, .columns > tk-card, tk-section-head[data-kind][data-framed]) {
   padding-inline: var(--tk-space-1);
 }
 
 html[data-large-text] app-member-view .page tk-puzzle-panel h2.title {
   margin-inline: calc(var(--tk-space-1) * -1);
+}
+
+/* Spieler und Eltern (SCRUM-328): „Rangliste“ ist länger als die Trainer-Namen. Bei großer Schrift bekommt jeder Tab so viel
+   Platz, wie sein Name braucht, sonst stießen die Namen aneinander. */
+html[data-large-text] tk-tab-bar nav.members a {
+  flex: 1 1 auto;
+  min-width: var(--tk-touch);
+}
+
+/* „Ich“ (SCRUM-328): Kennzahlen mit schmalem Rand, der Wert bleibt rechts, auch in der zweiten Zeile; Note ganz in der Karte. */
+html[data-large-text] app-member-view .page .figures .tk-row {
+  padding-inline: var(--tk-space-2);
+}
+
+html[data-large-text] app-member-view .page .figures .tk-row > .value {
+  margin-left: auto;
+}
+
+html[data-large-text] app-member-view .page .grade strong {
+  font-size: var(--tk-text-lg);
 }
 
 /* Rangliste (SCRUM-559): schmale Ränder und eine schmale Platzspalte, damit lange Namen ganz bleiben. */

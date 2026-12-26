@@ -11,6 +11,7 @@ import { LayoutService } from '../../core/shell/layout.service';
 import { CurrentTeam } from '../../core/team/current-team.service';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
 import { MemberView } from './member-view';
+import { ANY_ROUTE, openAllTabs } from './testing/member-tabs';
 import { RsvpPanel } from './rsvp-panel';
 
 const FOREIGN = 'Xy7Fremd0000Verein01';
@@ -32,7 +33,7 @@ async function render<T>(component: Type<T>, role: Role, consentStatus: string, 
   const firebase = new FakeFirebase();
   seed(firebase, consentStatus);
   TestBed.configureTestingModule({
-    providers: [provideRouter([]), ...provideFakeFirebase(firebase), { provide: LayoutService, useValue: { isMobile: signal(false) } }],
+    providers: [provideRouter(ANY_ROUTE), ...provideFakeFirebase(firebase), { provide: LayoutService, useValue: { isMobile: signal(false) } }],
   });
   TestBed.inject(CurrentTeam).id.set(team);
   const session = TestBed.inject(SessionService);
@@ -41,6 +42,7 @@ async function render<T>(component: Type<T>, role: Role, consentStatus: string, 
   const fixture = TestBed.createComponent(component);
   const root = fixture.nativeElement as HTMLElement;
   await fixture.whenStable();
+  await openAllTabs();
   return { fixture, root, firebase };
 }
 
