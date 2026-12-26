@@ -12,8 +12,8 @@ import { DisplaySettingsCard } from '../settings/display-settings-card';
   imports: [DeviceDataCard, DisplaySettingsCard, PageHead],
   template: `
     <section class="page">
-      <!-- \u00ad: gewollte Trennstelle für sehr große Schrift. -->
-      <tk-page-head heading="Ein\u00adstellungen" parent="/ansicht/ich" backOnDesktop>
+      <!-- \u00ad: gewollte Trennstellen für sehr große Schrift auf schmalen Handys. -->
+      <tk-page-head heading="Ein\u00adstel\u00adlungen" parent="/ansicht/ich" backOnDesktop>
         <p class="intro">Gilt nur für dieses Gerät.</p>
       </tk-page-head>
       <tk-display-settings-card />

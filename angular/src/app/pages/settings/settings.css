@@ -85,6 +85,7 @@
 
 :is(tk-club-admin-card, tk-competence-settings-card, tk-device-data-card, tk-display-settings-card, tk-rating-scale-card, app-settings) .confirm-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--tk-space-3);
   justify-content: flex-end;
   margin-top: var(--tk-space-4);
