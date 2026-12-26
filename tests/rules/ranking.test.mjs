@@ -69,6 +69,16 @@ test("Rangliste schreiben: nur der Trainer, nur mit den drei Feldern", async () 
   }
 });
 
+test("Die Rangliste der ganzen Mannschaft passt durch dieselbe Regel (SCRUM-571)", async () => {
+  const entries = Array.from({ length: 40 }, (_, i) => ({ rank: i + 1, name: `Spieler ${i}`, points: 20 - i }));
+  const full = ranking();
+  full.week = { ...full.week, entries, complete: true };
+  full.month = { ...full.month, entries, complete: true };
+  await assertSucceeds(setDoc(ref("coach"), full));
+  for (const uid of ["coach", "pl1", "parent1"]) await assertSucceeds(getDoc(ref(uid)));
+  for (const uid of ["scout", "medic", "otherpl"]) await assertFails(getDoc(ref(uid)));
+});
+
 test("Die Einzelpunkte im Trainer-Pfad bleiben für Spieler gesperrt", async () => {
   await assertSucceeds(getDoc(ref("coach", "events/e1/privateNotes/p2")));
   for (const uid of ["pl1", "parent1"]) await assertFails(getDoc(ref(uid, "events/e1/privateNotes/p2")));

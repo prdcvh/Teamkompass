@@ -59,7 +59,7 @@ app-home-ranking .board {
 
 app-home-ranking .board li {
   display: grid;
-  grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+  grid-template-columns: 2rem minmax(0, 1fr) auto;
   gap: var(--tk-space-3);
   align-items: center;
   padding: var(--tk-space-2);

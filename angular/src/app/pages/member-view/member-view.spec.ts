@@ -99,7 +99,7 @@ describe('MemberView (Ansicht für Spieler, Eltern und Medizin)', () => {
       await settled(fixture, () => expect(root(fixture).querySelector('tk-member-ranking tk-card')).not.toBeNull());
       const names = [...root(fixture).querySelectorAll('tk-member-ranking .name')].map((name) => name.textContent?.trim());
       expect(names).toEqual(['Elias Wagner', 'Jonas Keller']);
-      expect(text(fixture, 'tk-member-ranking .places li')).toBe('Platz 2Jonas KellerDu4 Punkte');
+      expect(text(fixture, 'tk-member-ranking .places li')).toBe('2Silberpokal, Platz 2Jonas KellerDu4 Punkte');
       expect(firebase.calls.filter((call) => call.startsWith('readPrivateNotes'))).toEqual([]);
     });
 

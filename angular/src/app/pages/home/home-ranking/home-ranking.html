@@ -7,11 +7,11 @@
   } @else if (ranking.load() !== 'ready') {
     <p class="muted" role="status">Rangliste wird geladen …</p>
   } @else if (empty()) {
-    <!-- Ohne Punkte ein gemeinsamer Leerzustand statt zweimal desselben Satzes (SCRUM-339). -->
+    <!-- Leerer Kader: ein gemeinsamer Leerzustand statt zweimal desselben Satzes (SCRUM-339). -->
     <tk-card>
       <div class="panel">
         <h2>MVP der Woche und des Monats</h2>
-        <p class="muted">Noch keine Punkte in diesem Monat</p>
+        <p class="muted">Noch keine Spieler im Kader</p>
       </div>
     </tk-card>
   } @else {
@@ -23,26 +23,31 @@
               <h2>{{ list.title }}</h2>
               <span class="muted">{{ list.range }}</span>
             </div>
-            @if (list.entries.length === 0) {
-              <p class="muted">Noch keine Punkte</p>
-            } @else {
-              <ol class="board">
-                @for (entry of list.entries; track $index) {
-                  <li [class.top]="isMvp(entry)">
-                    <span class="rank" [attr.aria-label]="'Platz ' + entry.rank">{{ entry.rank }}</span>
-                    <span class="name">
-                      {{ entry.name }}
-                      @if (isMvp(entry)) {
-                        <span class="mvp">MVP</span>
-                      }
-                    </span>
-                    @if (entry.points !== undefined) {
-                      <span class="points">{{ pointsText(entry.points) }}</span>
-                    }
-                  </li>
-                }
-              </ol>
+            @if (!hasPoints(list.entries)) {
+              <p class="muted">Noch keine Punkte {{ list.span }}</p>
             }
+            <ol class="board">
+              @for (entry of list.entries; track $index) {
+                <li [class.top]="isMvp(entry)">
+                  @if (trophy(entry); as kind) {
+                    <span class="rank"><tk-trophy [kind]="kind" /></span>
+                  } @else if (placeOf(entry, list.entries); as place) {
+                    <span class="rank"><span class="tk-sr-only">Platz </span>{{ place }}</span>
+                  } @else {
+                    <span class="rank"><span aria-hidden="true">–</span><span class="tk-sr-only">ohne Platz</span></span>
+                  }
+                  <span class="name">
+                    {{ entry.name }}
+                    @if (isMvp(entry)) {
+                      <span class="mvp">MVP</span>
+                    }
+                  </span>
+                  @if (entry.points !== undefined) {
+                    <span class="points">{{ pointsText(entry.points) }}</span>
+                  }
+                </li>
+              }
+            </ol>
           </div>
         </tk-card>
       }

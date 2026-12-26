@@ -40,7 +40,7 @@ describe('RankingService (MVP der Woche/des Monats)', () => {
 
   afterEach(() => vi.useRealTimers());
 
-  const shape = (entries: readonly { rank: number; name: string; points?: number }[]) => entries.map((entry) => `${entry.rank} ${entry.name} ${entry.points}`);
+  const shape = (view: { entries: readonly { rank: number; name: string; points?: number }[] }) => view.entries.map((entry) => `${entry.rank} ${entry.name} ${entry.points}`);
 
   it('Trainer: rechnet Woche und Monat nur aus Events mit Punkten und ignoriert fremde Zeiträume', async () => {
     const service = setup();
@@ -61,8 +61,8 @@ describe('RankingService (MVP der Woche/des Monats)', () => {
     firebase.ratings.privateNotes.set('t-woche', new Map([['p1', { playerId: 'p1', points: -5 }], ['p2', { playerId: 'p2', points: 4 }]]));
     startTeam();
     await service.start();
-    // Woche: Ali -5+2=-3 (kein Platz, nur Punkte über 0 werden gelistet), Ben 4, Cem 1.
-    expect(shape(service.week())).toEqual(['1 Ben 4', '2 Cem 1']);
+    // Woche: Ali -5+2=-3 (bleibt in der Liste, SCRUM-571), Ben 4, Cem 1.
+    expect(shape(service.week())).toEqual(['1 Ben 4', '2 Cem 1', '3 Ali -3']);
     // Monat: Ali 5-5+2=2 (statt 7 mit „negativ = 0“), Ben 12, Cem 9.
     expect(shape(service.month())).toEqual(['1 Ben 12', '2 Cem 9', '3 Ali 2']);
   });
@@ -111,7 +111,7 @@ describe('RankingService (MVP der Woche/des Monats)', () => {
     expect(firebase.calls).not.toContain('watchEvents');
   });
 
-  it('Spieler: eine Rangliste aus einer früheren Woche wird als leer gezeigt, der Monat bleibt', async () => {
+  it('Spieler: die Punkte einer früheren Woche werden nicht gezeigt, der Monat bleibt', async () => {
     const service = setup('player');
     firebase.ranking.doc = {
       week: { from: '2026-10-12', to: '2026-10-18', entries: [{ rank: 1, name: 'Ali', points: 5 }] },
@@ -119,20 +119,72 @@ describe('RankingService (MVP der Woche/des Monats)', () => {
       updatedAt: 'x',
     };
     await service.start();
-    expect(service.week()).toEqual([]);
-    expect(service.month()).toHaveLength(1);
+    expect(service.week()).toEqual({ state: 'pending', entries: [] });
+    expect(service.month().entries).toHaveLength(1);
   });
 
   it('Spieler: ohne Dokument ist die Rangliste leer, ein Fehler wird gemeldet', async () => {
     const service = setup('player');
     await service.start();
     expect(service.load()).toBe('ready');
-    expect(service.week()).toEqual([]);
+    expect(service.week()).toEqual({ state: 'pending', entries: [] });
     const failing = TestBed.inject(RankingService);
     firebase.ranking.readError = { code: 'permission-denied' };
     await failing.retry();
     expect(failing.load()).toBe('error');
     expect(failing.error()).not.toBe('');
+  });
+
+  it('Trainer: die Liste enthält den ganzen Kader, auch Spieler ohne Punkte; gelöschte Spieler zählen nicht (SCRUM-571)', async () => {
+    const service = setup();
+    for (const [id, name] of [['p4', 'Dan'], ['p5', 'Eva'], ['p6', 'Fin'], ['p7', 'Gil']]) {
+      firebase.players.players.set(id, { name, positions: ['ST'], number: 9, birthdate: '2012-05-05', status: 'Verletzt' });
+    }
+    firebase.ratings.privateNotes.get('t-woche')!.set('weg', { playerId: 'weg', points: 99 });
+    startTeam();
+    await service.start();
+    expect(shape(service.week())).toEqual(['1 Ali 5', '2 Ben 4', '3 Cem 1', '4 Dan 0', '4 Eva 0', '4 Fin 0', '4 Gil 0']);
+    expect(service.week().state).toBe('full');
+    const doc = firebase.ranking.doc as { week: { entries: unknown[]; complete: boolean }; month: { entries: unknown[] } };
+    expect(doc.week.complete).toBe(true);
+    expect(doc.week.entries).toHaveLength(7);
+    expect(doc.month.entries).toHaveLength(7);
+    // Nur Platz, Name und Punkte – keine weiteren Angaben aus dem Spielerprofil.
+    for (const entry of doc.week.entries) expect(Object.keys(entry as object).sort()).toEqual(['name', 'points', 'rank']);
+  });
+
+  it('Trainer: ersetzt ein älteres Dokument mit nur den ersten Plätzen (SCRUM-571)', async () => {
+    const service = setup();
+    startTeam();
+    await service.start();
+    const doc = firebase.ranking.doc as { week: Record<string, unknown>; month: Record<string, unknown> };
+    delete doc.week['complete'];
+    delete doc.month['complete'];
+    service.invalidate();
+    await service.start();
+    expect(firebase.calls.filter((call) => call === 'saveRanking')).toHaveLength(2);
+    expect((firebase.ranking.doc as { week: { complete: boolean } }).week.complete).toBe(true);
+  });
+
+  it('Trainer: ein neuer oder umbenannter Spieler steht sofort in der Liste, auch innerhalb der fünf Minuten', async () => {
+    const service = setup();
+    startTeam();
+    await service.start();
+    firebase.players.players.set('p4', { name: 'Dan', positions: ['ST'], number: 4, birthdate: '2012-05-05', status: 'Fit' });
+    firebase.players.emitPlayers();
+    await service.start();
+    expect(shape(service.week())).toContain('4 Dan 0');
+    expect((firebase.ranking.doc as { week: { entries: unknown[] } }).week.entries).toHaveLength(4);
+  });
+
+  it('Trainer: lädt der Kader nicht, bleibt die gespeicherte Rangliste stehen', async () => {
+    const service = setup();
+    firebase.players.watchPlayersError = { code: 'unavailable' };
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    startTeam();
+    await service.start();
+    expect(service.load()).toBe('error');
+    expect(firebase.calls).not.toContain('saveRanking');
   });
 
   it('Scouts und Abgemeldete lesen nichts', async () => {

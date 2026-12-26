@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { SessionService } from '../../core/auth/session.service';
 import type { Player } from '../../core/player/player';
-import { type RankingEntry, monthPeriod, weekPeriod } from '../../core/points/ranking';
+import { type RankingEntry, type RankingView, isPlaced, monthPeriod, shownRank, trophyFor, weekPeriod } from '../../core/points/ranking';
 import { RankingService } from '../../core/points/ranking.service';
 import { todayIso } from '../../core/shared/dates';
 import { Button } from '../../ui/button/button';
@@ -10,6 +10,7 @@ import { Chip } from '../../ui/chip/chip';
 import { EmptyState } from '../../ui/empty-state/empty-state';
 import { InfoButton } from '../../ui/info-button/info-button';
 import { type SegmentOption, Segmented } from '../../ui/segmented/segmented';
+import { Trophy } from '../../ui/trophy/trophy';
 
 type Span = 'week' | 'month';
 
@@ -22,14 +23,15 @@ const SPANS: readonly SegmentOption<Span>[] = [
 const dayMonth = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.`;
 
 /**
- * Rangliste der Spieleransicht (SCRUM-559): Woche oder Monat, Platz 1 gemeinsam als MVP-Bereich, darunter schmale Zeilen.
- * Berechnung, Gleichstand und Top 5 liegen unverändert in `core/points`; die Daten sind nur Platz, Name und Punkte.
- * Die eigene Zeile wird deshalb über den Namen erkannt. Den Kader dürfen Spieler und Eltern nicht lesen: Steht der Name
- * in einer der beiden Listen doppelt, wird nichts markiert. Die Trainer-Startseite behält `<app-home-ranking>`.
+ * Rangliste der Spieleransicht (SCRUM-559, SCRUM-571): Woche oder Monat mit der ganzen Mannschaft. Platz 1 gemeinsam als
+ * MVP-Bereich, darunter schmale Zeilen; Plätze 1 bis 3 tragen einen Pokal. Berechnung und Gleichstand liegen in
+ * `core/points`; die Daten sind nur Platz, Name und Punkte. Die eigene Zeile wird deshalb über den Namen erkannt. Den Kader
+ * dürfen Spieler und Eltern nicht lesen: Steht der Name in einer der beiden Listen doppelt, wird nichts markiert. Die
+ * Trainer-Startseite behält `<app-home-ranking>`.
  */
 @Component({
   selector: 'tk-member-ranking',
-  imports: [Button, Card, Chip, EmptyState, InfoButton, Segmented],
+  imports: [Button, Card, Chip, EmptyState, InfoButton, Segmented, Trophy],
   templateUrl: './member-ranking.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -42,11 +44,23 @@ export class MemberRanking implements OnInit {
   protected readonly spans = SPANS;
   /** Eigene Wahl; bis dahin „Woche“, außer nur der Monat hat schon Punkte (beide kommen aus einem Dokument). */
   private readonly chosen = signal<Span | null>(null);
-  protected readonly span = computed<Span>(() => this.chosen() ?? (this.ranking.week().length === 0 && this.ranking.month().length > 0 ? 'month' : 'week'));
+  protected readonly span = computed<Span>(
+    () => this.chosen() ?? (!this.ranking.week().entries.some(isPlaced) && this.ranking.month().entries.some(isPlaced) ? 'month' : 'week'),
+  );
 
-  private readonly entries = computed<readonly RankingEntry[]>(() => (this.span() === 'week' ? this.ranking.week() : this.ranking.month()));
-  protected readonly leaders = computed(() => this.entries().filter((entry) => entry.rank === 1));
-  protected readonly others = computed(() => this.entries().filter((entry) => entry.rank !== 1));
+  protected readonly view = computed<RankingView>(() => (this.span() === 'week' ? this.ranking.week() : this.ranking.month()));
+  protected readonly leaders = computed(() => this.view().entries.filter((entry) => entry.rank === 1 && isPlaced(entry)));
+  protected readonly others = computed(() => this.view().entries.filter((entry) => !(entry.rank === 1 && isPlaced(entry))));
+  protected readonly trophy = trophyFor;
+  /** Ein Satz zum Stand, wenn die Liste nicht einfach die Punkte der Mannschaft zeigt. */
+  protected readonly note = computed(() => {
+    const { state, entries } = this.view();
+    const span = this.span() === 'week' ? 'in dieser Woche' : 'in diesem Monat';
+    if (state === 'pending') return `Punkte ${span} noch nicht berechnet. Sie erscheinen, sobald ein Trainer die Seite „Heute“ öffnet.`;
+    if (state === 'partial') return 'Noch nicht die ganze Mannschaft. Die Liste wird ergänzt, sobald ein Trainer die Seite „Heute“ öffnet.';
+    if (entries.length === 0) return 'Noch keine Spieler im Kader';
+    return entries.some(isPlaced) ? '' : `Noch keine Punkte ${span}`;
+  });
 
   protected readonly range = computed(() => {
     const today = todayIso();
@@ -60,7 +74,7 @@ export class MemberRanking implements OnInit {
   /** Name, dessen Zeile markiert wird; null, wenn er nicht eindeutig ist. */
   private readonly ownName = computed(() => {
     const name = this.player().name;
-    const twice = [this.ranking.week(), this.ranking.month()].some((list) => list.filter((entry) => entry.name === name).length > 1);
+    const twice = [this.ranking.week(), this.ranking.month()].some((list) => list.entries.filter((entry) => entry.name === name).length > 1);
     return twice ? null : name;
   });
   /** „Du“, für Eltern der Vorname des Kindes. */
@@ -78,7 +92,11 @@ export class MemberRanking implements OnInit {
     return entry.name === this.ownName();
   }
 
+  protected placeOf(entry: RankingEntry): number | null {
+    return shownRank(entry, this.view().entries);
+  }
+
   protected pointsText(points: number): string {
-    return points === 1 ? '1 Punkt' : `${points} Punkte`;
+    return Math.abs(points) === 1 ? `${points} Punkt` : `${points} Punkte`;
   }
 }
