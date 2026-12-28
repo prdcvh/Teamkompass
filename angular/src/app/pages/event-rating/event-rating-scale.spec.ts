@@ -124,7 +124,8 @@ describe('Bewertungsskala (SCRUM-188)', () => {
     await openAllTabs();
     await vi.waitFor(() => {
       fixture.detectChanges();
-      expect(text(root(fixture).querySelector('.header .grade'))).toBe('Ø Stufekann es');
+      expect(text(root(fixture).querySelector('[data-testid="average"] .stat-label'))).toBe('Ø Stufe');
+      expect(text(root(fixture).querySelector('[data-testid="average"] .stat-value'))).toBe('kann es');
     });
     // Vergangene Termine sind für Spieler eingeklappt (SCRUM-402).
     (root(fixture).querySelector('[data-testid="history-toggle"]') as HTMLButtonElement).click();
