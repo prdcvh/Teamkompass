@@ -1,9 +1,15 @@
 /**
  * Wissen (SCRUM-106): vom Trainer gesammeltes Wissen für die Mannschaft – Links (Video, Playlist, Dokument) und
- * Glossar-Begriffe. Es wird nur verlinkt, nichts hochgeladen. Die Einträge liegen als Map `knowledge.{id}` im
- * Trainer-Dokument `teams/{teamId}/meta/settings` (nur Trainer lesbar; eine neue Unter-Sammlung wäre ohne Regeländerung
- * gesperrt, siehe firestore.rules).
+ * Glossar-Begriffe. Es wird nur verlinkt, nichts hochgeladen.
+ *
+ * Ablage (SCRUM-366): Firestore kann in einem Dokument keine Felder verstecken. Deshalb liegt jeder Eintrag an genau einer
+ * von zwei Stellen:
+ * - nur für Trainer (Vorgabe, wie seit SCRUM-106): Map `knowledge.{id}` im Trainer-Dokument `teams/{teamId}/meta/settings`;
+ * - freigegeben: eigenes Dokument `teams/{teamId}/sharedKnowledge/{id}` mit `audience`, das Spieler und Eltern lesen dürfen.
+ * Freigeben und Zurücknehmen verschieben den Eintrag in einem Schreibvorgang – es gibt keine Kopie, die veralten könnte,
+ * und vorhandene Einträge brauchen keine Umstellung.
  */
+import { addDays } from '../shared/dates';
 
 export type KnowledgeType = 'link' | 'glossary';
 
@@ -11,6 +17,38 @@ export const KNOWLEDGE_TYPES: readonly { readonly value: KnowledgeType; readonly
   { value: 'link', label: 'Link (Video, Playlist, Dokument)' },
   { value: 'glossary', label: 'Glossar-Begriff' },
 ];
+
+/** Wem ein Eintrag freigegeben ist. `parents`: nur Zugänge mit der Rolle „parent“ (seit SCRUM-114 gibt es keine neuen). */
+export type SharedAudience = 'members' | 'parents';
+export type KnowledgeAudience = 'trainer' | SharedAudience;
+
+export const KNOWLEDGE_AUDIENCES: readonly { readonly value: KnowledgeAudience; readonly label: string }[] = [
+  { value: 'trainer', label: 'Nur Trainer' },
+  { value: 'members', label: 'Spieler und Eltern' },
+  { value: 'parents', label: 'Nur Eltern' },
+];
+
+export function audienceLabel(audience: KnowledgeAudience): string {
+  return KNOWLEDGE_AUDIENCES.find((entry) => entry.value === audience)!.label;
+}
+
+/** Wie lange ein Eintrag ab der Freigabe als „Neu“ gilt (Tage, der Freigabetag zählt mit). */
+export const NEW_KNOWLEDGE_DAYS = 14;
+
+/** Freigabetag `releasedOn` in den letzten 14 Tagen? */
+export function isNewEntry(entry: Pick<KnowledgeEntry, 'releasedOn'>, today: string): boolean {
+  return entry.releasedOn !== null && entry.releasedOn > addDays(today, -NEW_KNOWLEDGE_DAYS);
+}
+
+/**
+ * Freigabetag beim Speichern: bleibt beim Ändern stehen. Neu gesetzt wird er bei der ersten Freigabe (auch nach einer
+ * Rücknahme) und wenn aus „Nur Eltern“ „Spieler und Eltern“ wird – dann sehen die Spieler den Eintrag zum ersten Mal.
+ */
+export function releaseDate(previous: Pick<KnowledgeEntry, 'audience' | 'releasedOn'> | null, audience: KnowledgeAudience, today: string): string | null {
+  if (audience === 'trainer') return null;
+  if (!previous || previous.audience === 'trainer' || (previous.audience === 'parents' && audience === 'members')) return today;
+  return previous.releasedOn ?? today;
+}
 
 /** Kurzbezeichnung für Filter und Anzeige. */
 export function knowledgeTypeLabel(type: KnowledgeType): string {
@@ -30,6 +68,9 @@ export interface KnowledgeEntry {
   readonly url: string | null;
   readonly description: string;
   readonly category: string;
+  readonly audience: KnowledgeAudience;
+  /** Tag der Freigabe (JJJJ-MM-TT); null bei „Nur Trainer“. */
+  readonly releasedOn: string | null;
 }
 
 /** Formulareingaben (alles Text, noch ungeprüft). */
@@ -40,16 +81,17 @@ export interface KnowledgeDraft {
   readonly url: string;
   readonly description: string;
   readonly category: string;
+  readonly audience: KnowledgeAudience;
 }
 
-export type KnowledgeErrors = Partial<Record<'title' | 'url' | 'description' | 'category', string>>;
+export type KnowledgeErrors = Partial<Record<'title' | 'url' | 'description' | 'category' | 'audience', string>>;
 
 export function emptyKnowledgeDraft(): KnowledgeDraft {
-  return { id: null, type: 'link', title: '', url: '', description: '', category: '' };
+  return { id: null, type: 'link', title: '', url: '', description: '', category: '', audience: 'trainer' };
 }
 
 export function draftFromEntry(entry: KnowledgeEntry): KnowledgeDraft {
-  return { id: entry.id, type: entry.type, title: entry.title, url: entry.url ?? '', description: entry.description, category: entry.category };
+  return { id: entry.id, type: entry.type, title: entry.title, url: entry.url ?? '', description: entry.description, category: entry.category, audience: entry.audience };
 }
 
 /**
@@ -97,7 +139,7 @@ export function validateKnowledgeDraft(draft: KnowledgeDraft): KnowledgeErrors {
 }
 
 /** Gültigen Entwurf in einen Eintrag umwandeln (nur nach leerem {@link validateKnowledgeDraft} aufrufen). */
-export function entryFromDraft(draft: KnowledgeDraft, id: string): KnowledgeEntry {
+export function entryFromDraft(draft: KnowledgeDraft, id: string, releasedOn: string | null = null): KnowledgeEntry {
   return {
     id,
     type: draft.type,
@@ -105,12 +147,19 @@ export function entryFromDraft(draft: KnowledgeDraft, id: string): KnowledgeEntr
     url: draft.url.trim() === '' ? null : normalizeHttpsUrl(draft.url),
     description: draft.description.trim(),
     category: draft.category.trim(),
+    audience: draft.audience,
+    releasedOn: draft.audience === 'trainer' ? null : releasedOn,
   };
 }
 
 /** Felder eines Eintrags im Firestore-Dokument (ohne die ID, sie ist der Schlüssel in der Map). */
 export function docFromEntry(entry: KnowledgeEntry): Record<string, unknown> {
   return { type: entry.type, title: entry.title, url: entry.url, description: entry.description, category: entry.category };
+}
+
+/** Felder eines freigegebenen Eintrags (`sharedKnowledge/{id}`); genau diese lassen die Regeln zu. */
+export function sharedDocFromEntry(entry: KnowledgeEntry): Record<string, unknown> {
+  return { ...docFromEntry(entry), audience: entry.audience, releasedOn: entry.releasedOn };
 }
 
 /**
@@ -133,7 +182,18 @@ export function entryFromDoc(id: string, data: unknown): KnowledgeEntry | null {
     url,
     description: typeof raw['description'] === 'string' ? raw['description'].trim().slice(0, MAX_KNOWLEDGE_DESCRIPTION) : '',
     category: typeof raw['category'] === 'string' ? raw['category'].trim().slice(0, MAX_KNOWLEDGE_CATEGORY) : '',
+    audience: 'trainer',
+    releasedOn: null,
   };
+}
+
+/** Ein freigegebener Eintrag; ohne gültige Zielgruppe oder unbrauchbar: null. */
+export function sharedEntryFromDoc(id: string, data: unknown): KnowledgeEntry | null {
+  const entry = entryFromDoc(id, data);
+  if (!entry) return null;
+  const { audience, releasedOn } = data as Record<string, unknown>;
+  if (audience !== 'members' && audience !== 'parents') return null;
+  return { ...entry, audience, releasedOn: typeof releasedOn === 'string' ? releasedOn : null };
 }
 
 const collator = new Intl.Collator('de', { sensitivity: 'base', numeric: true });
@@ -142,10 +202,29 @@ const collator = new Intl.Collator('de', { sensitivity: 'base', numeric: true })
 export function entriesFromDoc(doc: Readonly<Record<string, unknown>> | null): KnowledgeEntry[] {
   const map = doc?.['knowledge'];
   if (typeof map !== 'object' || map === null || Array.isArray(map)) return [];
-  return Object.entries(map)
-    .map(([id, data]) => entryFromDoc(id, data))
-    .filter((entry): entry is KnowledgeEntry => entry !== null)
-    .sort((a, b) => collator.compare(a.title, b.title) || a.id.localeCompare(b.id));
+  return byTitle(
+    Object.entries(map)
+      .map(([id, data]) => entryFromDoc(id, data))
+      .filter((entry): entry is KnowledgeEntry => entry !== null),
+  );
+}
+
+function byTitle(entries: KnowledgeEntry[]): KnowledgeEntry[] {
+  return entries.sort((a, b) => collator.compare(a.title, b.title) || a.id.localeCompare(b.id));
+}
+
+/** Die freigegebenen Einträge aus der Sammlung `sharedKnowledge`, alphabetisch nach Titel. */
+export function entriesFromSharedDocs(docs: readonly { readonly id: string; readonly data: unknown }[]): KnowledgeEntry[] {
+  return byTitle(docs.map((doc) => sharedEntryFromDoc(doc.id, doc.data)).filter((entry): entry is KnowledgeEntry => entry !== null));
+}
+
+/**
+ * Trainer- und freigegebene Einträge zusammen. Steht eine ID in beiden (z. B. eine ältere App-Fassung hat offline einen
+ * inzwischen freigegebenen Eintrag geändert), gilt die freigegebene Fassung: Sie ist das, was Spieler und Eltern sehen.
+ */
+export function mergeEntries(own: readonly KnowledgeEntry[], shared: readonly KnowledgeEntry[]): KnowledgeEntry[] {
+  const ids = new Set(shared.map((entry) => entry.id));
+  return byTitle([...own.filter((entry) => !ids.has(entry.id)), ...shared]);
 }
 
 /** Die vorhandenen Kategorien, alphabetisch und ohne Doppelte (Groß-/Kleinschreibung egal). */

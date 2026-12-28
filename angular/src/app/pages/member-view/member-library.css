@@ -1,0 +1,86 @@
+/* Globale Styles von <tk-member-library> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-member-library {
+  display: block;
+}
+
+/* Ohne Inhalt keine leere Zeile im Tab. */
+tk-member-library:empty {
+  display: none;
+}
+
+tk-member-library .library {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--tk-space-3);
+}
+
+tk-member-library :is(.title, .subtitle, p) {
+  margin: 0;
+}
+
+tk-member-library .title {
+  font-size: var(--tk-text-lg);
+}
+
+tk-member-library .subtitle {
+  font-size: var(--tk-text-md);
+}
+
+tk-member-library .entries {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+tk-member-library .entries > li {
+  display: grid;
+  justify-items: start;
+  gap: var(--tk-space-1);
+  min-width: 0;
+  padding: var(--tk-space-3) 0;
+  overflow-wrap: anywhere;
+}
+
+tk-member-library .entries > li + li {
+  border-top: 1px solid var(--tk-line);
+}
+
+tk-member-library .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tk-space-2);
+}
+
+tk-member-library .chips:empty {
+  display: none;
+}
+
+tk-member-library .link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--tk-space-2);
+  min-width: 0;
+  min-height: var(--tk-touch);
+  color: var(--tk-blue);
+}
+
+tk-member-library .link tk-icon {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+}
+
+tk-member-library .muted {
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+}
+
+tk-member-library .desc {
+  font-size: var(--tk-text-md);
+  white-space: pre-line;
+}
+
+tk-member-library .reset {
+  justify-self: start;
+}

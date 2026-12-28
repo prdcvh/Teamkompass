@@ -1,15 +1,25 @@
 <section class="page">
   <tk-page-head heading="Wissen" eyebrow="Mannschaft" parent="/mehr">
     <div class="muted">
-      Videos, Dokumente, Begriffe, Lernpfade und Rätsel – diese Seite sehen nur Trainer; Spieler und Eltern sehen nur ihren Lernpfad und die Rätsel.
+      Videos, Dokumente, Begriffe, Lernpfade und Rätsel. Spieler und Eltern sehen nur freigegebene Einträge, ihren Lernpfad und die Rätsel.
       <tk-info topic="Wissen">
         <p>Du trägst Links ein; Dateien werden nicht hochgeladen. Lernpfade bestehen aus Stufen, Situationsrätsel aus Szene und Frage.</p>
+        <p>Jeder Eintrag ist zuerst nur für Trainer. Unter „Bearbeiten“ wählst du bei „Sichtbar für“, wer ihn noch sehen darf.</p>
       </tk-info>
     </div>
     @if (knowledge.load() === 'ready') {
       <button headActions tkButton variant="primary" type="button" class="create" (click)="openNew()"><tk-icon name="plus" /><span>Eintrag anlegen</span></button>
     }
   </tk-page-head>
+
+  @if (knowledge.load() === 'ready' && knowledge.sharedLoad() === 'denied') {
+    <p class="muted" data-testid="release-off">Freigeben ist noch nicht freigeschaltet.</p>
+  } @else if (knowledge.load() === 'ready' && knowledge.sharedLoad() === 'error') {
+    <div class="notice" role="alert">
+      <p>Freigegebene Einträge konnten nicht geladen werden.</p>
+      <button tkButton type="button" (click)="knowledge.start()">Erneut versuchen</button>
+    </div>
+  }
 
   @if (knowledge.load() === 'error') {
     <div class="notice" role="alert">
@@ -74,6 +84,9 @@
                   @if (entry.category) {
                     <tk-chip>{{ entry.category }}</tk-chip>
                   }
+                  @if (entry.audience !== 'trainer') {
+                    <tk-chip tone="green">{{ entry.audience === 'members' ? 'Für ' : '' }}{{ audienceLabel(entry.audience) }}</tk-chip>
+                  }
                 </div>
                 @if (entry.url) {
                   <a class="link" [href]="entry.url" target="_blank" rel="noopener noreferrer" [attr.aria-label]="entry.title + ' (öffnet in neuem Tab)'">
@@ -106,7 +119,7 @@
 <tk-knowledge-dialog [open]="dialogOpen()" [entry]="editing()" (closed)="dialogOpen.set(false)" (deleteRequested)="askDelete($event)" />
 
 <tk-dialog [open]="deleting() !== null" title="Eintrag löschen?" (closed)="deleting.set(null)">
-  <p>Der Eintrag „{{ deleting()?.title }}“ wird gelöscht. Das lässt sich nicht rückgängig machen. Die verlinkte Seite selbst bleibt unverändert.</p>
+  <p>Der Eintrag „{{ deleting()?.title }}“ wird gelöscht@if (deleting()?.audience !== 'trainer') {, auch für Spieler und Eltern}. Das lässt sich nicht rückgängig machen. Die verlinkte Seite selbst bleibt unverändert.</p>
   <div class="confirm-actions">
     <button tkButton type="button" (click)="deleting.set(null)">Abbrechen</button>
     <button tkButton type="button" variant="primary" (click)="confirmDelete()">Endgültig löschen</button>

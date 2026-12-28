@@ -96,7 +96,9 @@ describe('Spieleransicht: sichtbare Inhalte vorher und nachher', () => {
       // Medizin und Scout: Wort für Wort dieselbe Seite.
       expect({ missing, added }).toEqual({ missing: [], added: [] });
     }
-    // Dieselben Daten werden gelesen, kein Dokument mehr und keins weniger.
-    expect([...reads].sort()).toEqual(recorded(before.reads, name).sort());
+    // Dieselben Daten werden gelesen, kein Dokument mehr und keins weniger – außer dem freigegebenen Wissen (SCRUM-366):
+    // Spieler nur „Spieler und Eltern“, Eltern auch „Nur Eltern“; Medizin und Scout gar nicht.
+    const library = { player: ['watchShared:members'], parent: ['watchShared:members+parents'] } as Partial<Record<string, string[]>>;
+    expect([...reads].sort()).toEqual([...recorded(before.reads, name), ...(isMember(scenario.role) && !scenario.unlinked ? library[scenario.role]! : [])].sort());
   });
 });
