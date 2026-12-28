@@ -64,7 +64,7 @@ export class MemberToday {
   /** Der Satz am Ende: „Alles erledigt“ nur, wenn wirklich alles geprüft ist. */
   protected readonly summary = computed(() => {
     if (this.data.unansweredReport() || this.unanswered() || this.hint()) return '';
-    if (this.events.load() === 'error' || this.reports.failed() || this.load().kind === 'failed') return 'Nicht alles konnte geprüft werden.';
+    if (this.reports.failed() || this.load().kind === 'failed') return 'Nicht alles konnte geprüft werden.';
     const next = this.data.nextEvent();
     const answers = this.data.weekEvents().map((event) => this.data.answerTo(event));
     if (this.events.load() !== 'ready' || !this.reports.loaded() || this.load().kind !== 'ready' || answers.includes(null)) return 'Wird geprüft …';

@@ -10,6 +10,11 @@ tk-member-hero tk-coach-backdrop[data-image] {
   min-height: 0;
 }
 
+/* Wie in der Terminkarte: Auch lange Namen bleiben bei sehr großer Schrift ganz. */
+tk-member-hero .hero-title {
+  font-size: min(var(--tk-text-xl), 8vw);
+}
+
 tk-member-hero > .health-hidden {
   margin: 0;
   color: var(--tk-muted);

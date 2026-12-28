@@ -1,9 +1,26 @@
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import type { Player } from '../../core/player/player';
 import { LOAD_NOW, type LoadSetup, setupLoad, wellnessDoc } from '../../core/testing/load-setup';
 import { visibleText } from '../../core/testing/visible-text';
+import { MemberLoadCard } from './member-load-card';
 import { SelfReportPanel } from './self-report-panel';
 
-/** „Deine Belastung“ unter „Mein Profil“ (SCRUM-554), zusammen mit dem Formular darüber. */
+/** Formular („Heute“) und Belastung („Ich“) wie in der Ansicht zugleich im Dokument. */
+@Component({
+  imports: [MemberLoadCard, SelfReportPanel],
+  template: `<tk-self-report-panel [player]="player()" /><tk-member-load-card [player]="player()" [now]="now" [audience]="audience()" [canReport]="open()" (reportRequested)="requests.push(1)" />`,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class Host {
+  readonly player = input.required<Player>();
+  readonly audience = input<'player' | 'parent'>('player');
+  readonly open = input(true);
+  readonly now = LOAD_NOW;
+  readonly requests: number[] = [];
+}
+
+/** „Deine Belastung“ unter „Ich“ (SCRUM-554/558), zusammen mit dem Formular unter „Heute“. */
 describe('Belastung für Spieler und Eltern', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
@@ -15,8 +32,9 @@ describe('Belastung für Spieler und Eltern', () => {
 
   async function render(setup: LoadSetup = {}, role: 'player' | 'parent' = 'player', until = '[data-testid="load-level"]') {
     const { player, firebase } = setupLoad(role, setup);
-    const fixture = TestBed.createComponent(SelfReportPanel);
+    const fixture = TestBed.createComponent(Host);
     fixture.componentRef.setInput('player', player);
+    fixture.componentRef.setInput('audience', role);
     const root = fixture.nativeElement as HTMLElement;
     document.body.append(root);
     const settle = (check: () => void) =>
@@ -32,7 +50,7 @@ describe('Belastung für Spieler und Eltern', () => {
       card().querySelector<HTMLElement>(selector)!.click();
       fixture.detectChanges();
     };
-    return { root, card, part, settle, click, firebase };
+    return { fixture, root, card, part, settle, click, firebase };
   }
   const pain = (f: Parameters<NonNullable<LoadSetup['mutate']>>[0]) => f.selfReports.set('p1', 'wellness', 't1', wellnessDoc(1, 5, { complaint: 'pain', painArea: 'knee', painLevel: 5 }));
 
@@ -74,13 +92,22 @@ describe('Belastung für Spieler und Eltern', () => {
     expect(chosen().checked).toBe(true);
   });
 
-  it('„Jetzt angeben“ setzt den Fokus auf die Frage zum offenen Termin; ist alles beantwortet, fehlt der Knopf', async () => {
-    const { root, card, click, settle, firebase } = await render();
+  it('„Jetzt angeben“ meldet sich; ist alles beantwortet, fehlt der Knopf (Weg nach „Heute“: member-today.spec.ts)', async () => {
+    const { fixture, card, click } = await render();
     click('[data-test="load-report"]');
-    expect(document.activeElement?.id).toBe('sr-t1');
-    firebase.selfReports.set('p1', 'selfReports', 't1', { playerId: 'p1', eventId: 't1', date: '2026-11-03', exertion: 4, by: 'player' });
-    await settle(() => expect(card().querySelector('[data-test="load-report"]')).toBeNull());
-    expect(root.querySelector('tk-member-load-card')).not.toBeNull();
+    expect(fixture.componentInstance.requests).toHaveLength(1);
+    fixture.componentRef.setInput('open', false);
+    fixture.detectChanges();
+    expect(card().querySelector('[data-test="load-report"]')).toBeNull();
+  });
+
+  it('rechnet mit der eigenen Angabe, sobald sie gespeichert ist, und sagt das in den Details', async () => {
+    const { part, settle, firebase } = await render();
+    expect(part('tk-load-details .risk-compare')).toContain('720');
+    firebase.selfReports.set('p1', 'selfReports', 't1', { playerId: 'p1', eventId: 't1', date: '2026-11-03', exertion: 7, by: 'player' });
+    await settle(() => expect(part('tk-load-details .risk-compare')).toContain('990'));
+    expect(part('tk-load-details')).toContain('Belastung = Minuten × Anstrengung (0 bis 10).');
+    expect(part('tk-load-details')).toContain('zählt dein eigener Wert, sonst der Wert des Trainerteams.');
   });
 
   it('Teil nicht geladen: keine Entwarnung; „Erneut versuchen“ behält die Eingabe im Formular', async () => {
@@ -106,6 +133,7 @@ describe('Belastung für Spieler und Eltern', () => {
     const { part } = await render({}, 'parent');
     expect(part('h2')).toBe('Belastung');
     expect(part('[data-test="load-step"]')).toContain('deinem Kind');
+    expect(part('tk-load-details')).toContain('zählt der eigene Wert deines Kindes, sonst der Wert des Trainerteams.');
   });
 
   it('„Verletzt“ steht getrennt und ändert die Stufe nicht, aber der Schritt heißt nicht „weiter nach Plan“', async () => {

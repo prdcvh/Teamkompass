@@ -51,7 +51,7 @@ describe('MemberView (Ansicht für Spieler, Eltern und Medizin)', () => {
     await fixture.whenStable();
     await vi.waitFor(() => {
       fixture.detectChanges();
-      expect(root(fixture).querySelector('tk-rsvp-panel, .header, .notice, .empty')).not.toBeNull();
+      expect(root(fixture).querySelector('tk-member-next, .header, .notice, .empty')).not.toBeNull();
     });
     // Spieler und Eltern (SCRUM-328): alle fünf Tabs öffnen, „Ich“ bleibt vorn. Was wo steht, prüft member-tabs.spec.ts.
     if (role === 'player' || role === 'parent') await openAllTabs();
@@ -105,10 +105,11 @@ describe('MemberView (Ansicht für Spieler, Eltern und Medizin)', () => {
 
     it('zeigt nur das eigene Profil mit veröffentlichten Noten, nie Kommentare oder fremde Daten', async () => {
       const fixture = await render('player', { mutate: (f) => releaseNow(f) });
-      await settled(fixture, () => expect(text(fixture, '.grade strong')).toBe('gut (2,0)'));
+      await settled(fixture, () => expect(text(fixture, '[data-testid="average"] .stat-value')).toBe('2,0'));
+      expect(text(fixture, '[data-testid="average"] .stat-note')).toBe('gut');
       expect(text(fixture, 'h1')).toBe('Mein Profil');
-      expect(text(fixture, '.who strong')).toBe('Jonas Keller');
-      expect(text(fixture, '.header tk-player-initials')).toBe('JoKel');
+      expect(text(fixture, 'tk-member-hero .hero-title')).toBe('Jonas Keller');
+      expect(text(fixture, 'tk-member-hero tk-player-initials')).toBe('JoKel');
       // Keine Spielerauswahl (nur die Zeitraumwahl des Notenverlaufs, SCRUM-265).
       expect(root(fixture).querySelector('select:not([data-testid="trend-period"])')).toBeNull();
       expect(text(fixture)).toContain('Notenverlauf');
@@ -132,7 +133,7 @@ describe('MemberView (Ansicht für Spieler, Eltern und Medizin)', () => {
 
     it('liest nur die eigenen Kopien und eigene Daten, nie Bewertungen, Kader, Notizen, Gegner oder Aufstellung', async () => {
       const fixture = await render('player', { mutate: (f) => releaseNow(f) });
-      await settled(fixture, () => expect(text(fixture, '.grade strong')).toBe('gut (2,0)'));
+      await settled(fixture, () => expect(text(fixture, '[data-testid="average"] .stat-value')).toBe('2,0'));
       const calls = firebase.calls;
       expect(calls).toContain('watchPlayerDoc:p1');
       expect(calls).not.toContain('watchPlayers');
@@ -151,15 +152,15 @@ describe('MemberView (Ansicht für Spieler, Eltern und Medizin)', () => {
         mutate: (f) => f.ratings.ratings.get('e2')!.set('p1', grades(1, { playerId: 'p1', note: 'Starkes Spiel', goals: 2, assists: 1, minutes: 55 })),
       });
       await openPast(fixture);
-      expect(root(fixture).querySelector('.grade')).toBeNull();
+      expect(root(fixture).querySelector('[data-testid="average"]')).toBeNull();
       expect(text(fixture)).not.toContain('Notenverlauf');
       expect(text(fixture)).not.toContain('Kompetenzprofil');
-      expect(text(fixture)).not.toContain('Notenschnitt');
+      expect(text(fixture)).not.toContain('Ø Note');
       expect(text(fixture, '.release-note [role="status"]')).toBe('Bewertungen noch nicht freigegeben');
       expect(text(fixture)).toContain('55 Min. · 2 Tore · 1 Vorlagen');
       expect(text(fixture)).toContain('Verfügbarkeit');
-      expect(text(fixture)).toContain('Einsatzminuten 55');
-      expect(text(fixture)).toContain('Tore + Vorlagen 2 + 1');
+      expect(text(fixture)).toMatch(/55 ?Einsatzminuten/);
+      expect(text(fixture)).toMatch(/2 \+ 1 ?Tore \+ Vorlagen/);
       expect(text(fixture)).not.toContain('Starkes Spiel');
       // Ohne Freigabe fragt die App keine Noten ab.
       expect(firebase.calls.filter((call) => call.startsWith('watchGradesDoc:'))).toEqual([]);
@@ -174,16 +175,16 @@ describe('MemberView (Ansicht für Spieler, Eltern und Medizin)', () => {
           releaseNow(f);
         },
       });
-      await settled(fixture, () => expect(text(fixture, '.grade strong')).toBe('befriedigend (3,0)'));
+      await settled(fixture, () => expect(text(fixture, '[data-testid="average"] .stat-value')).toBe('3,0'));
       firebase.gradeReleases.set('p1', null);
-      await settled(fixture, () => expect(root(fixture).querySelector('.grade')).toBeNull());
+      await settled(fixture, () => expect(root(fixture).querySelector('[data-testid="average"]')).toBeNull());
       expect(text(fixture)).not.toContain('Notenverlauf');
     });
 
     it('abgelaufene Freigabe zeigt keine Noten', async () => {
       const fixture = await render('player', { mutate: (f) => releaseNow(f, new Date(Date.now() - 60_000)) });
       await openPast(fixture);
-      expect(root(fixture).querySelector('.grade')).toBeNull();
+      expect(root(fixture).querySelector('[data-testid="average"]')).toBeNull();
       expect(firebase.calls.filter((call) => call.startsWith('watchGradesDoc:'))).toEqual([]);
     });
 
@@ -257,7 +258,7 @@ describe('MemberView (Ansicht für Spieler, Eltern und Medizin)', () => {
       await settled(fixture, () => expect(text(fixture)).toContain('Orientierung'));
       expect(text(fixture, 'h1')).toBe('Profil von Jonas Keller');
       // Gleiche Regel wie für Spieler (SCRUM-115): veröffentlichte Noten ja, Kommentare nie.
-      await settled(fixture, () => expect(text(fixture, '.grade strong')).toBe('gut (2,0)'));
+      await settled(fixture, () => expect(text(fixture, '[data-testid="average"] .stat-value')).toBe('2,0'));
       expect(text(fixture)).not.toContain('Starkes Spiel');
       expect(root(fixture).querySelector('textarea')).toBeNull();
       expect(text(fixture)).not.toContain('Elias');

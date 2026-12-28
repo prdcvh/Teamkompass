@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
+import { LoadAssessmentService } from '../../core/analysis/load-assessment.service';
+import { loadGuidance } from '../../core/analysis/load-guidance';
 import type { Player } from '../../core/player/player';
 import { availability, gradeToPercent } from '../../core/profile/profile';
 import { stepForAverage } from '../../core/ratings/grade-steps';
@@ -26,6 +28,7 @@ interface Figure {
   readonly label: string;
   readonly value: string;
   readonly note?: string;
+  readonly testId?: string;
 }
 
 /**
@@ -42,6 +45,7 @@ export class MemberMe {
   readonly player = input.required<Player>();
 
   protected readonly data = inject(MemberData);
+  private readonly loads = inject(LoadAssessmentService);
   protected readonly gradeToPercent = gradeToPercent;
   protected readonly attendance = computed(() => availability(this.data.items(), this.data.today));
 
@@ -51,6 +55,7 @@ export class MemberMe {
     const levels = this.data.scale() === 'levels';
     const graded: readonly Figure[] = [
       {
+        testId: 'average',
         label: levels ? 'Ø Stufe' : 'Ø Note',
         value: f.average === null ? '' : scoreLabel(f.average, this.data.scale()),
         // Schulnote zusätzlich als Wort, wie im Spielerprofil der Trainer; eine Stufe ist schon eins.
@@ -63,7 +68,7 @@ export class MemberMe {
       { label: 'Teilnahmen', value: String(f.attendances) },
       { label: 'Tore + Vorlagen', value: `${f.games.goals} + ${f.games.assists}` },
       { label: 'Einsatz\u00adminuten', value: String(f.games.minutes) },
-      { label: 'Einsatzquote', value: `${f.games.appearanceRate}\u00a0%` },
+      { label: 'Einsatzquote', value: `${f.games.appearanceRate}%` },
     ];
   });
 
@@ -85,6 +90,11 @@ export class MemberMe {
   });
 
   protected readonly loadOpen = signal(false);
+  /** Die Stufe steht schon in der Zeile; der Grund und der nächste Schritt darin. */
+  protected readonly loadLevel = computed(() => {
+    const state = this.loads.state(this.player(), this.data.now());
+    return state.kind === 'ready' ? loadGuidance(state.assessment, this.data.parent() ? 'parent' : 'player').level : undefined;
+  });
   private readonly router = inject(Router);
 
   constructor() {

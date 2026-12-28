@@ -436,7 +436,7 @@ html[data-large-text] app-member-view .page :is(tk-chip, tk-status, .sr-done) {
 }
 
 /* Zeilen, in denen neben einem Text etwas steht: umbrechen, der Text behält mindestens sein längstes Wort. */
-html[data-large-text] app-member-view .page :is(.header, .rsvp-head, .sr-head, .sr-title, .title-row, .item, tk-section-head > .text > .title, .answer, .done-row) {
+html[data-large-text] app-member-view .page :is(.header, .rsvp-head:not(tk-member-next *), .sr-head, .sr-title, .title-row, .item, tk-section-head > .text > .title, .answer, .done-row) {
   display: flex;
   flex-wrap: wrap;
 }
@@ -463,8 +463,17 @@ html[data-large-text] app-member-view .page :is(.answer, .next) {
 
 /* Reserve für lange Überschriften: „Verfügbarkeit“ passt bei 320 px und 200 % sonst nur auf den Pixel genau und wird je
    nach Schriftdarstellung des Geräts zerhackt. „Situationsrätsel“ steht ohne Karte und darf dafür in den Seitenrand. */
-html[data-large-text] app-member-view .page :is(.fold, .columns > tk-card, tk-section-head[data-kind][data-framed]) {
+html[data-large-text] app-member-view .page :is(.columns > tk-card, tk-section-head[data-kind][data-framed]) {
   padding-inline: var(--tk-space-1);
+}
+
+html[data-large-text] app-member-view .page .folds > .rows > :is(tk-disclosure, tk-connect-email, .tk-row) {
+  padding-inline: var(--tk-space-2);
+}
+
+/* Aufgeklappt braucht „Verletzungen“ bei 320 px und 200 % ein paar Pixel mehr. */
+html[data-large-text] app-member-view .page .folds > .rows > tk-disclosure > .panel {
+  margin-inline: calc(var(--tk-space-1) * -1);
 }
 
 html[data-large-text] app-member-view .page tk-puzzle-panel h2.title {
@@ -476,15 +485,6 @@ html[data-large-text] app-member-view .page tk-puzzle-panel h2.title {
 html[data-large-text] tk-tab-bar nav.members a {
   flex: 1 1 auto;
   min-width: var(--tk-touch);
-}
-
-/* „Ich“ (SCRUM-328): Kennzahlen mit schmalem Rand, der Wert bleibt rechts, auch in der zweiten Zeile; Note ganz in der Karte. */
-html[data-large-text] app-member-view .page .figures .tk-row {
-  padding-inline: var(--tk-space-2);
-}
-
-html[data-large-text] app-member-view .page .figures .tk-row > .value {
-  margin-left: auto;
 }
 
 html[data-large-text] app-member-view .page .grade strong {

@@ -36,7 +36,7 @@ describe('SelfReportPanel: Beschwerden-Frage', () => {
     await vi.waitFor(() => {
       TestBed.tick();
       fixture.detectChanges();
-      expect(root.querySelector('#sr-week')).not.toBeNull();
+      expect(TestBed.inject(SelfReportsService).loaded() && !TestBed.inject(ProfileService).loading()).toBe(true);
     });
     const select = (name: string, value: string) => (root.querySelector<HTMLSelectElement>(`select[name="${name}"]`)!.value = value);
     const submit = () => root.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();

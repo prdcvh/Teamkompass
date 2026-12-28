@@ -22,7 +22,7 @@ import { ListRow } from '../../ui/list-row/list-row';
         }
         @if (install.mode()) {
           <div>
-            <a tkRow icon="download" routerLink="/ansicht/ich" fragment="startbildschirm" data-testid="hint-install">Auf den Startbildschirm</a>
+            <a tkRow icon="download" routerLink="/ansicht/ich" fragment="startbildschirm" data-testid="hint-install">Auf den Start&shy;bild&shy;schirm</a>
             <button type="button" class="later" aria-label="Hinweis schließen, später erinnern" (click)="install.later()"><tk-icon name="close" /></button>
           </div>
         }

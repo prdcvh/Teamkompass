@@ -22,6 +22,8 @@ const GONE: Readonly<Record<string, string>> = {
   'aria-label: Bereiche der Seite': 'Sprungleiste entfällt',
   Übersicht: 'heißt jetzt „Kennzahlen“',
   'aria-label: Übersicht': 'heißt jetzt „Kennzahlen“',
+  Notenschnitt: 'heißt jetzt „Ø Note“ (SCRUM-558)',
+  'TW · 05.05.2012 · 14 Jahre': 'steht jetzt in zwei Zeilen: Position und Alter, Geburtstag (SCRUM-558)',
   'Bewertete Events': 'heißt jetzt „Bewertete Termine“',
   'Deine Einsätze, deine freigegebenen Bewertungen, dein Förderplan und deine Entwicklung.': 'Einleitung der langen Seite',
   'Profil, Einsätze, freigegebene Bewertungen und Förderplan.': 'Einleitung der langen Seite',
@@ -35,6 +37,9 @@ const GONE: Readonly<Record<string, string>> = {
 const NEW: readonly string[] = [
   'Hallo Jonas!', 'Hallo!', 'Termine', 'Wissen', 'Rangliste', 'MVP der Woche', 'MVP des Monats', 'Nächster Termin', 'Kennzahlen',
   'Bewertete Termine', 'Zugang', 'Alle Stufen', 'freiwillig', 'href: /ansicht/ich#zugang',
+  // SCRUM-558: Überschriften der Gruppen und Wege; dieselben Angaben wie bisher, nur auf Terminkarte, Profilkopf und Kacheln verteilt.
+  'Zu erledigen', 'Leistung', 'Belastung und Gesundheit', 'aria-label: Kennzahlen', 'href: /ansicht/ich#belastung',
+  'Nächstes Training', 'Morgen · 17:30 Uhr', 'Kunstrasen', 'Rückennummer', 'TW · 14 Jahre', 'Geboren am 05.05.2012', '2,3', 'gut',
 ];
 /** Steht in den Beispieldaten, geht aber weder Spieler noch Eltern etwas an. */
 const SECRET = ['GEHEIM', 'Fremder Fritz', 'Nur für Fritz', 'Bänderriss', 'Interne Planung'];

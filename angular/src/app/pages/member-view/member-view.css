@@ -14,6 +14,11 @@ app-member-view .sign-out {
   white-space: nowrap;
 }
 
+/* „Team wechseln“ klebt nicht an der Zeile darüber (SCRUM-558). */
+app-member-view .head-titles > .sign-out {
+  margin-top: var(--tk-space-2);
+}
+
 /* Schmales Handy mit Meldung („Laden fehlgeschlagen“) neben Flamme und „Abmelden“: enger, sonst hat das längste Wort keinen
    Platz (SCRUM-556). Der farbige Punkt entfällt; die Meldung steht als Text da und noch einmal ganz unter dem Titel. */
 @media (max-width: 22.5em) {
@@ -158,6 +163,10 @@ app-member-view .folds > .rows > :is(tk-disclosure, tk-connect-email) {
 app-member-view .folds > .rows > tk-disclosure > .toggle {
   row-gap: 0;
   min-height: 3.25rem;
+}
+/* Der Zusatz („Weiter wie geplant“) steht am normalen Handy in derselben Zeile. */
+app-member-view .folds > .rows > tk-disclosure > .toggle > .head {
+  flex-basis: 8rem;
 }
 app-member-view .folds > .rows > tk-disclosure > .panel,
 app-member-view .folds > .rows > tk-connect-email {

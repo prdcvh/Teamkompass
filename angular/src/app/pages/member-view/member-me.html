@@ -3,7 +3,7 @@
 
 <tk-stat-group label="Kennzahlen" class="figures" [attr.data-count]="figures().length" data-testid="figures">
   @for (figure of figures(); track figure.label) {
-    <tk-stat [label]="figure.label" [value]="figure.value" [note]="figure.note ?? ''" />
+    <tk-stat [label]="figure.label" [value]="figure.value" [note]="figure.note ?? ''" [attr.data-testid]="figure.testId ?? null" />
   }
 </tk-stat-group>
 
@@ -71,7 +71,7 @@
 
 <tk-list-group heading="Belastung und Gesundheit" class="folds">
   <!-- Einordnung der eigenen Belastung (SCRUM-554), mit dem Protokoll zum Mitnehmen (SCRUM-139). -->
-  <tk-disclosure id="belastung" [summary]="data.parent() ? 'Belastung' : 'Deine Belastung'" data-testid="fold-load" data-heading="hidden" [(expanded)]="loadOpen">
+  <tk-disclosure id="belastung" [summary]="data.parent() ? 'Belastung' : 'Deine Belastung'" data-testid="fold-load" data-heading="hidden" [hint]="loadLevel()" [(expanded)]="loadOpen">
     <tk-member-load-card [player]="p" [now]="data.now()" [audience]="data.parent() ? 'parent' : 'player'" [canReport]="data.unansweredReport() !== null" (reportRequested)="toReport()" />
     @if (data.reportAllowed()) {
       <div class="report-actions">

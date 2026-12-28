@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { EventsService } from '../../core/events/events.service';
 import { CoachMotifService } from '../../core/motif/coach-motif.service';
-import { dayLabel, timeLabel } from '../../core/team/next-up';
+import { dayLabel } from '../../core/team/next-up';
 import { countdownLabel, daysUntil } from '../../core/team/team';
 import { berlinNow } from '../../core/weather/weather';
 import type { Tone } from '../../ui/chip/chip';
@@ -25,9 +25,8 @@ const ANSWERS: Readonly<Record<'yes' | 'no' | 'open', { readonly label: string; 
   imports: [Hero, RsvpPanel],
   template: `
     <div class="next-card">
-      @if (events.load() === 'error') {
-        <tk-hero size="compact" eyebrow="Nächster Termin" heading="Nächster Termin" [error]="events.error() || 'Die Termine konnten nicht geladen werden.'" (retry)="retry()" />
-      } @else if (events.load() !== 'ready') {
+      <!-- Ladefehler meldet die Ansicht selbst, mit „Erneut versuchen“. -->
+      @if (events.load() !== 'ready') {
         <tk-hero eyebrow="Nächster Termin" heading="Nächster Termin" loading />
       } @else if (view(); as next) {
         <tk-hero [eyebrow]="next.eyebrow" [heading]="next.heading" [meta]="next.meta" [note]="next.note" [status]="next.answer?.label ?? ''" [statusTone]="next.answer?.tone" [motif]="next.motif" />
@@ -54,15 +53,10 @@ export class MemberNext {
       event,
       eyebrow: `Nächstes ${kind}${daysUntil(event.date, today) > 1 ? ` · ${countdownLabel(event.date, today)}` : ''}`,
       heading: event.title || kind,
-      meta: [dayLabel(event.date, today), timeLabel(event)].filter(Boolean).join(' · '),
+      meta: [dayLabel(event.date, today), event.startTime ? `${event.startTime} Uhr` : ''].filter(Boolean).join(' · '),
       note: [event.opponent ? `gegen ${event.opponent}` : '', event.location].filter(Boolean).join(' · '),
       answer: answer && ANSWERS[answer],
       motif: this.motifs.motif('spieler-naechster-termin', { eventType: event.type }),
     };
   });
-
-  protected retry(): void {
-    this.events.stop();
-    this.events.start();
-  }
 }

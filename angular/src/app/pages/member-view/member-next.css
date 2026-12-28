@@ -17,6 +17,11 @@ tk-member-next tk-hero > tk-coach-backdrop {
   box-shadow: none;
 }
 
+/* Sehr große Schrift auf schmalen Handys: an der Breite begrenzt, damit lange Wörter ganz bleiben. */
+tk-member-next .hero-title {
+  font-size: min(var(--tk-text-xl), 8vw);
+}
+
 /* Überschrift, Termin und Stand stehen schon in der Karte darüber; keine Karte in der Karte. */
 tk-member-next tk-rsvp-panel :is(h2, .rsvp-head, .rsvp > .rsvp-hint) {
   display: none;
