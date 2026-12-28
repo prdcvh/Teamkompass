@@ -168,6 +168,13 @@ function seed(): FakeFirebase {
       k5: { type: 'link', title: 'Dehnübungen nach dem Spiel', url: 'https://www.dfb.de/trainer/', description: 'Kurzes Programm für zu Hause.', category: 'Fitness' },
     },
   };
+  // Freigegebenes Wissen (SCRUM-366) für Spieler und Eltern; eines davon frisch („Neu“), eines nur für Eltern-Zugänge.
+  const released = (ago: number) => new Date(Date.now() - ago * 86_400_000).toISOString().slice(0, 10);
+  const share = (id: string, data: Record<string, unknown>) => fake.knowledge.shared.set(id, { url: null, description: '', category: '', audience: 'members', releasedOn: released(30), ...data });
+  share('s1', { type: 'link', title: 'Trainingsplan für die Winterferien (drei Einheiten)', url: 'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz/view?usp=sharing', description: 'Dreimal in den Ferien, je 30 Minuten.', category: 'Fitness', releasedOn: released(2) });
+  share('s2', { type: 'link', title: 'Technik-Video: Ballmitnahme mit dem ersten Kontakt', url: 'https://www.youtube.com/watch?v=abcdefghijk', category: 'Technik' });
+  share('s3', { type: 'glossary', title: 'Schulterblick', description: 'Vor der Ballannahme kurz über die Schulter schauen: Wo ist Platz, wo steht der Gegner?', category: 'Technik' });
+  share('s4', { type: 'link', title: 'Fahrdienst zum Hallenturnier', url: 'https://example.org/fahrdienst', category: 'Organisation', audience: 'parents' });
   // Lernpfade (SCRUM-192): ein Torwart-Pfad (p1 ist Torwart, zwei Stufen bestätigt) und ein Pfad für alle Positionen.
   fake.learning.paths.set('lp1', {
     title: 'Torwart: sicher fangen und abwerfen', position: 'TW', ageGroup: 'U14',

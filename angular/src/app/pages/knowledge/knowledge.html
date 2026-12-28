@@ -85,7 +85,7 @@
                     <tk-chip>{{ entry.category }}</tk-chip>
                   }
                   @if (entry.audience !== 'trainer') {
-                    <tk-chip tone="green">{{ entry.audience === 'members' ? 'Für ' : '' }}{{ audienceLabel(entry.audience) }}</tk-chip>
+                    <tk-chip [tone]="entry.audience === 'members' ? 'green' : 'amber'">{{ entry.audience === 'members' ? 'Für ' : '' }}{{ audienceLabel(entry.audience) }}</tk-chip>
                   }
                 </div>
                 @if (entry.url) {
