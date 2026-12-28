@@ -23,18 +23,19 @@ tk-member-next .hero-title {
 }
 
 /* Überschrift, Termin und Stand stehen schon in der Karte darüber; keine Karte in der Karte. */
-tk-member-next tk-rsvp-panel :is(h2, .rsvp-head, .rsvp > .rsvp-hint) {
+tk-member-next > .next-card > tk-rsvp-panel :is(h2, .rsvp-head, .rsvp-info, .rsvp > .rsvp-hint) {
   display: none;
 }
 
-tk-member-next tk-rsvp-panel tk-card {
+tk-member-next > .next-card > tk-rsvp-panel tk-card {
   padding: var(--tk-space-4);
   background: none;
   border-radius: 0;
+  outline: 0;
   box-shadow: none;
 }
 
-tk-member-next tk-rsvp-panel .rsvp-item {
+tk-member-next > .next-card > tk-rsvp-panel .rsvp-item {
   padding-top: 0;
   border-top: 0;
 }
