@@ -18,9 +18,9 @@ import { PuzzlePanel } from './puzzle-panel';
   selector: 'tk-member-knowledge',
   imports: [Button, Card, EmptyState, LearningPanel, MemberLibrary, PuzzlePanel],
   template: `
+    <tk-member-library [alone]="alone()" />
     <tk-learning-panel [player]="player()" />
     <tk-puzzle-panel [player]="player()" />
-    <tk-member-library />
     @switch (state()) {
       @case ('loading') {
         <p class="muted" role="status">Wissen wird geladen …</p>
@@ -47,6 +47,14 @@ export class MemberKnowledge {
   private readonly knowledge = inject(KnowledgeService);
   private readonly learningPanel = viewChild.required(LearningPanel);
   private readonly puzzlePanel = viewChild.required(PuzzlePanel);
+
+  /** Weder Lernpfad noch Rätsel (fertig geladen): Dann steht das Material gleich offen da. */
+  protected readonly alone = computed(
+    () =>
+      ![this.learning.load(), this.puzzles.load()].some((load) => load === 'idle' || load === 'loading') &&
+      !this.learningPanel().filled() &&
+      !this.puzzlePanel().filled(),
+  );
 
   protected readonly state = computed<'filled' | 'loading' | 'error' | 'empty'>(() => {
     const loads = [this.learning.load(), this.puzzles.load()];

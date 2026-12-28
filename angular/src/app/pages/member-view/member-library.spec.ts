@@ -49,6 +49,19 @@ describe('Wissen für Spieler und Eltern (SCRUM-366)', () => {
     }
   });
 
+  it('zugeklappt mit Anzahl und „neu“, damit der Tab kurz bleibt; offen, wenn sonst nichts im Tab steht', async () => {
+    const { fixture, root } = await render('player');
+    const toggle = () => root.querySelector<HTMLButtonElement>('tk-disclosure > .toggle')!;
+    expect(toggle().textContent?.replace(/\s+/g, ' ').trim()).toBe('Material und Glossar 3 1 neu');
+    expect(toggle().getAttribute('aria-expanded')).toBe('false');
+    toggle().click();
+    await fixture.whenStable();
+    expect(toggle().getAttribute('aria-expanded')).toBe('true');
+    fixture.componentRef.setInput('alone', true);
+    await fixture.whenStable();
+    expect(toggle().getAttribute('aria-expanded')).toBe('true');
+  });
+
   it('Eltern-Zugang sieht auch „Nur Eltern“, gekennzeichnet', async () => {
     const { root } = await render('parent');
     expect(titles(root)).toContain('Elterninfo');

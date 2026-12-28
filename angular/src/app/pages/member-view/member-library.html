@@ -3,83 +3,80 @@
     <p>Videos, Dokumente und Glossar lassen sich gerade nicht laden.</p>
     <button tkButton type="button" (click)="knowledge.retry()">Erneut versuchen</button>
   </div>
-} @else if (any()) {
-  <section class="library" aria-labelledby="library-title">
-    <h2 id="library-title" class="title">Material und Glossar</h2>
-    <tk-field label="Suche">
-      <input tkInput type="search" name="library-query" autocomplete="off" [value]="query()" (input)="setQuery($event)" />
-    </tk-field>
-    @if (categories().length > 0) {
-      <tk-filter-chips label="Kategorie" [options]="categories()" [selected]="selected()" (selectedChange)="choose($event)" />
-    }
+} @else if (count() > 0) {
+  <tk-card>
+    <tk-disclosure summary="Material und Glossar" [count]="count()" [hint]="newHint()" [(expanded)]="open">
+      <div class="library">
+        <tk-field label="Suche">
+          <input tkInput type="search" name="library-query" autocomplete="off" [value]="query()" (input)="setQuery($event)" />
+        </tk-field>
+        @if (categories().length > 0) {
+          <tk-filter-chips label="Kategorie" [options]="categories()" [selected]="selected()" (selectedChange)="choose($event)" />
+        }
 
-    @if (links().length === 0 && terms().length === 0) {
-      <tk-card>
-        <tk-empty text="Kein Eintrag passt." />
-        <button tkButton size="sm" type="button" class="reset" (click)="reset()">Filter zurücksetzen</button>
-      </tk-card>
-    }
+        @if (links().length === 0 && terms().length === 0) {
+          <tk-empty text="Kein Eintrag passt." />
+          <button tkButton size="sm" type="button" class="reset" (click)="reset()">Filter zurücksetzen</button>
+        }
 
-    @if (links().length > 0) {
-      <h3 class="subtitle">Videos und Dokumente</h3>
-      <tk-card>
-        <ul class="entries" data-testid="library-links">
-          @for (entry of links(); track entry.id) {
-            <li>
-              <div class="chips">
-                @if (isNew(entry)) {
-                  <tk-chip tone="green">Neu</tk-chip>
-                }
-                @if (entry.category) {
-                  <tk-chip>{{ entry.category }}</tk-chip>
-                }
-                @if (entry.audience === 'parents') {
-                  <tk-chip tone="amber">Nur Eltern</tk-chip>
-                }
-              </div>
-              <a class="link" [href]="entry.url" target="_blank" rel="noopener noreferrer" [attr.aria-label]="entry.title + ' (öffnet in neuem Tab)'">
-                <strong>{{ entry.title }}</strong>
-                <tk-icon name="share" />
-              </a>
-              <small class="muted">{{ host(entry.url!) }}</small>
-              @if (entry.description) {
-                <p class="desc">{{ entry.description }}</p>
-              }
-            </li>
-          }
-        </ul>
-      </tk-card>
-    }
-
-    @if (terms().length > 0) {
-      <h3 class="subtitle">Glossar</h3>
-      <tk-card>
-        <ul class="entries" data-testid="library-terms">
-          @for (entry of terms(); track entry.id) {
-            <li>
-              <div class="chips">
-                @if (isNew(entry)) {
-                  <tk-chip tone="green">Neu</tk-chip>
-                }
-                @if (entry.category) {
-                  <tk-chip>{{ entry.category }}</tk-chip>
-                }
-                @if (entry.audience === 'parents') {
-                  <tk-chip tone="amber">Nur Eltern</tk-chip>
-                }
-              </div>
-              <strong>{{ entry.title }}</strong>
-              <p class="desc">{{ entry.description }}</p>
-              @if (entry.url) {
-                <a class="link" [href]="entry.url" target="_blank" rel="noopener noreferrer" [attr.aria-label]="'Mehr zu ' + entry.title + ' (öffnet in neuem Tab)'">
-                  <span>Mehr dazu</span>
+        @if (links().length > 0) {
+          <h3 class="subtitle">Videos und Dokumente</h3>
+          <ul class="entries" data-testid="library-links">
+            @for (entry of links(); track entry.id) {
+              <li>
+                <div class="chips">
+                  @if (isNew(entry)) {
+                    <tk-chip tone="green">Neu</tk-chip>
+                  }
+                  @if (entry.category) {
+                    <tk-chip>{{ entry.category }}</tk-chip>
+                  }
+                  @if (entry.audience === 'parents') {
+                    <tk-chip tone="amber">Nur Eltern</tk-chip>
+                  }
+                </div>
+                <a class="link" [href]="entry.url" target="_blank" rel="noopener noreferrer" [attr.aria-label]="entry.title + ' (öffnet in neuem Tab)'">
+                  <strong>{{ entry.title }}</strong>
                   <tk-icon name="share" />
                 </a>
-              }
-            </li>
-          }
-        </ul>
-      </tk-card>
-    }
-  </section>
+                <small class="muted">{{ host(entry.url!) }}</small>
+                @if (entry.description) {
+                  <p class="desc">{{ entry.description }}</p>
+                }
+              </li>
+            }
+          </ul>
+        }
+
+        @if (terms().length > 0) {
+          <h3 class="subtitle">Glossar</h3>
+          <ul class="entries" data-testid="library-terms">
+            @for (entry of terms(); track entry.id) {
+              <li>
+                <div class="chips">
+                  @if (isNew(entry)) {
+                    <tk-chip tone="green">Neu</tk-chip>
+                  }
+                  @if (entry.category) {
+                    <tk-chip>{{ entry.category }}</tk-chip>
+                  }
+                  @if (entry.audience === 'parents') {
+                    <tk-chip tone="amber">Nur Eltern</tk-chip>
+                  }
+                </div>
+                <strong>{{ entry.title }}</strong>
+                <p class="desc">{{ entry.description }}</p>
+                @if (entry.url) {
+                  <a class="link" [href]="entry.url" target="_blank" rel="noopener noreferrer" [attr.aria-label]="'Mehr zu ' + entry.title + ' (öffnet in neuem Tab)'">
+                    <span>Mehr dazu</span>
+                    <tk-icon name="share" />
+                  </a>
+                }
+              </li>
+            }
+          </ul>
+        }
+      </div>
+    </tk-disclosure>
+  </tk-card>
 }

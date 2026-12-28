@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, linkedSignal, signal } from '@angular/core';
 import { SessionService } from '../../core/auth/session.service';
 import { type KnowledgeEntry, NO_FILTER, filterEntries, isNewEntry, urlHost } from '../../core/knowledge/knowledge';
 import { KnowledgeService } from '../../core/knowledge/knowledge.service';
@@ -6,6 +6,7 @@ import { todayIso } from '../../core/shared/dates';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { Chip } from '../../ui/chip/chip';
+import { Disclosure } from '../../ui/disclosure/disclosure';
 import { EmptyState } from '../../ui/empty-state/empty-state';
 import { Field, FieldInput } from '../../ui/field/field';
 import { FilterChips } from '../../ui/filter-chips/filter-chips';
@@ -14,10 +15,11 @@ import { Icon } from '../../ui/icon/icon';
 /**
  * Freigegebenes Wissen für Spieler und Eltern (SCRUM-366): Videos und Dokumente als Links (neueste zuerst) und das
  * Glossar (alphabetisch), mit Suche und Kategorie-Filter. Nur lesen. Ohne freigegebene Einträge bleibt der Bereich leer.
+ * Zugeklappt (eine Zeile mit Anzahl und „neu“), damit der Tab kurz bleibt (SCRUM-328); offen, wenn sonst nichts im Tab steht.
  */
 @Component({
   selector: 'tk-member-library',
-  imports: [Button, Card, Chip, EmptyState, Field, FieldInput, FilterChips, Icon],
+  imports: [Button, Card, Chip, Disclosure, EmptyState, Field, FieldInput, FilterChips, Icon],
   templateUrl: './member-library.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -29,6 +31,10 @@ export class MemberLibrary implements OnInit {
   protected readonly today = todayIso();
   protected readonly isNew = (entry: KnowledgeEntry) => isNewEntry(entry, this.today);
 
+  /** Sonst steht nichts im Tab: dann gleich aufgeklappt. */
+  readonly alone = input(false);
+  protected readonly open = linkedSignal(() => this.alone());
+
   protected readonly query = signal('');
   private readonly chosen = signal<readonly string[]>([]);
 
@@ -38,7 +44,11 @@ export class MemberLibrary implements OnInit {
     if (role !== 'player' && role !== 'parent') return [];
     return this.knowledge.entries().filter((entry) => entry.audience === 'members' || (entry.audience === 'parents' && role === 'parent'));
   });
-  protected readonly any = computed(() => this.entries().length > 0);
+  protected readonly count = computed(() => this.entries().length);
+  protected readonly newHint = computed(() => {
+    const fresh = this.entries().filter(this.isNew).length;
+    return fresh > 0 ? `${fresh} neu` : undefined;
+  });
   protected readonly categories = computed(() => this.knowledge.categories().map((category) => ({ value: category, label: category })));
   /** Gewählte Kategorien, ohne inzwischen verschwundene – sonst bliebe die Liste leer ohne sichtbaren Grund. */
   protected readonly selected = computed(() => this.chosen().filter((category) => this.categories().some((option) => option.value === category)));
