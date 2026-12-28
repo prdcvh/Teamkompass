@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, afterRenderEffect, computed, inject, input, signal, viewChild } from '@angular/core';
 import { KnowledgeService } from '../../core/knowledge/knowledge.service';
 import { LearningService } from '../../core/learning/learning.service';
 import type { Player } from '../../core/player/player';
@@ -49,12 +49,15 @@ export class MemberKnowledge {
   private readonly puzzlePanel = viewChild.required(PuzzlePanel);
 
   /** Weder Lernpfad noch Rätsel (fertig geladen): Dann steht das Material gleich offen da. */
-  protected readonly alone = computed(
-    () =>
-      ![this.learning.load(), this.puzzles.load()].some((load) => load === 'idle' || load === 'loading') &&
-      !this.learningPanel().filled() &&
-      !this.puzzlePanel().filled(),
-  );
+  protected readonly alone = signal(false);
+
+  constructor() {
+    // Erst nach dem Aufbau: Das Material steht im Template vor den beiden Bereichen, deren Eingaben vorher noch fehlen.
+    afterRenderEffect(() => {
+      const settled = ![this.learning.load(), this.puzzles.load()].some((load) => load === 'idle' || load === 'loading');
+      this.alone.set(settled && !this.learningPanel().filled() && !this.puzzlePanel().filled());
+    });
+  }
 
   protected readonly state = computed<'filled' | 'loading' | 'error' | 'empty'>(() => {
     const loads = [this.learning.load(), this.puzzles.load()];

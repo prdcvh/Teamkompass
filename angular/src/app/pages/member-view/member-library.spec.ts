@@ -1,8 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import type { Role } from '../../core/auth/role';
 import { SessionService } from '../../core/auth/session.service';
+import { LearningService } from '../../core/learning/learning.service';
+import type { Player } from '../../core/player/player';
+import { PuzzleService } from '../../core/puzzles/puzzle.service';
 import { addDays, todayIso } from '../../core/shared/dates';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
+import { MemberKnowledge } from './member-knowledge';
 import { MemberLibrary } from './member-library';
 
 describe('Wissen für Spieler und Eltern (SCRUM-366)', () => {
@@ -118,5 +122,29 @@ describe('Wissen für Spieler und Eltern (SCRUM-366)', () => {
   it.each(['trainer', 'physio', 'scout'] as const)('als %s zeigt der Baustein nichts', async (role) => {
     const { root } = await render(role);
     expect(root.textContent?.trim()).toBe('');
+  });
+
+  it.each([true, false])('im Tab „Wissen“ auch dann ohne Fehler, wenn Lernpfad und Rätsel schon geladen sind (mit Lernpfad: %s)', async (withPath) => {
+    firebase = new FakeFirebase();
+    firebase.knowledge.shared.set('a', entry({ title: 'Hallenplan' }));
+    if (withPath) firebase.learning.paths.set('lp', { title: 'Erster Kontakt', position: '', ageGroup: '', levels: [{ id: 'l1', title: 'Annahme', unit: '', minutes: 3, url: null, homeTask: '' }] });
+    const errors = vi.spyOn(console, 'error');
+    TestBed.configureTestingModule({ providers: [...provideFakeFirebase(firebase)] });
+    const session = TestBed.inject(SessionService);
+    session.role.set('player');
+    session.playerId.set('p1');
+    const player = { id: 'p1', name: 'Jonas Keller', positions: ['TW'], birthdate: '2012-05-05' } as unknown as Player;
+    // Schon vorher geladen, z. B. beim zweiten Öffnen der Ansicht.
+    TestBed.inject(LearningService).start();
+    TestBed.inject(PuzzleService).start();
+    await vi.waitFor(() => expect([TestBed.inject(LearningService).load(), TestBed.inject(PuzzleService).load()]).toEqual(['ready', 'ready']));
+    const fixture = TestBed.createComponent(MemberKnowledge);
+    fixture.componentRef.setInput('player', player);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelector('tk-member-library tk-disclosure > .toggle')?.getAttribute('aria-expanded')).toBe(String(!withPath));
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
   });
 });
