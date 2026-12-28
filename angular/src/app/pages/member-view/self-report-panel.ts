@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import { SessionService } from '../../core/auth/session.service';
 import { EXERTIONS, type TeamEvent, formatDate } from '../../core/events/event';
 import type { Player } from '../../core/player/player';
@@ -36,16 +36,15 @@ import { Card } from '../../ui/card/card';
 import { Disclosure } from '../../ui/disclosure/disclosure';
 import { InfoButton } from '../../ui/info-button/info-button';
 import { Scale } from '../../ui/scale/scale';
-import { MemberLoadCard } from './member-load-card';
 
 /**
  * „Wie anstrengend war die Einheit insgesamt für dich?“ für Spieler und Eltern (SCRUM-138): je Termin mit Teilnahme ab dessen Ende bis
- * zum Ende des Folgetags. Dazu – nur mit dokumentierter Einwilligung – 4 freiwillige Fragen zum Befinden, und die
- * Einordnung der eigenen Belastung (`<tk-member-load-card>`, SCRUM-554). Andere Rollen sehen hier nichts.
+ * zum Ende des Folgetags. Dazu – nur mit dokumentierter Einwilligung – 4 freiwillige Fragen zum Befinden.
+ * Andere Rollen sehen hier nichts.
  */
 @Component({
   selector: 'tk-self-report-panel',
-  imports: [Button, Card, Disclosure, InfoButton, MemberLoadCard, Scale],
+  imports: [Button, Card, Disclosure, InfoButton, Scale],
   templateUrl: './self-report-panel.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -55,7 +54,6 @@ export class SelfReportPanel {
   protected readonly reports = inject(SelfReportsService);
   private readonly profile = inject(ProfileService);
   private readonly session = inject(SessionService);
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   /** Uhr der Anzeige; jede Minute neu, damit eine Frage zur richtigen Zeit erscheint bzw. verschwindet. */
   protected readonly now = signal(new Date());
@@ -98,9 +96,6 @@ export class SelfReportPanel {
   /** Termine, bei denen ohne gewählte Anstrengung auf „Speichern“ getippt wurde (Hinweis statt stillem Nichtstun). */
   protected readonly missing = signal<ReadonlySet<string>>(new Set());
 
-  /** Jüngster Termin, zu dem die eigene Angabe noch fehlt (Ziel von „Jetzt angeben“ in der Belastungskarte). */
-  protected readonly unanswered = computed(() => this.open().find((item) => !this.reports.reports().has(item.event.id))?.event ?? null);
-
   /** Termine, bei denen die freiwilligen Fragen aufgeklappt sind. */
   protected readonly wellnessOpen = signal<ReadonlySet<string>>(new Set());
 
@@ -132,15 +127,6 @@ export class SelfReportPanel {
     const last = addDays(event.date, 1);
     const weekday = new Intl.DateTimeFormat('de-DE', { weekday: 'long', timeZone: 'UTC' }).format(new Date(`${last}T12:00:00Z`));
     return `Offen bis ${weekday}, ${formatDate(last).slice(0, 6)} um 24 Uhr`;
-  }
-
-  /** Zum Formular dieses Termins: Überschrift in Sicht und im Fokus, damit Tastatur und Screenreader dort weitermachen. */
-  protected toReport(event: TeamEvent): void {
-    const heading = this.host.nativeElement.querySelector<HTMLElement>(`[id="sr-${event.id}"]`);
-    if (!heading) return;
-    heading.tabIndex = -1;
-    heading.focus({ preventScroll: true });
-    heading.scrollIntoView?.({ block: 'center' });
   }
 
   protected exertionOf(event: TeamEvent): number | null {

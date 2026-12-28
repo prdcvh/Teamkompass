@@ -1,0 +1,17 @@
+/* Globale Styles von <tk-member-hero> (SCRUM-558): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-member-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--tk-space-3);
+}
+
+/* So hoch wie der Inhalt, wie im Spielerprofil der Trainer. */
+tk-member-hero tk-coach-backdrop[data-image] {
+  min-height: 0;
+}
+
+tk-member-hero > .health-hidden {
+  margin: 0;
+  color: var(--tk-muted);
+  font-size: var(--tk-text-md);
+}

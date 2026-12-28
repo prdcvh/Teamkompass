@@ -1,7 +1,8 @@
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { ExtraSessionsService } from '../../core/analysis/extra-sessions.service';
 import { canCreateLoadReport } from '../../core/analysis/load-report';
 import { SessionService } from '../../core/auth/session.service';
+import type { TeamEvent } from '../../core/events/event';
 import { type Player, isConsentRevoked } from '../../core/player/player';
 import { SquadService } from '../../core/player/squad.service';
 import { type EventRating, type GradedEvent, displayScaleFor, gradedEvents, profileFigures, skillAverages } from '../../core/profile/profile';
@@ -11,9 +12,13 @@ import { type RatingScale, scoreLabel, scoreWithWord } from '../../core/ratings/
 import { RatingScaleService } from '../../core/ratings/rating-scale.service';
 import { effectiveStatus } from '../../core/records/availability';
 import { RecordsStateService } from '../../core/records/records-state.service';
+import { type RsvpStatus } from '../../core/rsvp/rsvp';
+import { RsvpService } from '../../core/rsvp/rsvp.service';
 import { ScoutViewService } from '../../core/scout/scout-view.service';
+import { openReportItems } from '../../core/self-report/self-report';
 import { SelfReportsService } from '../../core/self-report/self-reports.service';
 import { todayIso } from '../../core/shared/dates';
+import { pendingEvents } from '../../core/team/next-up';
 
 /**
  * Was `<app-member-view>` und ihre Bereiche gemeinsam brauchen (SCRUM-328): welcher Spieler, welche Daten, was die Rolle
@@ -29,6 +34,7 @@ export class MemberData {
   /** Zusätzliche Einheiten außerhalb des Teams (SCRUM-274): nur Spieler und Eltern, nur die eigenen. */
   private readonly extraSessions = inject(ExtraSessionsService);
   private readonly scoutView = inject(ScoutViewService);
+  private readonly rsvp = inject(RsvpService);
 
   readonly today = todayIso();
   readonly role = this.session.role;
@@ -99,11 +105,39 @@ export class MemberData {
   /** Überschrift der eigenen Angaben zu Anstrengung und Befinden. */
   readonly reportsHeading = computed(() => (this.physio() ? 'Anstrengung und Befinden' : this.parent() ? 'Angaben nach den Terminen' : 'Deine Angaben nach den Terminen'));
 
+  /** Uhr der Anzeige; jede Minute neu, damit ein beendeter Termin verschwindet und sein Check-in erscheint. */
+  readonly now = signal(new Date());
+  /** Der nächste Termin, der noch läuft oder kommt: Nach dem Training steht abends schon der folgende da (SCRUM-558). */
+  readonly nextEvent = computed<TeamEvent | null>(() => pendingEvents(this.rsvp.upcoming(), this.now()).at(0) ?? null);
+  /** Termine, die „Termine“ sofort zeigt, ohne die schon beendeten. */
+  readonly weekEvents = computed(() => pendingEvents(this.rsvp.weekView().shown, this.now()));
+  /** Jüngster Termin, zu dem die eigene Angabe noch fehlt. */
+  readonly unansweredReport = computed<TeamEvent | null>(() => {
+    if (!this.selfReports.loaded()) return null;
+    return openReportItems(this.profile.items(), this.now()).find((item) => !this.selfReports.reports().has(item.event.id))?.event ?? null;
+  });
+
+  constructor() {
+    const tick = () => this.now.set(new Date());
+    const timer = setInterval(tick, 60_000);
+    // Handy war gesperrt: beim Zurückkommen sofort richtig.
+    document.addEventListener('visibilitychange', tick);
+    inject(DestroyRef).onDestroy(() => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', tick);
+    });
+  }
+
   readonly gradeLabel = (value: number | null): string => scoreWithWord(value, this.scale());
 
   /** Skala, mit der eine Bewertung vergeben wurde (Scout-Sicht: Skala der Ansicht). */
   scaleOf(rating: Rating): RatingScale {
     return this.scout() ? this.scale() : ratingScaleOf(rating, this.scale());
+  }
+
+  /** Eigene Antwort zu einem Termin; null, solange sie nicht geladen ist. */
+  answerTo(event: TeamEvent): RsvpStatus | null {
+    return this.rsvp.responsesFor(event.id) ? (this.rsvp.own(event.id)?.status ?? 'open') : null;
   }
 
   /** Note eines Termins in der Skala, mit der sie vergeben wurde. */

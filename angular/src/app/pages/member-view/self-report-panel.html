@@ -95,12 +95,4 @@
       </section>
     </tk-card>
   }
-
-  <tk-member-load-card
-    [player]="player()"
-    [now]="now()"
-    [audience]="parent() ? 'parent' : 'player'"
-    [canReport]="unanswered() !== null"
-    (reportRequested)="toReport(unanswered()!)"
-  />
 }

@@ -35,12 +35,7 @@
     }
   </tk-page-head>
 
-  @if (data.member()) {
-    <div class="tab" [hidden]="tab() !== '/ansicht'">
-      <tk-break-notice />
-      <tk-member-hints />
-    </div>
-  } @else {
+  @if (!data.member()) {
     <tk-break-notice />
     <tk-install-hint />
   }
@@ -64,10 +59,7 @@
         <!-- Die fünf Bereiche (SCRUM-328). Ein Tab entsteht beim ersten Öffnen und wird danach nur ausgeblendet: So bleibt
              stehen, was dort halb ausgefüllt ist. -->
         @if (visited().has('/ansicht')) {
-          <div class="tab" data-tab="heute" [hidden]="tab() !== '/ansicht'">
-            <tk-rsvp-panel next />
-            <tk-self-report-panel [player]="p" />
-          </div>
+          <tk-member-today class="tab" data-tab="heute" [hidden]="tab() !== '/ansicht'" [player]="p" />
         }
         @if (visited().has('/ansicht/termine')) {
           <div class="tab" data-tab="termine" [hidden]="tab() !== '/ansicht/termine'">
@@ -148,6 +140,13 @@
     }
   }
 
+  @if (data.member()) {
+    <!-- Unter der Terminkarte und dem, was zu tun ist (SCRUM-558). -->
+    <div class="tab" [hidden]="tab() !== '/ansicht'">
+      <tk-member-hints />
+      <tk-break-notice />
+    </div>
+  }
   @if (data.member() && visited().has('/ansicht/ich')) {
     <!-- Außerhalb der Ladezustände: Abmelden geht immer. -->
     <tk-member-access [hidden]="tab() !== '/ansicht/ich'" />

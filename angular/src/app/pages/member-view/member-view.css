@@ -98,8 +98,7 @@ app-member-view .group:not(:where(tk-break-notice, tk-install-hint, tk-connect-e
 }
 
 /* Die fünf Bereiche von Spielern und Eltern (SCRUM-328): Karten untereinander wie auf der Trainer-Seite. */
-app-member-view .tab:not([hidden]),
-app-member-view .access {
+app-member-view .tab:not([hidden]) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--tk-space-4);
@@ -143,27 +142,41 @@ app-member-view tk-extra-sessions-card .xs-calc b {
   font-variant-numeric: tabular-nums;
 }
 
-/* „Ich“: eine Karte je Thema, die ganze Kopfzeile ist die Tippfläche. Karten darin verlieren ihre eigene Fläche. */
-app-member-view .fold {
-  padding-block: 0;
+/* „Ich“: Kennzahlen als Kacheln, sechs zu dritt oder zu zweit, vier immer zu zweit – nie eine allein in voller Breite (SCRUM-558). */
+app-member-view .figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(max(6.5rem, 30%), 1fr));
 }
-app-member-view .fold > tk-disclosure > .toggle {
+app-member-view .figures[data-count='4'] {
+  grid-template-columns: repeat(auto-fit, minmax(max(6.5rem, 40%), 1fr));
+}
+
+/* „Ich“: eine Zeile je Thema, gruppiert auf einer Fläche. Karten darin verlieren ihre eigene Fläche. */
+app-member-view .folds > .rows > :is(tk-disclosure, tk-connect-email) {
+  padding-inline: var(--tk-space-4);
+}
+app-member-view .folds > .rows > tk-disclosure > .toggle {
+  row-gap: 0;
   min-height: 3.25rem;
 }
-app-member-view .fold > tk-disclosure > .panel {
+app-member-view .folds > .rows > tk-disclosure > .panel,
+app-member-view .folds > .rows > tk-connect-email {
   padding-bottom: var(--tk-space-4);
 }
-app-member-view .fold tk-card {
+app-member-view .folds > .rows > tk-connect-email {
+  padding-top: var(--tk-space-4);
+}
+app-member-view .folds > .rows tk-card {
   padding: 0;
   background: none;
   border-radius: 0;
   box-shadow: none;
 }
-app-member-view .fold .bars {
+app-member-view .folds .bars {
   margin-bottom: 0;
 }
 /* Die Zeile zum Aufklappen heißt schon so; für Vorlesegeräte bleibt die Überschrift am Abschnitt. */
-app-member-view .fold[data-heading='hidden'] tk-section-head > .text > .title {
+app-member-view .folds [data-heading='hidden'] :is(tk-section-head > .text > .title, tk-member-load-card h2) {
   display: none;
 }
 
