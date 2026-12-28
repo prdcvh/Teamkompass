@@ -265,6 +265,15 @@ export async function checkRsvpAndCheckIn(env) {
     await items.nth(1).locator('button[value="no"]').click();
     await items.nth(1).locator('input[name="reason"]').waitFor();
     problems.push(...(await page.evaluate(readEvents, { tab: 'termine', large: !!size.font })).map((text) => `${where} Termine: ${text}`));
+    // Der gewählte Daumen zeigt den Tastaturfokus: Sein eigener Innenrand darf den Fokusring nicht verdecken.
+    await items.nth(0).locator('button[value="yes"][aria-pressed="true"]:enabled').focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    const ring = await page.evaluate(() => {
+      const el = document.activeElement;
+      return el.matches('[aria-pressed="true"]:focus-visible') && !getComputedStyle(el).boxShadow.includes('inset');
+    });
+    if (!ring) problems.push(`${where}: kein Fokusring auf dem gewählten Daumen`);
     await page.locator('tk-tab-bar a').filter({ hasText: 'Heute' }).click();
     await page.locator('[data-tab="heute"] .rsvp-item').waitFor();
     problems.push(...(await page.evaluate(readEvents, { tab: 'heute', large: !!size.font })).map((text) => `${where} Heute: ${text}`));
@@ -275,6 +284,12 @@ export async function checkRsvpAndCheckIn(env) {
     await page.goto(`${env.base}/ansicht?as=player${seed}`);
     await settle(page);
     const where = `Check-in${seed ? ' mit Beschwerden-Frage' : ''}`;
+    // Die elf Felder der Anstrengung bleiben auch auf 320 px groß genug zum Antippen.
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      const small = await page.locator('.sr-step:not([hidden]) .scale-box').evaluateAll((boxes) => boxes.map((box) => box.getBoundingClientRect()).filter((box) => box.width < 43.9 || box.height < 43.9).length);
+      if (small) problems.push(`${where} ${width}px: ${small} Felder der Anstrengung unter 44 px`);
+    }
     for (const answer of answers) {
       const target = answer === 'Speichern'
         ? page.locator('.sr-form:not([hidden]) button[type="submit"]').first()

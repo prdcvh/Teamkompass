@@ -95,6 +95,10 @@ tk-rsvp-panel .rsvp-actions button[aria-pressed='true'] {
   box-shadow: 0 0 0 2px var(--tk-surface) inset;
   opacity: 1;
 }
+/* Der Tastaturfokus bleibt auch auf dem gewählten Daumen sichtbar. */
+tk-rsvp-panel .rsvp-actions button[aria-pressed='true']:focus-visible {
+  box-shadow: var(--tk-focus-ring);
+}
 tk-rsvp-panel .rsvp-actions button[value='yes'][aria-pressed='true'] {
   background: var(--tk-green-fill);
 }

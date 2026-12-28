@@ -100,15 +100,24 @@ tk-self-report-panel .sr-step {
   gap: var(--tk-space-3);
   min-width: 0;
 }
-/* Anstrengung am Handy in zwei Reihen (0–5, 6–10): Jedes Feld ist breit genug zum Antippen (SCRUM-329). Die fünf
-   Befindens-Fragen bleiben je eine Reihe und rücken dafür enger zusammen. */
+/* Anstrengung am Handy in zwei Reihen (0–5, 6–10): Jedes Feld ist breit genug zum Antippen (SCRUM-329). Auf sehr schmalen
+   Handys drei Reihen mit je fünf, sonst wäre ein Feld unter 44 px breit. */
 @container scale (max-width: 39.99rem) {
   tk-self-report-panel tk-scale[data-kind='exertion'] .scale-options {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
-tk-self-report-panel tk-scale[data-kind='wellness'] .scale-options {
-  column-gap: min(var(--tk-space-1), 0.6vw);
+@container scale (max-width: 17.6875rem) {
+  tk-self-report-panel tk-scale[data-kind='exertion'] .scale-options {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+/* Die fünf bis sieben Stufen zum Befinden bleiben je eine Reihe; wo es eng wird, stehen die Felder ohne Lücke
+   nebeneinander, damit jedes so breit wie möglich ist. */
+@container scale (max-width: 20.6875rem) {
+  tk-self-report-panel tk-scale[data-kind='wellness'] .scale-options {
+    column-gap: 0;
+  }
 }
 /* Vor dem ersten Tipp keine Zeile „Noch nichts gewählt“: Der Check-in bleibt auf einen Blick (SCRUM-329). */
 tk-self-report-panel .sr-step tk-scale[data-kind='exertion']:not(:has(input:checked)) .scale-foot {
@@ -120,6 +129,11 @@ tk-self-report-panel tk-scale .scale-none .scale-box {
   min-width: min(7rem, 40vw);
   font-weight: 600;
   font-size: min(var(--tk-text-sm), 6.5vw);
+}
+/* Noch nichts beantwortet heißt technisch „Überspringen“ ist gewählt – das soll nicht schon angekreuzt aussehen. */
+tk-self-report-panel tk-scale[data-kind='wellness'] .scale-none .scale-input:checked + .scale-box {
+  border-color: var(--tk-line-strong);
+  background: var(--tk-surface);
 }
 tk-self-report-panel tk-scale[data-kind='wellness'] .scale-foot {
   justify-content: flex-end;
