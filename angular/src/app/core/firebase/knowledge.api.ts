@@ -1,7 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { CurrentTeam } from '../team/current-team.service';
 import { FirebaseConnection } from './firebase-connection';
-import type { SharedAudience } from '../knowledge/knowledge';
 import type { RawDoc, SnapshotMeta } from './types';
 
 /**
@@ -44,18 +43,18 @@ export class KnowledgeApi {
   }
 
   /**
-   * Freigegebene Einträge. `audiences` null = alle (Trainer); sonst nur diese Zielgruppen – die Abfrage muss zur Regel
-   * passen, sonst lehnt Firestore die ganze Liste ab.
+   * Freigegebene Einträge. Trainer lesen alle; für Spieler und Eltern (`membersOnly`) muss die Abfrage zur Regel passen,
+   * sonst lehnt Firestore die ganze Liste ab.
    */
   async watchShared(
-    audiences: readonly SharedAudience[] | null,
+    membersOnly: boolean,
     onData: (docs: RawDoc[], meta: SnapshotMeta) => void,
     onError: (error: unknown) => void,
   ): Promise<() => void> {
     const { db } = await this.connection.get();
     const { collection, onSnapshot, query, where } = await import('firebase/firestore');
     const all = collection(db, 'teams', this.team.id(), 'sharedKnowledge');
-    const source = audiences === null ? all : query(all, audiences.length === 1 ? where('audience', '==', audiences[0]) : where('audience', 'in', [...audiences]));
+    const source = membersOnly ? query(all, where('audience', '==', 'members')) : all;
     return onSnapshot(
       source,
       { includeMetadataChanges: true },

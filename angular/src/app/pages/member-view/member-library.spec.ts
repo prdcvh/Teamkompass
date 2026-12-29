@@ -23,7 +23,8 @@ describe('Wissen für Spieler und Eltern (SCRUM-366)', () => {
       firebase.knowledge.shared.set('a', entry({ title: 'Hallenplan', category: 'Termine', releasedOn: todayIso() }));
       firebase.knowledge.shared.set('b', entry({ title: 'Technik-Video', url: 'https://www.youtube.com/watch?v=1', category: 'Technik' }));
       firebase.knowledge.shared.set('c', entry({ type: 'glossary', title: 'Abseits', url: null, description: 'Regel 11', category: 'Regeln' }));
-      firebase.knowledge.shared.set('e', entry({ title: 'Elterninfo', audience: 'parents', category: 'Termine' }));
+      // Unbekannte Zielgruppe: liest die Abfrage nie mit.
+      firebase.knowledge.shared.set('e', entry({ title: 'Unbekannt', audience: 'parents', category: 'Termine' }));
     }
     TestBed.configureTestingModule({ providers: [...provideFakeFirebase(firebase)] });
     const session = TestBed.inject(SessionService);
@@ -41,7 +42,7 @@ describe('Wissen für Spieler und Eltern (SCRUM-366)', () => {
     const { root } = await render('player');
     expect(titles(root)).toEqual(['Hallenplan', 'Technik-Video', 'Abseits']);
     expect(text(root)).not.toContain('GEHEIM');
-    expect(text(root)).not.toContain('Elterninfo');
+    expect(text(root)).not.toContain('Unbekannt');
     expect(firebase.calls).toEqual(['watchShared:members']);
     expect([...root.querySelectorAll('tk-chip[data-tone="green"]')]).toHaveLength(1);
     expect(root.querySelector('[data-testid="library-links"] li tk-chip[data-tone="green"]')?.textContent?.trim()).toBe('Neu');
@@ -66,10 +67,10 @@ describe('Wissen für Spieler und Eltern (SCRUM-366)', () => {
     expect(toggle().getAttribute('aria-expanded')).toBe('true');
   });
 
-  it('Eltern-Zugang sieht auch „Nur Eltern“, gekennzeichnet', async () => {
+  it('Eltern-Zugang sieht dasselbe wie der Spieler', async () => {
     const { root } = await render('parent');
-    expect(titles(root)).toContain('Elterninfo');
-    expect(root.querySelector('tk-chip[data-tone="amber"]')?.textContent?.trim()).toBe('Nur Eltern');
+    expect(titles(root)).toEqual(['Hallenplan', 'Technik-Video', 'Abseits']);
+    expect(firebase.calls).toEqual(['watchShared:members']);
   });
 
   it('Suche und Kategorie-Filter; „Filter zurücksetzen“ zeigt wieder alles', async () => {

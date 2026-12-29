@@ -142,21 +142,20 @@ describe('Freigabe (SCRUM-366)', () => {
     expect(isNewEntry({ releasedOn: null }, '2026-12-28')).toBe(false);
   });
 
-  it('der Freigabetag bleibt beim Ändern; neu nach Rücknahme und wenn die Spieler dazukommen', () => {
+  it('der Freigabetag bleibt beim Ändern; neu nach einer Rücknahme', () => {
     const before = { audience: 'members', releasedOn: '2026-12-01' } as const;
-    const parents = { audience: 'parents', releasedOn: '2026-12-01' } as const;
     expect(releaseDate(null, 'members', '2026-12-20')).toBe('2026-12-20');
-    expect(releaseDate({ audience: 'trainer', releasedOn: null }, 'parents', '2026-12-20')).toBe('2026-12-20');
+    expect(releaseDate({ audience: 'trainer', releasedOn: null }, 'members', '2026-12-20')).toBe('2026-12-20');
     expect(releaseDate(before, 'members', '2026-12-20')).toBe('2026-12-01');
-    expect(releaseDate(before, 'parents', '2026-12-20')).toBe('2026-12-01');
-    expect(releaseDate(parents, 'members', '2026-12-20')).toBe('2026-12-20');
+    expect(releaseDate({ audience: 'members', releasedOn: null }, 'members', '2026-12-20')).toBe('2026-12-20');
     expect(releaseDate(before, 'trainer', '2026-12-20')).toBeNull();
   });
 
-  it('freigegebene Dokumente brauchen eine bekannte Zielgruppe und einen sicheren Link', () => {
+  it('freigegebene Dokumente brauchen die Zielgruppe „members“ und einen sicheren Link', () => {
     const doc = { type: 'link', title: 'Plan', url: 'https://example.com/a', audience: 'members', releasedOn: '2026-12-01' };
     expect(sharedEntryFromDoc('a', doc)).toMatchObject({ audience: 'members', releasedOn: '2026-12-01' });
     expect(sharedEntryFromDoc('a', { ...doc, audience: 'trainer' })).toBeNull();
+    expect(sharedEntryFromDoc('a', { ...doc, audience: 'parents' })).toBeNull();
     expect(sharedEntryFromDoc('a', { ...doc, audience: undefined })).toBeNull();
     expect(sharedEntryFromDoc('a', { ...doc, url: 'http://example.com' })).toBeNull();
     expect(sharedEntryFromDoc('a', null)).toBeNull();

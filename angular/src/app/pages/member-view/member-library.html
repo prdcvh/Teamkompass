@@ -31,9 +31,6 @@
                   @if (entry.category) {
                     <tk-chip>{{ entry.category }}</tk-chip>
                   }
-                  @if (entry.audience === 'parents') {
-                    <tk-chip tone="amber">Nur Eltern</tk-chip>
-                  }
                 </div>
                 <a class="link" [href]="entry.url" target="_blank" rel="noopener noreferrer" [attr.aria-label]="entry.title + ' (öffnet in neuem Tab)'">
                   <strong>{{ entry.title }}</strong>
@@ -59,9 +56,6 @@
                   }
                   @if (entry.category) {
                     <tk-chip>{{ entry.category }}</tk-chip>
-                  }
-                  @if (entry.audience === 'parents') {
-                    <tk-chip tone="amber">Nur Eltern</tk-chip>
                   }
                 </div>
                 <strong>{{ entry.title }}</strong>

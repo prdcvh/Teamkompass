@@ -104,8 +104,8 @@ describe('KnowledgeService (SCRUM-106)', () => {
   });
 
   describe('Freigabe (SCRUM-366)', () => {
-    const released = (audience: 'members' | 'parents', title: string = audience, releasedOn = '2026-12-01') => ({
-      type: 'link', title, url: 'https://example.com/v', description: '', category: '', audience, releasedOn,
+    const released = (title: string, audience = 'members') => ({
+      type: 'link', title, url: 'https://example.com/v', description: '', category: '', audience, releasedOn: '2026-12-01',
     });
     const byTitle = (service: KnowledgeService, title: string) => service.entries().find((entry) => entry.title === title)!;
 
@@ -137,8 +137,8 @@ describe('KnowledgeService (SCRUM-106)', () => {
       expect(firebase.knowledge.knowledge['a']).toBeDefined();
       expect(service.entries()).toHaveLength(1);
 
-      service.saveEntry({ ...draft(), audience: 'parents' }, '2026-12-22');
-      await vi.waitFor(() => expect(firebase.knowledge.shared.get('a')).toMatchObject({ audience: 'parents' }));
+      service.saveEntry({ ...draft(), audience: 'members' }, '2026-12-22');
+      await vi.waitFor(() => expect(firebase.knowledge.shared.get('a')).toMatchObject({ audience: 'members', releasedOn: '2026-12-22' }));
       expect(service.deleteEntry('a')).toBe(true);
       await vi.waitFor(() => expect(service.entries()).toEqual([]));
       expect(firebase.knowledge.shared.size).toBe(0);
@@ -148,7 +148,7 @@ describe('KnowledgeService (SCRUM-106)', () => {
     it('steht ein Eintrag an beiden Stellen, gilt die freigegebene Fassung', async () => {
       firebase = new FakeFirebase();
       firebase.knowledge.doc = { knowledge: { a: { type: 'link', title: 'Offline geändert', url: 'https://example.com/a' } } };
-      firebase.knowledge.shared.set('a', released('members', 'Freigegeben'));
+      firebase.knowledge.shared.set('a', released('Freigegeben'));
       TestBed.configureTestingModule({ providers: [...provideFakeFirebase(firebase)] });
       TestBed.inject(SessionService).role.set('trainer');
       const service = TestBed.inject(KnowledgeService);
@@ -181,15 +181,13 @@ describe('KnowledgeService (SCRUM-106)', () => {
       await vi.waitFor(() => expect(service.canRelease()).toBe(true));
     });
 
-    it.each([
-      ['player', ['members']],
-      ['parent', ['members', 'parents']],
-    ] as const)('%s lädt nur die eigenen Zielgruppen; Zurücknehmen wirkt sofort', async (role, seen) => {
+    it.each(['player', 'parent'] as const)('%s lädt nur Freigegebenes; Zurücknehmen wirkt sofort', async (role) => {
       const service = await setup(role);
-      firebase.knowledge.shared.set('a', released('members'));
-      firebase.knowledge.shared.set('b', released('parents'));
+      firebase.knowledge.shared.set('a', released('Freigegeben'));
+      firebase.knowledge.shared.set('b', released('Unbekannte Zielgruppe', 'parents'));
       firebase.knowledge.emitShared();
-      await vi.waitFor(() => expect(service.entries().map((entry) => entry.title)).toEqual([...seen]));
+      await vi.waitFor(() => expect(service.entries().map((entry) => entry.title)).toEqual(['Freigegeben']));
+      expect(firebase.calls).toContain('watchShared:members');
       expect(service.load()).toBe('ready');
       firebase.knowledge.shared.clear();
       firebase.knowledge.emitShared();

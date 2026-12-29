@@ -4,7 +4,7 @@
       Videos, Dokumente, Begriffe, Lernpfade und Rätsel. Spieler und Eltern sehen nur freigegebene Einträge, ihren Lernpfad und die Rätsel.
       <tk-info topic="Wissen">
         <p>Du trägst Links ein; Dateien werden nicht hochgeladen. Lernpfade bestehen aus Stufen, Situationsrätsel aus Szene und Frage.</p>
-        <p>Jeder Eintrag ist zuerst nur für Trainer. Unter „Bearbeiten“ wählst du bei „Sichtbar für“, wer ihn noch sehen darf.</p>
+        <p>Jeder Eintrag ist zuerst nur für Trainer. Unter „Bearbeiten“ wählst du bei „Sichtbar für“, ob ihn auch Spieler und Eltern sehen.</p>
       </tk-info>
     </div>
     @if (knowledge.load() === 'ready') {
@@ -84,8 +84,8 @@
                   @if (entry.category) {
                     <tk-chip>{{ entry.category }}</tk-chip>
                   }
-                  @if (entry.audience !== 'trainer') {
-                    <tk-chip [tone]="entry.audience === 'members' ? 'green' : 'amber'">{{ entry.audience === 'members' ? 'Für ' : '' }}{{ audienceLabel(entry.audience) }}</tk-chip>
+                  @if (entry.audience === 'members') {
+                    <tk-chip tone="green">Für Spieler und Eltern</tk-chip>
                   }
                 </div>
                 @if (entry.url) {

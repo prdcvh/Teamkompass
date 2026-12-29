@@ -4,7 +4,6 @@ import {
   NO_FILTER,
   type KnowledgeEntry,
   type KnowledgeType,
-  audienceLabel,
   filterEntries,
   knowledgeTypeLabel,
   urlHost,
@@ -35,7 +34,6 @@ export class Knowledge implements OnInit {
   protected readonly types = KNOWLEDGE_TYPES;
   protected readonly typeLabel = knowledgeTypeLabel;
   protected readonly host = urlHost;
-  protected readonly audienceLabel = audienceLabel;
 
   // Der Filterstand liegt im ListFilters-Dienst und übersteht den Seitenwechsel (SCRUM-310).
   protected readonly filter = inject(ListFilters).knowledge;

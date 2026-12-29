@@ -42,7 +42,7 @@ export class MemberLibrary implements OnInit {
   private readonly entries = computed(() => {
     const role = this.role();
     if (role !== 'player' && role !== 'parent') return [];
-    return this.knowledge.entries().filter((entry) => entry.audience === 'members' || (entry.audience === 'parents' && role === 'parent'));
+    return this.knowledge.entries().filter((entry) => entry.audience === 'members');
   });
   protected readonly count = computed(() => this.entries().length);
   protected readonly newHint = computed(() => {

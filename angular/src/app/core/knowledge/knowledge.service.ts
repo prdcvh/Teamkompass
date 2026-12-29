@@ -10,7 +10,6 @@ import {
   type KnowledgeDraft,
   type KnowledgeEntry,
   type KnowledgeErrors,
-  type SharedAudience,
   categoriesOf,
   docFromEntry,
   entriesFromDoc,
@@ -30,7 +29,7 @@ export const RELEASE_UNAVAILABLE = 'Freigeben geht gerade nicht. Bitte später n
 /**
  * Wissen (SCRUM-106): Einträge lesen, anlegen, ändern und löschen. Seit SCRUM-366 kann der Trainer einen Eintrag freigeben:
  * - Trainer: die eigenen Einträge (Dokument `meta/settings`) und die freigegebenen (`sharedKnowledge`); nur er schreibt.
- * - Spieler: nur die für „Spieler und Eltern“ freigegebenen; Eltern-Zugänge auch „Nur Eltern“ (mehr erlauben die Regeln nicht).
+ * - Spieler und Eltern-Zugänge: nur die für „Spieler und Eltern“ freigegebenen (mehr erlauben die Regeln nicht).
  * - Medizin und Scout: nichts.
  * Beim Abmelden, Rollen- und Teamwechsel werden Abos und Daten verworfen.
  */
@@ -78,13 +77,12 @@ export class KnowledgeService {
   /** Lädt passend zur Rolle; nach einem Fehler holt ein erneuter Aufruf das Fehlende nach. */
   start(): void {
     const role = this.session.role();
-    const audiences: readonly SharedAudience[] | null | undefined =
-      role === 'trainer' ? null : role === 'player' ? ['members'] : role === 'parent' ? ['members', 'parents'] : undefined;
-    if (audiences === undefined) return;
+    const trainer = role === 'trainer';
+    if (!trainer && role !== 'player' && role !== 'parent') return;
     if (this.loadedScope !== this.scope()) this.stop();
     this.loadedScope = this.scope();
-    if (audiences === null && !this.unsubscribeOwn && this.ownLoad() !== 'loading') this.startOwn();
-    if (!this.unsubscribeShared && this.sharedLoad() !== 'loading') this.startShared(audiences);
+    if (trainer && !this.unsubscribeOwn && this.ownLoad() !== 'loading') this.startOwn();
+    if (!this.unsubscribeShared && this.sharedLoad() !== 'loading') this.startShared(!trainer);
   }
 
   /** Nach einem Ladefehler erneut versuchen. */
@@ -164,7 +162,7 @@ export class KnowledgeService {
       .catch(fail);
   }
 
-  private startShared(audiences: readonly SharedAudience[] | null): void {
+  private startShared(membersOnly: boolean): void {
     const generation = this.generation;
     this.sharedLoad.set('loading');
     const fail = (error: unknown) => {
@@ -174,12 +172,12 @@ export class KnowledgeService {
       this.unsubscribeShared = null;
       // Spieler und Eltern sehen nach einem Fehler nichts mehr. Dem Trainer bleiben die Einträge stehen, damit ein
       // freigegebener nicht als „nur Trainer“ ein zweites Mal gespeichert wird.
-      if (audiences !== null) this.sharedDocs.set([]);
+      if (membersOnly) this.sharedDocs.set([]);
       this.sharedLoad.set(errorCode(error) === 'permission-denied' ? 'denied' : 'error');
     };
     this.api
       .watchShared(
-        audiences,
+        membersOnly,
         (docs, meta) => {
           if (generation !== this.generation) return;
           this.sharedDocs.set(docs);

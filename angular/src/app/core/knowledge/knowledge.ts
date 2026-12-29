@@ -18,19 +18,13 @@ export const KNOWLEDGE_TYPES: readonly { readonly value: KnowledgeType; readonly
   { value: 'glossary', label: 'Glossar-Begriff' },
 ];
 
-/** Wem ein Eintrag freigegeben ist. `parents`: nur Zugänge mit der Rolle „parent“ (seit SCRUM-114 gibt es keine neuen). */
-export type SharedAudience = 'members' | 'parents';
-export type KnowledgeAudience = 'trainer' | SharedAudience;
+/** `members`: freigegeben für Spieler und Eltern. */
+export type KnowledgeAudience = 'trainer' | 'members';
 
 export const KNOWLEDGE_AUDIENCES: readonly { readonly value: KnowledgeAudience; readonly label: string }[] = [
   { value: 'trainer', label: 'Nur Trainer' },
   { value: 'members', label: 'Spieler und Eltern' },
-  { value: 'parents', label: 'Nur Eltern' },
 ];
-
-export function audienceLabel(audience: KnowledgeAudience): string {
-  return KNOWLEDGE_AUDIENCES.find((entry) => entry.value === audience)!.label;
-}
 
 /** Wie lange ein Eintrag ab der Freigabe als „Neu“ gilt (Tage, der Freigabetag zählt mit). */
 export const NEW_KNOWLEDGE_DAYS = 14;
@@ -40,14 +34,10 @@ export function isNewEntry(entry: Pick<KnowledgeEntry, 'releasedOn'>, today: str
   return entry.releasedOn !== null && entry.releasedOn > addDays(today, -NEW_KNOWLEDGE_DAYS);
 }
 
-/**
- * Freigabetag beim Speichern: bleibt beim Ändern stehen. Neu gesetzt wird er bei der ersten Freigabe (auch nach einer
- * Rücknahme) und wenn aus „Nur Eltern“ „Spieler und Eltern“ wird – dann sehen die Spieler den Eintrag zum ersten Mal.
- */
+/** Freigabetag beim Speichern: bleibt beim Ändern stehen. Neu gesetzt wird er bei jeder Freigabe, auch nach einer Rücknahme. */
 export function releaseDate(previous: Pick<KnowledgeEntry, 'audience' | 'releasedOn'> | null, audience: KnowledgeAudience, today: string): string | null {
   if (audience === 'trainer') return null;
-  if (!previous || previous.audience === 'trainer' || (previous.audience === 'parents' && audience === 'members')) return today;
-  return previous.releasedOn ?? today;
+  return previous?.audience === 'members' ? (previous.releasedOn ?? today) : today;
 }
 
 /** Kurzbezeichnung für Filter und Anzeige. */
@@ -187,12 +177,12 @@ export function entryFromDoc(id: string, data: unknown): KnowledgeEntry | null {
   };
 }
 
-/** Ein freigegebener Eintrag; ohne gültige Zielgruppe oder unbrauchbar: null. */
+/** Ein freigegebener Eintrag; ohne `audience` „members“ oder unbrauchbar: null. */
 export function sharedEntryFromDoc(id: string, data: unknown): KnowledgeEntry | null {
   const entry = entryFromDoc(id, data);
   if (!entry) return null;
   const { audience, releasedOn } = data as Record<string, unknown>;
-  if (audience !== 'members' && audience !== 'parents') return null;
+  if (audience !== 'members') return null;
   return { ...entry, audience, releasedOn: typeof releasedOn === 'string' ? releasedOn : null };
 }
 

@@ -1,7 +1,7 @@
-// Emulator-Tests: freigegebenes Wissen (SCRUM-366) unter teams/{teamId}/sharedKnowledge/{id}. Geprüft wird: Spieler lesen
-// nur „Spieler und Eltern“, Eltern-Zugänge auch „Nur Eltern“, sonst niemand ohne Recht; Listenabfragen nur mit passendem
-// Filter; schreiben nur der Trainer im festen Format; Zurücknehmen und Löschen wirken sofort; nie freigegebene Einträge
-// (Map in meta/settings) bleiben für Spieler und Eltern unlesbar.
+// Emulator-Tests: freigegebenes Wissen (SCRUM-366) unter teams/{teamId}/sharedKnowledge/{id}. Geprüft wird: Spieler und
+// Eltern-Zugänge lesen nur `audience` „members“ („Spieler und Eltern“), sonst niemand ohne Recht; Listenabfragen nur mit
+// passendem Filter; schreiben nur der Trainer im festen Format; Zurücknehmen und Löschen wirken sofort; nie freigegebene
+// Einträge „nur Trainer“ (Map in meta/settings) lesen nur Trainer und Vereinsadmin.
 // Starten: siehe tests/rules/README.md. Es werden nur erfundene Testdaten im Emulator verwendet.
 import { test, before, after, beforeEach } from "node:test";
 import assert from "node:assert/strict";
@@ -50,37 +50,40 @@ beforeEach(async () => {
     await setDoc(doc(db, t("members/otherPlayer", OTHER)), { role: "player", playerId: "x" });
     await setDoc(doc(db, t("meta/settings")), { knowledge: { intern: { ...entry, title: "Nur Trainer" } } });
     await setDoc(doc(db, t("sharedKnowledge/all")), shared("members"));
-    await setDoc(doc(db, t("sharedKnowledge/eltern")), shared("parents"));
+    // Unbekannte bzw. fehlende Zielgruppe (an der App vorbei angelegt): nie für Spieler und Eltern.
+    await setDoc(doc(db, t("sharedKnowledge/unbekannt")), shared("parents"));
+    await setDoc(doc(db, t("sharedKnowledge/ohne")), { ...entry, releasedOn: "2026-12-28" });
   });
 });
 
 const as = (uid) => (uid ? env.authenticatedContext(uid).firestore() : env.unauthenticatedContext().firestore());
 const list = (db, team = TEAM) => collection(db, t("sharedKnowledge", team));
-const forPlayers = (db, team = TEAM) => query(list(db, team), where("audience", "==", "members"));
-const forParents = (db, team = TEAM) => query(list(db, team), where("audience", "in", ["members", "parents"]));
+const forMembers = (db, team = TEAM) => query(list(db, team), where("audience", "==", "members"));
 const ids = async (q) => (await getDocs(q)).docs.map((d) => d.id).sort();
 
-test("Spieler: nur „Spieler und Eltern“, als Einzelabruf und mit genau diesem Filter", async () => {
-  const db = as("pl1");
-  assert.deepEqual(await ids(forPlayers(db)), ["all"]);
-  await assertSucceeds(getDoc(doc(db, t("sharedKnowledge/all"))));
-  await assertFails(getDoc(doc(db, t("sharedKnowledge/eltern"))));
-  await assertFails(getDocs(list(db)));
-  await assertFails(getDocs(forParents(db)));
-  await assertFails(getDocs(query(list(db), where("audience", "==", "parents"))));
-  await assertFails(getDocs(query(list(db), where("type", "==", "link"))));
-});
+for (const [label, uid] of [["Spieler", "pl1"], ["Eltern-Zugang", "parent1"]]) {
+  test(`${label}: nur „Spieler und Eltern“, als Einzelabruf und als Liste mit genau diesem Filter`, async () => {
+    const db = as(uid);
+    assert.deepEqual(await ids(forMembers(db)), ["all"]);
+    await assertSucceeds(getDoc(doc(db, t("sharedKnowledge/all"))));
+    await assertFails(getDoc(doc(db, t("sharedKnowledge/unbekannt"))));
+    await assertFails(getDoc(doc(db, t("sharedKnowledge/ohne"))));
+    await assertFails(getDocs(list(db)));
+    await assertFails(getDocs(query(list(db), where("audience", "==", "parents"))));
+    await assertFails(getDocs(query(list(db), where("audience", "in", ["members", "parents"]))));
+    await assertFails(getDocs(query(list(db), where("type", "==", "link"))));
+  });
+}
 
-test("Eltern-Zugang: „Spieler und Eltern“ und „Nur Eltern“, aber nie die ungefilterte Liste", async () => {
-  const db = as("parent1");
-  assert.deepEqual(await ids(forParents(db)), ["all", "eltern"]);
-  assert.deepEqual(await ids(forPlayers(db)), ["all"]);
-  await assertSucceeds(getDoc(doc(db, t("sharedKnowledge/eltern"))));
-  await assertFails(getDocs(list(db)));
-});
-
-test("Nie freigegebene Einträge (meta/settings) bleiben für Spieler und Eltern unlesbar", async () => {
-  for (const uid of ["pl1", "parent1"]) await assertFails(getDoc(doc(as(uid), t("meta/settings"))));
+test("„Nur Trainer“ (meta/settings): Trainer und Vereinsadmin lesen, Spieler und Eltern nicht; nur der Trainer ändert", async () => {
+  await assertSucceeds(getDoc(doc(as("coach"), t("meta/settings"))));
+  await assertSucceeds(getDoc(doc(as("boss"), t("meta/settings"))));
+  for (const uid of ["pl1", "parent1", "medic", "scout", "legacyScout", "oldCoach", "oldPlayer", "oldParent", "otherCoach", "otherPlayer", "otherBoss", "fremd", null]) {
+    await assertFails(getDoc(doc(as(uid), t("meta/settings"))));
+  }
+  for (const uid of ["boss", "pl1", "parent1"]) {
+    await assertFails(setDoc(doc(as(uid), t("meta/settings")), { knowledge: { intern: entry } }, { merge: true }));
+  }
 });
 
 test("Spieler und Eltern schreiben, ändern und löschen nichts – auch nicht die Zielgruppe", async () => {
@@ -88,7 +91,7 @@ test("Spieler und Eltern schreiben, ändern und löschen nichts – auch nicht d
     const db = as(uid);
     await assertFails(setDoc(doc(db, t("sharedKnowledge/neu")), shared("members")));
     await assertFails(updateDoc(doc(db, t("sharedKnowledge/all")), { title: "x" }));
-    await assertFails(updateDoc(doc(db, t("sharedKnowledge/eltern")), { audience: "members" }));
+    await assertFails(updateDoc(doc(db, t("sharedKnowledge/unbekannt")), { audience: "members" }));
     await assertFails(deleteDoc(doc(db, t("sharedKnowledge/all"))));
   }
 });
@@ -96,7 +99,7 @@ test("Spieler und Eltern schreiben, ändern und löschen nichts – auch nicht d
 test("Medizin, Scouts, abgelaufene Zugänge, Fremde, andere Teams und Nicht-Angemeldete lesen und schreiben nichts", async () => {
   for (const uid of ["medic", "scout", "legacyScout", "oldCoach", "oldPlayer", "oldParent", "otherCoach", "otherPlayer", "otherBoss", "fremd", null]) {
     const db = as(uid);
-    for (const q of [list(db), forPlayers(db), forParents(db)]) await assertFails(getDocs(q));
+    for (const q of [list(db), forMembers(db)]) await assertFails(getDocs(q));
     await assertFails(getDoc(doc(db, t("sharedKnowledge/all"))));
     await assertFails(setDoc(doc(db, t("sharedKnowledge/neu")), shared("members")));
     await assertFails(deleteDoc(doc(db, t("sharedKnowledge/all"))));
@@ -111,8 +114,10 @@ test("Niemand liest teamübergreifend (collectionGroup)", async () => {
 
 test("Vereinsadmin des Vereins liest mit, ändert aber nichts", async () => {
   const db = as("boss");
-  assert.deepEqual(await ids(list(db)), ["all", "eltern"]);
+  assert.deepEqual(await ids(list(db)), ["all", "ohne", "unbekannt"]);
+  await assertSucceeds(getDoc(doc(db, t("sharedKnowledge/all"))));
   await assertFails(setDoc(doc(db, t("sharedKnowledge/neu")), shared("members")));
+  await assertFails(updateDoc(doc(db, t("sharedKnowledge/all")), { title: "x" }));
   await assertFails(deleteDoc(doc(db, t("sharedKnowledge/all"))));
 });
 
@@ -124,23 +129,23 @@ test("Trainer: Freigeben, Zurücknehmen und Löschen als ein Schreibvorgang mit 
   release.set(ref, shared("members"));
   release.set(settings, { knowledge: { intern: deleteField() } }, { merge: true });
   await assertSucceeds(release.commit());
-  assert.deepEqual(await ids(forPlayers(as("pl1"))), ["all", "intern"]);
+  for (const uid of ["pl1", "parent1"]) assert.deepEqual(await ids(forMembers(as(uid))), ["all", "intern"]);
   assert.equal((await getDoc(settings)).data().knowledge.intern, undefined);
-  assert.deepEqual(await ids(list(db)), ["all", "eltern", "intern"]);
+  assert.deepEqual(await ids(list(db)), ["all", "intern", "ohne", "unbekannt"]);
 
   const withdraw = writeBatch(db);
   withdraw.set(settings, { knowledge: { intern: entry } }, { merge: true });
   withdraw.delete(ref);
   await assertSucceeds(withdraw.commit());
-  assert.deepEqual(await ids(forPlayers(as("pl1"))), ["all"]);
+  assert.deepEqual(await ids(forMembers(as("pl1"))), ["all"]);
 
   await assertSucceeds(deleteDoc(doc(db, t("sharedKnowledge/all"))));
-  assert.deepEqual(await ids(forPlayers(as("pl1"))), []);
+  assert.deepEqual(await ids(forMembers(as("pl1"))), []);
 });
 
 test("Rücknahme, Löschen und Ändern kommen beim offenen Abo eines Spielers sofort an", async () => {
   const seen = [];
-  const stop = onSnapshot(forPlayers(as("pl1")), (snapshot) => seen.push(snapshot.docs.map((d) => d.data().title).join(",")));
+  const stop = onSnapshot(forMembers(as("pl1")), (snapshot) => seen.push(snapshot.docs.map((d) => d.data().title).join(",")));
   const until = async (value) => {
     for (let i = 0; i < 100 && seen.at(-1) !== value; i++) await new Promise((done) => setTimeout(done, 50));
     assert.equal(seen.at(-1), value);
@@ -149,7 +154,7 @@ test("Rücknahme, Löschen und Ändern kommen beim offenen Abo eines Spielers so
   await until("Hallenplan");
   await setDoc(ref, { ...shared("members"), title: "Hallenplan neu" });
   await until("Hallenplan neu");
-  await setDoc(ref, shared("parents"));
+  await deleteDoc(ref);
   await until("");
   await setDoc(ref, shared("members"));
   await until("Hallenplan");
@@ -158,14 +163,18 @@ test("Rücknahme, Löschen und Ändern kommen beim offenen Abo eines Spielers so
   stop();
 });
 
-test("Nur das feste Format: https-Link, bekannte Zielgruppe, keine weiteren Felder", async () => {
+test("Nur das feste Format: https-Link, Zielgruppe „members“, keine weiteren Felder", async () => {
   const db = as("coach");
   const ref = doc(db, t("sharedKnowledge/neu"));
-  await assertSucceeds(setDoc(ref, shared("parents")));
+  await assertFails(setDoc(ref, shared("parents")));
+  await assertSucceeds(setDoc(ref, shared("members")));
+  await assertFails(updateDoc(ref, { audience: "parents" }));
   await assertSucceeds(setDoc(ref, { ...shared("members"), type: "glossary", url: null, description: "Regel 11" }));
   const bad = [
+    { audience: "parents" },
     { audience: "trainer" },
     { audience: "alle" },
+    { audience: ["members"] },
     { url: "http://example.com" },
     { url: "javascript:alert(1)" },
     { url: 5 },
@@ -179,6 +188,9 @@ test("Nur das feste Format: https-Link, bekannte Zielgruppe, keine weiteren Feld
     { extra: "geheim" }
   ];
   for (const change of bad) await assertFails(setDoc(ref, { ...shared("members"), ...change }));
-  const { releasedOn, ...missing } = shared("members");
-  await assertFails(setDoc(ref, missing));
+  for (const field of ["releasedOn", "audience"]) {
+    const missing = { ...shared("members") };
+    delete missing[field];
+    await assertFails(setDoc(doc(db, t("sharedKnowledge/unvollstaendig")), missing));
+  }
 });

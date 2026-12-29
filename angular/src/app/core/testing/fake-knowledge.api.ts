@@ -1,6 +1,5 @@
 import type { RawDoc, SnapshotMeta } from '../firebase/types';
 import type { KnowledgeApi } from '../firebase/knowledge.api';
-import type { SharedAudience } from '../knowledge/knowledge';
 
 /** Ersatz für {@link KnowledgeApi} in Tests (Dokument meta/settings mit `knowledge`-Map und Sammlung sharedKnowledge). */
 export class FakeKnowledgeApi implements Pick<KnowledgeApi, keyof KnowledgeApi> {
@@ -64,19 +63,19 @@ export class FakeKnowledgeApi implements Pick<KnowledgeApi, keyof KnowledgeApi> 
   }
 
   async watchShared(
-    audiences: readonly SharedAudience[] | null,
+    membersOnly: boolean,
     onData: (docs: RawDoc[], meta: SnapshotMeta) => void,
     onError: (error: unknown) => void,
   ): Promise<() => void> {
-    this.calls.push(audiences === null ? 'watchShared' : `watchShared:${audiences.join('+')}`);
+    this.calls.push(membersOnly ? 'watchShared:members' : 'watchShared');
     if (this.sharedError) {
       onError(this.sharedError);
       return () => undefined;
     }
-    // Wie die echte Abfrage: nur die verlangten Zielgruppen.
+    // Wie die echte Abfrage: Spieler und Eltern bekommen nur `audience` „members“.
     const listener = () =>
       onData(
-        [...this.shared].filter(([, data]) => audiences === null || audiences.includes(data['audience'] as SharedAudience)).map(([id, data]) => ({ id, data })),
+        [...this.shared].filter(([, data]) => !membersOnly || data['audience'] === 'members').map(([id, data]) => ({ id, data })),
         { fromCache: false, hasPendingWrites: false },
       );
     this.sharedListeners.add(listener);

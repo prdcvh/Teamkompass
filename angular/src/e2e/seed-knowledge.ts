@@ -2,7 +2,7 @@ import type { FakeFirebase } from '../app/core/testing/fake-firebase';
 
 /**
  * Wissen: Einträge „nur Trainer“ (SCRUM-106) und freigegebene für Spieler und Eltern (SCRUM-366); davon eines frisch
- * („Neu“) und eines nur für Eltern-Zugänge.
+ * („Neu“).
  */
 export function seedKnowledge(fake: FakeFirebase): void {
   // Wissen (SCRUM-106): Links und Glossar im Trainer-Dokument; mit langen Titeln/Adressen für den Breitentest.
@@ -20,5 +20,5 @@ export function seedKnowledge(fake: FakeFirebase): void {
   share('s1', { type: 'link', title: 'Trainingsplan für die Winterferien (drei Einheiten)', url: 'https://drive.google.com/file/d/1AbCdEfGhIjKlMnOpQrStUvWxYz/view?usp=sharing', description: 'Dreimal in den Ferien, je 30 Minuten.', category: 'Fitness', releasedOn: released(2) });
   share('s2', { type: 'link', title: 'Technik-Video: Ballmitnahme mit dem ersten Kontakt', url: 'https://www.youtube.com/watch?v=abcdefghijk', category: 'Technik' });
   share('s3', { type: 'glossary', title: 'Schulterblick', description: 'Vor der Ballannahme kurz über die Schulter schauen: Wo ist Platz, wo steht der Gegner?', category: 'Technik' });
-  share('s4', { type: 'link', title: 'Fahrdienst zum Hallenturnier', url: 'https://example.org/fahrdienst', category: 'Organisation', audience: 'parents' });
+  share('s4', { type: 'link', title: 'Fahrdienst zum Hallenturnier', url: 'https://example.org/fahrdienst', category: 'Organisation' });
 }

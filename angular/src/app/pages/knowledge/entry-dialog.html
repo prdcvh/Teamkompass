@@ -125,8 +125,6 @@
         <span class="hint" id="hint-audience">{{ releaseDenied() ? 'Freigeben ist noch nicht freigeschaltet.' : 'Freigeben geht gerade nicht.' }}</span>
       } @else if (draft().audience === 'members') {
         <span class="hint" id="hint-audience">Spieler und Eltern sehen Titel, Text, Link und Kategorie. Trage nichts über einzelne Spieler ein.</span>
-      } @else if (draft().audience === 'parents') {
-        <span class="hint" id="hint-audience">Nur eigene, ältere Eltern-Zugänge sehen das. Eltern, die den Zugang ihres Kindes nutzen, sehen es nicht. Trage nichts über einzelne Spieler ein.</span>
       } @else {
         <span class="hint" id="hint-audience">Spieler und Eltern sehen diesen Eintrag nicht.</span>
       }

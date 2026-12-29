@@ -1617,18 +1617,15 @@ service cloud.firestore {
       // Freigegebenes Wissen (SCRUM-366, PO-Entscheidung 25.12.2026). Eintraege "nur Trainer" bleiben in meta/settings
       // (dort aendert sich nichts). Erst die Freigabe legt den Eintrag als eigenes Dokument sharedKnowledge/{id} an;
       // Zuruecknehmen und Loeschen entfernen es wieder.
-      // - audience "members" (Spieler und Eltern): lesen Spieler und Eltern dieses Teams.
-      // - audience "parents" (Nur Eltern): lesen nur Zugaenge mit der Rolle "parent", nie "player". Grenze: Seit SCRUM-114
-      //   entstehen keine neuen "parent"-Zugaenge; Eltern, die den Spieler-Zugang mitbenutzen, sind nicht unterscheidbar.
-      // - Listen: Spieler nur mit where('audience', '==', 'members'), Eltern mit where('audience', 'in', ['members',
-      //   'parents']) - sonst lehnt Firestore die ganze Abfrage ab.
+      // - audience "members" (Spieler und Eltern, der einzige erlaubte Wert): lesen Spieler und Eltern dieses Teams
+      //   (Rollen "player" und "parent"). Ein Dokument mit anderem oder fehlendem Wert lesen sie nicht.
+      // - Listen: Spieler und Eltern nur mit where('audience', '==', 'members') - sonst lehnt Firestore die ganze Abfrage ab.
       // - Lesen ausserdem Trainer und der Vereinsadmin des Teams (wie bisher bei meta/settings, SCRUM-183). Medizin,
       //   Scouts, abgelaufene Zugaenge und andere Teams nie. Schreiben und Loeschen nur der Trainer, nur diese Felder.
       // ---------------------------------------------------------------------------------------------
       match /sharedKnowledge/{entryId} {
         allow read: if isTrainer() || isClubAdminOfTeam()
-          || (isTeamMember() && memberDoc().data.role == "player" && resource.data.audience == "members")
-          || (isTeamMember() && memberDoc().data.role == "parent" && resource.data.audience in ["members", "parents"]);
+          || (isTeamMember() && memberDoc().data.role in ["player", "parent"] && resource.data.audience == "members");
         allow create, update: if isTrainer()
           && request.resource.data.keys().hasOnly(['type', 'title', 'url', 'description', 'category', 'audience', 'releasedOn'])
           && request.resource.data.keys().hasAll(['type', 'title', 'url', 'description', 'category', 'audience', 'releasedOn'])
@@ -1640,7 +1637,7 @@ service cloud.firestore {
               && request.resource.data.url.matches('https://.*')))
           && request.resource.data.description is string && request.resource.data.description.size() <= 2000
           && request.resource.data.category is string && request.resource.data.category.size() <= 40
-          && request.resource.data.audience in ['members', 'parents']
+          && request.resource.data.audience == "members"
           && request.resource.data.releasedOn is string
           && request.resource.data.releasedOn.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}');
         allow delete: if isTrainer();

@@ -156,7 +156,7 @@ describe('Wissen (Seite, SCRUM-106)', () => {
     editButton(fixture, 'Abseits')?.click();
     await fixture.whenStable();
     expect(field(fixture, 'audience').value).toBe('trainer');
-    expect([...field(fixture, 'audience').querySelectorAll('option')].map((o) => o.textContent?.trim())).toEqual(['Nur Trainer', 'Spieler und Eltern', 'Nur Eltern']);
+    expect([...field(fixture, 'audience').querySelectorAll('option')].map((o) => o.textContent?.trim())).toEqual(['Nur Trainer', 'Spieler und Eltern']);
     expect(chips()).toEqual([]);
     type(field(fixture, 'audience'), 'members', 'change');
     await fixture.whenStable();
