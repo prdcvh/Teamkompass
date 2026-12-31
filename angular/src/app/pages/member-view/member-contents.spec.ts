@@ -30,11 +30,18 @@ const GONE: Readonly<Record<string, string>> = {
   'Bestätigt:': 'Kurzfassung; unter „Wissen“ je Stufe mit Datum',
   'Stufe 1 Grundstellung (08.12.2026)': 'Kurzfassung; unter „Wissen“ je Stufe mit Datum',
   'Nächster Schritt: Stufe 2 – Flache Bälle': 'Kurzfassung; unter „Wissen“ ausführlich',
+  ', Platz 1': 'SCRUM-571: Vorlesetext steckt im Pokal („Goldpokal, Platz 1“)',
+  Platz: 'SCRUM-571: Platz 2 und 3 liest man im Pokal („Silberpokal, Platz 2“)',
+  'Die Woche geht von Montag bis Sonntag. Gezeigt werden die ersten fünf Plätze; bei gleichen Punkten teilt man sich den Platz.':
+    'SCRUM-571: Erklärung nennt jetzt die ganze Mannschaft statt fünf Plätze',
 };
 /** Darf dazukommen: Überschriften und Wege, keine Angabe über jemanden. */
 const NEW: readonly string[] = [
   'Hallo Jonas!', 'Hallo!', 'Termine', 'Wissen', 'Rangliste', 'MVP der Woche', 'MVP des Monats', 'Nächster Termin', 'Kennzahlen',
   'Bewertete Termine', 'Zugang', 'Alle Stufen', 'freiwillig', 'href: /ansicht/ich#zugang',
+  // SCRUM-571: Pokale und die neue Erklärung.
+  'Goldpokal, Platz 1', 'Silberpokal, Platz 2',
+  'Die Woche geht von Montag bis Sonntag. Gezeigt wird die ganze Mannschaft; bei gleichen Punkten teilt man sich den Platz. Pokale gibt es für die Plätze 1 bis 3 mit mehr als 0 Punkten.',
 ];
 /** Steht in den Beispieldaten, geht aber weder Spieler noch Eltern etwas an. */
 const SECRET = ['GEHEIM', 'Fremder Fritz', 'Nur für Fritz', 'Bänderriss', 'Interne Planung'];
