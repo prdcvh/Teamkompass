@@ -21,7 +21,7 @@ import { LearningPaths } from './learning-paths';
 import { Puzzles } from './puzzles';
 import { PageHead } from '../../ui/page-head/page-head';
 
-/** Wissen (nur Trainer): Links zu Videos, Playlists und Dokumenten sowie ein Glossar, mit Suche und Filter; darunter die Lernpfade (SCRUM-192) und die Situationsrätsel (SCRUM-193). */
+/** Wissen (Verwaltung nur Trainer): Links zu Videos, Playlists und Dokumenten sowie ein Glossar, mit Suche, Filter und Freigabe für Spieler und Eltern (SCRUM-366); darunter die Lernpfade (SCRUM-192) und die Situationsrätsel (SCRUM-193). */
 @Component({
   selector: 'app-knowledge',
   imports: [Button, Card, Chip, Dialog, Icon, InfoButton, KnowledgeDialog, LearningPaths, Puzzles, PageHead],

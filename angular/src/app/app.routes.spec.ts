@@ -159,6 +159,22 @@ describe('App-Routen (SCRUM-224)', () => {
       expect(await landing('scout', '/ansicht#bereich-entwicklung')).toBe('/ansicht#bereich-entwicklung');
     });
 
+    it('Geräte-Einstellungen (SCRUM-572): für Spieler und Eltern erreichbar, die Trainerseite bleibt gesperrt', async () => {
+      const own = '/ansicht/ich/einstellungen';
+      for (const role of ['player', 'parent'] as const) {
+        expect(await landing(role, own)).toBe(own);
+        expect(await landing(role, '/einstellungen')).toBe('/ansicht');
+      }
+      for (const role of ['physio', 'scout'] as const) {
+        expect(await landing(role, own)).toBe('/ansicht');
+        expect(await landing(role, '/einstellungen')).toBe('/ansicht');
+      }
+      expect(await landing('trainer', own)).toBe('/start');
+      expect(await landing('trainer', '/einstellungen')).toBe('/einstellungen');
+      expect(await landing(null, own, 'clubAdmin')).toBe('/verein');
+      expect(await landing(null, own, 'signedOut')).toBe('/anmelden');
+    });
+
     it('die Ansicht bleibt beim Tab-Wechsel stehen; Zurück führt in den Tab davor', async () => {
       state.role = 'player';
       const { harness, router } = await open('/ansicht');

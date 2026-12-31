@@ -42,8 +42,10 @@ app-home-ranking .panel {
   gap: var(--tk-space-3);
 }
 
+/* Bei großer Schrift rutscht der Zeitraum unter die Überschrift, statt das Datum zu zerhacken. */
 app-home-ranking .panel-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--tk-space-3);
@@ -58,9 +60,9 @@ app-home-ranking .board {
 }
 
 app-home-ranking .board li {
-  display: grid;
-  grid-template-columns: 1.75rem minmax(0, 1fr) auto;
-  gap: var(--tk-space-3);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tk-space-2) var(--tk-space-3);
   align-items: center;
   padding: var(--tk-space-2);
   border-radius: var(--tk-radius-md);
@@ -75,7 +77,10 @@ app-home-ranking .board li.top {
   font-weight: 700;
 }
 
+/* Platz oder Pokal: gleich breit, damit die Namen untereinander stehen. */
 app-home-ranking .rank {
+  flex: none;
+  min-width: 2rem;
   color: var(--tk-muted);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -86,8 +91,22 @@ app-home-ranking .top .rank {
   color: var(--tk-red);
 }
 
+/* Passen Name und Punkte nicht nebeneinander, rutschen die Punkte darunter. Passt das längste Wort nicht einmal neben den
+   Platz (große Schrift), steht der Name unter ihm – nie ein Buchstabe je Zeile. */
+app-home-ranking .line {
+  display: flex;
+  flex: 1 1 min-content;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  column-gap: var(--tk-space-3);
+  min-width: min(min-content, 100%);
+  max-width: 100%;
+}
+
 app-home-ranking .name {
-  overflow-wrap: anywhere;
+  min-width: 0;
+  overflow-wrap: break-word;
 }
 
 app-home-ranking .mvp {
@@ -102,6 +121,7 @@ app-home-ranking .mvp {
 }
 
 app-home-ranking .points {
+  margin-inline-start: auto;
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
   font-variant-numeric: tabular-nums;

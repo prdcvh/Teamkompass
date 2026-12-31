@@ -51,3 +51,18 @@ describe('App – Versionshinweis', () => {
     expect(reload).toHaveBeenCalledOnce();
   });
 });
+
+/** SCRUM-572: Spieler und Eltern haben am Handy keine Leiste mit Schalter; die Auswahl muss trotzdem nach dem Neuladen gelten. */
+describe('App – gewähltes Design beim Start', () => {
+  afterEach(() => {
+    localStorage.clear();
+    delete document.documentElement.dataset['theme'];
+  });
+
+  it.each(['dark', 'light'])('„%s“ gilt sofort, ohne dass eine Seite mit Schalter offen ist', async (stored) => {
+    localStorage.setItem('teamkompass-theme', stored);
+    await TestBed.configureTestingModule({ imports: [App], providers: [provideRouter([]), ...provideFakeFirebase(new FakeFirebase())] }).compileComponents();
+    TestBed.createComponent(App);
+    expect(document.documentElement.dataset['theme']).toBe(stored);
+  });
+});

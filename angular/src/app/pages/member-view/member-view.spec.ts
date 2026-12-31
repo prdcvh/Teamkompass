@@ -99,7 +99,7 @@ describe('MemberView (Ansicht für Spieler, Eltern und Medizin)', () => {
       await settled(fixture, () => expect(root(fixture).querySelector('tk-member-ranking tk-card')).not.toBeNull());
       const names = [...root(fixture).querySelectorAll('tk-member-ranking .name')].map((name) => name.textContent?.trim());
       expect(names).toEqual(['Elias Wagner', 'Jonas Keller']);
-      expect(text(fixture, 'tk-member-ranking .places li')).toBe('Platz 2Jonas KellerDu4 Punkte');
+      expect(text(fixture, 'tk-member-ranking .places li')).toBe('Silberpokal, Platz 2Jonas KellerDu4 Punkte');
       expect(firebase.calls.filter((call) => call.startsWith('readPrivateNotes'))).toEqual([]);
     });
 
@@ -217,8 +217,8 @@ describe('MemberView (Ansicht für Spieler, Eltern und Medizin)', () => {
     it('bietet Abmelden an und verlinkt nicht in Trainer-Bereiche', async () => {
       const fixture = await render('player');
       const links = [...root(fixture).querySelectorAll('a')].map((link) => link.getAttribute('href'));
-      // Dazu nur die Zeilen von „Heute“ zu den Einzelheiten unter „Ich“ (SCRUM-328).
-      expect(links.filter((link) => !link?.startsWith('/ansicht/ich#'))).toEqual(['/abmelden']);
+      // Dazu nur die Zeilen von „Heute“ zu den Einzelheiten unter „Ich“ (SCRUM-328) und die Geräte-Einstellungen (SCRUM-572).
+      expect(links.filter((link) => !link?.startsWith('/ansicht/ich#'))).toEqual(['/ansicht/ich/einstellungen', '/abmelden']);
     });
 
     it('Konto in mehreren Teams: bietet „Team wechseln“ an (SCRUM-182)', async () => {
@@ -229,7 +229,7 @@ describe('MemberView (Ansicht für Spieler, Eltern und Medizin)', () => {
       ]);
       fixture.detectChanges();
       const links = [...root(fixture).querySelectorAll('a')].map((link) => link.getAttribute('href'));
-      expect(links.filter((link) => !link?.startsWith('/ansicht/ich#'))).toEqual(['/team-waehlen', '/abmelden']);
+      expect(links.filter((link) => !link?.startsWith('/ansicht/ich#'))).toEqual(['/team-waehlen', '/ansicht/ich/einstellungen', '/abmelden']);
     });
 
     it('meldet einen Fehler, wenn das Profil nicht gelesen werden darf', async () => {

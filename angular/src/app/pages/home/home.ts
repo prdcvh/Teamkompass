@@ -162,8 +162,8 @@ export class Home implements OnInit {
     return { title: 'Aufstellung', note: `${formationName(assignments)} · ${count} Spieler`, error: '' };
   });
   protected readonly rankingFailed = computed(() => this.ranking.load() === 'error');
-  /** Rangliste nur mit Punkten; ein Ladefehler bleibt sichtbar. */
-  protected readonly showRanking = computed(() => this.rankingFailed() || (this.ranking.load() === 'ready' && this.ranking.week().length + this.ranking.month().length > 0));
+  /** Rangliste, sobald sie berechnet ist (auch ohne Punkte oder Kader, SCRUM-571); ein Ladefehler bleibt sichtbar. */
+  protected readonly showRanking = computed(() => this.rankingFailed() || this.ranking.load() === 'ready');
 
   /** Schnitt wie bisher („2,3“, ganze Werte „2“); bei Kompetenzstufen die Stufe (SCRUM-188). */
   private gradeText(value: number | null): string {

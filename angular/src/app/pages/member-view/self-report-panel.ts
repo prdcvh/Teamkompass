@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, OnInit, afterNextRender, computed, inject, input, signal } from '@angular/core';
 import { SessionService } from '../../core/auth/session.service';
 import { EXERTIONS, type TeamEvent, formatDate } from '../../core/events/event';
 import type { Player } from '../../core/player/player';
+import { BreaksStore } from '../../core/planning/breaks-store';
 import { ProfileService } from '../../core/profile/profile.service';
 import {
   ORIGIN_NOTICE,
@@ -31,29 +32,39 @@ import {
   type PainArea,
 } from '../../core/self-report/complaint';
 import { addDays } from '../../core/shared/dates';
+import { CheckInStreakService } from '../../core/streaks/check-in-streak.service';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
-import { Disclosure } from '../../ui/disclosure/disclosure';
+import { Icon } from '../../ui/icon/icon';
 import { InfoButton } from '../../ui/info-button/info-button';
 import { Scale } from '../../ui/scale/scale';
 
+type Step = 'exertion' | WellnessField | 'complaint';
+const DOUBLE_TAP_MS = 300;
+
 /**
  * „Wie anstrengend war die Einheit insgesamt für dich?“ für Spieler und Eltern (SCRUM-138): je Termin mit Teilnahme ab dessen Ende bis
- * zum Ende des Folgetags. Dazu – nur mit dokumentierter Einwilligung – 4 freiwillige Fragen zum Befinden.
- * Andere Rollen sehen hier nichts.
+ * zum Ende des Folgetags. Eine Frage nach der anderen (SCRUM-329): Ein Tipp geht weiter, gespeichert wird am Ende alles zusammen.
+ * Dazu – nur mit dokumentierter Einwilligung – 4 freiwillige Fragen zum Befinden. Andere Rollen sehen hier nichts.
  */
 @Component({
   selector: 'tk-self-report-panel',
-  imports: [Button, Card, Disclosure, InfoButton, Scale],
+  imports: [Button, Card, Icon, InfoButton, Scale],
   templateUrl: './self-report-panel.html',
+  // Am Element der Komponente: Jeder Klick auf ein Antwortfeld kommt hier an (auch die der Tastatur, siehe `tapped`).
+  host: { '(click)': 'tapped($event)' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class SelfReportPanel {
+export class SelfReportPanel implements OnInit {
   readonly player = input.required<Player>();
 
   protected readonly reports = inject(SelfReportsService);
   private readonly profile = inject(ProfileService);
   private readonly session = inject(SessionService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+  private readonly breaks = inject(BreaksStore);
+  private readonly streaks = inject(CheckInStreakService);
 
   /** Uhr der Anzeige; jede Minute neu, damit eine Frage zur richtigen Zeit erscheint bzw. verschwindet. */
   protected readonly now = signal(new Date());
@@ -66,7 +77,8 @@ export class SelfReportPanel {
   protected readonly showComplaint = computed(() => this.showWellness() && this.player().complaintConsent === true);
   protected readonly complaintQuestion = COMPLAINT_QUESTION;
   protected readonly painAreaQuestion = PAIN_AREA_QUESTION;
-  protected readonly complaintOptions = COMPLAINTS.map((value) => ({ value, label: COMPLAINT_OPTIONS[value] }));
+  /** Mit „Überspringen“ (Wert leer = keine Angabe) als letzter Wahl. */
+  protected readonly complaintOptions = [...COMPLAINTS.map((value) => ({ value: value as string, label: COMPLAINT_OPTIONS[value] })), { value: '', label: 'Überspringen' }];
   protected readonly painAreas = PAIN_AREAS.map((value) => ({ value, label: PAIN_AREA_LABELS[value] }));
   protected readonly painLevelQuestion = PAIN_LEVEL_QUESTION;
   protected readonly painLevelHint = PAIN_LEVEL_HINT;
@@ -96,12 +108,36 @@ export class SelfReportPanel {
   /** Termine, bei denen ohne gewählte Anstrengung auf „Speichern“ getippt wurde (Hinweis statt stillem Nichtstun). */
   protected readonly missing = signal<ReadonlySet<string>>(new Set());
 
-  /** Termine, bei denen die freiwilligen Fragen aufgeklappt sind. */
-  protected readonly wellnessOpen = signal<ReadonlySet<string>>(new Set());
+  /** Die Fragen nacheinander (SCRUM-329): Anstrengung, mit Einwilligung das Befinden, mit Zusatz-Einwilligung die Beschwerden. */
+  protected readonly steps = computed<readonly Step[]>(() => [
+    'exertion',
+    ...(this.showWellness() ? WELLNESS_FIELDS : []),
+    ...(this.showComplaint() ? (['complaint'] as const) : []),
+  ]);
+  private readonly step = signal<ReadonlyMap<string, number>>(new Map());
+  /** Schon beantwortete Termine, deren Angabe gerade geändert wird. */
+  private readonly editing = signal<ReadonlySet<string>>(new Set());
+  /** Zeitpunkt des letzten Weiterspringens (gegen Doppeltipps). */
+  private arrived = 0;
+  /** Termine, deren Speichern noch läuft. */
+  protected readonly sending = signal<ReadonlySet<string>>(new Set());
+
+  /** Stand der eigenen Serie für die Bestätigung; null, solange er nicht sicher berechnet werden kann. */
+  protected readonly streak = computed(() => {
+    if (this.streaks.state(this.player()) !== 'ready') return null;
+    const { current, pausedToday } = this.streaks.of(this.streaks.answered(), this.now());
+    // Keine „0“ als Antwort auf einen Check-in; in Ferien oder bei Abwesenheit ruht die Serie (wie bei der Flamme).
+    if (current === 0) return pausedToday ? 'Serie pausiert' : null;
+    return `${current} ${current === 1 ? 'Check-in' : 'Check-ins'} in Folge${pausedToday ? ' · Serie pausiert' : ''}`;
+  });
 
   constructor() {
     const timer = setInterval(() => this.now.set(new Date()), 60_000);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
+  }
+
+  ngOnInit(): void {
+    this.breaks.start();
   }
 
   protected title(event: TeamEvent): string {
@@ -153,25 +189,87 @@ export class SelfReportPanel {
     return (this.chosenComplaint().get(event.id) ?? this.complaintOf(event)) === 'pain';
   }
 
-  protected chooseComplaint(event: TeamEvent, domEvent: Event): void {
-    const value = (domEvent.target as HTMLSelectElement).value;
+  protected chooseComplaint(event: TeamEvent, value: string): void {
     this.chosenComplaint.update((map) => new Map(map).set(event.id, value));
   }
 
-  protected openWellness(event: TeamEvent, open: boolean): void {
-    this.wellnessOpen.update((set) => new Set([...set].filter((id) => id !== event.id).concat(open ? event.id : [])));
+  protected stepOf(event: TeamEvent): number {
+    return Math.min(this.step().get(event.id) ?? 0, this.steps().length - 1);
   }
 
-  /** Anstrengung gewählt: Die freiwilligen Fragen klappen auf, damit sie niemand übersieht. */
-  protected answered(domEvent: Event, event: TeamEvent): void {
-    if ((domEvent.target as HTMLInputElement).name === 'exertion') this.openWellness(event, true);
+  protected stepName(event: TeamEvent): Step {
+    return this.steps()[this.stepOf(event)];
+  }
+
+  protected lastStep(event: TeamEvent): boolean {
+    return this.stepOf(event) === this.steps().length - 1;
+  }
+
+  /** Beantwortet (oder gerade abgeschickt) und nicht zum Ändern geöffnet: Statt der Fragen steht die Bestätigung. */
+  protected done(event: TeamEvent): boolean {
+    return !this.editing().has(event.id) && (this.sending().has(event.id) || this.exertionOf(event) !== null);
+  }
+
+  protected heading(event: TeamEvent): string {
+    if (this.done(event)) return this.parent() ? `Check-in für ${this.player().name}` : 'Dein Check-in';
+    if (this.stepName(event) === 'exertion') return this.question();
+    return this.parent() ? `Wie geht es ${this.player().name}?` : 'Wie geht es dir?';
+  }
+
+  /** „Frage 2 von 5: Müdigkeit“ als Name der Gruppe für Vorleseprogramme. */
+  protected stepLabel(index: number, step: Step): string {
+    const label = step === 'exertion' ? 'Anstrengung' : step === 'complaint' ? 'Beschwerden' : this.questions[step].label;
+    return `Frage ${index + 1} von ${this.steps().length}: ${label}`;
+  }
+
+  private goTo(event: TeamEvent, index: number): void {
+    this.arrived = Date.now();
+    this.step.update((map) => new Map(map).set(event.id, index));
+    // Der angetippte Wert verschwindet mit seiner Frage: Fokus auf die neue, ohne die Seite zu verschieben.
+    this.focusLater(event, `[data-step="${this.steps()[index]}"]`);
+  }
+
+  protected back(event: TeamEvent): void {
+    this.goTo(event, this.stepOf(event) - 1);
+  }
+
+  /** „Angabe ändern“: wieder bei der ersten Frage, mit den gespeicherten Werten vorausgewählt. */
+  protected change(event: TeamEvent): void {
+    this.editing.update((set) => new Set(set).add(event.id));
+    this.goTo(event, 0);
+  }
+
+  /**
+   * Ein Tipp auf eine Antwort geht zur nächsten Frage (bei den Beschwerden speichert er, außer bei „Schmerzen“). Nur
+   * Zeiger und Finger (`detail` 1): Mit den Pfeiltasten wird nur gewählt, weiter geht es dort mit „Weiter“ oder Eingabe.
+   */
+  protected tapped(domEvent: Event): void {
+    const input = domEvent.target as HTMLInputElement;
+    if (input.type !== 'radio' || (domEvent as MouseEvent).detail !== 1) return;
+    // Ein Doppeltipp beantwortet nicht versehentlich gleich die nächste Frage – bei den Beschwerden würde er speichern.
+    if (Date.now() - this.arrived < DOUBLE_TAP_MS) return domEvent.preventDefault();
+    const id = input.closest<HTMLElement>('[data-event]')?.dataset['event'];
+    const event = this.open().find((item) => item.event.id === id)?.event;
+    if (!event || input.name !== this.stepName(event)) return;
+    if (input.name === 'complaint') {
+      if (input.value !== 'pain') input.form?.requestSubmit();
+    } else if (!this.lastStep(event)) {
+      this.missing.update((set) => new Set([...set].filter((id) => id !== event.id)));
+      this.goTo(event, this.stepOf(event) + 1);
+    }
+  }
+
+  private focusLater(event: TeamEvent, selector: string): void {
+    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(`[data-event="${event.id}"] ${selector}`)?.focus({ preventScroll: true }), {
+      injector: this.injector,
+    });
   }
 
   protected submit(domEvent: Event, event: TeamEvent): void {
     domEvent.preventDefault();
     const form = domEvent.target as HTMLFormElement;
     const read = (name: string) => {
-      // Radio-Gruppe der Skala (RadioNodeList) bzw. Auswahlfeld: `value` ist der gewählte Wert, leer = keine Angabe.
+      // Radio-Gruppe (RadioNodeList) bzw. Auswahlfeld: `value` ist der gewählte Wert, leer = keine Angabe.
       const value = (form.elements.namedItem(name) as RadioNodeList | HTMLSelectElement | null)?.value ?? '';
       return value === '' ? null : Number(value);
     };
@@ -184,14 +282,23 @@ export class SelfReportPanel {
       return next;
     });
     if (exertion === null) return;
+    // „Weiter“ bzw. Eingabetaste vor der letzten Frage.
+    if (!this.lastStep(event)) return this.goTo(event, this.stepOf(event) + 1);
     const answers = this.showWellness() ? (Object.fromEntries(WELLNESS_FIELDS.map((field) => [field, read(field)])) as unknown as WellnessAnswers) : null;
-    const text = (name: string) => (form.elements.namedItem(name) as HTMLSelectElement | null)?.value ?? '';
+    const text = (name: string) => (form.elements.namedItem(name) as RadioNodeList | HTMLSelectElement | null)?.value ?? '';
     const complaint = this.showComplaint() ? (COMPLAINTS.find((value) => value === text('complaint')) ?? null) : null;
     const painArea = complaint === 'pain' ? (PAIN_AREAS.find((value) => value === text('painArea')) ?? null) : null;
     const painLevel = complaint === 'pain' ? read('painLevel') : null;
     const wellness = answers && { ...answers, complaint, painArea, painLevel };
+    const without = (set: ReadonlySet<string>) => new Set([...set].filter((id) => id !== event.id));
+    this.sending.update((set) => new Set(set).add(event.id));
+    this.editing.update(without);
+    this.focusLater(event, '[data-result]');
     void this.reports.save(event, exertion, wellness).then((ok) => {
+      this.sending.update(without);
       if (ok) this.saved.update((set) => new Set(set).add(event.id));
+      // Fehler: zurück zu den Fragen, die Antworten stehen noch im Formular.
+      else this.editing.update((set) => new Set(set).add(event.id));
     });
   }
 }

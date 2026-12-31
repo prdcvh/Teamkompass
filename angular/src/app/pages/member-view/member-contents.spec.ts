@@ -32,6 +32,24 @@ const GONE: Readonly<Record<string, string>> = {
   'Bestätigt:': 'Kurzfassung; unter „Wissen“ je Stufe mit Datum',
   'Stufe 1 Grundstellung (08.12.2026)': 'Kurzfassung; unter „Wissen“ je Stufe mit Datum',
   'Nächster Schritt: Stufe 2 – Flache Bälle': 'Kurzfassung; unter „Wissen“ ausführlich',
+  // SCRUM-329: Daumen statt Textknöpfen, keine Hinweistexte, Grund nur beim abgesagten Termin, Check-in Frage für Frage.
+  'Ich bin dabei': 'jetzt Daumen hoch; der Name für Vorlesegeräte bleibt',
+  'Ich kann nicht': 'jetzt Daumen runter; der Name für Vorlesegeräte bleibt',
+  Zusagen: 'jetzt Daumen hoch; der Name für Vorlesegeräte bleibt',
+  Absagen: 'jetzt Daumen runter; der Name für Vorlesegeräte bleibt',
+  'Sag dem Trainerteam, ob du dabei bist.': 'Hinweistext entfernt',
+  'Sag für dein Kind zu oder ab.': 'Hinweistext entfernt',
+  'aria-label: Grund bei Absage: Hallentraining im Januar': 'Termin ist nicht abgesagt: kein Feld',
+  'aria-label: Grund bei Absage: Training morgen': 'Termin ist nicht abgesagt: kein Feld',
+  'aria-label: Grund bei Absage: Training nächste Woche': 'Termin ist nicht abgesagt: kein Feld',
+  'keine Angabe': 'heißt bei den Befindensfragen „Überspringen“',
+  'aria-label: Hast du gerade Schmerzen oder fühlst du dich krank? Training gestern': 'Antippfelder statt Auswahlliste; die Frage steht als Überschrift der Gruppe',
+  'Wie geht es dir?': 'Überschrift erst ab Frage 2 (self-report-panel.spec.ts)',
+  Speichern: 'erst bei der letzten Frage, vorher „Weiter“',
+  ', Platz 1': 'SCRUM-571: Vorlesetext steckt im Pokal („Goldpokal, Platz 1“)',
+  Platz: 'SCRUM-571: Platz 2 und 3 liest man im Pokal („Silberpokal, Platz 2“)',
+  'Die Woche geht von Montag bis Sonntag. Gezeigt werden die ersten fünf Plätze; bei gleichen Punkten teilt man sich den Platz.':
+    'SCRUM-571: Erklärung nennt jetzt die ganze Mannschaft statt fünf Plätze',
 };
 /** Darf dazukommen: Überschriften und Wege, keine Angabe über jemanden. */
 const NEW: readonly string[] = [
@@ -40,7 +58,17 @@ const NEW: readonly string[] = [
   // SCRUM-558: Überschriften der Gruppen und Wege; dieselben Angaben wie bisher, nur auf Terminkarte, Profilkopf und Kacheln verteilt.
   'Zu erledigen', 'Leistung', 'Belastung und Gesundheit', 'aria-label: Kennzahlen', 'href: /ansicht/ich#belastung',
   'Nächstes Training', 'Morgen · 17:30 Uhr', 'Kunstrasen', 'Rückennummer', 'TW · 14 Jahre', 'Geboren am 05.05.2012', '2,3', 'gut',
+  // SCRUM-329: die eigene Absage mit Grund als Text, Schritte des Check-ins.
+  'Grund:', 'Familienfeier', 'Grund ändern', 'aria-label: Grund ändern: Testspiel', 'Fertig', 'Überspringen', 'Weiter',
+  'Die Antwort speichert den Check-in. Bei Schmerzen fragen wir noch kurz nach.',
+  // Weg zu den Geräte-Einstellungen (SCRUM-572).
+  'Einstellungen', 'href: /ansicht/ich/einstellungen',
+  // SCRUM-571: Pokale und die neue Erklärung.
+  'Goldpokal, Platz 1', 'Silberpokal, Platz 2',
+  'Die Woche geht von Montag bis Sonntag. Gezeigt wird die ganze Mannschaft; bei gleichen Punkten teilt man sich den Platz. Pokale gibt es für die Plätze 1 bis 3 mit mehr als 0 Punkten.',
 ];
+/** Neue Namen für Vorlesegeräte und die Zählung der Fragen (SCRUM-329). */
+const NEW_SHAPES = [/^aria-label: Antwort: /, /^(aria-label: )?Frage \d von \d(: |$)/];
 /** Steht in den Beispieldaten, geht aber weder Spieler noch Eltern etwas an. */
 const SECRET = ['GEHEIM', 'Fremder Fritz', 'Nur für Fritz', 'Bänderriss', 'Interne Planung'];
 
@@ -95,13 +123,14 @@ describe('Spieleransicht: sichtbare Inhalte vorher und nachher', () => {
     const added = [...contents].filter((text) => !was.has(text));
     if (isMember(scenario.role)) {
       expect(missing.filter((text) => !(text in GONE)), 'fehlt nach dem Umbau').toEqual([]);
-      expect(added.filter((text) => !NEW.includes(text)), 'war vorher nicht zu sehen').toEqual([]);
+      expect(added.filter((text) => !NEW.includes(text) && !NEW_SHAPES.some((shape) => shape.test(text))), 'war vorher nicht zu sehen').toEqual([]);
       for (const secret of SECRET) expect([...contents].filter((text) => text.includes(secret))).toEqual([]);
     } else {
       // Medizin und Scout: Wort für Wort dieselbe Seite.
       expect({ missing, added }).toEqual({ missing: [], added: [] });
     }
-    // Dieselben Daten werden gelesen, kein Dokument mehr und keins weniger.
-    expect([...reads].sort()).toEqual(recorded(before.reads, name).sort());
+    // Dieselben Daten werden gelesen, kein Dokument mehr und keins weniger – außer dem freigegebenen Wissen (SCRUM-366):
+    // Spieler und Eltern nur „Spieler und Eltern“; Medizin und Scout gar nicht.
+    expect([...reads].sort()).toEqual([...recorded(before.reads, name), ...(isMember(scenario.role) && !scenario.unlinked ? ['watchShared:members'] : [])].sort());
   });
 });

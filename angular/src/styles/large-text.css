@@ -507,3 +507,11 @@ html[data-large-text] tk-member-ranking .rank {
 html[data-large-text] tk-member-ranking .mvp-names[data-count='1'] li {
   font-size: var(--tk-text-md);
 }
+
+/* „Daten auf diesem Gerät löschen?“ (SCRUM-572): wie oben, sonst ragen Kopf und Knopfzeile bei großer Schrift aus dem Blatt. */
+@media (max-width: 45em) {
+  html[data-large-text] tk-device-data-card tk-dialog > dialog > .panel > :is(header, .confirm-actions:last-child) {
+    margin-inline: calc(-1 * var(--tk-space-2));
+    padding-inline: var(--tk-space-2);
+  }
+}

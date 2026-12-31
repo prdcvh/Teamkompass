@@ -23,7 +23,8 @@ import { checkCoachCards, checkCoachContrast } from './coach-checks.mjs';
 import { checkAttendance } from './attendance-checks.mjs';
 import { checkFileCancel } from './file-dialog-checks.mjs';
 import { checkMemberWords } from './member-words-checks.mjs';
-import { checkMemberTabs, checkMemberTabWays } from './member-tab-checks.mjs';
+import { checkMemberTabs, checkMemberTabWays, checkRsvpAndCheckIn } from './member-tab-checks.mjs';
+import { checkMemberSettings } from './member-settings-checks.mjs';
 import { checkLive } from './live-checks.mjs';
 import { checkCoachFocus, checkCoachImages, checkCoachViews, checkCoachWays } from './coach-views-checks.mjs';
 
@@ -46,7 +47,7 @@ export const WIDTHS = [320, 360, 390, 768, 1024, 1280, 1440, 1920];
 export const ROUTES = [
   '/start', '/aufgaben', '/kader', '/events', '/events/e1', '/events/e1/live', '/events/e2', '/events/e3', '/events/e4', '/planung', '/wissen', '/profile', '/profile/p1', '/teamanalyse',
   '/gegneranalyse', '/aufstellung', '/mehr', '/suche', '/zugaenge', '/trainer-konto', '/scout-zugang', '/medizin-zugang', '/export', '/einstellungen', '/anpassung', '/styleguide',
-  '/anmelden?as=none', '/ansicht?as=player', '/ansicht/termine?as=player', '/ansicht/wissen?as=player', '/ansicht/rangliste?as=player', '/ansicht/ich?as=player&noten=frei', '/ansicht/ich?as=player-email', '/ansicht?as=physio', '/ansicht?as=scout',
+  '/anmelden?as=none', '/ansicht?as=player', '/ansicht/termine?as=player', '/ansicht/wissen?as=player', '/ansicht/rangliste?as=player', '/ansicht/ich?as=player&noten=frei', '/ansicht/ich?as=player-email', '/ansicht/ich/einstellungen?as=player', '/ansicht?as=physio', '/ansicht?as=scout',
   // „Heute“ am Spieltag und ohne kommenden Termin (SCRUM-319).
   '/start?heute=spiel', '/start?termine=keine',
   // Registrierung, Teamauswahl und Einstieg (SCRUM-181).
@@ -261,7 +262,7 @@ test('Spieler und Eltern: fünf Tabs, höchstens 2,5 Bildschirme, alles antippba
   await withCleanup(async (cleanup) => {
     const { base, browser } = await startServerAndBrowser(cleanup);
     const env = { base, browser, cleanup, openPage };
-    problems.push(...await checkMemberTabWays(env), ...await checkMemberTabs(env, measure, shownProblems));
+    problems.push(...await checkMemberTabWays(env), ...await checkRsvpAndCheckIn(env), ...await checkMemberTabs(env, measure, shownProblems), ...await checkMemberSettings(env, measure, shownProblems));
   });
   assert.deepEqual(problems, [], `Spieler- und Eltern-Ansicht:\n${problems.join('\n')}`);
 });

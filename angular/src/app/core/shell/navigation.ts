@@ -43,6 +43,9 @@ export const MEMBER_TABS = [
 ] as const satisfies readonly NavItem[];
 export type MemberTabPath = (typeof MEMBER_TABS)[number]['path'];
 
+/** Geräte-Einstellungen von Spielern und Eltern, eine Unterseite von „Ich“ (SCRUM-572). */
+export const MEMBER_SETTINGS_PATH = '/ansicht/ich/einstellungen';
+
 /** Sprungmarken der früheren langen Seite → Bereich, in dem ihr Inhalt jetzt steht. */
 export const MEMBER_ANCHORS: Readonly<Record<string, MemberTabPath>> = {
   'bereich-entwicklung': '/ansicht/ich',
@@ -50,9 +53,9 @@ export const MEMBER_ANCHORS: Readonly<Record<string, MemberTabPath>> = {
   'bereich-rueckblick': '/ansicht/termine',
 };
 
-/** Offener Bereich; alles andere unter `/ansicht` ist „Heute“. */
+/** Offener Bereich (Unterseiten zählen zu ihrem Tab); alles andere unter `/ansicht` ist „Heute“. */
 export function memberTab(url: string): MemberTabPath {
-  const path = pathOf(url);
+  const path = activePath(url);
   return MEMBER_TABS.find((item) => item.path === path)?.path ?? '/ansicht';
 }
 
@@ -107,6 +110,7 @@ const SHORT_LABELS: Readonly<Record<string, string>> = {
   '/medizin-zugang': 'Medizin-Zugang',
   '/export': 'Export',
   '/ansicht': 'Ansicht',
+  [MEMBER_SETTINGS_PATH]: 'Einstellungen',
   '/willkommen': 'Willkommen',
 };
 
@@ -138,7 +142,7 @@ export function pageLabel(path: string): string {
 }
 
 /** Seiten ohne eigenen Menüeintrag, die zu einem anderen gehören. */
-const BELONGS_TO: Readonly<Record<string, string>> = { '/profile': '/kader', '/aufgaben': '/start', '/willkommen': '/start' };
+const BELONGS_TO: Readonly<Record<string, string>> = { '/profile': '/kader', '/aufgaben': '/start', '/willkommen': '/start', [MEMBER_SETTINGS_PATH]: '/ansicht/ich' };
 
 /** Menüeintrag, zu dem eine Adresse gehört (Profil → Kader, Event → Termine); ohne Eintrag die Seite selbst. */
 export function activePath(url: string): string {

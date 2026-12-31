@@ -137,8 +137,8 @@ function seedExtras(fake: FakeFirebase): void {
   fake.puzzles.solutionReader = 'p1';
   fake.puzzles.answers.set('r2_p1', { puzzleId: 'r2', playerId: 'p1', choice: 1, by: 'player', answeredAt: Date.parse('2026-12-01T17:00:00Z') });
   fake.ranking.doc = {
-    week: { ...weekPeriod(TODAY), entries: [{ rank: 1, name: 'Elias Wagner', points: 9 }, { rank: 2, name: 'Jonas Keller', points: 4 }] },
-    month: { ...monthPeriod(TODAY), entries: [{ rank: 1, name: 'Jonas Keller', points: 21 }, { rank: 2, name: 'Noah Becker', points: 12 }] },
+    week: { ...weekPeriod(TODAY), entries: [{ rank: 1, name: 'Elias Wagner', points: 9 }, { rank: 2, name: 'Jonas Keller', points: 4 }], complete: true },
+    month: { ...monthPeriod(TODAY), entries: [{ rank: 1, name: 'Jonas Keller', points: 21 }, { rank: 2, name: 'Noah Becker', points: 12 }], complete: true },
     updatedAt: '',
   };
 }

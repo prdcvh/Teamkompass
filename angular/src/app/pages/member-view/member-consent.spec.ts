@@ -87,6 +87,14 @@ describe('Absagegrund und Einwilligung (SCRUM-245)', () => {
     squad.start();
     await vi.waitFor(() => expect(squad.load()).toBe('ready'));
     fixture.detectChanges();
+    // Das Feld für den Grund gehört nur zu einer Absage (SCRUM-329).
+    expect(root.querySelector('input[name="reason"]')).toBeNull();
+    root.querySelector<HTMLButtonElement>('.rsvp-actions button[value="no"]')!.click();
+    await vi.waitFor(() => {
+      TestBed.tick();
+      fixture.detectChanges();
+      expect(root.querySelector('.rsvp-item')!.getAttribute('data-status')).toBe('no');
+    });
     return root.querySelector('input[name="reason"]');
   }
 

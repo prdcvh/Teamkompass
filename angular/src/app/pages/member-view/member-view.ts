@@ -6,13 +6,15 @@ import { formatDate } from '../../core/events/event';
 import { gradeToPercent, noteWord, numberLabel } from '../../core/profile/profile';
 import { LEGACY_GRADE_HINT, isLegacyGrade } from '../../core/ratings/rating';
 import { LayoutService } from '../../core/shell/layout.service';
-import { type MemberTabPath, memberTab } from '../../core/shell/navigation';
+import { MEMBER_SETTINGS_PATH, type MemberTabPath, memberTab, pathOf } from '../../core/shell/navigation';
 import { CurrentTeam } from '../../core/team/current-team.service';
 import { AlertsPanel } from '../../ui/alerts-panel/alerts-panel';
 import { BreakNotice } from '../../ui/break-notice/break-notice';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { InstallHint } from '../../ui/install-hint/install-hint';
+import { ListGroup } from '../../ui/list-group/list-group';
+import { ListRow } from '../../ui/list-row/list-row';
 import { PageHead } from '../../ui/page-head/page-head';
 import { ExtraSessionsCard } from '../profile/extra-sessions-card';
 import { GradeTrendCard } from '../profile/grade-trend-card';
@@ -26,6 +28,7 @@ import { MemberKnowledge } from './member-knowledge';
 import { MemberMe } from './member-me';
 import { MemberPastEvents } from './member-past-events';
 import { MemberRanking } from './member-ranking';
+import { MemberSettings } from './member-settings';
 import { MemberToday } from './member-today';
 import { RsvpPanel } from './rsvp-panel';
 import { StreakPanel } from './streak-panel';
@@ -45,12 +48,12 @@ import { StreakPanel } from './streak-panel';
  * Es gibt keine Navigation zu Trainer-Bereichen; die Trainer-Routen sperrt `trainerGuard`.
  *
  * Spieler und Eltern haben fünf Bereiche mit eigener Adresse (SCRUM-328): „Heute“ (`/ansicht`), „Termine“, „Wissen“,
- * „Rangliste“ und „Ich“. Diese Komponente bleibt beim Wechsel stehen und blendet nur um. Medizin und Scouts behalten ihre
- * eine schlanke Seite.
+ * „Rangliste“ und „Ich“. Diese Komponente bleibt beim Wechsel stehen und blendet nur um. Unter „Ich“ liegen die
+ * Geräte-Einstellungen (SCRUM-572). Medizin und Scouts behalten ihre eine schlanke Seite.
  */
 @Component({
   selector: 'app-member-view',
-  imports: [AlertsPanel, BreakNotice, Button, Card, ExtraSessionsCard, GradeTrendCard, InstallHint, MemberAccess, MemberCard, MemberHints, MemberKnowledge, MemberMe, MemberPastEvents, MemberRanking, MemberToday, PageHead, ProfileExtras, RouterLink, RsvpPanel, SelfReportHistory, StreakPanel],
+  imports: [AlertsPanel, BreakNotice, Button, Card, ExtraSessionsCard, GradeTrendCard, InstallHint, ListGroup, ListRow, MemberAccess, MemberCard, MemberHints, MemberKnowledge, MemberMe, MemberPastEvents, MemberRanking, MemberSettings, MemberToday, PageHead, ProfileExtras, RouterLink, RsvpPanel, SelfReportHistory, StreakPanel],
   providers: [MemberData],
   templateUrl: './member-view.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -74,6 +77,9 @@ export class MemberView implements OnInit {
   );
   /** Offener Bereich, nur für Spieler und Eltern. */
   protected readonly tab = computed(() => memberTab(this.url()));
+  /** Geräte-Einstellungen unter „Ich“ offen (SCRUM-572): Sie verdecken die Tabs, damit dort Angefangenes stehen bleibt. */
+  protected readonly settingsPath = MEMBER_SETTINGS_PATH;
+  protected readonly settings = computed(() => this.data.member() && pathOf(this.url()) === MEMBER_SETTINGS_PATH);
   /** Bereiche, die schon einmal offen waren. */
   protected readonly visited = linkedSignal<MemberTabPath, ReadonlySet<MemberTabPath>>({
     source: this.tab,
@@ -143,6 +149,7 @@ export class MemberView implements OnInit {
     });
     effect(() => {
       this.tab();
+      this.settings();
       // Zurück-Taste bei offenem Blatt: Es gehört zum alten Tab. Bliebe es dort versteckt offen, wäre die Seite gesperrt.
       for (const dialog of this.host.nativeElement.querySelectorAll<HTMLDialogElement>('dialog[open]')) dialog.close();
     });

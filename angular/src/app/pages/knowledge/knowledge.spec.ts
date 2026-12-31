@@ -150,6 +150,53 @@ describe('Wissen (Seite, SCRUM-106)', () => {
     await vi.waitFor(() => expect(firebase.knowledge.knowledge['b']).toBeUndefined());
   });
 
+  it('„Sichtbar für“: Vorgabe „Nur Trainer“; freigeben, kennzeichnen und zurücknehmen (SCRUM-366)', async () => {
+    const fixture = await render();
+    const chips = () => [...root(fixture).querySelectorAll('[data-testid="entry-list"] tk-chip[data-tone="green"]')].map((c) => c.textContent?.trim());
+    editButton(fixture, 'Abseits')?.click();
+    await fixture.whenStable();
+    expect(field(fixture, 'audience').value).toBe('trainer');
+    expect([...field(fixture, 'audience').querySelectorAll('option')].map((o) => o.textContent?.trim())).toEqual(['Nur Trainer', 'Spieler und Eltern']);
+    expect(chips()).toEqual([]);
+    type(field(fixture, 'audience'), 'members', 'change');
+    await fixture.whenStable();
+    expect(root(fixture).querySelector('#hint-audience')?.textContent).toContain('Spieler und Eltern sehen Titel, Text, Link und Kategorie');
+    submit(fixture);
+    await vi.waitFor(() => expect(firebase.knowledge.shared.get('b')).toMatchObject({ audience: 'members' }));
+    await fixture.whenStable();
+    expect(chips()).toEqual(['Für Spieler und Eltern']);
+    expect(titles(fixture)).toHaveLength(3);
+
+    editButton(fixture, 'Abseits')?.click();
+    await fixture.whenStable();
+    expect(field(fixture, 'audience').value).toBe('members');
+    type(field(fixture, 'audience'), 'trainer', 'change');
+    submit(fixture);
+    await vi.waitFor(() => expect(firebase.knowledge.shared.size).toBe(0));
+    await fixture.whenStable();
+    expect(chips()).toEqual([]);
+    expect(titles(fixture)).toHaveLength(3);
+  });
+
+  it('solange die Regeln fehlen: Seite wie bisher, „Sichtbar für“ gesperrt mit Hinweis (SCRUM-366)', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    firebase = new FakeFirebase();
+    firebase.knowledge.doc = seed;
+    firebase.knowledge.sharedError = { code: 'permission-denied' };
+    await TestBed.configureTestingModule({ imports: [Knowledge], providers: [...provideFakeFirebase(firebase)] }).compileComponents();
+    TestBed.inject(SessionService).role.set('trainer');
+    const fixture = TestBed.createComponent(Knowledge);
+    await fixture.whenStable();
+    expect(titles(fixture)).toHaveLength(3);
+    expect(root(fixture).querySelector('[data-testid="release-off"]')?.textContent).toContain('noch nicht freigeschaltet');
+    editButton(fixture, 'Abseits')?.click();
+    await fixture.whenStable();
+    expect((field(fixture, 'audience') as unknown as HTMLSelectElement).disabled).toBe(true);
+    type(field(fixture, 'title'), 'Abseitsregel');
+    submit(fixture);
+    await vi.waitFor(() => expect((firebase.knowledge.knowledge['b'] as { title: string }).title).toBe('Abseitsregel'));
+  });
+
   it('der Wissen-Eintrag steht in Seitenleiste und „Mehr“', () => {
     expect(MORE_GROUPS.flatMap((group) => group.items).map((item) => item.path)).toContain('/wissen');
   });
