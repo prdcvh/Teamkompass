@@ -4,9 +4,6 @@ import { FormsModule, NgForm } from '@angular/forms';
 import { AccountService } from '../../core/auth/account.service';
 import { MIN_PASSWORD_LENGTH } from '../../core/access/access';
 import { SessionService } from '../../core/auth/session.service';
-import { RETENTION_OPTIONS } from '../../core/device/workspace';
-import { HapticsService } from '../../core/device/haptics.service';
-import { ThemeService } from '../../core/device/theme.service';
 import { WorkspaceService } from '../../core/device/workspace.service';
 import { NotificationsService } from '../../core/notifications/notifications.service';
 import { PlayerStatsService } from '../../core/team/player-stats.service';
@@ -15,24 +12,23 @@ import { FEDERAL_STATES, isFederalState } from '../../core/team-settings/federal
 import { TeamSettingsService } from '../../core/team-settings/team-settings.service';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
-import { Dialog } from '../../ui/dialog/dialog';
 import { InfoButton } from '../../ui/info-button/info-button';
 import { Switch } from '../../ui/switch/switch';
 import { ClubAdminCard } from './club-admin-card';
 import { RatingScaleCard } from './rating-scale-card';
 import { CompetenceSettingsCard } from './competence-settings-card';
+import { DeviceDataCard } from './device-data-card';
+import { DisplaySettingsCard } from './display-settings-card';
 import { PageHead } from '../../ui/page-head/page-head';
 
 /** Einstellungen & Datenschutz: Darstellung, lokale Aufbewahrung, lokale Daten löschen, Bundesland des Teams, Aktivitätsverlauf. */
 @Component({
   selector: 'app-settings',
-  imports: [Button, Card, ClubAdminCard, CompetenceSettingsCard, Dialog, FormsModule, InfoButton, RatingScaleCard, PageHead, Switch],
+  imports: [Button, Card, ClubAdminCard, CompetenceSettingsCard, DeviceDataCard, DisplaySettingsCard, FormsModule, InfoButton, RatingScaleCard, PageHead, Switch],
   templateUrl: './settings.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Settings {
-  protected readonly theme = inject(ThemeService);
-  protected readonly haptics = inject(HapticsService);
   protected readonly workspace = inject(WorkspaceService);
   private readonly account = inject(AccountService);
   /** Nur Konten mit E-Mail und Passwort (Trainer, Medizin) können das Passwort ändern. */
@@ -55,9 +51,6 @@ export class Settings {
   protected readonly alertRules = ALERT_RULES;
   protected readonly alertEmailText = ALERT_EMAIL_TEXT;
   protected readonly gameFormats = GAME_FORMATS;
-  protected readonly retentionOptions = RETENTION_OPTIONS;
-  protected readonly confirmClear = signal(false);
-  protected readonly cleared = signal(false);
 
   constructor() {
     effect(() => {
@@ -100,16 +93,6 @@ export class Settings {
     const input = event.target as HTMLInputElement;
     // Der Schalter folgt dem gespeicherten Stand: bei einem Fehler springt er zurück.
     void this.notifications.setEmailReminders(input.checked).then(() => (input.checked = this.notifications.emailReminders()));
-  }
-
-  protected setRetention(event: Event): void {
-    this.workspace.setRetention(Number((event.target as HTMLSelectElement).value));
-  }
-
-  protected clear(): void {
-    this.workspace.clearLocalData();
-    this.confirmClear.set(false);
-    this.cleared.set(true);
   }
 
   protected async changePassword(form: NgForm): Promise<void> {

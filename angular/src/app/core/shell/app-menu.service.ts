@@ -34,7 +34,7 @@ export class AppMenu {
   readonly path = computed(() => this.url().split(/[?#]/)[0]);
   /** Menüeintrag und Tab, zu denen sie gehört. */
   readonly active = computed(() => activePath(this.url()));
-  readonly activeTab = computed(() => (this.member() ? this.path() : activeTab(this.url())));
+  readonly activeTab = computed(() => (this.member() ? this.active() : activeTab(this.url())));
 
   /** Spieler oder Eltern: das Menü mit fünf Bereichen statt des Trainer-Menüs. */
   readonly member = computed(() => isMember(this.session.role()));

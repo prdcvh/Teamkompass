@@ -13,7 +13,7 @@ const PEOPLE = ['as=player&noten=frei', 'as=player', 'as=player-email', 'as=pare
 /** iPhone, damit auch die Zeile „Auf den Startbildschirm“ da ist. */
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
 
-async function openContext({ browser, cleanup, openPage }, { width, height = 844, font, dark }) {
+export async function openContext({ browser, cleanup, openPage }, { width, height = 844, font, dark }) {
   const mobile = width < 720;
   const context = await browser.newContext({ viewport: { width, height }, isMobile: mobile, hasTouch: mobile, colorScheme: dark ? 'dark' : 'light', serviceWorkers: 'block', ...(mobile ? { userAgent: IPHONE } : {}) });
   cleanup.add(`Spieler-Tabs ${width}px`, () => context.close());
@@ -24,7 +24,7 @@ async function openContext({ browser, cleanup, openPage }, { width, height = 844
   return { context, page };
 }
 
-async function settle(page) {
+export async function settle(page) {
   await page.waitForSelector('app-member-view tk-page-head');
   await page.locator('#tk-splash').waitFor({ state: 'detached' });
   await page.waitForTimeout(400);
@@ -57,7 +57,7 @@ function readBar(label) {
  * Läuft im Browser: Tippflächen unter 44 px. Eine Auswahl ist mit ihrer ganzen Beschriftung antippbar; die Kästchen
  * 0–10 und 1–7 teilen sich eine Zeile und sind deshalb schmaler, bei ihnen zählt nur die Höhe.
  */
-function smallTargets(scope) {
+export function smallTargets(scope) {
   const small = [];
   let count = 0;
   for (const el of document.querySelectorAll(`:is(${scope}) :is(button, a, input, select, textarea)`)) {

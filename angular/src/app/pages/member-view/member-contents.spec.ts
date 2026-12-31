@@ -39,6 +39,8 @@ const GONE: Readonly<Record<string, string>> = {
 const NEW: readonly string[] = [
   'Hallo Jonas!', 'Hallo!', 'Termine', 'Wissen', 'Rangliste', 'MVP der Woche', 'MVP des Monats', 'Nächster Termin', 'Kennzahlen',
   'Bewertete Termine', 'Zugang', 'Alle Stufen', 'freiwillig', 'href: /ansicht/ich#zugang',
+  // Weg zu den Geräte-Einstellungen (SCRUM-572).
+  'Einstellungen', 'href: /ansicht/ich/einstellungen',
   // SCRUM-571: Pokale und die neue Erklärung.
   'Goldpokal, Platz 1', 'Silberpokal, Platz 2',
   'Die Woche geht von Montag bis Sonntag. Gezeigt wird die ganze Mannschaft; bei gleichen Punkten teilt man sich den Platz. Pokale gibt es für die Plätze 1 bis 3 mit mehr als 0 Punkten.',

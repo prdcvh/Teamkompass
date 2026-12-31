@@ -216,8 +216,8 @@ describe('MemberView (Ansicht für Spieler, Eltern und Medizin)', () => {
     it('bietet Abmelden an und verlinkt nicht in Trainer-Bereiche', async () => {
       const fixture = await render('player');
       const links = [...root(fixture).querySelectorAll('a')].map((link) => link.getAttribute('href'));
-      // Dazu nur die Zeilen von „Heute“ zu den Einzelheiten unter „Ich“ (SCRUM-328).
-      expect(links.filter((link) => !link?.startsWith('/ansicht/ich#'))).toEqual(['/abmelden']);
+      // Dazu nur die Zeilen von „Heute“ zu den Einzelheiten unter „Ich“ (SCRUM-328) und die Geräte-Einstellungen (SCRUM-572).
+      expect(links.filter((link) => !link?.startsWith('/ansicht/ich#'))).toEqual(['/ansicht/ich/einstellungen', '/abmelden']);
     });
 
     it('Konto in mehreren Teams: bietet „Team wechseln“ an (SCRUM-182)', async () => {
@@ -228,7 +228,7 @@ describe('MemberView (Ansicht für Spieler, Eltern und Medizin)', () => {
       ]);
       fixture.detectChanges();
       const links = [...root(fixture).querySelectorAll('a')].map((link) => link.getAttribute('href'));
-      expect(links.filter((link) => !link?.startsWith('/ansicht/ich#'))).toEqual(['/team-waehlen', '/abmelden']);
+      expect(links.filter((link) => !link?.startsWith('/ansicht/ich#'))).toEqual(['/team-waehlen', '/ansicht/ich/einstellungen', '/abmelden']);
     });
 
     it('meldet einen Fehler, wenn das Profil nicht gelesen werden darf', async () => {
