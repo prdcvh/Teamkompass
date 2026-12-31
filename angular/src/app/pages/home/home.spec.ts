@@ -73,11 +73,11 @@ describe('Home (Seite „Heute“, SCRUM-319)', () => {
     });
   });
 
-  it('Leeres nimmt keinen Platz ein: ohne Punkte, Noten und Training keine Zeile dafür', async () => {
+  it('Leeres nimmt keinen Platz ein: ohne Noten und Training keine Zeile dafür; die Rangliste bleibt (SCRUM-571)', async () => {
     const fixture = await renderHome('trainer', false, null, (fb) => fb.ratings.ratings.clear());
     await ready(fixture);
     const rows = [...root(fixture).querySelectorAll('.others tk-disclosure .summary')].map((el) => el.textContent);
-    expect(rows).toEqual(['Weitere Kennzahlen']);
+    expect(rows).toEqual(['Weitere Kennzahlen', 'MVP der Woche und des Monats']);
   });
 
   it('lädt für Spieler keine Teamauswertung', async () => {
@@ -151,17 +151,37 @@ describe('Home (Seite „Heute“, SCRUM-319)', () => {
       expect(week.querySelector('h2')?.textContent).toBe('MVP der Woche');
       expect(month.querySelector('h2')?.textContent).toBe('MVP des Monats');
       const rows = [...week.querySelectorAll('li')].map((li) => li.textContent?.replace(/\s+/g, ' ').trim());
-      expect(rows).toEqual(['1 <b>Ben</b> MVP5 Punkte', '1 Ali Adler MVP5 Punkte']);
+      // Vorlesetext des Pokals, dann Name und Punkte.
+      expect(rows).toEqual(['Goldpokal, Platz 1 <b>Ben</b> MVP5 Punkte', 'Goldpokal, Platz 1 Ali Adler MVP5 Punkte']);
       expect(root(fixture).querySelector('app-home-ranking b')).toBeNull();
     });
 
-    it('ohne Punkte keine Zeile, bei einem Ladefehler schon', async () => {
+    it('ohne Punkte die ganze Mannschaft mit 0, ohne Pokal und MVP; bei einem Ladefehler „Erneut versuchen“ (SCRUM-571)', async () => {
       const fixture = await renderHome();
       await ready(fixture);
-      expect(root(fixture).querySelector('app-home-ranking')).toBeNull();
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(lists(fixture)).toHaveLength(2);
+      });
+      for (const list of lists(fixture)) {
+        expect(list.querySelector('.muted:not(.panel-head *)')?.textContent).toMatch(/^Noch keine Punkte (in dieser Woche|in diesem Monat)$/);
+        expect([...list.querySelectorAll('li .points')].map((el) => el.textContent)).toEqual(['0 Punkte', '0 Punkte']);
+        expect([...list.querySelectorAll('li .rank')].map((el) => el.textContent?.trim())).toEqual(['–ohne Platz', '–ohne Platz']);
+        expect(list.querySelector('tk-trophy, .mvp')).toBeNull();
+      }
       TestBed.inject(RankingService).load.set('error');
       fixture.detectChanges();
       expect(root(fixture).querySelector('app-home-ranking [role=alert]')).not.toBeNull();
+    });
+
+    it('sagt bei leerem Kader kurz, dass noch keine Spieler da sind (SCRUM-571)', async () => {
+      const fixture = await renderHome('trainer', false, null, (fb) => fb.players.players.clear());
+      await ready(fixture);
+      await vi.waitFor(() => {
+        fixture.detectChanges();
+        expect(root(fixture).querySelector('app-home-ranking .panel')?.textContent).toContain('Noch keine Spieler im Kader');
+      });
+      expect(root(fixture).querySelector('app-home-ranking li')).toBeNull();
     });
 
     it('stapelt die Listen am Handy untereinander', async () => {

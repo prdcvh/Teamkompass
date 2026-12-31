@@ -44,6 +44,10 @@ const GONE: Readonly<Record<string, string>> = {
   'aria-label: Hast du gerade Schmerzen oder fühlst du dich krank? Training gestern': 'Antippfelder statt Auswahlliste; die Frage steht als Überschrift der Gruppe',
   'Wie geht es dir?': 'Überschrift erst ab Frage 2 (self-report-panel.spec.ts)',
   Speichern: 'erst bei der letzten Frage, vorher „Weiter“',
+  ', Platz 1': 'SCRUM-571: Vorlesetext steckt im Pokal („Goldpokal, Platz 1“)',
+  Platz: 'SCRUM-571: Platz 2 und 3 liest man im Pokal („Silberpokal, Platz 2“)',
+  'Die Woche geht von Montag bis Sonntag. Gezeigt werden die ersten fünf Plätze; bei gleichen Punkten teilt man sich den Platz.':
+    'SCRUM-571: Erklärung nennt jetzt die ganze Mannschaft statt fünf Plätze',
 };
 /** Darf dazukommen: Überschriften und Wege, keine Angabe über jemanden. */
 const NEW: readonly string[] = [
@@ -52,6 +56,9 @@ const NEW: readonly string[] = [
   // SCRUM-329: die eigene Absage mit Grund als Text, Schritte des Check-ins.
   'Grund:', 'Familienfeier', 'Grund ändern', 'aria-label: Grund ändern: Testspiel', 'Fertig', 'Überspringen', 'Weiter',
   'Die Antwort speichert den Check-in. Bei Schmerzen fragen wir noch kurz nach.',
+  // SCRUM-571: Pokale und die neue Erklärung.
+  'Goldpokal, Platz 1', 'Silberpokal, Platz 2',
+  'Die Woche geht von Montag bis Sonntag. Gezeigt wird die ganze Mannschaft; bei gleichen Punkten teilt man sich den Platz. Pokale gibt es für die Plätze 1 bis 3 mit mehr als 0 Punkten.',
 ];
 /** Neue Namen für Vorlesegeräte und die Zählung der Fragen (SCRUM-329). */
 const NEW_SHAPES = [/^aria-label: Antwort: /, /^(aria-label: )?Frage \d von \d(: |$)/];
