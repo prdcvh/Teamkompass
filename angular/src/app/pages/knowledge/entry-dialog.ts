@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import {
+  KNOWLEDGE_AUDIENCES,
   KNOWLEDGE_TYPES,
+  type KnowledgeAudience,
   type KnowledgeDraft,
   type KnowledgeEntry,
   type KnowledgeErrors,
@@ -33,6 +35,10 @@ export class KnowledgeDialog {
   readonly deleteRequested = output<KnowledgeEntry>();
 
   protected readonly types = KNOWLEDGE_TYPES;
+  protected readonly audiences = KNOWLEDGE_AUDIENCES;
+  /** Freigeben (SCRUM-366) geht nur, wenn die freigegebenen Einträge geladen sind. */
+  protected readonly canRelease = this.knowledge.canRelease;
+  protected readonly releaseDenied = computed(() => this.knowledge.sharedLoad() === 'denied');
   protected readonly limits = { title: MAX_KNOWLEDGE_TITLE, description: MAX_KNOWLEDGE_DESCRIPTION, category: MAX_KNOWLEDGE_CATEGORY, url: MAX_KNOWLEDGE_URL };
   protected readonly categories = this.knowledge.categories;
   protected readonly draft = signal<KnowledgeDraft>(emptyKnowledgeDraft());
@@ -62,6 +68,11 @@ export class KnowledgeDialog {
 
   protected setType(event: Event): void {
     this.patch({ type: this.value(event) as KnowledgeType });
+    this.errors.set({});
+  }
+
+  protected setAudience(event: Event): void {
+    this.patch({ audience: this.value(event) as KnowledgeAudience });
     this.errors.set({});
   }
 

@@ -57,6 +57,8 @@ export const routes: Routes = [
           { path: 'wissen', canActivate: [memberTabGuard], children: [] },
           { path: 'rangliste', canActivate: [memberTabGuard], children: [] },
           { path: 'ich', canActivate: [memberTabGuard], children: [] },
+          // Geräte-Einstellungen von Spielern und Eltern (SCRUM-572). Die Trainerseite `/einstellungen` bleibt gesperrt.
+          { path: 'ich/einstellungen', canActivate: [memberTabGuard], children: [] },
         ],
       },
       // Vereinsübersicht (SCRUM-183): für Vereinsadmins unabhängig von der Rolle im geöffneten Team; was sie sehen,

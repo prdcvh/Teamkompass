@@ -7,6 +7,9 @@ import {
   entryFromDoc,
   entryFromDraft,
   filterEntries,
+  isNewEntry,
+  releaseDate,
+  sharedEntryFromDoc,
   MAX_KNOWLEDGE_TITLE,
   normalizeHttpsUrl,
   urlHost,
@@ -94,7 +97,7 @@ describe('validateKnowledgeDraft', () => {
 describe('Eintrag <-> Dokument', () => {
   it('wandelt Entwurf, Dokument und zurück', () => {
     const entry = entryFromDraft({ ...emptyKnowledgeDraft(), title: ' Pressing ', url: ' https://Example.com/v ', description: ' kurz ', category: ' Taktik ' }, 'k1');
-    expect(entry).toEqual({ id: 'k1', type: 'link', title: 'Pressing', url: 'https://example.com/v', description: 'kurz', category: 'Taktik' });
+    expect(entry).toEqual({ id: 'k1', type: 'link', title: 'Pressing', url: 'https://example.com/v', description: 'kurz', category: 'Taktik', audience: 'trainer', releasedOn: null });
     expect(entryFromDoc('k1', docFromEntry(entry))).toEqual(entry);
     expect(draftFromEntry(entry)).toMatchObject({ id: 'k1', url: 'https://example.com/v', category: 'Taktik' });
   });
@@ -131,13 +134,42 @@ describe('Eintrag <-> Dokument', () => {
   });
 });
 
+describe('Freigabe (SCRUM-366)', () => {
+  it('„Neu“ gilt 14 Tage ab der Freigabe, der Freigabetag zählt mit', () => {
+    expect(isNewEntry({ releasedOn: '2026-12-28' }, '2026-12-28')).toBe(true);
+    expect(isNewEntry({ releasedOn: '2026-12-15' }, '2026-12-28')).toBe(true);
+    expect(isNewEntry({ releasedOn: '2026-12-14' }, '2026-12-28')).toBe(false);
+    expect(isNewEntry({ releasedOn: null }, '2026-12-28')).toBe(false);
+  });
+
+  it('der Freigabetag bleibt beim Ändern; neu nach einer Rücknahme', () => {
+    const before = { audience: 'members', releasedOn: '2026-12-01' } as const;
+    expect(releaseDate(null, 'members', '2026-12-20')).toBe('2026-12-20');
+    expect(releaseDate({ audience: 'trainer', releasedOn: null }, 'members', '2026-12-20')).toBe('2026-12-20');
+    expect(releaseDate(before, 'members', '2026-12-20')).toBe('2026-12-01');
+    expect(releaseDate({ audience: 'members', releasedOn: null }, 'members', '2026-12-20')).toBe('2026-12-20');
+    expect(releaseDate(before, 'trainer', '2026-12-20')).toBeNull();
+  });
+
+  it('freigegebene Dokumente brauchen die Zielgruppe „members“ und einen sicheren Link', () => {
+    const doc = { type: 'link', title: 'Plan', url: 'https://example.com/a', audience: 'members', releasedOn: '2026-12-01' };
+    expect(sharedEntryFromDoc('a', doc)).toMatchObject({ audience: 'members', releasedOn: '2026-12-01' });
+    expect(sharedEntryFromDoc('a', { ...doc, audience: 'trainer' })).toBeNull();
+    expect(sharedEntryFromDoc('a', { ...doc, audience: 'parents' })).toBeNull();
+    expect(sharedEntryFromDoc('a', { ...doc, audience: undefined })).toBeNull();
+    expect(sharedEntryFromDoc('a', { ...doc, url: 'http://example.com' })).toBeNull();
+    expect(sharedEntryFromDoc('a', null)).toBeNull();
+  });
+});
+
 describe('Filter und Kategorien', () => {
-  const entries: KnowledgeEntry[] = [
+  const fixtures: Omit<KnowledgeEntry, 'audience' | 'releasedOn'>[] = [
     { id: '1', type: 'link', title: 'Pressing Video', url: 'https://example.com/1', description: 'Anlaufen im Mittelfeld', category: 'Taktik' },
     { id: '2', type: 'glossary', title: 'Abseits', url: null, description: 'Regel 11', category: 'Regeln' },
     { id: '3', type: 'link', title: 'Dehnübungen', url: 'https://example.com/3', description: '', category: 'taktik' },
     { id: '4', type: 'glossary', title: 'Gegenpressing', url: null, description: 'Sofort nach Ballverlust', category: '' },
   ];
+  const entries: KnowledgeEntry[] = fixtures.map((entry) => ({ ...entry, audience: 'trainer', releasedOn: null }));
   const f = (patch: object) => filterEntries(entries, { type: 'all', category: '', query: '', ...patch }).map((e) => e.id);
 
   it('ohne Filter alles', () => expect(f({})).toEqual(['1', '2', '3', '4']));

@@ -7,6 +7,7 @@ import { PageLoadService } from './core/device/page-load.service';
 import { PressFeedback } from './core/device/press-feedback.service';
 import { SplashService } from './core/device/splash.service';
 import { TextSizeService } from './core/device/text-size.service';
+import { ThemeService } from './core/device/theme.service';
 import { LiveOutboxService } from './core/live/live-outbox.service';
 import { Button } from './ui/button/button';
 import { Toast } from './ui/toast/toast';
@@ -29,6 +30,8 @@ export class App {
   private readonly splash = inject(SplashService);
   // Vor der ersten Seite: große Schrift des Geräts erkennen (SCRUM-313).
   private readonly textSize = inject(TextSizeService);
+  // Vor der ersten Seite: gewähltes Design anwenden, auch wo keine Seite einen Schalter dafür hat (SCRUM-572).
+  private readonly theme = inject(ThemeService);
   // Gedrückter Zustand für alle Knöpfe, Zeilen und Tabs (SCRUM-315).
   private readonly press = inject(PressFeedback);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;

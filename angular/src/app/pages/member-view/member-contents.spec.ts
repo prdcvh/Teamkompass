@@ -56,6 +56,8 @@ const NEW: readonly string[] = [
   // SCRUM-329: die eigene Absage mit Grund als Text, Schritte des Check-ins.
   'Grund:', 'Familienfeier', 'Grund ändern', 'aria-label: Grund ändern: Testspiel', 'Fertig', 'Überspringen', 'Weiter',
   'Die Antwort speichert den Check-in. Bei Schmerzen fragen wir noch kurz nach.',
+  // Weg zu den Geräte-Einstellungen (SCRUM-572).
+  'Einstellungen', 'href: /ansicht/ich/einstellungen',
   // SCRUM-571: Pokale und die neue Erklärung.
   'Goldpokal, Platz 1', 'Silberpokal, Platz 2',
   'Die Woche geht von Montag bis Sonntag. Gezeigt wird die ganze Mannschaft; bei gleichen Punkten teilt man sich den Platz. Pokale gibt es für die Plätze 1 bis 3 mit mehr als 0 Punkten.',
@@ -122,7 +124,8 @@ describe('Spieleransicht: sichtbare Inhalte vorher und nachher', () => {
       // Medizin und Scout: Wort für Wort dieselbe Seite.
       expect({ missing, added }).toEqual({ missing: [], added: [] });
     }
-    // Dieselben Daten werden gelesen, kein Dokument mehr und keins weniger.
-    expect([...reads].sort()).toEqual(recorded(before.reads, name).sort());
+    // Dieselben Daten werden gelesen, kein Dokument mehr und keins weniger – außer dem freigegebenen Wissen (SCRUM-366):
+    // Spieler und Eltern nur „Spieler und Eltern“; Medizin und Scout gar nicht.
+    expect([...reads].sort()).toEqual([...recorded(before.reads, name), ...(isMember(scenario.role) && !scenario.unlinked ? ['watchShared:members'] : [])].sort());
   });
 });
