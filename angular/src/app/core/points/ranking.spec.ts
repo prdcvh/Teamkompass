@@ -1,4 +1,4 @@
-import { docFromRanking, entriesFor, inPeriod, monthPeriod, rankPlayers, rankingFromDoc, sameRanking, weekPeriod, withoutPoints } from './ranking';
+import { docFromRanking, inPeriod, isPlaced, monthPeriod, rankPlayers, rankingFromDoc, sameRanking, shownRank, trophyFor, viewFor, weekPeriod, withoutPoints } from './ranking';
 
 describe('Zeiträume', () => {
   it('Woche geht von Montag bis Sonntag', () => {
@@ -36,53 +36,67 @@ describe('Zeiträume', () => {
 });
 
 describe('rankPlayers', () => {
-  it('sortiert nach Punkten, nimmt höchstens fünf Plätze und lässt Spieler ohne Punkte weg', () => {
+  const shape = (entries: ReturnType<typeof rankPlayers>) => entries.map((entry) => `${entry.rank}:${entry.name}:${entry.points}`);
+
+  it('enthält alle Spieler, auch mehr als fünf sowie 0 und negative Punkte (SCRUM-571)', () => {
     const entries = rankPlayers([
+      { name: 'Minus', points: -3 },
       { name: 'F', points: 1 },
       { name: 'A', points: 10 },
       { name: 'B', points: 9 },
+      { name: 'Null', points: 0 },
       { name: 'C', points: 8 },
       { name: 'D', points: 7 },
       { name: 'E', points: 6 },
-      { name: 'Null', points: 0 },
     ]);
-    expect(entries.map((entry) => `${entry.rank}:${entry.name}:${entry.points}`)).toEqual(['1:A:10', '2:B:9', '3:C:8', '4:D:7', '5:E:6']);
+    expect(shape(entries)).toEqual(['1:A:10', '2:B:9', '3:C:8', '4:D:7', '5:E:6', '6:F:1', '7:Null:0', '8:Minus:-3']);
   });
 
-  it('Gleichstand teilt sich den Platz, der nächste Platz wird übersprungen', () => {
-    const entries = rankPlayers([
+  it('Gleichstand teilt sich den Platz, der nächste Platz wird übersprungen; Reihenfolge stabil nach Name', () => {
+    const players = [
       { name: 'Ben', points: 10 },
-      { name: 'Ali', points: 10 },
       { name: 'Cem', points: 4 },
-    ]);
-    expect(entries.map((entry) => [entry.rank, entry.name])).toEqual([
-      [1, 'Ali'],
-      [1, 'Ben'],
-      [3, 'Cem'],
-    ]);
+      { name: 'Ali', points: 10 },
+      { name: 'Eva', points: 0 },
+      { name: 'Dan', points: 0 },
+    ];
+    expect(shape(rankPlayers(players))).toEqual(['1:Ali:10', '1:Ben:10', '3:Cem:4', '4:Dan:0', '4:Eva:0']);
+    expect(shape(rankPlayers([...players].reverse()))).toEqual(shape(rankPlayers(players)));
   });
 
-  it('Gleichstand auf Platz fünf zeigt alle Gleichplatzierten, Platz sechs fällt weg', () => {
-    const entries = rankPlayers([
-      { name: 'A', points: 9 },
-      { name: 'B', points: 8 },
-      { name: 'C', points: 7 },
-      { name: 'D', points: 6 },
-      { name: 'E', points: 5 },
-      { name: 'F', points: 5 },
-      { name: 'G', points: 4 },
-    ]);
-    expect(entries.map((entry) => entry.name)).toEqual(['A', 'B', 'C', 'D', 'E', 'F']);
-    expect(entries.at(-1)?.rank).toBe(5);
+  it('gleiche Namen bleiben zwei Spieler', () => {
+    expect(shape(rankPlayers([{ name: 'Ali', points: 2 }, { name: 'Ali', points: 0 }]))).toEqual(['1:Ali:2', '2:Ali:0']);
   });
 
-  it('ohne Punkte gibt es keine Rangliste', () => {
+  it('leerer Kader ergibt eine leere Liste', () => {
     expect(rankPlayers([])).toEqual([]);
-    expect(rankPlayers([{ name: 'A', points: 0 }])).toEqual([]);
   });
 
-  it('withoutPoints entfernt die Punktzahlen', () => {
-    expect(withoutPoints([{ rank: 1, name: 'A', points: 3 }])).toEqual([{ rank: 1, name: 'A' }]);
+  it('Pokale nach dem Platz: Gold, Silber, Bronze, ab Platz 4 keiner', () => {
+    const entries = rankPlayers([4, 3, 2, 1].map((points) => ({ name: `P${points}`, points })));
+    expect(entries.map(trophyFor)).toEqual(['gold', 'silver', 'bronze', null]);
+  });
+
+  it('Pokalfarbe bei Gleichstand: 1, 1, 3 ohne Silber; 1, 2, 2 ohne Bronze', () => {
+    const colours = (points: number[]) => rankPlayers(points.map((value, i) => ({ name: `P${i}`, points: value }))).map(trophyFor);
+    expect(colours([9, 9, 5])).toEqual(['gold', 'gold', 'bronze']);
+    expect(colours([9, 5, 5, 3])).toEqual(['gold', 'silver', 'silver', null]);
+    expect(colours([9, 9, 9, 5])).toEqual(['gold', 'gold', 'gold', null]);
+  });
+
+  it('ohne Punkte über 0 gibt es weder Pokal noch MVP; hat niemand Punkte, auch keine Platzzahl', () => {
+    const nobody = rankPlayers([{ name: 'A', points: 0 }, { name: 'B', points: 0 }, { name: 'C', points: -1 }]);
+    expect(nobody.map(trophyFor)).toEqual([null, null, null]);
+    expect(nobody.some(isPlaced)).toBe(false);
+    expect(nobody.map((entry) => shownRank(entry, nobody))).toEqual([null, null, null]);
+
+    const one = rankPlayers([{ name: 'A', points: 1 }, { name: 'B', points: 0 }, { name: 'C', points: 0 }, { name: 'D', points: -1 }]);
+    expect(one.map(trophyFor)).toEqual(['gold', null, null, null]);
+    expect(one.map((entry) => shownRank(entry, one))).toEqual([1, 2, 2, 4]);
+  });
+
+  it('withoutPoints entfernt die Punktzahlen; ohne Punkte über 0 bleibt kein Platz', () => {
+    expect(withoutPoints([{ rank: 1, name: 'A', points: 3 }, { rank: 2, name: 'B', points: 0 }])).toEqual([{ rank: 1, name: 'A' }, { rank: 0, name: 'B' }]);
   });
 });
 
@@ -105,10 +119,37 @@ describe('Ranglisten-Dokument', () => {
     expect(rankingFromDoc(doc)?.week.entries).toHaveLength(2);
   });
 
-  it('entriesFor zeigt veraltete Zeiträume als leer', () => {
-    expect(entriesFor(ranking.week, { from: '2026-10-19', to: '2026-10-25' })).toHaveLength(2);
-    expect(entriesFor(ranking.week, { from: '2026-10-26', to: '2026-11-01' })).toEqual([]);
-    expect(entriesFor(null, { from: '2026-10-26', to: '2026-11-01' })).toEqual([]);
+  describe('viewFor', () => {
+    const current = { from: '2026-10-19', to: '2026-10-25' };
+    const nextWeek = { from: '2026-10-26', to: '2026-11-01' };
+    const full = {
+      week: { ...current, entries: [{ rank: 1, name: 'Zoe', points: 3 }, { rank: 2, name: 'Ali', points: 0 }], complete: true },
+      month: { from: '2026-10-01', to: '2026-10-31', entries: [{ rank: 1, name: 'Ali', points: 9 }, { rank: 2, name: 'Zoe', points: 3 }], complete: true },
+      updatedAt: 'x',
+    };
+
+    it('zeigt den laufenden Zeitraum wie gespeichert', () => {
+      expect(viewFor(full, 'week', current)).toEqual({ state: 'full', entries: full.week.entries });
+    });
+
+    it('nennt ein älteres Dokument (nur die ersten Plätze) unvollständig', () => {
+      expect(viewFor(ranking, 'week', current)).toEqual({ state: 'partial', entries: ranking.week.entries });
+    });
+
+    it('zeigt für einen noch nicht berechneten Zeitraum nur die Namen, ohne Plätze und erfundene Punkte', () => {
+      expect(viewFor(full, 'week', nextWeek)).toEqual({ state: 'pending', entries: [{ rank: 0, name: 'Ali' }, { rank: 0, name: 'Zoe' }] });
+    });
+
+    it('nimmt dafür keine unvollständige Liste und kommt ohne Dokument aus', () => {
+      expect(viewFor(ranking, 'week', nextWeek)).toEqual({ state: 'pending', entries: [] });
+      expect(viewFor(null, 'month', nextWeek)).toEqual({ state: 'pending', entries: [] });
+    });
+  });
+
+  it('das Kennzeichen „ganze Mannschaft“ geht beim Speichern und Lesen nicht verloren', () => {
+    const full = { ...ranking, week: { ...ranking.week, complete: true } };
+    expect(rankingFromDoc(docFromRanking(full))).toEqual(full);
+    expect(sameRanking(rankingFromDoc(docFromRanking(ranking)), full)).toBe(false);
   });
 
   it('sameRanking ignoriert den Zeitstempel', () => {

@@ -51,6 +51,16 @@
   --tk-photo-blue: #a5d0f5;
   --tk-photo-neutral: #d3d7de;
 
+  /* Pokale der Rangliste (SCRUM-571): helle Füllung mit dunkler Ziffer in beiden Designs; der Rand ist im hellen Design
+     dunkel (3 : 1 zum Grund), im dunklen so hell wie die Füllung */
+  --tk-gold: #f5c22b;
+  --tk-gold-line: #7a5a00;
+  --tk-silver: #cdd4dc;
+  --tk-silver-line: #59636f;
+  --tk-bronze: #d99560;
+  --tk-bronze-line: #7d4318;
+  --tk-trophy-ink: #241d1f;
+
   /* Diagrammfarben (SCRUM-94) */
   --tk-chart-1: #3f6c99;
   --tk-chart-2: #2c8579;
@@ -149,6 +159,9 @@
   --tk-amber-fill: #e0a64f;
   --tk-shadow-card: 0 0 0 1px var(--tk-line), 0 3px 14px rgba(0, 0, 0, 0.3);
   --tk-shadow-float: 0 0 0 1px var(--tk-line), 0 16px 48px rgba(0, 0, 0, 0.6);
+  --tk-gold-line: #f5c22b;
+  --tk-silver-line: #cdd4dc;
+  --tk-bronze-line: #d99560;
   --tk-chart-1: #86b4dd;
   --tk-chart-2: #5cc2b1;
   --tk-chart-3: #e3b25c;
@@ -186,6 +199,9 @@
     --tk-amber-fill: #e0a64f;
     --tk-shadow-card: 0 0 0 1px var(--tk-line), 0 3px 14px rgba(0, 0, 0, 0.3);
     --tk-shadow-float: 0 0 0 1px var(--tk-line), 0 16px 48px rgba(0, 0, 0, 0.6);
+    --tk-gold-line: #f5c22b;
+    --tk-silver-line: #cdd4dc;
+    --tk-bronze-line: #d99560;
     --tk-chart-1: #86b4dd;
     --tk-chart-2: #5cc2b1;
     --tk-chart-3: #e3b25c;
