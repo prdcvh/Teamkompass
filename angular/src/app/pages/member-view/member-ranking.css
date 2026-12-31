@@ -26,7 +26,8 @@ tk-member-ranking .title-row {
 }
 
 tk-member-ranking .muted,
-tk-member-ranking .range {
+tk-member-ranking .range,
+tk-member-ranking .ranking .note {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
 }
@@ -62,6 +63,12 @@ tk-member-ranking .mvp-head {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
+  gap: var(--tk-space-2);
+}
+
+tk-member-ranking .award {
+  display: inline-flex;
+  align-items: center;
   gap: var(--tk-space-2);
 }
 
@@ -116,7 +123,7 @@ tk-member-ranking .places {
 tk-member-ranking .places li {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   column-gap: var(--tk-space-2);
   padding: var(--tk-space-2);
 }
@@ -132,12 +139,14 @@ tk-member-ranking .places li.own {
   font-weight: 600;
 }
 
+/* Platz oder Pokal: gleich breit, damit die Namen untereinander stehen. */
 tk-member-ranking .rank {
   flex: none;
-  min-width: 1.5rem;
+  min-width: 2rem;
   color: var(--tk-muted);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
+  text-align: center;
 }
 
 /* Passen Name und Punkte nicht nebeneinander, rutschen die Punkte darunter. Passt das längste Wort nicht einmal neben den

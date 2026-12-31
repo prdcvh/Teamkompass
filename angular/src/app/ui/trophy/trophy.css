@@ -1,0 +1,43 @@
+/* Globale Styles von <tk-trophy> (SCRUM-571): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-trophy {
+  display: inline-block;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  line-height: 0;
+}
+
+tk-trophy[data-trophy='gold'] {
+  color: var(--tk-gold);
+  stroke: var(--tk-gold-line);
+}
+
+tk-trophy[data-trophy='silver'] {
+  color: var(--tk-silver);
+  stroke: var(--tk-silver-line);
+}
+
+tk-trophy[data-trophy='bronze'] {
+  color: var(--tk-bronze);
+  stroke: var(--tk-bronze-line);
+}
+
+tk-trophy .handles {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+tk-trophy .cup {
+  fill: currentcolor;
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+tk-trophy .digit {
+  fill: none;
+  stroke: var(--tk-trophy-ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
