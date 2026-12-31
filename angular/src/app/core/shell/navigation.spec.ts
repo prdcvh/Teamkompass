@@ -1,6 +1,6 @@
 import type { Route } from '@angular/router';
 import { routes } from '../../app.routes';
-import { APP_ITEMS, MEMBER_ANCHORS, MEMBER_TABS, MORE_GROUPS, NAV_ITEMS, TAB_ITEMS, activePath, activeTab, memberTab } from './navigation';
+import { APP_ITEMS, MEMBER_ANCHORS, MEMBER_SETTINGS_PATH, MEMBER_TABS, MORE_GROUPS, NAV_ITEMS, TAB_ITEMS, activePath, activeTab, memberTab, pageLabel } from './navigation';
 
 /** Alle Seiten im App-Rahmen aus den echten Routen, `:id` durch `x` ersetzt. */
 function shellPages(): string[] {
@@ -40,8 +40,16 @@ describe('Navigation (SCRUM-318)', () => {
     expect(new Set(paths).size).toBe(paths.length);
     expect(paths.filter((path) => !pages.includes(path))).toEqual([]);
     // Ohne Eintrag: „Mehr“ selbst, die Suche (Lupe und Suchfeld) und die Ansicht der anderen Rollen.
-    const members = MEMBER_TABS.map((item) => item.path);
+    // Dazu die Geräte-Einstellungen von Spielern und Eltern: eine Unterseite ihres Tabs „Ich“ (SCRUM-572).
+    const members = [...MEMBER_TABS.map((item) => item.path), MEMBER_SETTINGS_PATH];
     expect(pages.filter((page) => !paths.includes(activePath(page))).sort()).toEqual([...members, '/mehr', '/suche'].sort());
+  });
+
+  it('die Geräte-Einstellungen von Spielern und Eltern gehören zum Tab „Ich“, nicht zur Trainerseite (SCRUM-572)', () => {
+    expect(activePath(MEMBER_SETTINGS_PATH)).toBe('/ansicht/ich');
+    expect(memberTab(`${MEMBER_SETTINGS_PATH}?as=player`)).toBe('/ansicht/ich');
+    expect(pageLabel(MEMBER_SETTINGS_PATH)).toBe('Einstellungen');
+    expect(pageLabel('/ansicht/ich')).toBe('Ich');
   });
 
   it('Spieler und Eltern: fünf Tabs in fester Reihenfolge, jede Adresse führt in ihren Tab (SCRUM-328)', () => {

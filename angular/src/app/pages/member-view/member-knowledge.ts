@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, afterRenderEffect, computed, inject, input, signal, viewChild } from '@angular/core';
+import { KnowledgeService } from '../../core/knowledge/knowledge.service';
 import { LearningService } from '../../core/learning/learning.service';
 import type { Player } from '../../core/player/player';
 import { PuzzleService } from '../../core/puzzles/puzzle.service';
@@ -6,16 +7,18 @@ import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { EmptyState } from '../../ui/empty-state/empty-state';
 import { LearningPanel } from './learning-panel';
+import { MemberLibrary } from './member-library';
 import { PuzzlePanel } from './puzzle-panel';
 
 /**
- * Bereich „Wissen“ (SCRUM-328): Lernpfad und Situationsrätsel mit eigener Wertung. Beide zeigen ohne Inhalt nichts an;
- * als eigener Tab braucht die Seite dann einen Satz dazu.
+ * Bereich „Wissen“ (SCRUM-328): Lernpfad, Situationsrätsel mit eigener Wertung und freigegebenes Material samt Glossar
+ * (SCRUM-366). Alle zeigen ohne Inhalt nichts an; als eigener Tab braucht die Seite dann einen Satz dazu.
  */
 @Component({
   selector: 'tk-member-knowledge',
-  imports: [Button, Card, EmptyState, LearningPanel, PuzzlePanel],
+  imports: [Button, Card, EmptyState, LearningPanel, MemberLibrary, PuzzlePanel],
   template: `
+    <tk-member-library [alone]="alone()" />
     <tk-learning-panel [player]="player()" />
     <tk-puzzle-panel [player]="player()" />
     @switch (state()) {
@@ -29,7 +32,7 @@ import { PuzzlePanel } from './puzzle-panel';
         </div>
       }
       @case ('empty') {
-        <tk-card><tk-empty icon="book" text="Hier ist noch nichts. Lernpfade und Rätsel legt das Trainerteam an." /></tk-card>
+        <tk-card><tk-empty icon="book" text="Hier ist noch nichts. Material, Lernpfade und Rätsel legt das Trainerteam an." /></tk-card>
       }
     }
   `,
@@ -41,14 +44,28 @@ export class MemberKnowledge {
 
   private readonly learning = inject(LearningService);
   private readonly puzzles = inject(PuzzleService);
+  private readonly knowledge = inject(KnowledgeService);
   private readonly learningPanel = viewChild.required(LearningPanel);
   private readonly puzzlePanel = viewChild.required(PuzzlePanel);
+
+  /** Weder Lernpfad noch Rätsel (fertig geladen): Dann steht das Material gleich offen da. */
+  protected readonly alone = signal(false);
+
+  constructor() {
+    // Erst nach dem Aufbau: Das Material steht im Template vor den beiden Bereichen, deren Eingaben vorher noch fehlen.
+    afterRenderEffect(() => {
+      const settled = ![this.learning.load(), this.puzzles.load()].some((load) => load === 'idle' || load === 'loading');
+      this.alone.set(settled && !this.learningPanel().filled() && !this.puzzlePanel().filled());
+    });
+  }
 
   protected readonly state = computed<'filled' | 'loading' | 'error' | 'empty'>(() => {
     const loads = [this.learning.load(), this.puzzles.load()];
     if (loads.includes('error')) return 'error';
-    if (this.learningPanel().filled() || this.puzzlePanel().filled()) return 'filled';
-    return loads.some((load) => load === 'idle' || load === 'loading') ? 'loading' : 'empty';
+    const library = this.knowledge.load();
+    // Ein Fehler beim Material steht dort selbst; „Hier ist noch nichts“ wäre dann falsch.
+    if (this.learningPanel().filled() || this.puzzlePanel().filled() || this.knowledge.entries().length > 0 || library === 'error') return 'filled';
+    return [...loads, library].some((load) => load === 'idle' || load === 'loading') ? 'loading' : 'empty';
   });
 
   protected retry(): void {

@@ -1,4 +1,4 @@
-<section class="page" [attr.data-variant]="mobile() ? 'mobile' : 'desktop'">
+<section class="page" [attr.data-variant]="mobile() ? 'mobile' : 'desktop'" [hidden]="settings()">
   <tk-page-head [heading]="title()">
     <p headEyebrow class="tk-eyebrow club">
       <!-- Vereinslogo aus der Datenbank (SCRUM-182). -->
@@ -43,6 +43,14 @@
   } @else {
     <tk-break-notice />
     <tk-install-hint />
+  }
+
+  @if (data.member() && visited().has('/ansicht/ich')) {
+    <!-- Außerhalb der Ladezustände: Die Geräte-Einstellungen gehen auch ohne Profil (SCRUM-572). -->
+    <tk-list-group class="settings-entry" [hidden]="tab() !== '/ansicht/ich'">
+      <!-- &shy;: gewollte Trennstellen für sehr große Schrift auf schmalen Handys. -->
+      <a tkRow icon="gear" [routerLink]="settingsPath">Ein&shy;stel&shy;lungen</a>
+    </tk-list-group>
   }
 
   @if (data.unlinked()) {
@@ -155,3 +163,6 @@
     <tk-member-access [hidden]="tab() !== '/ansicht/ich'" />
   }
 </section>
+@if (settings()) {
+  <tk-member-settings />
+}
