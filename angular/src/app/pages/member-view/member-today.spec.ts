@@ -35,7 +35,7 @@ describe('Spieleransicht: „Heute“ mit Terminkarte und Aufgaben (SCRUM-558)',
         check();
       });
     await until(() => expect(root.querySelector('tk-member-today')).not.toBeNull());
-    return { firebase, root, until, hero: () => text(root.querySelector('tk-member-next tk-hero')), summary: () => text(root.querySelector('[data-testid="todo-summary"]')) };
+    return { firebase, root, until, hero: () => text(root.querySelector('tk-member-next tk-hero')), answer: () => text(root.querySelector('tk-member-next .rsvp-state')), summary: () => text(root.querySelector('[data-testid="todo-summary"]')) };
   }
   const text = (element: Element | null | undefined) => element?.textContent?.replaceAll('\u00ad', '').replace(/\s+/g, ' ').trim() ?? '';
   /** Gestern dabei gewesen, der Check-in ist offen. */
@@ -45,12 +45,14 @@ describe('Spieleransicht: „Heute“ mit Terminkarte und Aufgaben (SCRUM-558)',
   };
 
   it('Karte nennt Art, Tag, Uhrzeit, Gegner, Ort und den eigenen Stand; eine Zusage ändert ihn sofort', async () => {
-    const { root, until, hero, summary } = await render('player', (f) => f.events.events.set('s', { type: 'Spiel', title: 'Heimspiel', opponent: 'SV Nord', date: '2026-11-07', startTime: '11:00', location: 'Platz 1' }));
-    await until(() => expect(hero()).toContain('Noch offen'));
+    const { root, until, hero, answer, summary } = await render('player', (f) => f.events.events.set('s', { type: 'Spiel', title: 'Heimspiel', opponent: 'SV Nord', date: '2026-11-07', startTime: '11:00', location: 'Platz 1' }));
+    await until(() => expect(answer()).toBe('Noch offen'));
+    // Der Stand steht groß unter dem Bild (SCRUM-329), nicht noch einmal darin.
+    expect(hero()).not.toContain('Noch offen');
     for (const part of ['Nächstes Spiel · in 3 Tagen', 'Sa., 07.11. · 11:00 Uhr', 'Heimspiel', 'gegen SV Nord · Platz 1']) expect(hero()).toContain(part);
     await until(() => expect(summary()).toBe('Nur deine Antwort zum nächsten Termin fehlt noch.'));
     root.querySelector<HTMLButtonElement>('tk-member-next button[value="yes"]')!.click();
-    await until(() => expect(hero()).toContain('Zugesagt'));
+    await until(() => expect(answer()).toBe('Zugesagt'));
     await until(() => expect(summary()).toBe('Alles erledigt. Gerade ist nichts offen.'));
     expect(root.querySelector('tk-member-today tk-card .sr')).toBeNull();
   });
