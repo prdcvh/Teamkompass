@@ -16,9 +16,14 @@ tk-rsvp-panel h2 {
 }
 tk-rsvp-panel .rsvp-hint,
 tk-rsvp-panel .rsvp-info small,
-tk-rsvp-panel .rsvp-label {
+tk-rsvp-panel .rsvp-label,
+tk-rsvp-panel .rsvp-pending {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
+}
+/* Leer außerhalb des Rasters: kein zusätzlicher Abstand in der Karte. */
+tk-rsvp-panel .rsvp-pending:empty {
+  position: absolute;
 }
 tk-rsvp-panel .rsvp-error {
   padding: var(--tk-space-3);
@@ -88,12 +93,11 @@ tk-rsvp-panel .rsvp-actions tk-icon {
   width: min(1.5rem, 11vw);
   height: min(1.5rem, 11vw);
 }
-/* Gewählt: gefüllt (nicht nur umrandet). Gesperrt während des Speicherns bleibt die Wahl gut zu sehen. */
+/* Gewählt: gefüllt (nicht nur umrandet). */
 tk-rsvp-panel .rsvp-actions button[aria-pressed='true'] {
   color: var(--tk-on-red);
   border-color: transparent;
   box-shadow: 0 0 0 2px var(--tk-surface) inset;
-  opacity: 1;
 }
 /* Der Tastaturfokus bleibt auch auf dem gewählten Daumen sichtbar. */
 tk-rsvp-panel .rsvp-actions button[aria-pressed='true']:focus-visible {

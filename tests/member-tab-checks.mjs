@@ -285,6 +285,30 @@ export async function checkRsvpAndCheckIn(env) {
     problems.push(...(await page.evaluate(readEvents, { tab: 'heute', large: !!size.font })).map((text) => `${where} Heute: ${text}`));
     await context.close();
   }
+  // SCRUM-575: Ohne Netz bleibt nach einer Antwort nichts gesperrt; der Hinweis verschwindet, sobald wieder Netz da ist.
+  {
+    const { context, page } = await openContext(env, { width: 320 });
+    await page.goto(`${env.base}/ansicht/termine?as=player`);
+    await settle(page);
+    const items = page.locator('[data-tab="termine"] .rsvp-item');
+    await items.nth(1).waitFor();
+    await context.setOffline(true);
+    await items.nth(0).locator('button[value="yes"]').click();
+    const pending = page.locator('[data-tab="termine"] .rsvp-pending:not(:empty)');
+    await pending.first().waitFor();
+    const locked = await page.locator('[data-tab="termine"] .rsvp-actions button:disabled').count();
+    if (locked) problems.push(`Ohne Netz: ${locked} Daumen gesperrt`);
+    else {
+      await items.nth(1).locator('button[value="yes"]').click();
+      await items.nth(0).locator('button[value="no"]').click();
+      await context.setOffline(false);
+      await pending.first().waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
+      const left = await pending.count();
+      const chips = await items.locator('tk-chip').allTextContents();
+      if (left || chips[0]?.trim() !== 'Abgesagt' || chips[1]?.trim() !== 'Zugesagt') problems.push(`Wieder online: ${left} Hinweise offen, Stand ${chips.map((chip) => chip.trim())}`);
+    }
+    await context.close();
+  }
   for (const [seed, answers] of [['', ['7', '3', '5', '4', '6', 'Speichern']], ['&last=normal', ['7', '3', '5', '4', '6', 'none']]]) {
     const { context, page } = await openContext(env, { width: 390 });
     await page.goto(`${env.base}/ansicht?as=player${seed}`);

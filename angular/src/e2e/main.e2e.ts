@@ -257,6 +257,9 @@ seedRanking(fake, names, today());
 // Netz zurück, bis der Browser wieder online ist.
 window.addEventListener('offline', () => fake.ratings.goOffline());
 window.addEventListener('online', () => fake.ratings.goOnline());
+// Zu-/Absagen warten im Funkloch ebenso (SCRUM-575).
+window.addEventListener('offline', () => fake.rsvp.goOffline());
+window.addEventListener('online', () => fake.rsvp.goOnline());
 // Bewertungsskala (SCRUM-188): ?skala=stufen stellt das Team auf Kompetenzstufen; p1 hat dann zusätzlich eine mit Stufen
 // vergebene Bewertung (gespeichert als 4,5 / 3 / 1,5 mit scale: 'levels'), die ältere Schulnote bleibt daneben stehen.
 if (new URLSearchParams(location.search).get('skala') === 'stufen') {

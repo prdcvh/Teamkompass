@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { CurrentTeam } from '../team/current-team.service';
 import { FirebaseConnection } from './firebase-connection';
-import type { RawDoc } from './types';
+import type { RawDoc, SnapshotMeta } from './types';
 
 export interface ResponseRead {
   readonly data: Readonly<Record<string, unknown>> | null;
@@ -30,18 +30,22 @@ export class RsvpApi {
     );
   }
 
-  /** Echtzeit-Abo auf die eigene Rückmeldung zu einem Event (Spieler/Eltern); null = noch keine. */
+  /**
+   * Echtzeit-Abo auf die eigene Rückmeldung zu einem Event (Spieler/Eltern); null = noch keine. `meta.hasPendingWrites` =
+   * die angezeigte Rückmeldung ist noch nicht beim Server (auch nach einem Neustart der App, SCRUM-575).
+   */
   async watchOwnResponse(
     eventId: string,
     playerId: string,
-    onData: (data: Readonly<Record<string, unknown>> | null) => void,
+    onData: (data: Readonly<Record<string, unknown>> | null, meta: SnapshotMeta) => void,
     onError: (error: unknown) => void,
   ): Promise<() => void> {
     const { db } = await this.connection.get();
     const { doc, onSnapshot } = await import('firebase/firestore');
     return onSnapshot(
       doc(db, 'teams', this.team.id(), 'events', eventId, 'responses', playerId),
-      (snapshot) => onData(snapshot.exists() ? snapshot.data() : null),
+      { includeMetadataChanges: true },
+      (snapshot) => onData(snapshot.exists() ? snapshot.data() : null, { fromCache: snapshot.metadata.fromCache, hasPendingWrites: snapshot.metadata.hasPendingWrites }),
       onError,
     );
   }
@@ -72,8 +76,9 @@ export class RsvpApi {
 
   /** Speichert die eigene Rückmeldung (ganzes Dokument, Zeitstempel vom Server – so verlangen es die Regeln). */
   async saveResponse(eventId: string, playerId: string, data: { readonly playerId: string; readonly status: string; readonly reason: string; readonly by: string }): Promise<void> {
+    const teamId = this.team.id(); // beim Aufruf, nicht erst nach dem Warten (SCRUM-523)
     const { db } = await this.connection.get();
     const { doc, serverTimestamp, setDoc } = await import('firebase/firestore');
-    await setDoc(doc(db, 'teams', this.team.id(), 'events', eventId, 'responses', playerId), { ...data, updatedAt: serverTimestamp() });
+    await setDoc(doc(db, 'teams', teamId, 'events', eventId, 'responses', playerId), { ...data, updatedAt: serverTimestamp() });
   }
 }

@@ -4,6 +4,7 @@ import { SessionService } from '../auth/session.service';
 import { EventsService } from '../events/events.service';
 import { SquadService } from '../player/squad.service';
 import { addDays, todayIso } from '../shared/dates';
+import { OFFLINE_AFTER_MS, SyncService } from '../shell/sync.service';
 import { FakeFirebase, provideFakeFirebase } from '../testing/fake-firebase';
 import { RsvpService } from './rsvp.service';
 
@@ -12,8 +13,9 @@ describe('RsvpService (SCRUM-205)', () => {
   const today = todayIso();
   const tomorrow = addDays(today, 1);
 
-  async function setup(role: Role, playerId: string | null = null) {
+  async function setup(role: Role, playerId: string | null = null, second = false) {
     firebase = new FakeFirebase();
+    if (second) firebase.events.events.set('e2', { type: 'Spiel', title: 'Spiel übermorgen', date: addDays(today, 2) });
     firebase.players.players.set('p1', { name: 'Jonas Keller', positions: ['TW'], number: 1, birthdate: '2012-05-05', status: 'Fit' });
     firebase.players.players.set('p2', { name: 'Mia Berg', positions: ['ST'], number: 9, birthdate: '2012-03-03', status: 'Fit' });
     firebase.events.events.set('e1', { type: 'Training', title: 'Training morgen', date: tomorrow });
@@ -72,7 +74,8 @@ describe('RsvpService (SCRUM-205)', () => {
       const rsvp = await setup('player', 'p1');
       firebase.rsvp.saveError = { code: 'permission-denied' };
       expect(await rsvp.answer('e1', 'yes', '')).toBe(false);
-      expect(rsvp.error()).toContain('Rückmeldung konnte nicht gespeichert werden.');
+      expect(rsvp.errors().get('e1')?.text).toContain('Rückmeldung zu „Training morgen“ am ');
+      expect(rsvp.errors().get('e1')?.text).toContain('konnte nicht gespeichert werden.');
     });
 
     it('Medizin und Scouts lesen keine Rückmeldungen und können nicht antworten', async () => {
@@ -84,6 +87,131 @@ describe('RsvpService (SCRUM-205)', () => {
         expect(firebase.calls.some((call) => call.includes('Response'))).toBe(false);
       }
     });
+  });
+
+  describe('ohne oder mit schlechtem Netz (SCRUM-575)', () => {
+    const denied = { code: 'permission-denied' };
+    const stored = (eventId: string) => firebase.rsvp.responses.get(eventId)?.get('p1');
+    const saves = () => firebase.calls.filter((call) => call.startsWith('saveResponse'));
+
+    async function offline() {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      const rsvp = await setup('player', 'p1', true);
+      await vi.waitFor(() => expect(firebase.calls).toContain('watchOwnResponse:e2:p1'));
+      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+      firebase.rsvp.goOffline();
+      return rsvp;
+    }
+
+    afterEach(() => vi.restoreAllMocks());
+
+    it('weitere Antworten gehen sofort, auch zum selben Termin; die letzte gewinnt', async () => {
+      const rsvp = await offline();
+      const results = [rsvp.answer('e1', 'no', ''), rsvp.answer('e2', 'yes', ''), rsvp.answer('e1', 'no', 'Krank'), rsvp.answer('e1', 'yes', ''), rsvp.answer('e1', 'no', 'Schule')];
+      expect(rsvp.own('e1')).toEqual({ status: 'no', reason: 'Schule', by: 'player' });
+      expect(rsvp.own('e2')?.status).toBe('yes');
+      expect([...rsvp.waiting()].sort()).toEqual(['e1', 'e2']);
+      expect(saves()).toEqual(['saveResponse:e1:p1:no', 'saveResponse:e2:p1:yes', 'saveResponse:e1:p1:no', 'saveResponse:e1:p1:yes', 'saveResponse:e1:p1:no']);
+
+      firebase.rsvp.goOnline();
+      expect(await Promise.all(results)).toEqual([true, true, true, true, true]);
+      expect(stored('e1')).toMatchObject({ status: 'no', reason: 'Schule' });
+      expect(stored('e2')).toMatchObject({ status: 'yes' });
+      expect(rsvp.waiting().size).toBe(0);
+      expect(rsvp.errors().size).toBe(0);
+    });
+
+    it('derselbe Tipp doppelt schreibt nur einmal; nach der Bestätigung schreibt er wieder', async () => {
+      const rsvp = await offline();
+      const first = rsvp.answer('e1', 'yes', '');
+      expect(rsvp.answer('e1', 'yes', '')).toBe(first);
+      expect(saves()).toHaveLength(1);
+      firebase.rsvp.goOnline();
+      await first;
+      await rsvp.answer('e1', 'yes', '');
+      expect(saves()).toHaveLength(2);
+    });
+
+    it('späte Ablehnung: Meldung am richtigen Termin, Anzeige zurück auf den gespeicherten Stand', async () => {
+      const rsvp = await offline();
+      firebase.rsvp.rejectWrite = (eventId) => (eventId === 'e1' ? denied : null);
+      const results = [rsvp.answer('e1', 'no', 'Urlaub'), rsvp.answer('e2', 'no', '')];
+      firebase.rsvp.goOnline();
+
+      expect(await Promise.all(results)).toEqual([false, true]);
+      expect([...rsvp.errors().keys()]).toEqual(['e1']);
+      expect(rsvp.errors().get('e1')?.text).toContain('„Training morgen“');
+      expect(rsvp.own('e1')).toBeNull();
+      expect(rsvp.own('e2')?.status).toBe('no');
+      expect(rsvp.waiting().size).toBe(0);
+      // Der Erfolg des anderen Termins deckt die Meldung in der Kopfzeile nicht zu.
+      expect(TestBed.inject(SyncService).state()).toBe('error');
+
+      // Neue Antwort zum selben Termin: Meldung weg.
+      firebase.rsvp.rejectWrite = null;
+      expect(await rsvp.answer('e1', 'yes', '')).toBe(true);
+      expect(rsvp.errors().size).toBe(0);
+      expect(TestBed.inject(SyncService).state()).toBe('saved');
+    });
+
+    it('keine Meldung, wenn inzwischen neu geantwortet wurde', async () => {
+      const rsvp = await offline();
+      firebase.rsvp.rejectWrite = (_, data) => (data['status'] === 'no' ? denied : null);
+      const results = [rsvp.answer('e1', 'no', ''), rsvp.answer('e1', 'yes', '')];
+      firebase.rsvp.goOnline();
+
+      expect(await Promise.all(results)).toEqual([false, true]);
+      expect(rsvp.errors().size).toBe(0);
+      expect(TestBed.inject(SyncService).state()).not.toBe('error');
+      expect(rsvp.own('e1')?.status).toBe('yes');
+    });
+
+    it('wird die neuere Antwort abgelehnt, gilt wieder die ältere, angenommene', async () => {
+      const rsvp = await offline();
+      firebase.rsvp.rejectWrite = (_, data) => (data['status'] === 'no' ? denied : null);
+      const results = [rsvp.answer('e1', 'yes', ''), rsvp.answer('e1', 'no', '')];
+      firebase.rsvp.goOnline();
+
+      expect(await Promise.all(results)).toEqual([true, false]);
+      expect(rsvp.errors().has('e1')).toBe(true);
+      expect(rsvp.own('e1')?.status).toBe('yes');
+    });
+
+    it('nach Abmelden oder Team-/Kontowechsel kommt keine Meldung des alten Teams', async () => {
+      const rsvp = await offline();
+      firebase.rsvp.rejectWrite = () => denied;
+      const result = rsvp.answer('e1', 'no', '');
+      TestBed.inject(SessionService).clear();
+      firebase.rsvp.goOnline();
+
+      expect(await result).toBe(false);
+      TestBed.tick();
+      expect(rsvp.errors().size).toBe(0);
+      expect(rsvp.waiting().size).toBe(0);
+      expect(TestBed.inject(SyncService).state()).not.toBe('error');
+    });
+
+    it('nach Spielerwechsel kommt keine Meldung zum vorigen Spieler', async () => {
+      const rsvp = await offline();
+      firebase.rsvp.rejectWrite = () => denied;
+      const result = rsvp.answer('e1', 'no', '');
+      TestBed.inject(SessionService).playerId.set('p2');
+      firebase.rsvp.goOnline();
+
+      expect(await result).toBe(false);
+      expect(rsvp.errors().size).toBe(0);
+    });
+
+    it('zeigt den Hinweis bei gemeldetem Netz erst, wenn es länger dauert – auch für Ungesendetes von vor dem Öffnen', async () => {
+      const rsvp = await offline();
+      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
+      const result = rsvp.answer('e1', 'yes', '');
+      expect(rsvp.waiting().size).toBe(0);
+      await vi.waitFor(() => expect(rsvp.waiting().has('e1')).toBe(true), { timeout: OFFLINE_AFTER_MS + 1000 });
+      firebase.rsvp.goOnline();
+      await result;
+      expect(rsvp.waiting().size).toBe(0);
+    }, 10_000);
   });
 
   describe('Trainer', () => {
