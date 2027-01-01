@@ -224,17 +224,13 @@ Seiten; Teil 5 (SCRUM-462) hat die CSP umgestellt. Neue Komponenten bekommen **k
 7. `styleUrl`/`styleUrls`/`styles` in der Komponente entfernen, die Komponente aus der Liste
    `NOT_YET_MOVED` in `tests/component-styles.test.mjs` streichen; leere CSS-Dateien löschen.
    `anyComponentStyle` (siehe oben) gilt für umgezogene Dateien nicht mehr.
-8. **Geteilte Dateien** (eine CSS-Datei in mehreren `styleUrls`): gehen nur gemeinsam um, das Werkzeug setzt
-   `:is(tk-a, tk-b)` davor. Eine geteilte Datei ohne gleichnamige Komponente gehört den Komponenten ihres
-   Ordners (Wächtertest). Teilt sie sich eine Komponente aus einem *noch nicht* umgezogenen Bereich, bekommt
-   der umziehende Bereich eine eigene Kopie und der andere behält die alte Fassung, bis er umzieht
-   (SCRUM-459: `profile-chart.css` aus `ui/chart/chart.css`, `profile/self-report.css` aus
-   `member-view/self-report.css`; die Spieleransicht nutzt `member-view-profile*.css` statt der Profil-Dateien).
-   SCRUM-461 (Teil 4): Spieleransicht und Teamanalyse haben ebenfalls je eine Kopie des Diagramm-Stils
-   (`member-view-chart.css`, `team-analysis-chart.css`); `ui/chart/chart.css` gibt es nicht mehr. Die Kopien bleiben
-   getrennt: Jede steht in ihrem Bereich an der Stelle der früheren `styleUrls`-Reihenfolge, und die Seitenregeln
-   sind je Seite auf deren eigene Kind-Bausteine begrenzt – eine gemeinsame Datei würde beides verschieben.
-   Neue Diagramme nutzen den Stil ihrer Seite.
+8. **Geteilte Dateien** (eine CSS-Datei für mehrere Komponenten): `:is(tk-a, tk-b)` vor jede Regel. Eine geteilte
+   Datei ohne gleichnamige Komponente gehört den Komponenten ihres Ordners (Wächtertest); liegt in ihrem Ordner keine
+   Komponente, gilt sie seitenübergreifend und darf jede Komponente nennen (`ui/chart/chart.css`). Sie wird genau
+   einmal importiert, an der Stelle, an der sie gegen die Regeln davor gewinnen soll.
+   **Keine Kopien** (SCRUM-473): Die beim Umzug (SCRUM-459/461) übergangsweise angelegten Doppel sind zusammengeführt
+   (Diagramm-Stil, Angaben der Spieler, Seiten-Styles der Spieleransicht). Der Wächtertest schlägt an, wenn zwei
+   Stylesheets zu 80 % aus denselben Regeln bestehen (Element davor nicht mitgezählt).
 9. **Reihenfolge im Bereich**: Die `@import`-Reihenfolge in `src/styles/<bereich>.css` ersetzt die Reihenfolge
    der `styleUrls` (spätere Datei gewinnt bei gleicher Spezifität). Seite zuerst, dann geteilte Dateien in
    ihrer bisherigen `styleUrls`-Reihenfolge, dann die Bausteine der Seite.

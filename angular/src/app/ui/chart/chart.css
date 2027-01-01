@@ -1,0 +1,87 @@
+/* Gemeinsamer Diagramm-Stil (SCRUM-94): ruhige Farben, weiche Flächen, gestrichelte Hilfslinien, Werte per Fokus/Hover.
+   Für die Diagramme im Spielerprofil, in der Spieleransicht (über <tk-grade-trend-card>/<tk-profile-extras>) und in der
+   Teamanalyse. Eine Datei für alle (SCRUM-473); ein neues Diagramm trägt sein Element in jedes :is(…) ein.
+   Eingebunden in src/styles/profile.css hinter den Wachstums-Karten: Bei gleicher Spezifität gewinnt dieser Stil. */
+:is(tk-grade-trend-card, tk-growth-load-card, tk-growth-velocity-card, tk-load-curve-card, tk-profile-extras, app-profile, app-team-analysis) .chart {
+  overflow: visible;
+  width: 100%;
+  height: auto;
+}
+
+:is(tk-grade-trend-card, tk-growth-load-card, tk-growth-velocity-card, tk-load-curve-card, tk-profile-extras, app-profile, app-team-analysis) .chart .grid {
+  stroke: var(--tk-line);
+  stroke-dasharray: 2 5;
+}
+
+:is(tk-grade-trend-card, tk-growth-load-card, tk-growth-velocity-card, tk-load-curve-card, tk-profile-extras, app-profile, app-team-analysis) .chart .axis {
+  fill: var(--tk-muted);
+  font-size: var(--tk-chart-text);
+}
+
+:is(tk-grade-trend-card, tk-growth-load-card, tk-growth-velocity-card, tk-load-curve-card, tk-profile-extras, app-profile, app-team-analysis) .chart .axis.small {
+  font-size: var(--tk-chart-text);
+}
+
+:is(tk-grade-trend-card, tk-growth-load-card, tk-growth-velocity-card, tk-load-curve-card, tk-profile-extras, app-profile, app-team-analysis) .chart .area {
+  fill: var(--tk-chart-1);
+  fill-opacity: 0.12;
+  stroke: none;
+}
+
+:is(tk-grade-trend-card, tk-growth-load-card, tk-growth-velocity-card, tk-load-curve-card, tk-profile-extras, app-profile, app-team-analysis) .chart .line {
+  fill: none;
+  stroke: var(--tk-chart-1);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+:is(tk-grade-trend-card, tk-growth-load-card, tk-growth-velocity-card, tk-load-curve-card, tk-profile-extras, app-profile, app-team-analysis) .chart .dot {
+  fill: var(--tk-surface);
+  stroke: var(--tk-chart-1);
+  stroke-width: 2.5;
+  outline: none;
+  transition: stroke-width 0.12s ease;
+}
+
+:is(tk-grade-trend-card, tk-growth-load-card, tk-growth-velocity-card, tk-load-curve-card, tk-profile-extras, app-profile, app-team-analysis) .chart .dot.game {
+  stroke: var(--tk-chart-4);
+}
+
+:is(tk-grade-trend-card, tk-growth-load-card, tk-growth-velocity-card, tk-load-curve-card, tk-profile-extras, app-profile, app-team-analysis) .chart .dot.last {
+  fill: var(--tk-chart-1);
+}
+
+:is(tk-grade-trend-card, tk-growth-load-card, tk-growth-velocity-card, tk-load-curve-card, tk-profile-extras, app-profile, app-team-analysis) .chart .dot.game.last {
+  fill: var(--tk-chart-4);
+}
+
+:is(tk-grade-trend-card, tk-growth-load-card, tk-growth-velocity-card, tk-load-curve-card, tk-profile-extras, app-profile, app-team-analysis) .chart .dot:hover,
+:is(tk-grade-trend-card, tk-growth-load-card, tk-growth-velocity-card, tk-load-curve-card, tk-profile-extras, app-profile, app-team-analysis) .chart .dot:focus-visible {
+  stroke-width: 5;
+}
+
+:is(tk-grade-trend-card, tk-growth-load-card, tk-growth-velocity-card, tk-load-curve-card, tk-profile-extras, app-profile, app-team-analysis) .chart .value {
+  fill: var(--tk-ink);
+  font-size: var(--tk-chart-text);
+  font-weight: 700;
+}
+
+/* SCRUM-265: Lücke ohne Bewertung (gestrichelt) und Markierung eines Skalenwechsels. */
+:is(tk-grade-trend-card, tk-growth-load-card, tk-growth-velocity-card, tk-load-curve-card, tk-profile-extras, app-profile, app-team-analysis) .chart .gap {
+  stroke: var(--tk-chart-1);
+  stroke-width: 2;
+  stroke-dasharray: 4 6;
+  opacity: 0.6;
+}
+
+:is(tk-grade-trend-card, tk-growth-load-card, tk-growth-velocity-card, tk-load-curve-card, tk-profile-extras, app-profile, app-team-analysis) .chart .marker {
+  stroke: var(--tk-muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+
+:is(tk-grade-trend-card, tk-growth-load-card, tk-growth-velocity-card, tk-load-curve-card, tk-profile-extras, app-profile, app-team-analysis) .chart .marker-label {
+  fill: var(--tk-muted);
+  font-size: var(--tk-chart-text);
+}

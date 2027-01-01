@@ -1,6 +1,6 @@
 /* Bereich „team-analysis“: globale Komponenten-Styles (SCRUM-236), eingebunden über angular.json → styles.
-   Reihenfolge wie bisher in styleUrls: erst die Seite, dann ihre Diagramm-Datei, dann die Karten. */
+   Reihenfolge wie bisher in styleUrls: erst die Seite, dann die Karten.
+   Der Diagramm-Stil liegt für alle Seiten in ui/chart/chart.css (eingebunden in profile.css). */
 @import '../app/pages/team-analysis/team-analysis.css';
-@import '../app/pages/team-analysis/team-analysis-chart.css';
 @import '../app/pages/team-analysis/club-comparison-card.css';
 @import '../app/pages/team-analysis/development-view-card.css';

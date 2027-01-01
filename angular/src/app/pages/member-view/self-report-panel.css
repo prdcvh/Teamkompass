@@ -36,16 +36,9 @@ tk-self-report-panel .sr-head {
 tk-self-report-panel .sr-head small:not(:where(tk-scale) *),
 tk-self-report-panel .sr-hint,
 tk-self-report-panel .sr-label,
-tk-self-report-panel .sr-info small:not(:where(tk-scale) *),
 tk-self-report-panel .sr-optional {
   color: var(--tk-muted);
   font-size: var(--tk-text-sm);
-}
-tk-self-report-panel .sr-info {
-  display: grid;
-  gap: 0;
-  min-width: 0;
-  overflow-wrap: anywhere;
 }
 /* Bestätigung nach dem Speichern (SCRUM-329). */
 tk-self-report-panel .sr-result {
@@ -224,71 +217,4 @@ tk-self-report-panel .sr-alert {
   color: var(--tk-ink);
   font-size: var(--tk-text-sm);
   font-weight: 600;
-}
-tk-self-report-panel .sr-trend {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--tk-space-1);
-  height: 3.5rem;
-  padding: var(--tk-space-1) 0;
-  border-bottom: 1px solid var(--tk-line);
-}
-tk-self-report-panel .sr-bar {
-  flex: 1 1 0;
-  max-width: 1.5rem;
-  min-height: 4px;
-  border-radius: 4px 4px 0 0;
-  background: var(--tk-green-fill);
-}
-tk-self-report-panel .sr-list {
-  display: grid;
-  gap: 0;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-tk-self-report-panel .sr-list li:not(:where(tk-scale) *) {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--tk-space-3);
-  padding: var(--tk-space-2) 0;
-  border-top: 1px solid var(--tk-line);
-}
-tk-self-report-panel .sr-values {
-  display: flex;
-  flex: none;
-  gap: var(--tk-space-3);
-  margin: 0;
-  text-align: center;
-}
-tk-self-report-panel .sr-values dt {
-  color: var(--tk-muted);
-  font-size: var(--tk-text-xs);
-}
-tk-self-report-panel .sr-values dd {
-  margin: 0;
-  font-size: var(--tk-text-lg);
-  font-weight: 700;
-}
-tk-self-report-panel .sr-diff dd {
-  color: var(--tk-red-dark);
-}
-tk-self-report-panel .sr-more {
-  justify-self: start;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--tk-ink);
-  font: inherit;
-  font-weight: 600;
-  text-decoration: underline;
-  cursor: pointer;
-}
-@media (max-width: 30em) {
-  tk-self-report-panel .sr-list li:not(:where(tk-scale) *) {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: var(--tk-space-1);
-  }
 }
