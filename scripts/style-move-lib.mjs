@@ -238,3 +238,27 @@ export function findFlips(rules) {
   }
   return flips;
 }
+
+// Inline-Styles `styles: …` in Template-Strings, einfachen oder doppelten Anführungszeichen (auch als Array).
+// Der Inhalt ist ein JS-String-Literal: Escapes (`\'`, `\"`, `\\`, …) werden wie in JS aufgelöst.
+const STYLES_ENTRY_SOURCE = String.raw`\bstyles:\s*(?:\[\s*)?(?:` + [
+  String.raw`\x60((?:\\[\s\S]|[^\x60\\])*)\x60`,
+  String.raw`'((?:\\[\s\S]|[^'\\])*)'`,
+  String.raw`"((?:\\[\s\S]|[^"\\])*)"`,
+].join('|') + String.raw`)\s*\]?`;
+
+/** Ganzer Eintrag `styles: …` mit Komma und Zeilenende (für das Entfernen aus der Komponenten-Datei). */
+const STYLES_LINE = new RegExp(String.raw`^\s*` + STYLES_ENTRY_SOURCE + String.raw`,?\n`, 'm');
+
+/** Liefert den CSS-Text des Inline-Styles einer Komponenten-Datei oder null. */
+export function findInlineStyles(text) {
+  const m = new RegExp(STYLES_ENTRY_SOURCE).exec(text);
+  if (!m) return null;
+  const raw = m[1] ?? m[2] ?? m[3];
+  return { css: raw.replace(/\\([\s\S])/g, (_, ch) => ({ n: '\n', t: '\t', r: '\r' })[ch] ?? ch) };
+}
+
+/** Entfernt den Eintrag `styles: …` samt Komma und Zeilenende aus dem Text der Komponenten-Datei. */
+export function removeInlineStyles(text) {
+  return text.replace(STYLES_LINE, '');
+}

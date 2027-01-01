@@ -19,7 +19,7 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from '
 import { createRequire } from 'node:module';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { convertSelector, findFlips, specificity, splitList } from './style-move-lib.mjs';
+import { convertSelector, findFlips, findInlineStyles, removeInlineStyles, specificity, splitList } from './style-move-lib.mjs';
 
 const root = resolve(fileURLToPath(import.meta.url), '..', '..');
 const angular = join(root, 'angular');
@@ -49,7 +49,7 @@ function readComponent(file) {
   if (one) urls.push(resolve(dirname(file), one[1]));
   const many = /styleUrls:\s*\[([^\]]*)\]/.exec(text);
   if (many) for (const m of many[1].matchAll(/'([^']+)'/g)) urls.push(resolve(dirname(file), m[1]));
-  const inline = /\bstyles:\s*\[?\s*`([\s\S]*?)`\s*\]?/.exec(text)?.[1] ?? null;
+  const inline = findInlineStyles(text)?.css ?? null;
   const hostClass = /host:\s*\{[^}]*?\bclass:\s*'([^' ]+)/s.exec(text)?.[1];
   let host = null;
   if (selector && /^[a-z][\w-]*$/.test(selector)) host = selector;
@@ -159,10 +159,9 @@ for (const [file, { hosts, components }] of sheets) {
 
 // Komponenten-Dateien bereinigen.
 for (const c of moving) {
-  let text = c.text
+  let text = removeInlineStyles(c.text
     .replace(/^\s*styleUrl:\s*'[^']+',?\n/m, '')
-    .replace(/^\s*styleUrls:\s*\[[^\]]*\],?\n/m, '')
-    .replace(/^\s*styles:\s*\[?\s*`[\s\S]*?`\s*\]?,?\n/m, '');
+    .replace(/^\s*styleUrls:\s*\[[^\]]*\],?\n/m, ''));
   if (/styleUrls?:|\bstyles:/.test(text)) throw new Error(`${c.file}: styles nicht vollständig entfernt`);
   if (!dry) writeFileSync(c.file, text);
 }

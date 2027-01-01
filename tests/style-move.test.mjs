@@ -1,7 +1,7 @@
 // SCRUM-458: Umzugswerkzeug für Komponenten-Styles (scripts/style-move-lib.mjs).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { convertSelector, findFlips, specificity, splitList } from '../scripts/style-move-lib.mjs';
+import { convertSelector, findFlips, findInlineStyles, removeInlineStyles, specificity, splitList } from '../scripts/style-move-lib.mjs';
 
 test('Spezifität wie im Browser', () => {
   assert.deepEqual(specificity('ul a.active'), [0, 1, 2]);
@@ -41,4 +41,21 @@ test('meldet Regelpaare, bei denen nach dem Umzug die andere Regel gewinnt (Seit
   assert.equal(findFlips([rule('div span', ['margin-top']), rule('.x', ['margin'])]).length, 1, 'Kurz- und Langform überschneiden sich');
   assert.deepEqual(findFlips([rule('svg', ['fill']), rule('.x', ['fill'])]), [], 'gleiche Teilezahl: kein Wechsel');
   assert.deepEqual(findFlips([rule(':host', ['color']), rule('.x', ['color'])]), [], 'Host und Inneres treffen nie dasselbe Element');
+});
+
+test('Inline-styles in Template-Strings, einfachen und doppelten Anführungszeichen werden erkannt', () => {
+  assert.equal(findInlineStyles('styles: [`b { color: blue }`]').css, 'b { color: blue }');
+  assert.equal(findInlineStyles("  styles: 'tk-x { color: red; }',\n").css, 'tk-x { color: red; }');
+  assert.equal(findInlineStyles('styles: "a[title=\\"x\\"] { color: red }"').css, 'a[title="x"] { color: red }');
+  assert.equal(findInlineStyles("styles: ['a::after { content: \\'\\\\201C\\'; }']").css, "a::after { content: '\\201C'; }");
+  assert.equal(findInlineStyles("templateUrl: 'x.html'"), null);
+});
+
+test('Inline-styles werden samt Eintrag aus der Komponente entfernt (auch bei Anführungszeichen)', () => {
+  const ts = "@Component({\n  selector: 'tk-premium-gate',\n  styles: 'tk-premium-gate { display: block; }',\n  template: '',\n})";
+  assert.equal(removeInlineStyles(ts), "@Component({\n  selector: 'tk-premium-gate',\n  template: '',\n})");
+  const dq = '@Component({\n  styles: "a[t=\\"x\\"] { }",\n  template: "",\n})';
+  assert.equal(removeInlineStyles(dq), '@Component({\n  template: "",\n})');
+  const bt = '@Component({\n  styles: [`b { }`],\n  template: ``,\n})';
+  assert.equal(removeInlineStyles(bt), '@Component({\n  template: ``,\n})');
 });
