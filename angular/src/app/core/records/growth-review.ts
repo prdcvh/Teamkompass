@@ -8,6 +8,7 @@
  * `byUid`. `originalCreatedAt` tragen nur aus einer Sicherung wiederhergestellte Notizen.
  */
 import { isIsoDate } from '../shared/dates';
+import { timeText } from '../shared/time-text';
 
 export const MAX_REVIEW_ACTION = 400;
 export const MAX_REVIEW_BY = 80;
@@ -50,13 +51,6 @@ export function validateGrowthReview(draft: GrowthReviewDraft, planIds: readonly
   return errors;
 }
 
-/** Text bleibt, ein Server-Zeitstempel wird zum ISO-Text; alles andere (auch „noch nicht vergeben“) ist leer. */
-function timeText(value: unknown): string {
-  if (typeof value === 'string') return value;
-  const date = (value as { toDate?: () => Date } | null | undefined)?.toDate?.();
-  return date ? date.toISOString() : '';
-}
-
 export function growthReviewFromDoc(id: string, data: Readonly<Record<string, unknown>>): GrowthReview | null {
   const text = (value: unknown) => (typeof value === 'string' ? value : '');
   const review = {
@@ -73,7 +67,7 @@ export function growthReviewFromDoc(id: string, data: Readonly<Record<string, un
   return review.hintKey && isIsoDate(review.date) ? review : null;
 }
 
-/** Felder beim Speichern; `createdAt` ergänzt `PlayerRecordsApi.saveGrowthReview` als Server-Zeit. */
+/** Felder beim Speichern; `createdAt` ergänzt `PlayerRecordsApi.saveStampedRecord` als Server-Zeit. */
 export function docFromGrowthReview(review: GrowthReview): Record<string, unknown> {
   return { planId: review.planId, hintKey: review.hintKey, date: review.date, by: review.by, byUid: review.byUid, action: review.action };
 }

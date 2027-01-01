@@ -97,7 +97,9 @@ describe('Profil: Entwicklungsraster', () => {
       expect(firebase.competence.observations.get('p1')?.size).toBe(2);
     });
     const saved = [...firebase.competence.observations.get('p1')!.values()];
-    expect(saved[0]).toMatchObject({ playerId: 'p1', framework: 'raster-1', criterionId: 'tactics.scanning', value: 3, date: '2026-09-08', occasion: 'match', eventId: 'e2', position: 'TW', source: 'trainer', by: 'Pascal Trainer', byUid: 'uid-trainer' });
+    expect(saved[0]).toMatchObject({ playerId: 'p1', framework: 'raster-1', criterionId: 'tactics.scanning', value: 3, date: '2026-09-08', occasion: 'match', eventId: 'e2', position: 'TW', source: 'trainer', by: 'trainer', byUid: 'uid-trainer' });
+    // Zeitpunkt ergänzt erst die Server-Seite (SCRUM-493), nicht die App.
+    expect(saved[0]['createdAt']).toHaveProperty('toDate');
     await settle(fixture);
     expect(domainState(fixture)).toMatchObject({ tactics: 'überwiegend „zeigt es meistens“', social: 'überwiegend „zeigt es sicher“', technique: 'nicht erhoben' });
   });

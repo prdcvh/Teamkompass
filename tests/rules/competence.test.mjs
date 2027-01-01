@@ -7,7 +7,7 @@
 import { test, before, after, beforeEach } from "node:test";
 import { readFileSync } from "node:fs";
 import { initializeTestEnvironment, assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
-import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc } from "firebase/firestore";
+import { collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
 
 const TEAM = "U17";
 const OTHER = "U15";
@@ -40,9 +40,10 @@ const observation = (playerId, change = {}) => ({
   position: null,
   source: "trainer",
   note: "",
-  by: "Trainer Test",
+  // Konto ohne E-Mail im Test: Name "Trainer"; Name und Zeitpunkt im Detail: observation-proof.test.mjs.
+  by: "Trainer",
   byUid: "coach",
-  createdAt: "2026-11-20T19:00:00.000Z",
+  createdAt: serverTimestamp(),
   ...change
 });
 const config = (version, change = {}) => ({

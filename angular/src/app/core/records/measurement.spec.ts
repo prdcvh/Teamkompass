@@ -236,3 +236,23 @@ describe('Markierungen „kleiner/größer als vorige Messung“ neu berechnen (
     expect(recomputeTrendFlags(list)[0]!.measurement.flags).toEqual(evaluation.flags);
   });
 });
+
+describe('Bestätigung „Messung stimmt“: Zeitpunkt vom Server (SCRUM-493)', () => {
+  const doc = (review: unknown) => ({ date: '2026-10-10', height: '149', weight: '', quality: 'flagged', flags: ['height-drop'], review });
+  const read = (review: unknown) => measurementFromDoc('m', doc(review), '2026-11-01');
+  const server = { toDate: () => new Date('2026-11-10T18:00:00.000Z') };
+
+  it('liest Server-Zeitstempel, alten Text, noch ausstehende Serverzeit und Einträge aus einer Sicherung', () => {
+    expect(read({ at: server, by: 'coach', byUid: 'c1' }).review).toEqual({ at: '2026-11-10T18:00:00.000Z', by: 'coach', byUid: 'c1' });
+    expect(read({ at: '2026-10-02T10:00:00Z', by: 'Trainer', byUid: 'c1' }).review).toEqual({ at: '2026-10-02T10:00:00Z', by: 'Trainer', byUid: 'c1' });
+    // Noch nicht beim Server: die Messung gilt trotzdem schon als bestätigt.
+    expect(measurementQuality(read({ at: null, by: 'coach', byUid: 'c1' }))).toBe('verified');
+    expect(read({ at: server, originalAt: '2026-09-02T10:00:00Z', by: 'Tom', byUid: 'c1' }).review).toEqual({ at: '2026-09-02T10:00:00Z', by: 'Tom', byUid: 'c1', restored: true });
+    expect(read({ by: 'coach', byUid: 'c1' }).review).toBeUndefined();
+  });
+
+  it('Sicherung enthält den Zeitpunkt als Text, bei wiederhergestellten den ursprünglichen', () => {
+    expect(docFromMeasurement(read({ at: server, by: 'coach', byUid: 'c1', reason: 'ok' }))['review']).toEqual({ at: '2026-11-10T18:00:00.000Z', by: 'coach', byUid: 'c1', reason: 'ok' });
+    expect(docFromMeasurement(read({ at: server, originalAt: '2026-09-02T10:00:00Z', by: 'Tom', byUid: 'c1' }))['review']).toEqual({ at: '2026-09-02T10:00:00Z', by: 'Tom', byUid: 'c1' });
+  });
+});

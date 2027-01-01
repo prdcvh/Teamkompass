@@ -140,11 +140,13 @@ describe('MeasurementsService', () => {
     it('bestätigt: speichert Datum, Konto und Grund; Wert unverändert, Markierung zählt nicht mehr', async () => {
       const { measurements, state } = await withFlagged();
       TestBed.inject(SessionService).uid.set('coach1');
-      TestBed.inject(SessionService).displayName.set('Trainer Test');
+      TestBed.inject(SessionService).email.set('trainer.test@example.com');
       expect(measurements.isFlagged(measurements.measurements()[1])).toBe(true);
       expect(analyzeGrowth(measurements.measurements(), '2026-11-10').currentRate).toBeNull();
       expect(await measurements.confirmMeasurement('me2', ' Nachgemessen ', new Date('2026-11-10T18:00:00Z'))).toBe(true);
-      expect(stored().find(([id]) => id === 'me2')![1]).toMatchObject({ height: '153', quality: 'flagged', review: { at: '2026-11-10T18:00:00.000Z', by: 'Trainer Test', byUid: 'coach1', reason: 'Nachgemessen' } });
+      expect(stored().find(([id]) => id === 'me2')![1]).toMatchObject({ height: '153', quality: 'flagged', review: { by: 'trainer.test', byUid: 'coach1', reason: 'Nachgemessen' } });
+      // Den Zeitpunkt ergänzt erst die Server-Seite (SCRUM-493), nicht die App.
+      expect((stored().find(([id]) => id === 'me2')![1]['review'] as Record<string, unknown>)['at']).toHaveProperty('toDate');
       const entry = measurements.measurements()[1];
       expect(entry.height).toBe(153);
       expect(measurements.isFlagged(entry)).toBe(false);
@@ -153,16 +155,16 @@ describe('MeasurementsService', () => {
       expect(state.measurementList()).toHaveLength(2);
     });
 
-    it('ohne Begründung und ohne Anzeigename: kein E-Mail-Fallback', async () => {
+    it('ohne Begründung: Name des Kontos wie in den Regeln (SCRUM-493), nie die ganze E-Mail-Adresse', async () => {
       const { measurements } = await withFlagged();
       const session = TestBed.inject(SessionService);
       session.uid.set('coach1');
-      session.email.set('geheim@example.com');
+      session.email.set('coach.eins@example.com');
       await measurements.confirmMeasurement('me2');
       const review = stored().find(([id]) => id === 'me2')![1]['review'] as Record<string, unknown>;
-      expect(review['by']).toBe('Trainer');
+      expect(review['by']).toBe('coach.eins');
       expect(review).not.toHaveProperty('reason');
-      expect(JSON.stringify(review)).not.toContain('geheim');
+      expect(JSON.stringify(review)).not.toContain('@');
     });
 
     it('nimmt die Bestätigung zurück: Markierung und Rate wie zuvor', async () => {

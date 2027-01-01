@@ -14,6 +14,7 @@
  * nur die Spanne. Wenige Gelegenheiten heißen ausdrücklich „begrenzte Daten – unsicher“. Keine Konfidenzintervalle.
  */
 import { daysBetween, isIsoDate } from '../shared/dates';
+import { timeText } from '../shared/time-text';
 
 /** Version der Anker. Jede inhaltliche Änderung an Kriterien oder Ankern = neue Version (alte bleiben lesbar). */
 export const ANCHOR_VERSION = 'anker-1';
@@ -135,7 +136,10 @@ export interface BehaviorObservation {
   readonly source: string;
   readonly by: string;
   readonly byUid: string;
+  /** Zeitpunkt des Speicherns (ISO-Text): vergibt der Server (SCRUM-493), bei älteren Einträgen Text vom Gerät. */
   readonly createdAt: string;
+  /** Aus einer Sicherung wiederhergestellt: Name und Zeitpunkt stammen aus der Datei. */
+  readonly restored?: boolean;
   /**
    * Mit Ankern dieser Version, Zeitraum und Gelegenheiten erfasst. `false` = historisch/unkalibriert: bleibt lesbar,
    * zählt aber nicht zum aktuellen Stand.
@@ -213,7 +217,7 @@ export function observationFromDraft(
   };
 }
 
-/** Dokument ohne `playerId` (das ergänzt die Schnittstelle beim Speichern). */
+/** Dokument ohne `playerId` und `createdAt` (beides ergänzt die Schnittstelle beim Speichern, den Zeitpunkt als Server-Zeit). */
 export function docFromObservation(observation: BehaviorObservation): Record<string, unknown> {
   return {
     framework: observation.framework,
@@ -228,7 +232,6 @@ export function docFromObservation(observation: BehaviorObservation): Record<str
     source: observation.source,
     by: observation.by,
     byUid: observation.byUid,
-    createdAt: observation.createdAt,
   };
 }
 
@@ -268,7 +271,8 @@ export function observationFromDoc(id: string, data: Readonly<Record<string, unk
     source: text(data['source']) || 'trainer',
     by: text(data['by']),
     byUid: text(data['byUid']),
-    createdAt: text(data['createdAt']),
+    createdAt: timeText(data['originalCreatedAt'] ?? data['createdAt']),
+    ...(data['originalCreatedAt'] === undefined ? {} : { restored: true }),
     calibrated,
   };
 }

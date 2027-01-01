@@ -105,6 +105,20 @@ describe('buildExport: alle Unterdaten eines Spielers (SCRUM-280)', () => {
     expect(data.growthReviews['p1'][1]).not.toHaveProperty('originalCreatedAt');
   });
 
+  it('Beobachtungen: Server-Zeitstempel, alter Text und ursprünglicher Zeitpunkt immer als ISO-Text (SCRUM-493)', () => {
+    const server = { toDate: () => new Date('2026-10-01T08:00:00Z') };
+    const docs = [
+      { id: 'neu', data: { by: 'a', createdAt: server } },
+      { id: 'alt', data: { by: 'a', createdAt: '2026-08-02T10:00:00Z' } },
+      { id: 'wieder', data: { by: 'a', createdAt: server, originalCreatedAt: '2026-09-02T10:00:00Z' } },
+    ];
+    const data = buildExport({ ...full, behaviorObservations: new Map([['p1', docs]]), competenceObservations: new Map([['p1', docs]]) });
+    for (const list of [data.behaviorObservations['p1'], data.competenceObservations['p1']]) {
+      expect(list.map((entry) => entry['createdAt'])).toEqual(['2026-10-01T08:00:00.000Z', '2026-08-02T10:00:00Z', '2026-09-02T10:00:00Z']);
+      expect(list[2]).not.toHaveProperty('originalCreatedAt');
+    }
+  });
+
   it('SCRUM-495: gemeldete Beschwerden (complaint/painArea) landen absichtlich nicht in der Sicherung', () => {
     const data = buildExport({ ...full, wellness: new Map([['p1', [{ id: 'e1', data: { playerId: 'p1', eventId: 'e1', date: '2026-09-01', fatigue: 2, complaint: 'pain', painArea: 'knee', by: 'player' } }]]]) });
     expect(data.wellness['p1'][0]).toMatchObject({ id: 'e1', fatigue: 2 });

@@ -8,7 +8,7 @@
 import { test, before, after, beforeEach } from "node:test";
 import { readFileSync } from "node:fs";
 import { initializeTestEnvironment, assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
-import { collection, collectionGroup, deleteDoc, doc, getDoc, getDocs, query, setDoc, updateDoc, where } from "firebase/firestore";
+import { collection, collectionGroup, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where } from "firebase/firestore";
 
 const OWN = "U17";
 const OTHER = "U15";
@@ -46,9 +46,10 @@ const observation = (playerId, change = {}) => ({
   eventId: null,
   evidence: "Nach dem Fehlpass sofort wieder den Ball gefordert.",
   source: "trainer",
-  by: "Trainer Test",
+  // Konto ohne E-Mail im Test: Name "Trainer"; Name und Zeitpunkt im Detail: observation-proof.test.mjs.
+  by: "Trainer",
   byUid: "coach",
-  createdAt: "2026-11-20T19:00:00.000Z",
+  createdAt: serverTimestamp(),
   ...change
 });
 
@@ -92,7 +93,7 @@ test("Lesen: nur Trainer; Spieler, Eltern, Medizin, Scouts, Vereinsadmin, abgela
 
 test("Anlegen: Trainer mit gültiger Beobachtung, auch mit Termin als Beleg; zwei Trainer je eigener Eintrag", async () => {
   await assertSucceeds(setDoc(doc(as("coach"), path("p1")), observation("p1")));
-  await assertSucceeds(setDoc(doc(as("coach2"), path("p1", "o2")), observation("p1", { byUid: "coach2", by: "Co-Trainer", value: 2, eventId: "e1" })));
+  await assertSucceeds(setDoc(doc(as("coach2"), path("p1", "o2")), observation("p1", { byUid: "coach2", value: 2, eventId: "e1" })));
   await assertSucceeds(setDoc(doc(as("coach"), path("p3")), observation("p3", { criterionId: "communication", value: 1, evidence: "" })));
 });
 

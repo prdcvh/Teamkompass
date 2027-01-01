@@ -64,6 +64,12 @@ describe('Profil: Beobachtungen mit Verhaltensankern', () => {
     expect(q(fixture, '[data-testid="criterion-afterMistake"] img')).toBeNull();
   });
 
+  it('aus einer Sicherung wiederhergestellter Eintrag ist am Namen gekennzeichnet (SCRUM-493)', async () => {
+    const { fixture } = await renderProfile({ view: 'beobachtungen', setup: seed({ a: doc({ originalCreatedAt: '2026-11-20T19:00:00.000Z', createdAt: { toDate: () => new Date() } }) }) });
+    await card(fixture);
+    expect(text(q(fixture, '[data-testid="behavior-history"]'))).toContain('Trainer A (aus einer Sicherung)');
+  });
+
   it('Altdaten ohne Beleg bleiben lesbar und sind als historisch/unkalibriert gekennzeichnet', async () => {
     const { fixture } = await renderProfile({ view: 'beobachtungen', setup: seed({ alt: { criterionId: 'learning', value: 2, date: '2025-04-01', by: 'Früherer Trainer' } }) });
     await card(fixture);
@@ -102,7 +108,7 @@ describe('Profil: Beobachtungen mit Verhaltensankern', () => {
     const saved = newEntries(firebase)[0];
     expect(saved).toMatchObject({
       playerId: 'p1', framework: 'anker-1', criterionId: 'communication', value: 4, date: '2026-11-24', periodFrom: '2026-10-28', periodTo: '2026-11-24',
-      opportunities: 7, eventId: null, evidence: 'Spricht Standards ab', source: 'trainer', by: 'Pascal Trainer', byUid: 'uid-trainer',
+      opportunities: 7, eventId: null, evidence: 'Spricht Standards ab', source: 'trainer', by: 'trainer', byUid: 'uid-trainer',
     });
     await vi.waitFor(() => {
       fixture.detectChanges();

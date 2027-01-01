@@ -23,6 +23,11 @@ Mitgliedschaften, Einladungen), inklusive der Listenabfragen mit `playerId`-Filt
 an markierten Messungen (Medizin nur dieses Feld, eigenes Konto, nicht bei Feldtests/widerrufener Einwilligung); Spieler, Eltern,
 Scouts und abgelaufene Trainer nie.
 
+`observation-proof.test.mjs`: Nachweis „wer und wann“ (SCRUM-493) bei Verhaltens- und Kompetenzbeobachtungen und
+Messbestätigungen – Zeitpunkt nur vom Server, Name und Konto nur die eigenen, aus einer Sicherung nur gekennzeichnet; alte
+Einträge bleiben nutzbar; Einträge alter App-Versionen (Text-Zeitpunkt) nur bis zum Stichtag in `firestore.rules`
+(`oldAppAccepted`), geprüft für die Zeit davor und danach.
+
 `field-tests.test.mjs`: Feldtests und Wachstumsmessungen in `players/{p}/measurements` (SCRUM-404) – Feldtests nur mit genau
 den Feldern der App, eigenem Spieler, bekannter Protokollversion samt Einheit/Methode, zulässigen Versuchen und Zeiten nicht in
 der Zukunft; alte Wachstumsmessungen bleiben änderbar; die Art eines Dokuments ist nicht umwandelbar; Rollen, Widerruf, fremde

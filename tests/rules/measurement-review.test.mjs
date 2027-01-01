@@ -8,7 +8,7 @@
 import { test, before, after, beforeEach } from "node:test";
 import { readFileSync } from "node:fs";
 import { initializeTestEnvironment, assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
-import { Timestamp, deleteDoc, deleteField, doc, setDoc, updateDoc } from "firebase/firestore";
+import { Timestamp, deleteDoc, deleteField, doc, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
 
 const TEAM = "U17";
 const t = (path) => `teams/${TEAM}/${path}`;
@@ -23,7 +23,8 @@ before(async () => {
 after(async () => { await env.cleanup(); });
 
 const past = () => Timestamp.fromMillis(Date.now() - 86_400_000);
-const review = (uid, extra = {}) => ({ at: "2026-11-27T10:00:00.000Z", by: "Test Person", byUid: uid, ...extra });
+// Konto ohne E-Mail im Test: Name "Trainer"; Name und Zeitpunkt im Detail: observation-proof.test.mjs.
+const review = (uid, extra = {}) => ({ at: serverTimestamp(), by: "Trainer", byUid: uid, ...extra });
 
 beforeEach(async () => {
   await env.clearFirestore();

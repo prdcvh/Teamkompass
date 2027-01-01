@@ -113,6 +113,23 @@ describe('Export: Unterdaten der Spieler einspielen', () => {
     expect(alone.map((op) => op.path.join('/'))).toEqual(['players/p1/growthReviews/g1']);
     expect(alone[0].data['byUid']).toBe('uid-trainer');
   });
+  it('SCRUM-493: Bestätigte Messungen – in der Datenbank vorhandene Bestätigung bleibt, fehlende kommt gekennzeichnet zurück', async () => {
+    const fixture = await render();
+    TestBed.inject(SessionService).uid.set('uid-trainer');
+    const review = { at: '2026-10-02T10:00:00.000Z', by: 'Tom', byUid: 'alt' };
+    const stored = { ...review, at: { toDate: () => new Date(review.at) } };
+    const measurement = (id: string) => ({ id, date: '2026-10-01', height: '149', weight: '', quality: 'flagged', flags: ['height-drop'] });
+    firebase.records.playerRecords.set('p1/measurements', new Map<string, Record<string, unknown>>([['m1', { ...measurement('m1'), review: stored }]]));
+    await choose(
+      fixture,
+      JSON.stringify({ players: [{ id: 'p1', name: 'Ali', consentStatus: 'granted' }], events: [], measurements: { p1: [{ ...measurement('m1'), review }, { ...measurement('m2'), review }] } }),
+    );
+    dialogButton(fixture, 'Sicherung einspielen').click();
+    await vi.waitFor(() => expect(writes).toHaveLength(1));
+    const written = (id: string) => writes[0].find((op) => op.path[3] === id)!.data['review'];
+    expect(written('m1')).toBe(stored);
+    expect(written('m2')).toMatchObject({ originalAt: review.at, by: 'Tom', byUid: 'uid-trainer' });
+  });
   it('SCRUM-274: Einheiten außerhalb des Teams – fehlende kommen als Trainereintrag zurück, Ursprung entfällt, Widerruf gilt', async () => {
     const fixture = await render();
     TestBed.inject(SessionService).uid.set('uid-trainer');
