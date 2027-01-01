@@ -1,6 +1,6 @@
 import type { FirebaseApp } from 'firebase/app';
 import type { Firestore } from 'firebase/firestore';
-import { type FirestoreSdk, openFirestore, stillPendingAfter, wipeFirestore } from './firestore-cache';
+import { CLEAR_TIMEOUT_MS, type FirestoreSdk, openFirestore, stillPendingAfter, wipeFirestore } from './firestore-cache';
 
 describe('Lokaler Firestore-Speicher (SCRUM-199)', () => {
   const app = { name: 'test' } as FirebaseApp;
@@ -60,6 +60,16 @@ describe('Lokaler Firestore-Speicher (SCRUM-199)', () => {
       }),
     });
     expect(await wipeFirestore(db, fake)).toBe(false);
+  });
+
+  it('wartet nicht endlos, wenn ein eingefrorener Tab das Löschen aufhält (SCRUM-573)', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { fake } = sdk({ clearIndexedDbPersistence: vi.fn(() => new Promise<void>(() => undefined)) });
+    const result = wipeFirestore(db, fake);
+    await vi.advanceTimersByTimeAsync(CLEAR_TIMEOUT_MS);
+    expect(await result).toBe(false);
+    vi.useRealTimers();
   });
 });
 

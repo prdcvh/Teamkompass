@@ -58,7 +58,7 @@ export class AuthService {
   private epoch = 0;
   private identityUid: string | null = null;
   private inflight: Promise<void> | null = null;
-  private purging: Promise<void> | null = null;
+  private purging: Promise<boolean> | null = null;
   /** Registrierung läuft: angemeldetes Konto ohne Team nicht abmelden (SCRUM-181). */
   private registering = false;
   /** Teamauswahl offen: Konto und seine Teams bis zur Wahl. */
@@ -376,7 +376,7 @@ export class AuthService {
   }
 
   /** Leert den lokalen Speicher (SCRUM-199, siehe {@link purgeLocalCaches}); gleichzeitige Aufrufe teilen sich einen Lauf. */
-  private purgeLocalCache(): Promise<void> {
+  private purgeLocalCache(): Promise<boolean> {
     this.purging ??= purgeLocalCaches(this.authApi, this.injector).finally(() => (this.purging = null));
     return this.purging;
   }

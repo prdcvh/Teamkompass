@@ -1,9 +1,10 @@
-import { Injectable } from '@angular/core';
+import { DOCUMENT, Injectable, inject } from '@angular/core';
 import type { FirebaseApp } from 'firebase/app';
 import type { Auth } from 'firebase/auth';
 import type { Firestore } from 'firebase/firestore';
 import { environment } from '../../../environments/environment';
 import { appCheckSiteKey } from '../../../environments/firebase';
+import { onClearedElsewhere } from '../device/other-tabs';
 import { openFirestore, wipeFirestore } from './firestore-cache';
 
 /**
@@ -33,10 +34,11 @@ export interface FirebaseSdk {
  * Einzige Stelle, die die Firebase-App startet. Das SDK wird erst beim ersten Zugriff per
  * `import()` geladen, damit der Start der App nicht darauf wartet. Alle Pfade der Zugriffsklassen
  * liegen unter teams/{teamId}/… (Datenmodell und Zugriffsregeln: firestore.rules).
- * Firestore nutzt den lokalen Browser-Speicher (SCRUM-199); beim Abmelden wird er geleert ({@link clearLocalCache}).
+ * Firestore nutzt den lokalen Browser-Speicher (SCRUM-199); beim Abmelden und auf Wunsch in den Einstellungen wird er geleert ({@link clearLocalCache}).
  */
 @Injectable({ providedIn: 'root' })
 export class FirebaseConnection {
+  private readonly document = inject(DOCUMENT);
   private sdk?: Promise<FirebaseSdk>;
 
   get(): Promise<FirebaseSdk> {
@@ -48,6 +50,7 @@ export class FirebaseConnection {
       ]);
       const app = initializeApp(environment.firebase);
       await startAppCheck(app);
+      onClearedElsewhere(() => this.document.location.reload());
       return { app, auth: getAuth(app), db: openFirestore(app, firestore) };
     })();
     return this.sdk;

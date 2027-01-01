@@ -1,37 +1,28 @@
 import { Injectable, signal } from '@angular/core';
-import { clearLocalTeamData } from './local-data';
-import { type Workspace, WORKSPACE_KEY, parseWorkspace, retentionLabel, withActivity } from './workspace';
+import { DEFAULT_WORKSPACE, type Workspace, WORKSPACE_KEY, parseWorkspace, withActivity } from './workspace';
 
-/** Geräte-Einstellungen aus dem Browser-Speicher; Änderungen werden sofort gespeichert und im Verlauf vermerkt. */
+/** Aktivitätsverlauf dieses Geräts aus dem Browser-Speicher; Änderungen werden sofort gespeichert. */
 @Injectable({ providedIn: 'root' })
 export class WorkspaceService {
   private readonly state = signal<Workspace>(parseWorkspace(read()));
-  readonly retentionDays = () => this.state().retentionDays;
   readonly activity = () => this.state().activity;
 
-  setRetention(days: number): void {
-    if (days === this.state().retentionDays) return;
-    this.update({ ...this.state(), retentionDays: days }, `Aufbewahrung auf diesem Gerät auf ${retentionLabel(days)} gesetzt`);
-  }
-
-  /** Löscht lokal gespeicherte Teamdaten dieses Geräts; Daten in der Cloud bleiben unberührt. */
-  clearLocalData(): void {
-    clearLocalTeamData();
-    this.update(this.state(), 'Daten auf diesem Gerät gelöscht');
+  /** Leert den Verlauf: Er nennt Spieler beim Namen (z. B. „Spielerprofil als PDF vorbereitet (…)“). */
+  clearActivity(): void {
+    this.save(DEFAULT_WORKSPACE);
   }
 
   /** Vermerkt eine Aktion im lokalen Aktivitätsverlauf (z. B. einen Export). */
   record(action: string): void {
-    this.update(this.state(), action);
+    this.save(withActivity(this.state(), action, new Date(), crypto.randomUUID()));
   }
 
-  private update(next: Workspace, action: string): void {
-    const workspace = withActivity(next, action, new Date(), crypto.randomUUID());
+  private save(workspace: Workspace): void {
     this.state.set(workspace);
     try {
       localStorage.setItem(WORKSPACE_KEY, JSON.stringify(workspace));
     } catch {
-      // Speicher gesperrt: Einstellung gilt nur für diese Sitzung.
+      // Speicher gesperrt: der Verlauf gilt nur für diese Sitzung.
     }
   }
 }

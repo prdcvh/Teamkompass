@@ -3,16 +3,9 @@ import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { homeFor } from '../../core/auth/role';
 import { SessionService } from '../../core/auth/session.service';
-import { NOTHING_UNSENT, type UnsentChanges, UnsentChangesService, hasUnsent } from '../../core/auth/unsent-changes.service';
+import { NOTHING_UNSENT, type UnsentChanges, UnsentChangesService, hasUnsent, unsentHeadline } from '../../core/auth/unsent-changes.service';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
-
-/** Überschrift der Warnung vor ungesendeten Änderungen (SCRUM-220). */
-export function unsentHeadline(changes: UnsentChanges): string {
-  if (changes.live === 1) return '1 Änderung ist noch nicht gespeichert – erst wieder Netz abwarten?';
-  if (changes.live > 1) return `${changes.live} Änderungen sind noch nicht gespeichert – erst wieder Netz abwarten?`;
-  return 'Einige Änderungen sind noch nicht gespeichert – erst wieder Netz abwarten?';
-}
 
 /**
  * „Abmelden“ aus Navigation und Mehr-Sheet: meldet ab, leert lokale Daten und geht zur Anmeldung.

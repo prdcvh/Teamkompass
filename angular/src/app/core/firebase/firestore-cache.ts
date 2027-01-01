@@ -29,6 +29,12 @@ export function openFirestore(app: FirebaseApp, sdk: FirestoreSdk): Firestore {
 }
 
 /**
+ * Hält ein anderer Tab den Speicher offen und reagiert nicht (z. B. vom Handy eingefroren), wartet der Browser mit dem Löschen
+ * ohne Fehler und ohne Ende. Nach dieser Zeit gilt es als nicht gelungen (SCRUM-573).
+ */
+export const CLEAR_TIMEOUT_MS = 3000;
+
+/**
  * Datenschutz: beendet Firestore und löscht den lokalen Speicher (Teamdaten, auch von Minderjährigen, dürfen nach dem
  * Abmelden nicht im Browser liegen bleiben). Danach muss {@link openFirestore} eine frische Instanz liefern.
  * Gibt zurück, ob der Speicher geleert werden konnte (false z. B. wenn ein anderer Tab ihn noch geöffnet hat).
@@ -40,7 +46,7 @@ export async function wipeFirestore(db: Firestore, sdk: FirestoreSdk): Promise<b
     console.warn('Firestore konnte nicht beendet werden.', error);
   }
   try {
-    await sdk.clearIndexedDbPersistence(db);
+    if (await stillPendingAfter(sdk.clearIndexedDbPersistence(db), CLEAR_TIMEOUT_MS)) throw new Error('Löschen dauert zu lange, der Speicher ist noch in Benutzung.');
     return true;
   } catch (error) {
     console.warn('Lokaler Firestore-Speicher konnte nicht geleert werden.', error);
