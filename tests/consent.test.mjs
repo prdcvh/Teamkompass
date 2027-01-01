@@ -35,8 +35,9 @@ test("Spieler, Eltern und Medizin lesen bei widerrufener Einwilligung keine Gesu
   for (const path of ["absences", "measurements"]) {
     const block = rules.match(new RegExp(`match /${path}/\\{[a-zA-Z]+\\} \\{([\\s\\S]*?)\\n        \\}`))[1];
     assert.match(block, /!consentRevoked\(playerId\)/, `${path}: Widerruf nicht geprüft`);
-    assert.match(block, /mayStoreHealth\(playerId\)/, `${path}: Sperre fremder Vereine fehlt`);
+    assert.match(block, /mayStoreRecord\(playerId\)/, `${path}: Sperre fehlt (fremde Vereine, Widerruf SCRUM-578)`);
   }
+  assert.match(rules, /function mayStoreRecord\(playerId\) \{\s+return mayStoreHealth\(playerId\) && !revokedAfter\(playerId\);/);
   assert.match(rules, /match \/playerCards\/\{playerId\}/);
 });
 

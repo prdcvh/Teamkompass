@@ -23,6 +23,11 @@ Mitgliedschaften, Einladungen), inklusive der Listenabfragen mit `playerId`-Filt
 an markierten Messungen (Medizin nur dieses Feld, eigenes Konto, nicht bei Feldtests/widerrufener Einwilligung); Spieler, Eltern,
 Scouts und abgelaufene Trainer nie.
 
+`observation-proof.test.mjs`: Nachweis „wer und wann“ (SCRUM-493) bei Verhaltens- und Kompetenzbeobachtungen und
+Messbestätigungen – Zeitpunkt nur vom Server, Name und Konto nur die eigenen, aus einer Sicherung nur gekennzeichnet; alte
+Einträge bleiben nutzbar; Einträge alter App-Versionen (Text-Zeitpunkt) nur bis zum Stichtag in `firestore.rules`
+(`oldAppAccepted`), geprüft für die Zeit davor und danach.
+
 `field-tests.test.mjs`: Feldtests und Wachstumsmessungen in `players/{p}/measurements` (SCRUM-404) – Feldtests nur mit genau
 den Feldern der App, eigenem Spieler, bekannter Protokollversion samt Einheit/Methode, zulässigen Versuchen und Zeiten nicht in
 der Zukunft; alte Wachstumsmessungen bleiben änderbar; die Art eines Dokuments ist nicht umwandelbar; Rollen, Widerruf, fremde
@@ -31,7 +36,8 @@ Teams und das Einspielen großer Sicherungen. Die Protokollliste kommt aus der A
 `competence.test.mjs`: Entwicklungsraster (SCRUM-266, `docs/bewertungsmodell.md`) – Beobachtungen
 `players/{p}/competenceObservations` und Team-Konfiguration `competenceConfigs/v{n}` lesen und anlegen nur Trainer
 (eigenes Konto, nur erlaubte Felder/Werte, Beobachtungen nicht bei widerrufener Einwilligung; seit SCRUM-407 Gewichte mit
-Profil genau für die erhobenen Bereiche und zusammen 100, ohne Profil leer); Beobachtungen nie ändern,
+Profil genau für die erhobenen Bereiche und zusammen 100, ohne Profil leer; seit SCRUM-492 als Termin nur `null` oder ein
+bestehender Termin desselben Teams, Datum ungeprüft, auch bei großen Sicherungen); Beobachtungen nie ändern,
 nur Trainer löschen; Konfigurationsversionen nie ändern oder löschen. Spieler, Eltern, Medizin, Scouts, Vereinsadmin und
 andere Teams: kein Zugriff.
 
@@ -119,6 +125,11 @@ und Förderplan bleiben lesbar); Medizin listet nur mit Filter `consentStatus !=
 „verletzt bis/seit“, Abwesenheiten, Messwerte, Absagegrund) nur mit dokumentierter Einwilligung. Wer „dokumentiert“ setzt,
 trägt die eigene UID ein (`consentByUid`). SCRUM-248: Der Trainer darf in einer Rückmeldung nur den Absagegrund leeren
 (kein anderes Feld, keine neue Rückmeldung). `roles.test.mjs` und `rsvp.test.mjs` laufen dafür im eigenen Team `U14`.
+
+`revoked-writes.test.mjs`: nach dem Widerruf keine neuen oder geänderten Gesundheitsdaten (SCRUM-578) – Abwesenheiten,
+Messwerte, Feldtests und Status/„verletzt bis/seit“ am Spieler in eigenen und fremden Teams; Löschen, „Fit“, Bestätigung
+einer Messung entfernen und neue Einwilligung gehen; „offen“ im eigenen Team wie bisher; große Sicherung im Lese-Limit,
+auch das Zurückschreiben durch eine ältere App-Fassung.
 
 `maturity.test.mjs`: Reife-Kompass (SCRUM-190) unter `players/{playerId}/maturity/parents` (Geschlecht für die Formel,
 Einverständnis der Eltern, Größe von Mutter und Vater) – lesen nur Trainer und Medizin (Medizin nicht bei widerrufener

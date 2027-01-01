@@ -1,13 +1,14 @@
 // Emulator-Tests: Entwicklungsraster (SCRUM-266, docs/bewertungsmodell.md §5, §7, §9).
 // - teams/{team}/players/{id}/competenceObservations/{obs}: lesen nur Trainer; anlegen nur Trainer, eigenes Konto,
-//   bestehender Spieler, nur erlaubte Felder und Werte, nicht bei widerrufener Einwilligung; aendern nie; loeschen Trainer.
+//   bestehender Spieler, nur erlaubte Felder und Werte, Termin nur ein bestehender Termin desselben Teams oder keiner
+//   (SCRUM-492), nicht bei widerrufener Einwilligung; aendern nie; loeschen Trainer.
 // - teams/{team}/competenceConfigs/v{n}: lesen nur Trainer; anlegen nur Trainer, eigenes Konto, ID = "v" + Version,
 //   gueltige Bereiche/Gewichte; aendern und loeschen nie.
 // Starten: siehe tests/rules/README.md. Es werden nur erfundene Testdaten im Emulator verwendet.
 import { test, before, after, beforeEach } from "node:test";
 import { readFileSync } from "node:fs";
 import { initializeTestEnvironment, assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
-import { collection, deleteDoc, doc, getDoc, getDocs, setDoc, updateDoc } from "firebase/firestore";
+import { collection, deleteDoc, doc, getDoc, getDocs, serverTimestamp, setDoc, updateDoc, writeBatch } from "firebase/firestore";
 
 const TEAM = "U17";
 const OTHER = "U15";
@@ -40,9 +41,10 @@ const observation = (playerId, change = {}) => ({
   position: null,
   source: "trainer",
   note: "",
-  by: "Trainer Test",
+  // Konto ohne E-Mail im Test: Name "Trainer"; Name und Zeitpunkt im Detail: observation-proof.test.mjs.
+  by: "Trainer",
   byUid: "coach",
-  createdAt: "2026-11-20T19:00:00.000Z",
+  createdAt: serverTimestamp(),
   ...change
 });
 const config = (version, change = {}) => ({
@@ -71,6 +73,8 @@ beforeEach(async () => {
     await setDoc(doc(db, `teams/${TEAM}/players/p2`), { name: "p2", number: 2, status: "Fit", consentStatus: "revoked" });
     await setDoc(doc(db, `teams/${TEAM}/players/p1/competenceObservations/old`), observation("p1"));
     await setDoc(doc(db, `teams/${TEAM}/competenceConfigs/v1`), config(1));
+    await setDoc(doc(db, `teams/${TEAM}/events/e1`), { type: "Training", title: "Dienstag", date: "2026-11-20" });
+    await setDoc(doc(db, `teams/${OTHER}/events/fremd`), { type: "Training", title: "Dienstag", date: "2026-11-20" });
   });
 });
 
@@ -90,6 +94,66 @@ test("Beobachtungen lesen: nur Trainer", async () => {
 test("Beobachtung anlegen: Trainer mit gültigen Angaben (auch mit Termin, Position, Notiz)", async () => {
   await assertSucceeds(setDoc(doc(as("coach"), obsPath("p1")), observation("p1")));
   await assertSucceeds(setDoc(doc(as("coach"), obsPath("p1", "o2")), observation("p1", { eventId: "e1", position: "ZM", note: "Schulterblick", occasion: "match", value: 4 })));
+});
+
+// SCRUM-492: Der angegebene Termin muss im selben Team existieren (nach dem Schreiben).
+test("Termin: vorhandener Termin und ohne Termin angenommen, fehlender und fremder abgelehnt", async () => {
+  const coach = as("coach");
+  await assertSucceeds(setDoc(doc(coach, obsPath("p1", "mit")), observation("p1", { eventId: "e1" })));
+  await assertSucceeds(setDoc(doc(coach, obsPath("p1", "ohne")), observation("p1", { eventId: null })));
+  for (const eventId of ["gibtsnicht", "fremd", "E1", "e1/x", 7, false]) {
+    await assertFails(setDoc(doc(coach, obsPath("p1")), observation("p1", { eventId })));
+  }
+});
+
+// Der Tag darf vom Termin-Datum abweichen: die App uebernimmt ihn beim Waehlen, er bleibt aenderbar, und Termine lassen sich
+// verschieben (docs/bewertungsmodell.md §5).
+test("Termin: Tag der Beobachtung darf vom Termin-Datum abweichen", async () => {
+  for (const [i, date] of ["2026-11-19", "2026-11-21", "2026-09-01"].entries()) {
+    await assertSucceeds(setDoc(doc(as("coach"), obsPath("p1", `tag${i}`)), observation("p1", { eventId: "e1", date })));
+  }
+});
+
+test("Termin nachträglich gelöscht: vorhandene Beobachtung bleibt les- und löschbar", async () => {
+  const coach = as("coach");
+  await assertSucceeds(setDoc(doc(coach, obsPath("p1")), observation("p1", { eventId: "e1" })));
+  await assertSucceeds(deleteDoc(doc(coach, `teams/${TEAM}/events/e1`)));
+  await assertSucceeds(getDoc(doc(coach, obsPath("p1"))));
+  await assertFails(setDoc(doc(coach, obsPath("p1", "neu")), observation("p1", { eventId: "e1" })));
+  await assertSucceeds(deleteDoc(doc(coach, obsPath("p1"))));
+});
+
+// Die App speichert alle eingestuften Kriterien (höchstens 15) in einem Schreibvorgang.
+test("Speichern aus der App: 15 Kriterien mit Termin in einem Schreibvorgang", async () => {
+  const coach = as("coach");
+  const batch = writeBatch(coach);
+  for (let i = 0; i < 15; i++) batch.set(doc(coach, obsPath("p1", `k${i}`)), observation("p1", { eventId: "e1" }));
+  await assertSucceeds(batch.commit());
+});
+
+test("Termin und Beobachtung im selben Schreibvorgang; Termin im selben Schreibvorgang gelöscht: abgelehnt", async () => {
+  const coach = as("coach");
+  const create = writeBatch(coach);
+  create.set(doc(coach, `teams/${TEAM}/events/neu`), { type: "Training", title: "Neu", date: "2026-11-20" });
+  create.set(doc(coach, obsPath("p1")), observation("p1", { eventId: "neu" }));
+  await assertSucceeds(create.commit());
+  const remove = writeBatch(coach);
+  remove.delete(doc(coach, `teams/${TEAM}/events/e1`));
+  remove.set(doc(coach, obsPath("p1", "o2")), observation("p1", { eventId: "e1" }));
+  await assertFails(remove.commit());
+});
+
+// Einspielen einer Sicherung (BackupApi.writeAll): erst die Termine in Blöcken, dann jede Beobachtung einzeln, je 10 gleichzeitig.
+// So bleibt jeder Schreibvorgang unter dem Zugriffs-Limit der Regeln, auch mit vielen verschiedenen Terminen.
+test("Große Sicherung: 120 Termine, danach 360 wiederhergestellte Beobachtungen einzeln", async () => {
+  const coach = as("coach");
+  const events = writeBatch(coach);
+  for (let i = 0; i < 120; i++) events.set(doc(coach, `teams/${TEAM}/events/s${i}`), { type: "Training", title: "Sicherung", date: "2026-11-20", deleting: null }, { merge: true });
+  await assertSucceeds(events.commit());
+  const restored = (i) => observation("p1", { eventId: i % 4 === 0 ? null : `s${i % 120}`, by: "Frueherer Trainer", originalCreatedAt: "2026-09-02T10:00:00.000Z" });
+  for (let offset = 0; offset < 360; offset += 10) {
+    await assertSucceeds(Promise.all(Array.from({ length: 10 }, (_, n) => setDoc(doc(coach, obsPath("p1", `r${offset + n}`)), restored(offset + n)))));
+  }
 });
 
 test("Beobachtung anlegen: andere Rollen, fremdes Konto, fehlender Spieler, Widerruf abgelehnt", async () => {

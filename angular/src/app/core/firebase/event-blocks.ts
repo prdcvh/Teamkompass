@@ -20,3 +20,13 @@ export function eventBlocks<T>(items: readonly T[], eventOf: (item: T) => string
   }
   return blocks;
 }
+
+/**
+ * Wozu die Regeln bei diesem Dokument (Pfad unterhalb des Teams) nachschlagen: Bewertungen und Notizen beim Termin;
+ * Abwesenheiten, Messwerte und Reife-Angaben beim Spielerdokument (Einwilligung, SCRUM-578). null = kein Nachschlagen.
+ * Termine und Spieler zählen gemeinsam zur Grenze {@link MAX_EVENTS_PER_BLOCK}; ein Spieler kostet dabei bis zu zwei Zugriffe.
+ */
+export function ruleReadKey(path: readonly string[]): string | null {
+  if (path[0] === 'events') return `events/${path[1]}`;
+  return path[0] === 'players' && ['absences', 'measurements', 'maturity'].includes(path[2]) ? `players/${path[1]}` : null;
+}

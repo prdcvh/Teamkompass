@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { SquadService } from '../player/squad.service';
 import type { FakeFirebase } from '../testing/fake-firebase';
 import { setupRecords } from '../testing/records-setup';
 import { emptyAbsenceDraft } from './absence';
@@ -74,5 +75,16 @@ describe('AbsencesService (SCRUM-18)', () => {
     profile.stop();
     expect(await absences.reconcileAbsences('p1', [])).toBe(1);
     expect(firebase.ratings.ratings.get('e1')?.get('p1')).toMatchObject({ attendance: 'open', autoAbsence: false, note: '' });
+  });
+
+  it('bei widerrufener Einwilligung: nichts Neues, Löschen geht (SCRUM-578)', async () => {
+    const { absences } = await setup();
+    await firebase.players.savePlayer('p1', { ...firebase.players.players.get('p1'), consentStatus: 'revoked' });
+    await vi.waitFor(() => expect(TestBed.inject(SquadService).players()[0]?.consentStatus).toBe('revoked'));
+    expect(absences.saveAbsence(absenceDraft()).reason).toContain('widerrufen');
+    expect(absences.saveAbsence({ ...absenceDraft(), id: 'ab1' }).reason).toContain('widerrufen');
+    expect(firebase.records.playerRecords.get('p1/absences')?.size).toBe(1);
+    expect(await absences.deleteAbsence('ab1')).toBe(true);
+    expect(firebase.records.playerRecords.get('p1/absences')?.size).toBe(0);
   });
 });

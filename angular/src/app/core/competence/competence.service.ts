@@ -2,12 +2,12 @@ import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { authErrorMessage, errorCode } from '../auth/auth-errors';
 import { SessionService } from '../auth/session.service';
 import { CompetenceApi } from '../firebase/competence.api';
+import { accountName } from '../shared/account-name';
 import { todayIso } from '../shared/dates';
 import {
   type CompetenceConfig,
   type CompetenceObservation,
   type ConfigDraft,
-  MAX_OBSERVATION_BY,
   type ObservationDraft,
   type ObservationErrors,
   competenceIndex,
@@ -37,7 +37,8 @@ export class CompetenceService {
   private readonly session = inject(SessionService);
 
   readonly visible = computed(() => this.session.role() === 'trainer');
-  readonly author = computed(() => (this.session.displayName().trim() || this.session.email() || 'Trainer').slice(0, MAX_OBSERVATION_BY));
+  /** Name bei Beobachtungen (genau das verlangen die Regeln, SCRUM-493) und Einstellungen. */
+  readonly author = computed(() => accountName(this.session.email()));
 
   // --- Team-Konfiguration -----------------------------------------------------------------------------------
   readonly configs = signal<readonly CompetenceConfig[]>([]);

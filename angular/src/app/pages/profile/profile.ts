@@ -5,7 +5,7 @@ import { canCreateLoadReport } from '../../core/analysis/load-report';
 import { LoadAssessmentService, type LoadState } from '../../core/analysis/load-assessment.service';
 import { extraLoads, playerLoadCurve } from '../../core/analysis/risk';
 import { SessionService } from '../../core/auth/session.service';
-import { healthLockedMessage, mayStoreHealth } from '../../core/player/consent';
+import { healthLockText } from '../../core/player/consent';
 import { type Player, consentRevokedMessage, isConsentRevoked } from '../../core/player/player';
 import { sortPlayers } from '../../core/player/squad-list';
 import { SquadService } from '../../core/player/squad.service';
@@ -97,11 +97,12 @@ export class Profile implements OnInit {
 
   /** Einwilligung (SCRUM-245): Abschnitt nur für Trainer; Links mit #einwilligung springen dorthin. */
   protected readonly trainer = computed(() => this.session.role() === 'trainer');
-  /** Fremder Verein ohne dokumentierte Einwilligung: Hinweis statt „+ Eintrag“/„+ Messung“. */
+  /** Widerrufen (SCRUM-578) oder fremder Verein ohne Einwilligung: Hinweis statt „+ Eintrag“/„+ Messung“. */
   protected readonly healthLocked = computed(() => {
     const player = this.player();
-    return player && !mayStoreHealth(player, this.team.id()) ? healthLockedMessage(player.name) : '';
+    return player ? healthLockText(player, this.team.id()) : '';
   });
+  protected readonly healthRevoked = computed(() => isConsentRevoked(this.player()));
 
   protected readonly routeId = this.nav.routeId;
   /** Reihenfolge wie in der Kaderliste, ohne deren Filter: So führen die Pfeile durch den ganzen Kader. */

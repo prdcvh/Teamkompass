@@ -16,6 +16,7 @@ import {
 import { BehaviorObservationsService } from '../../core/observations/behavior-observations.service';
 import { type Player, isConsentRevoked } from '../../core/player/player';
 import type { EventRating } from '../../core/profile/profile';
+import { restoredNote } from '../../core/shared/time-text';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { Chip, type Tone } from '../../ui/chip/chip';
@@ -86,7 +87,7 @@ const QUALITY_TONES: Readonly<Record<Quality, Tone>> = { none: 'neutral', limite
                       <ul class="assessors">
                         @for (entry of summary.perAssessor; track entry.id) {
                           <li>
-                            <span><b>{{ entry.by || 'Unbekannt' }}</b>: Stufe {{ entry.value }} – {{ anchorText(entry.criterionId, entry.value) }}</span>
+                            <span><b>{{ entry.by || 'Unbekannt' }}{{ restoredNote(entry) }}</b>: Stufe {{ entry.value }} – {{ anchorText(entry.criterionId, entry.value) }}</span>
                             <small>{{ facts(entry) }}</small>
                             @if (entry.evidence) { <small class="evidence">Beleg: „{{ entry.evidence }}“</small> }
                           </li>
@@ -124,7 +125,7 @@ const QUALITY_TONES: Readonly<Record<Quality, Tone>> = { none: 'neutral', limite
                     @for (entry of service.history(); track entry.id) {
                       <li>
                         <div>
-                          <span><b>{{ label(entry.criterionId) }}</b> · Stufe {{ entry.value }} · {{ entry.by || 'Unbekannt' }}</span>
+                          <span><b>{{ label(entry.criterionId) }}</b> · Stufe {{ entry.value }} · {{ entry.by || 'Unbekannt' }}{{ restoredNote(entry) }}</span>
                           <small>{{ facts(entry) }}</small>
                         </div>
                         @if (pendingDelete() === entry.id) {
@@ -148,7 +149,7 @@ const QUALITY_TONES: Readonly<Record<Quality, Tone>> = { none: 'neutral', limite
                     @for (entry of service.legacy(); track entry.id) {
                       <li>
                         <div>
-                          <span><b>{{ label(entry.criterionId) }}</b> · Wert {{ entry.value }} · {{ entry.by || 'Unbekannt' }} · {{ format(entry.date) }}</span>
+                          <span><b>{{ label(entry.criterionId) }}</b> · Wert {{ entry.value }} · {{ entry.by || 'Unbekannt' }}{{ restoredNote(entry) }} · {{ format(entry.date) }}</span>
                           <small>Historisch/unkalibriert: {{ reason(entry) }}</small>
                         </div>
                         @if (pendingDelete() === entry.id) {
@@ -184,6 +185,7 @@ export class BehaviorObservationsCard {
   readonly items = input.required<readonly EventRating[]>();
 
   protected readonly minOpportunities = MIN_OPPORTUNITIES;
+  protected readonly restoredNote = restoredNote;
   protected readonly dialogOpen = signal(false);
   protected readonly dialogCriterion = signal('');
   protected readonly pendingDelete = signal<string | null>(null);

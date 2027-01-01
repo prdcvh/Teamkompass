@@ -95,12 +95,13 @@ describe('Gesundheitsgründe in Bewertungen (SCRUM-248)', () => {
       expect(sync.lockedSkips()).toEqual([]);
     });
 
-    it('AbsencesService (Profil): neue Abwesenheit bei widerrufener Einwilligung ohne Grund', async () => {
+    it('AbsencesService (Profil): bei widerrufener Einwilligung entsteht keine neue oder geänderte Abwesenheit (SCRUM-578)', async () => {
       const { firebase, absences } = await setupRecords();
       await firebase.players.savePlayer('p1', { ...firebase.players.players.get('p1'), consentStatus: 'revoked' });
       await vi.waitFor(() => expect(TestBed.inject(SquadService).players()[0]?.consentStatus).toBe('revoked'));
-      absences.saveAbsence({ ...emptyAbsenceDraft(), reason: 'Verletzung', detail: 'Zerrung', from: '2026-10-04', to: '2026-10-10' });
-      await vi.waitFor(() => expect(firebase.ratings.ratings.get('e1')?.get('p1')).toMatchObject({ attendance: 'absent', note: 'Fehlt', autoAbsence: true }));
+      const errors = absences.saveAbsence({ ...emptyAbsenceDraft(), reason: 'Verletzung', detail: 'Zerrung', from: '2026-10-04', to: '2026-10-10' });
+      expect(errors.reason).toContain('widerrufen');
+      expect(firebase.records.playerRecords.get('p1/absences')?.size ?? 0).toBe(1);
     });
 
     it('RsvpService: Absage bei widerrufener Einwilligung → „Abgesagt“ ohne Grund', async () => {

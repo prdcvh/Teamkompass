@@ -4,6 +4,7 @@ import {
   type BehaviorObservation,
   type ObservationDraft,
   anchorFor,
+  calibratedHistory,
   criterionById,
   criterionSummary,
   docFromObservation,
@@ -76,6 +77,16 @@ describe('Beobachtungsanker (SCRUM-268)', () => {
     });
   });
 
+  it('Zeitpunkt als Server-Zeitstempel oder alter Text: gleicher Tag wird nach Uhrzeit sortiert; aus einer Sicherung gekennzeichnet (SCRUM-493)', () => {
+    const doc = { framework: ANCHOR_VERSION, criterionId: 'communication', value: 3, date: TODAY, periodFrom: TODAY, periodTo: TODAY, opportunities: 3, by: 'a', byUid: 'a' };
+    const server = (iso: string) => ({ toDate: () => new Date(iso) });
+    const old = observationFromDoc('alt', { ...doc, createdAt: `${TODAY}T10:00:00.000Z` })!;
+    const fresh = observationFromDoc('neu', { ...doc, createdAt: server(`${TODAY}T11:00:00.000Z`) })!;
+    const back = observationFromDoc('zurueck', { ...doc, createdAt: server(`${TODAY}T12:00:00.000Z`), originalCreatedAt: `${TODAY}T09:00:00.000Z` })!;
+    expect(calibratedHistory([back, old, fresh]).map((entry) => entry.id)).toEqual(['neu', 'alt', 'zurueck']);
+    expect([old, fresh, back].map((entry) => entry.restored)).toEqual([undefined, undefined, true]);
+  });
+
   describe('Eingabe', () => {
     it('gültige Beobachtung hat Kriterium, Stufe, Zeitraum, Gelegenheiten, Datum und Quelle', () => {
       expect(validateObservationDraft(draft(), TODAY, [])).toEqual({});
@@ -93,7 +104,6 @@ describe('Beobachtungsanker (SCRUM-268)', () => {
         source: 'trainer',
         by: 'Trainer A',
         byUid: 'a',
-        createdAt: 'now',
       });
     });
 

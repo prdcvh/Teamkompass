@@ -32,21 +32,38 @@ describe('Sicherung einspielen: Widerruf in der Datenbank bleibt bestehen (SCRUM
     expect(p1.merge).toBe(true);
     for (const key of ['consentStatus', 'consentDate', 'consentBy', 'consentByUid', 'complaintConsent', 'complaintConsentDate']) expect(p1.data).not.toHaveProperty(key);
     expect(p1.data['name']).toBe('Ali Adler');
-    // Eigene Teams: Gesundheitsdaten wie bisher (der Trainer darf sie dort speichern); andere Spieler unverändert.
-    expect(p1.data['status']).toBe('Verletzt');
-    expect(op(ops, 'players/p1/absences/a1')).toBeTruthy();
-    expect(op(ops, 'players/p2')!.data['consentStatus']).toBe('pending');
+    // Auch in eigenen Teams keine Gesundheitsdaten aus der Datei: die Regeln lehnen sie ab (SCRUM-578). Rest unverändert.
+    for (const key of ['status', 'injuryUntil', 'injuredSince']) expect(p1.data).not.toHaveProperty(key);
+    expect(op(ops, 'players/p1/absences/a1')).toBeUndefined();
+    expect(op(ops, 'players/p1/measurements/m1')).toBeUndefined();
+    expect(op(ops, 'players/p1/developmentPlans/d1')).toBeTruthy();
+    expect(op(ops, 'players/p2')!.data).toMatchObject({ consentStatus: 'pending', status: 'Fit' });
     // Ohne Widerruf in der Datenbank: wie bisher.
     expect(op(backupOperations(file, 'uid-trainer'), 'players/p1')!.data['consentStatus']).toBe('granted');
 
     const summary = summarizeBackup({ ...noCurrent(), players: new Set(['p1', 'p2']), revoked }, file);
     expect(summary.revoked.revokedKept).toEqual(['Ali Adler']);
     expect(summaryLines(summary)).toContain('Einwilligung widerrufen – bleibt widerrufen: Ali Adler');
-    expect(summary.revoked.healthSkipped).toBe(0);
+    expect(summary.revoked.healthSkipped).toBe(2);
+    expect(summary.revoked.statusSkipped).toEqual(['Ali Adler']);
+    expect(summaryLines(summary)).toContain('Abwesenheiten und Messungen von Spielern mit widerrufener Einwilligung: 2 werden nicht eingespielt');
+    expect(summaryLines(summary)).toContain('Status und „verletzt bis/seit“ bei widerrufener Einwilligung werden nicht eingespielt: Ali Adler');
     // Steht auch in der Datei „widerrufen“, ändert sich nichts – kein Hinweis nötig, die Felder bleiben trotzdem unberührt.
     const alsoRevoked = parseBackup(raw({ consentStatus: 'revoked' }), TODAY);
     expect(summarizeBackup({ ...noCurrent(), revoked }, alsoRevoked).revoked.revokedKept).toEqual([]);
     expect(op(backupOperations(alsoRevoked, 'uid-trainer', { revoked }), 'players/p1')!.data).not.toHaveProperty('consentStatus');
+  });
+
+  it('auch ein Widerruf, der nur in der Datei steht, bricht das Einspielen nicht ab: Gesundheitsdaten bleiben weg (SCRUM-578)', () => {
+    const file = parseBackup(raw({ consentStatus: 'revoked' }), TODAY);
+    const ops = backupOperations(file, 'uid-trainer');
+    const p1 = op(ops, 'players/p1')!.data;
+    expect(p1['consentStatus']).toBe('revoked');
+    for (const key of ['status', 'injuryUntil', 'injuredSince']) expect(p1).not.toHaveProperty(key);
+    expect(op(ops, 'players/p1/absences/a1')).toBeUndefined();
+    expect(op(ops, 'players/p1/measurements/m1')).toBeUndefined();
+    for (const key of PARENT_HEIGHTS) expect(op(ops, 'players/p1/maturity/parents')!.data[key] ?? null).toBeNull();
+    expect(summarizeBackup(noCurrent(), file).revoked.healthSkipped).toBe(2);
   });
 
   it('fremde Vereine – Gesundheitsdaten eines Spielers mit Widerruf werden nicht eingespielt', () => {

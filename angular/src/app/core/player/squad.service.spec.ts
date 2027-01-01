@@ -202,6 +202,24 @@ describe('SquadService', () => {
       return squad;
     }
 
+    it('Widerruf im eigenen Team (SCRUM-578): keine neue oder geänderte Angabe, anderes und „Fit“ gehen', async () => {
+      const squad = await ready();
+      const doc = { name: 'Ali Adler', positions: ['ST'], number: 9, birthdate: '2012-05-05', status: 'Verletzt', injuryUntil: '2026-12-01', consentStatus: 'revoked' };
+      firebase.players.players.set('p1', doc);
+      firebase.players.emitPlayers();
+      const revoked = { consentStatus: 'revoked' as const, status: 'Verletzt' as const, injuryUntil: '2026-12-01' };
+      expect(edit(squad, { ...revoked, injuryUntil: '2026-12-24' }).status).toContain('widerrufen');
+      expect(edit(squad, { ...revoked, status: 'Angeschlagen' }).status).toContain('widerrufen');
+      expect(squad.save({ ...emptyDraft([]), name: 'Neu', positions: ['IV'], birthdate: '2012-01-01', number: '4', ...revoked }).status).toContain('widerrufen');
+      expect(firebase.players.players.get('p1')).toEqual(doc);
+      // Name ändern: die alten Angaben bleiben, es entsteht kein neues „verletzt seit“.
+      expect(edit(squad, { ...revoked, name: 'Ali Anders' })).toEqual({});
+      await vi.waitFor(() => expect(firebase.players.players.get('p1')).toMatchObject({ name: 'Ali Anders', status: 'Verletzt' }));
+      expect(firebase.players.players.get('p1')?.['injuredSince'] ?? '').toBe('');
+      expect(edit(squad, { consentStatus: 'revoked', status: 'Fit' })).toEqual({});
+      await vi.waitFor(() => expect(firebase.players.players.get('p1')).toMatchObject({ status: 'Fit', injuryUntil: '' }));
+    });
+
     it('belegt bei „Verletzt“ mit Datum die Events im Zeitraum mit „Fehlt“ vor', async () => {
       const squad = await ready();
       expect(edit(squad, { status: 'Verletzt', injuryUntil: '2026-10-31' })).toEqual({});

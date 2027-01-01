@@ -5,6 +5,7 @@ import { CompetenceService } from '../../core/competence/competence.service';
 import type { TeamEvent } from '../../core/events/event';
 import { type Player, isConsentRevoked } from '../../core/player/player';
 import { formatDate } from '../../core/shared/dates';
+import { restoredNote } from '../../core/shared/time-text';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { Dialog } from '../../ui/dialog/dialog';
@@ -127,7 +128,7 @@ import { CompetenceObservationDialog } from './competence-observation-dialog';
                 <ul class="observations">
                   @for (entry of service.recent(); track entry.id) {
                     <li>
-                      <span>{{ formatDate(entry.date) }} · {{ occasions[entry.occasion] }}@if (entry.position) { · {{ entry.position }}} · {{ criterionText(entry) }}: {{ stepLabel(entry.value) }} · {{ entry.by }}@if (entry.note) { – {{ entry.note }}}</span>
+                      <span>{{ formatDate(entry.date) }} · {{ occasions[entry.occasion] }}@if (entry.position) { · {{ entry.position }}} · {{ criterionText(entry) }}: {{ stepLabel(entry.value) }} · {{ entry.by }}{{ restoredNote(entry) }}@if (entry.note) { – {{ entry.note }}}</span>
                       <button tkButton size="sm" variant="ghost" type="button" [attr.aria-label]="'Beobachtung vom ' + formatDate(entry.date) + ' löschen'" (click)="pendingDelete.set(entry)">Löschen</button>
                     </li>
                   }
@@ -156,6 +157,7 @@ export class CompetenceCard {
   readonly player = input.required<Player>();
   readonly events = input<readonly TeamEvent[]>([]);
 
+  protected readonly restoredNote = restoredNote;
   protected readonly dialogOpen = signal(false);
   protected readonly pendingDelete = signal<CompetenceObservation | null>(null);
   protected readonly busy = signal(false);

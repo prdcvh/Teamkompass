@@ -9,6 +9,7 @@ import {
   consentStateLabel,
   consentTextParagraphs,
   hasHealthFields,
+  healthLockText,
   healthLockedMessage,
   mayGiveReason,
   mayStoreHealth,
@@ -64,6 +65,13 @@ describe('Einwilligung (SCRUM-245)', () => {
     expect(html).not.toContain('<b>Elias');
     expect(html).toContain('Unterschrift');
     expect(healthLockedMessage('Ali')).toContain('Ali');
+  });
+
+  it('Sperrhinweis: widerrufen in jedem Team, sonst nur fremder Verein ohne Einwilligung (SCRUM-578)', () => {
+    for (const team of ['U17', 'Xy7Fremd0000Verein01']) expect(healthLockText({ name: 'Ali', consentStatus: 'revoked' }, team)).toContain('Einwilligung für Gesundheitsdaten von Ali ist widerrufen');
+    expect(healthLockText({ name: 'Ali', consentStatus: 'pending' }, 'U17')).toBe('');
+    expect(healthLockText({ name: 'Ali', consentStatus: 'granted' }, 'Xy7Fremd0000Verein01')).toBe('');
+    expect(healthLockText({ name: 'Ali', consentStatus: 'pending' }, 'Xy7Fremd0000Verein01')).toBe(healthLockedMessage('Ali'));
   });
 
   it('bereinigte Karte enthält keine Gesundheitsangaben', () => {

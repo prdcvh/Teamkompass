@@ -1,11 +1,12 @@
 import { Injectable, computed, inject } from '@angular/core';
 import { PlayerRecordsApi } from '../firebase/player-records.api';
 import { SquadService } from '../player/squad.service';
-import { mayStoreHealth } from '../player/consent';
+import { healthRevokedMessage, mayStoreHealth } from '../player/consent';
 import { CurrentTeam } from '../team/current-team.service';
+import { accountName } from '../shared/account-name';
 import { todayIso } from '../shared/dates';
 import { SessionService } from '../auth/session.service';
-import { type Measurement, REVIEW_BY_MAX, REVIEW_REASON_MAX, docFromMeasurement, measurementQuality, reviewDoc, withoutReview, sortedMeasurements } from './measurement';
+import { type Measurement, REVIEW_REASON_MAX, docFromMeasurement, measurementQuality, withoutReview, sortedMeasurements } from './measurement';
 import { type MeasurementContext, type MeasurementDraft, type MeasurementErrors, evaluateMeasurement, measurementFromDraft, recomputeTrendFlags, type TrendFlagChange } from './measurement-draft';
 import { RecordsStateService } from './records-state.service';
 
@@ -39,6 +40,9 @@ export class MeasurementsService {
     if (!playerId) return { date: 'Nur Trainer dürfen Messwerte ändern.' };
     const evaluation = evaluateMeasurement(draft, this.context(draft.id, todayIso(now)));
     if (Object.keys(evaluation.errors).length > 0) return evaluation.errors;
+    // Widerruf (SCRUM-578): die Regeln lehnen neue und geänderte Messungen ab.
+    const revoked = this.revokedName(playerId);
+    if (revoked !== null) return { date: healthRevokedMessage(revoked) };
     const id = draft.id ?? `me${crypto.randomUUID()}`;
     const previous = draft.id ? (this.state.measurementList().find((entry) => entry.id === draft.id) ?? null) : null;
     const measurement = measurementFromDraft(draft, id, evaluation, previous, now.toISOString());
@@ -50,6 +54,12 @@ export class MeasurementsService {
     this.state.write('Messung konnte nicht gespeichert werden.', () => this.playerRecordsApi.savePlayerRecord(playerId, 'measurements', id, docFromMeasurement(measurement)));
     if (changes.length) this.state.write(RECALCULATION_ERROR, () => this.saveFlagChanges(playerId, changes));
     return {};
+  }
+
+  /** Name des Spielers, wenn seine Einwilligung widerrufen ist, sonst null. */
+  private revokedName(playerId: string): string | null {
+    const player = this.squad.players().find((entry) => entry.id === playerId);
+    return player?.consentStatus === 'revoked' ? player.name : null;
   }
 
   /**
@@ -85,12 +95,6 @@ export class MeasurementsService {
     return (role === 'trainer' || role === 'physio') && this.state.playerId() !== null && !this.state.loading() && !this.state.error();
   });
 
-  /** Anzeigename des Kontos für „Geprüft von …“ – nie die E-Mail-Adresse. */
-  private reviewer(): string {
-    const name = this.session.displayName().trim();
-    return (name || (this.session.role() === 'physio' ? 'Medizin' : 'Trainer')).slice(0, REVIEW_BY_MAX);
-  }
-
   /**
    * „Messung stimmt“: speichert Datum, Konto und optional eine kurze Begründung. Der Messwert und die Markierung
    * bleiben gespeichert; Auswertungen zählen die Messung ab jetzt normal. Nur für markierte Messungen.
@@ -99,8 +103,8 @@ export class MeasurementsService {
     const playerId = this.state.playerId();
     const uid = this.session.uid();
     const target = this.state.measurementList().find((entry) => entry.id === id);
-    if (!this.canReview() || !playerId || !uid || !target || target.quality !== 'flagged' || target.review) return false;
-    const review = { at: now.toISOString(), by: this.reviewer(), byUid: uid, ...(reason.trim() ? { reason: reason.trim().slice(0, REVIEW_REASON_MAX) } : {}) };
+    if (!this.canReview() || !playerId || !uid || !target || target.quality !== 'flagged' || target.review || this.revokedName(playerId) !== null) return false;
+    const review = { at: now.toISOString(), by: accountName(this.session.email()), byUid: uid, ...(reason.trim() ? { reason: reason.trim().slice(0, REVIEW_REASON_MAX) } : {}) };
     return this.writeReview(playerId, target, review, 'Die Bestätigung konnte nicht gespeichert werden.');
   }
 
@@ -115,7 +119,8 @@ export class MeasurementsService {
   private async writeReview(playerId: string, target: Measurement, review: Measurement['review'] | null, errorText: string): Promise<boolean> {
     this.state.markSyncing();
     try {
-      await this.playerRecordsApi.saveMeasurementReview(playerId, target.id, review ? reviewDoc(review) : null);
+      // Den Zeitpunkt vergibt der Server (SCRUM-493); `at` hier gilt nur für die Anzeige bis dahin.
+      await this.playerRecordsApi.saveMeasurementReview(playerId, target.id, review ? { by: review.by, byUid: review.byUid, ...(review.reason ? { reason: review.reason } : {}) } : null);
       this.state.measurementList.update((list) =>
         list.map((entry) => {
           if (entry.id !== target.id) return entry;

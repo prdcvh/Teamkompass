@@ -140,11 +140,13 @@ describe('MeasurementsService', () => {
     it('bestätigt: speichert Datum, Konto und Grund; Wert unverändert, Markierung zählt nicht mehr', async () => {
       const { measurements, state } = await withFlagged();
       TestBed.inject(SessionService).uid.set('coach1');
-      TestBed.inject(SessionService).displayName.set('Trainer Test');
+      TestBed.inject(SessionService).email.set('trainer.test@example.com');
       expect(measurements.isFlagged(measurements.measurements()[1])).toBe(true);
       expect(analyzeGrowth(measurements.measurements(), '2026-11-10').currentRate).toBeNull();
       expect(await measurements.confirmMeasurement('me2', ' Nachgemessen ', new Date('2026-11-10T18:00:00Z'))).toBe(true);
-      expect(stored().find(([id]) => id === 'me2')![1]).toMatchObject({ height: '153', quality: 'flagged', review: { at: '2026-11-10T18:00:00.000Z', by: 'Trainer Test', byUid: 'coach1', reason: 'Nachgemessen' } });
+      expect(stored().find(([id]) => id === 'me2')![1]).toMatchObject({ height: '153', quality: 'flagged', review: { by: 'trainer.test', byUid: 'coach1', reason: 'Nachgemessen' } });
+      // Den Zeitpunkt ergänzt erst die Server-Seite (SCRUM-493), nicht die App.
+      expect((stored().find(([id]) => id === 'me2')![1]['review'] as Record<string, unknown>)['at']).toHaveProperty('toDate');
       const entry = measurements.measurements()[1];
       expect(entry.height).toBe(153);
       expect(measurements.isFlagged(entry)).toBe(false);
@@ -153,16 +155,16 @@ describe('MeasurementsService', () => {
       expect(state.measurementList()).toHaveLength(2);
     });
 
-    it('ohne Begründung und ohne Anzeigename: kein E-Mail-Fallback', async () => {
+    it('ohne Begründung: Name des Kontos wie in den Regeln (SCRUM-493), nie die ganze E-Mail-Adresse', async () => {
       const { measurements } = await withFlagged();
       const session = TestBed.inject(SessionService);
       session.uid.set('coach1');
-      session.email.set('geheim@example.com');
+      session.email.set('coach.eins@example.com');
       await measurements.confirmMeasurement('me2');
       const review = stored().find(([id]) => id === 'me2')![1]['review'] as Record<string, unknown>;
-      expect(review['by']).toBe('Trainer');
+      expect(review['by']).toBe('coach.eins');
       expect(review).not.toHaveProperty('reason');
-      expect(JSON.stringify(review)).not.toContain('geheim');
+      expect(JSON.stringify(review)).not.toContain('@');
     });
 
     it('nimmt die Bestätigung zurück: Markierung und Rate wie zuvor', async () => {
@@ -196,6 +198,20 @@ describe('MeasurementsService', () => {
       expect(measurements.saveMeasurement(edit, new Date('2026-11-11T18:00:00Z'))).toEqual({});
       await vi.waitFor(() => expect(stored().find(([id]) => id === 'me2')![1]['height']).toBe('148'));
       expect(stored().find(([id]) => id === 'me2')![1]).not.toHaveProperty('review');
+    });
+
+    it('Widerruf (SCRUM-578): nicht speichern oder bestätigen, Bestätigung zurücknehmen und Löschen gehen', async () => {
+      const { measurements } = await withFlagged();
+      TestBed.inject(SessionService).uid.set('coach1');
+      await measurements.confirmMeasurement('me2');
+      await firebase.players.savePlayer('p1', { ...firebase.players.players.get('p1'), consentStatus: 'revoked' });
+      await vi.waitFor(() => expect(TestBed.inject(SquadService).players()[0]?.consentStatus).toBe('revoked'));
+      const before = stored().length;
+      expect(measurements.saveMeasurement({ ...emptyMeasurementDraft('2026-11-12', '17:30'), height: ['156', '156', ''] }, new Date('2026-11-12T18:00:00Z')).date).toContain('widerrufen');
+      expect(stored()).toHaveLength(before);
+      expect(await measurements.withdrawReview('me2')).toBe(true);
+      expect(await measurements.confirmMeasurement('me2')).toBe(false);
+      expect(await measurements.deleteMeasurement('me2')).toBe(true);
     });
 
     it('meldet einen Schreibfehler und lässt den Zustand unverändert', async () => {

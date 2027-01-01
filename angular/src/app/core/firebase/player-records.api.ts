@@ -42,7 +42,8 @@ export class PlayerRecordsApi {
       { includeMetadataChanges: true },
       (snapshot) =>
         onData(
-          snapshot.docs.map((entry) => ({ id: entry.id, data: entry.data() })),
+          // „estimate“: Bis der Server geantwortet hat (ohne Internet auch länger), gilt die Gerätezeit statt „kein Zeitpunkt“.
+          snapshot.docs.map((entry) => ({ id: entry.id, data: entry.data({ serverTimestamps: 'estimate' }) })),
           { fromCache: snapshot.metadata.fromCache, hasPendingWrites: snapshot.metadata.hasPendingWrites },
         ),
       onError,
@@ -85,7 +86,7 @@ export class PlayerRecordsApi {
     return onSnapshot(
       query(records, where('date', '>=', since)),
       { includeMetadataChanges: true },
-      (snapshot) => onData(snapshot.docs.map((entry) => ({ id: entry.id, data: entry.data() })), { fromCache: snapshot.metadata.fromCache, hasPendingWrites: snapshot.metadata.hasPendingWrites }),
+      (snapshot) => onData(snapshot.docs.map((entry) => ({ id: entry.id, data: entry.data({ serverTimestamps: 'estimate' }) })), { fromCache: snapshot.metadata.fromCache, hasPendingWrites: snapshot.metadata.hasPendingWrites }),
       onError,
     );
   }
@@ -127,21 +128,24 @@ export class PlayerRecordsApi {
     await setDoc(doc(db, 'teams', this.team.id(), 'players', playerId, name, id), { ...data, playerId });
   }
 
-  /** Wachstums-Prüfung anlegen; `createdAt` ist die Server-Zeit, die Regeln lassen nichts anderes zu (SCRUM-397). */
-  async saveGrowthReview(playerId: string, id: string, data: Readonly<Record<string, unknown>>): Promise<void> {
+  /**
+   * Wachstums-Prüfung oder Verhaltensbeobachtung anlegen; `createdAt` ist die Server-Zeit, wie es die Regeln verlangen
+   * (SCRUM-397, SCRUM-493).
+   */
+  async saveStampedRecord(playerId: string, name: 'growthReviews' | 'behaviorObservations', id: string, data: Readonly<Record<string, unknown>>): Promise<void> {
     const { db } = await this.connection.get();
     const { doc, serverTimestamp, setDoc } = await import('firebase/firestore');
-    await setDoc(doc(db, 'teams', this.team.id(), 'players', playerId, 'growthReviews', id), { ...data, playerId, createdAt: serverTimestamp() });
+    await setDoc(doc(db, 'teams', this.team.id(), 'players', playerId, name, id), { ...data, playerId, createdAt: serverTimestamp() });
   }
 
   /**
    * Bestätigung einer markierten Messung setzen (`review`) oder zurücknehmen (`null`) – ändert nur dieses eine Feld
-   * (SCRUM-387); so erlauben es die Regeln auch der Medizin.
+   * (SCRUM-387); so erlauben es die Regeln auch der Medizin. Der Zeitpunkt `at` ist die Server-Zeit (SCRUM-493).
    */
   async saveMeasurementReview(playerId: string, id: string, review: Readonly<Record<string, unknown>> | null): Promise<void> {
     const { db } = await this.connection.get();
-    const { deleteField, doc, updateDoc } = await import('firebase/firestore');
-    await updateDoc(doc(db, 'teams', this.team.id(), 'players', playerId, 'measurements', id), { review: review ?? deleteField() });
+    const { deleteField, doc, serverTimestamp, updateDoc } = await import('firebase/firestore');
+    await updateDoc(doc(db, 'teams', this.team.id(), 'players', playerId, 'measurements', id), { review: review ? { ...review, at: serverTimestamp() } : deleteField() });
   }
 
   /**

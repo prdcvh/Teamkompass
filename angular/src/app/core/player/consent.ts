@@ -2,6 +2,8 @@
  * Einwilligung für Gesundheitsdaten (SCRUM-245, PO-Entscheidung zu SCRUM-173 vom 02.11.2026):
  * - „widerrufen“: Spieler, Eltern und Medizin sehen keine Gesundheitsdaten mehr (die Regeln sperren das Lesen), der
  *   Trainer sieht alles und bekommt die Aufgabe „Daten prüfen und löschen“ – gelöscht wird nie automatisch.
+ * - „widerrufen“, Speichern (SCRUM-578): in jedem Team keine neuen oder geänderten Abwesenheiten, Messwerte, Feldtests und
+ *   Gesundheitsangaben am Spieler; Löschen, „Fit“ und eine neue Einwilligung gehen.
  * - „offen“ in den eigenen Teams: alles wie bisher.
  * - Fremde Vereine (jedes Team außer den eigenen): Gesundheitsdaten nur mit dokumentierter Einwilligung.
  * Die Regeln (firestore.rules, `isOwnTeam`) entscheiden; die App zeigt dieselbe Grenze vorher an.
@@ -48,6 +50,17 @@ export function hidesHealthReason(player: Pick<Player, 'consentStatus'> | null |
 /** Hinweis, wenn Speichern gesperrt ist. */
 export function healthLockedMessage(name: string): string {
   return `Für ${name} fehlt die dokumentierte Einwilligung. Gesundheitsdaten (Verletzung, Abwesenheit mit Grund, Messwerte) lassen sich erst speichern, wenn die Einwilligung im Profil dokumentiert ist.`;
+}
+
+/** Hinweis nach einem Widerruf (SCRUM-578). */
+export function healthRevokedMessage(name: string): string {
+  return `Die Einwilligung für Gesundheitsdaten von ${name} ist widerrufen. Neue oder geänderte Angaben (Verletzung, Status, Abwesenheit, Messwerte) lassen sich nicht speichern. Löschen und „Fit“ gehen weiter.`;
+}
+
+/** Warum sich für den Spieler keine Gesundheitsdaten neu speichern oder ändern lassen; leer = es geht. */
+export function healthLockText(player: Pick<Player, 'consentStatus' | 'name'>, teamId: string): string {
+  if (player.consentStatus === 'revoked') return healthRevokedMessage(player.name);
+  return mayStoreHealth(player, teamId) ? '' : healthLockedMessage(player.name);
 }
 
 /** Gesundheitsangaben im Spielerdokument selbst (Status außer „Fit“, „verletzt bis/seit“)? */

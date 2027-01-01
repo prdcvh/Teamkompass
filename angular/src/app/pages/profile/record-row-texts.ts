@@ -4,6 +4,7 @@ import { type Measurement, measurementQuality, measurementText, readingsText } f
 import { FLAG_TEXT, QUALITY_TEXT, decimalAgeAt, decimalText, legLengthCm } from '../../core/records/measurement-protocol';
 import type { DevelopmentPlan, PlanStatus } from '../../core/records/plan';
 import { formatDate } from '../../core/shared/dates';
+import { restoredNote } from '../../core/shared/time-text';
 import type { RecordRow } from './record-rows';
 
 /** Texte zu Förderplänen, Abwesenheiten und Messungen im Profil und die Zeilen daraus (ohne Aktionen). */
@@ -54,8 +55,8 @@ export function reviewText(measurement: Measurement): string {
   const review = measurement.review;
   if (!review) return '';
   const at = new Date(review.at);
-  const day = Number.isNaN(at.getTime()) ? review.at : formatDate(`${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`);
-  return `Geprüft am ${day}${review.by ? ` von ${review.by}` : ''}${review.reason ? `: ${review.reason}` : ''}`;
+  const day = Number.isNaN(at.getTime()) ? '' : formatDate(`${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`);
+  return `Geprüft${day ? ` am ${day}` : ''}${review.by ? ` von ${review.by}` : ''}${restoredNote(review)}${review.reason ? `: ${review.reason}` : ''}`;
 }
 
 /** Zeile unter den Werten: Qualität, Uhrzeit, Messstation. */

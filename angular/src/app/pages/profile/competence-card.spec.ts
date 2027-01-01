@@ -97,9 +97,33 @@ describe('Profil: Entwicklungsraster', () => {
       expect(firebase.competence.observations.get('p1')?.size).toBe(2);
     });
     const saved = [...firebase.competence.observations.get('p1')!.values()];
-    expect(saved[0]).toMatchObject({ playerId: 'p1', framework: 'raster-1', criterionId: 'tactics.scanning', value: 3, date: '2026-09-08', occasion: 'match', eventId: 'e2', position: 'TW', source: 'trainer', by: 'Pascal Trainer', byUid: 'uid-trainer' });
+    expect(saved[0]).toMatchObject({ playerId: 'p1', framework: 'raster-1', criterionId: 'tactics.scanning', value: 3, date: '2026-09-08', occasion: 'match', eventId: 'e2', position: 'TW', source: 'trainer', by: 'trainer', byUid: 'uid-trainer' });
+    // Zeitpunkt ergänzt erst die Server-Seite (SCRUM-493), nicht die App.
+    expect(saved[0]['createdAt']).toHaveProperty('toDate');
     await settle(fixture);
     expect(domainState(fixture)).toMatchObject({ tactics: 'überwiegend „zeigt es meistens“', social: 'überwiegend „zeigt es sicher“', technique: 'nicht erhoben' });
+  });
+
+  it('Termin während der Eingabe gelöscht: wird ohne Termin gespeichert, Tag und Anlass bleiben (SCRUM-492)', async () => {
+    const { fixture, firebase } = await renderProfile({ view: 'raster' });
+    await settle(fixture);
+    clickByText(fixture, '[data-testid="competence-card"] button', 'Beobachtung eintragen');
+    await settle(fixture);
+    const dialog = q(fixture, 'tk-competence-observation-dialog')!;
+    const select = dialog.querySelector<HTMLSelectElement>('[data-testid="observation-event"]')!;
+    typeInto(select, 'e2', 'change');
+    typeInto(dialog.querySelector<HTMLSelectElement>('[data-criterion="tactics.scanning"]')!, '3', 'change');
+    firebase.events.events.delete('e2');
+    firebase.events.emitEvents();
+    await settle(fixture);
+    expect([...select.options].map((option) => option.value)).not.toContain('e2');
+    expect(select.value).toBe('');
+    dialog.querySelector<HTMLFormElement>('form')!.dispatchEvent(new Event('submit'));
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(firebase.competence.observations.get('p1')?.size).toBe(1);
+    });
+    expect([...firebase.competence.observations.get('p1')!.values()][0]).toMatchObject({ eventId: null, date: '2026-09-08', occasion: 'match' });
   });
 
   it('ohne Einstufung wird nichts gespeichert', async () => {

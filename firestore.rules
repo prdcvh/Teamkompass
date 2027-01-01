@@ -415,6 +415,9 @@ service cloud.firestore {
       // - Einwilligung "widerrufen" (consentStatus "revoked"): Spieler, Eltern und Medizin lesen diese Daten
       //   nicht mehr (das Spielerdokument gar nicht - dafuer gibt es playerCards, siehe unten). Der Trainer
       //   liest weiter alles und loescht von Hand; geloescht wird nie automatisch.
+      // - Einwilligung "widerrufen", Schreiben (SCRUM-578): in JEDEM Team keine neuen oder geaenderten Abwesenheiten,
+      //   Messwerte, Feldtests und Gesundheitsangaben am Spieler. Loeschen, "Fit"/leeren und die Bestaetigung einer
+      //   Messung entfernen gehen weiter, ebenso eine neue Einwilligung (auch im selben Schreibvorgang).
       // - Einwilligung "offen" in den eigenen Teams: alles wie bisher.
       // - Fremde Vereine (jedes Team ausser den eigenen Teams unten): Gesundheitsdaten werden nur mit
       //   dokumentierter Einwilligung (consentStatus "granted") gespeichert - volle Sperre beim Schreiben.
@@ -445,11 +448,69 @@ service cloud.firestore {
           || getAfter(playerPath(playerId)).data.get('consentStatus', 'pending') == 'granted';
       }
 
+      // Abwesenheiten, Messwerte und Feldtests (SCRUM-578): wie mayStoreHealth, aber nie nach einem Widerruf. Massgeblich
+      // ist der Stand NACH dem Schreibvorgang (Widerruf bzw. neue Einwilligung und Eintrag duerfen zusammen kommen). Liest
+      // in eigenen Teams je Spieler das Spielerdokument (Lese-Limit je Schreibvorgang, siehe event-blocks.ts).
+      function revokedAfter(playerId) {
+        return getAfter(playerPath(playerId)) != null
+          && getAfter(playerPath(playerId)).data.get('consentStatus', 'pending') == 'revoked';
+      }
+      function mayStoreRecord(playerId) {
+        return mayStoreHealth(playerId) && !revokedAfter(playerId);
+      }
+      // Nur etwas entfernt (oder gar nichts geaendert): speichert nichts Neues.
+      function onlyRemoves(fields) {
+        let diff = request.resource.data.diff(resource.data);
+        return diff.addedKeys().size() == 0 && diff.changedKeys().size() == 0 && diff.removedKeys().hasOnly(fields);
+      }
+
+      // Nachweis "wer und wann" bei Wachstums-Pruefungen (SCRUM-397), Verhaltens- und Kompetenzbeobachtungen sowie
+      // Bestaetigungen markierter Messungen (SCRUM-493): Der Zeitpunkt ist die Serverzeit, massgeblich ist byUid. Der Name
+      // ist nur Anzeigetext und muss der Name des eigenen Kontos sein (E-Mail vor dem "@", wie in der App). Ausnahme:
+      // Wiederherstellen aus einer Sicherung - erkennbar am urspruenglichen Zeitpunkt (originalCreatedAt bzw. originalAt,
+      // so wie in der Datei); dann bleibt der Name der damaligen Person, die App kennzeichnet den Eintrag.
+      // Was die Regeln NICHT koennen: pruefen, dass Name und urspruenglicher Zeitpunkt wirklich aus einer Sicherung stammen.
+      function proofNameOk(by, restored) {
+        return by is string && by.size() <= 80
+          && (restored || by == request.auth.token.get('email', 'Trainer').split('@')[0]);
+      }
+      function originalTimeOk(value) {
+        return value is string && value.size() <= 40;
+      }
+      // Uebergang (SCRUM-493): App-Versionen von vor der Umstellung senden den Zeitpunkt als Text vom Geraet. Bis zu diesem Tag
+      // (00:00 UTC) werden solche Beobachtungen und Bestaetigungen noch wie bisher angenommen, danach nie mehr - ohne weitere
+      // Regelaenderung. Sie bleiben erkennbar: nur ein Zeitstempel (kein Text) stammt vom Server.
+      function oldAppAccepted() {
+        return request.time < timestamp.date(2027, 3, 1);
+      }
+      // Beobachtungen: neu (Serverzeit, eigener Name), wiederhergestellt oder - im Uebergang - von einer alten App-Version.
+      function observationProofOk(data) {
+        return (data.createdAt == request.time
+            && proofNameOk(data.by, 'originalCreatedAt' in data)
+            && (!('originalCreatedAt' in data) || originalTimeOk(data.originalCreatedAt)))
+          || (oldAppAccepted()
+            && !('originalCreatedAt' in data)
+            && data.by is string && data.by.size() <= 80
+            && data.createdAt is string && data.createdAt.size() <= 40);
+      }
+
       // Spielerdokument ohne Gesundheitsangaben (Status "Fit", kein "verletzt bis/seit").
       function withoutHealthFields(data) {
         return data.get('status', 'Fit') == 'Fit'
           && data.get('injuryUntil', '') in ['', null]
           && data.get('injuredSince', '') in ['', null];
+      }
+
+      // Nach einem Widerruf (SCRUM-578) bekommt das Spielerdokument keine neuen oder geaenderten Gesundheitsangaben: jedes
+      // Feld bleibt, wie es ist, oder wird "Fit" bzw. leer. So bleiben Name, Nummer usw. aenderbar, solange alte Angaben
+      // noch nicht geloescht sind.
+      function revokedHealthFieldsOk() {
+        return request.resource.data.get('consentStatus', 'pending') != 'revoked'
+          || withoutHealthFields(request.resource.data)
+          || (resource != null
+            && request.resource.data.get('status', 'Fit') in ['Fit', resource.data.get('status', 'Fit')]
+            && request.resource.data.get('injuryUntil', '') in ['', null, resource.data.get('injuryUntil', '')]
+            && request.resource.data.get('injuredSince', '') in ['', null, resource.data.get('injuredSince', '')]);
       }
 
       // Das Team-Dokument selbst (SCRUM-180). Lesen: Teammitglieder und die Admins des eigenen Vereins.
@@ -650,6 +711,7 @@ service cloud.firestore {
           && (isOwnTeam()
             || request.resource.data.get('consentStatus', 'pending') == 'granted'
             || withoutHealthFields(request.resource.data))
+          && revokedHealthFieldsOk()
           && (request.resource.data.get('consentStatus', 'pending') != 'granted'
             || (resource != null && resource.data.get('consentStatus', 'pending') == 'granted')
             || request.resource.data.get('consentByUid', null) == request.auth.uid);
@@ -674,18 +736,22 @@ service cloud.firestore {
         }
 
         // Abwesenheiten/Verletzungen und Messwerte sind Gesundheitsdaten (SCRUM-245): bei widerrufener Einwilligung
-        // nur noch fuer den Trainer lesbar; in fremden Vereinen nur mit dokumentierter Einwilligung speicherbar.
+        // nur noch fuer den Trainer lesbar und nicht mehr anlegbar oder aenderbar (SCRUM-578); in fremden Vereinen nur mit
+        // dokumentierter Einwilligung speicherbar.
         // Loeschen darf der Trainer immer (Aufgabe "Daten pruefen und loeschen").
         match /absences/{absenceId} {
           allow read: if isTrainer()
             || ((isPhysio() || (isTeamMember() && memberDoc().data.role in ["player", "parent"] && resource.data.playerId == memberDoc().data.get('playerId', null)))
               && !consentRevoked(playerId));
-          allow create, update: if isTrainer() && mayStoreHealth(playerId);
+          allow create: if isTrainer() && mayStoreRecord(playerId);
+          // Unveraendertes Zurueckschreiben zuerst: speichert nichts Neues und braucht kein Nachschlagen (Lese-Limit beim
+          // Einspielen einer Sicherung, auch mit aelteren App-Versionen).
+          allow update: if isTrainer() && (onlyRemoves([]) || mayStoreRecord(playerId));
           allow delete: if isTrainer();
         }
 
         // Bestaetigung einer markierten Messung "stimmt so" (SCRUM-387): Feld `review` {at, by, byUid, reason?}. Ausser dem
-        // Trainer (darf wie bisher alles schreiben) darf die Medizin NUR dieses eine Feld setzen oder entfernen - nie
+        // Trainer (darf alles schreiben, ausser nach einem Widerruf: dann nur noch `review` entfernen, SCRUM-578) darf die Medizin NUR dieses eine Feld setzen oder entfernen - nie
         // Messwerte, nie anlegen oder loeschen. Setzen nur bei einer als "flagged" markierten Messung (keine Feldtests),
         // mit dem eigenen Konto und kurzen Textfeldern; nicht bei widerrufener Einwilligung, fremde Vereine nur mit
         // dokumentierter Einwilligung. Spieler und Eltern schreiben nie.
@@ -698,21 +764,41 @@ service cloud.firestore {
               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['review'])
               && (!('review' in request.resource.data) || (
                 resource.data.get('quality', null) == 'flagged'
-                && request.resource.data.review is map
-                && request.resource.data.review.keys().hasOnly(['at', 'by', 'byUid', 'reason'])
-                && request.resource.data.review.byUid == request.auth.uid
-                && request.resource.data.review.at is string && request.resource.data.review.at.size() <= 40
-                && request.resource.data.review.by is string && request.resource.data.review.by.size() <= 80
-                && request.resource.data.review.get('reason', '') is string && request.resource.data.review.get('reason', '').size() <= 200
+                && newReviewOk(request.resource.data.review)
               ));
+          }
+          // Bestaetigung "Messung stimmt" (SCRUM-387): unveraendert mitgeschrieben (auch alte mit Text-Zeitpunkt) oder neu mit
+          // Serverzeit, eigenem Konto und eigenem Namen (SCRUM-493).
+          function reviewOk(data) {
+            return !('review' in data)
+              || (resource != null && resource.data.get('review', null) == data.review)
+              || newReviewOk(data.review);
+          }
+          // Wiederherstellen (originalAt) nur Trainer. Im Uebergang wie bisher: Trainer auch mit fremdem byUid, weil alte
+          // App-Versionen Bestaetigungen aus einer Sicherung unveraendert zurueckschreiben.
+          function newReviewOk(review) {
+            return review is map
+              && review.keys().hasOnly(['at', 'by', 'byUid', 'reason', 'originalAt'])
+              && review.get('reason', '') is string && review.get('reason', '').size() <= 200
+              && ((review.at == request.time
+                  && review.byUid == request.auth.uid
+                  && proofNameOk(review.by, 'originalAt' in review)
+                  && (!('originalAt' in review) || (isTrainer() && originalTimeOk(review.originalAt))))
+                || (oldAppAccepted()
+                  && !('originalAt' in review)
+                  && review.at is string && review.at.size() <= 40
+                  && review.by is string && review.by.size() <= 80
+                  && (isTrainer() || review.byUid == request.auth.uid)));
           }
           allow read: if isTrainer()
             || ((isPhysio() || (isTeamMember() && memberDoc().data.role in ["player", "parent"] && resource.data.playerId == memberDoc().data.get('playerId', null)))
               && !consentRevoked(playerId));
-          allow create: if isTrainer() && mayStoreHealth(playerId) && measurementOk(request.resource.data);
-          allow update: if (isTrainer() && mayStoreHealth(playerId)
-              && request.resource.data.get('kind', null) == resource.data.get('kind', null)
-              && measurementOk(request.resource.data))
+          allow create: if isTrainer() && mayStoreRecord(playerId) && measurementOk(request.resource.data);
+          allow update: if (isTrainer() && (onlyRemoves([])
+              || (mayStoreRecord(playerId)
+                && request.resource.data.get('kind', null) == resource.data.get('kind', null)
+                && measurementOk(request.resource.data))
+              || (revokedAfter(playerId) && onlyRemoves(['review']))))
             || physioReviewOnly();
           allow delete: if isTrainer();
 
@@ -728,6 +814,7 @@ service cloud.firestore {
           function growthMeasurementOk(data) {
             return data.get('kind', null) == null
               && data.get('playerId', playerId) == playerId
+              && reviewOk(data)
               && (resource == null ? data.keys() : data.diff(resource.data).addedKeys().union(data.diff(resource.data).changedKeys()))
                 .hasOnly(['id', 'playerId', 'date', 'height', 'weight', 'time', 'station', 'protocol', 'heightReadings', 'weightReadings', 'sittingReadings', 'sittingBoxCm', 'sittingHeight', 'quality', 'flags', 'changes', 'review']);
           }
@@ -815,19 +902,9 @@ service cloud.firestore {
         // Pruefung aber auf Gesundheitsdaten beruht. Lesen nur Trainer. Anlegen nur Trainer, nur diese Felder, nur zu
         // einem bestehenden Foerderplan, mit dem eigenen Konto, nicht bei widerrufener Einwilligung, fremde Vereine
         // nur mit dokumentierter Einwilligung. Aendern nie (die Notiz bleibt, wie sie ist), loeschen Trainer.
-        // Nachweis (SCRUM-397): createdAt ist immer die Serverzeit, das Datum liegt nie in der Zukunft (Tag hat in
-        // Berliner Zeit begonnen, grob in UTC wie reportWindowOpen). Massgeblich ist byUid; `by` ist nur Anzeigetext und
-        // muss beim Dokumentieren der Name des eigenen Kontos sein (E-Mail vor dem "@", wie in der App). Ausnahme:
-        // Wiederherstellen aus einer Sicherung - erkennbar am Feld originalCreatedAt (urspruenglicher Zeitpunkt, so wie
-        // in der Datei); dann bleibt der Name der damals pruefenden Person, die App kennzeichnet den Eintrag.
-        // Was die Regel NICHT kann: pruefen, dass originalCreatedAt und `by` wirklich aus einer Sicherung stammen.
+        // Nachweis (SCRUM-397, siehe proofNameOk): createdAt ist immer die Serverzeit, das Datum liegt nie in der Zukunft
+        // (Tag hat in Berliner Zeit begonnen, grob in UTC wie reportWindowOpen).
         match /growthReviews/{reviewId} {
-          function reviewNameOk(data) {
-            return data.by is string && data.by.size() <= 80
-              && ('originalCreatedAt' in data
-                ? data.originalCreatedAt is string && data.originalCreatedAt.size() <= 40
-                : data.by == request.auth.token.get('email', 'Trainer').split('@')[0]);
-          }
           function reviewDateOk(date) {
             return date is string
               && date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
@@ -844,7 +921,8 @@ service cloud.firestore {
             && exists(/databases/$(database)/documents/teams/$(teamId)/players/$(playerId)/developmentPlans/$(request.resource.data.planId))
             && request.resource.data.hintKey is string && request.resource.data.hintKey.size() > 0 && request.resource.data.hintKey.size() <= 300
             && reviewDateOk(request.resource.data.date)
-            && reviewNameOk(request.resource.data)
+            && proofNameOk(request.resource.data.by, 'originalCreatedAt' in request.resource.data)
+            && (!('originalCreatedAt' in request.resource.data) || originalTimeOk(request.resource.data.originalCreatedAt))
             && request.resource.data.action is string && request.resource.data.action.size() > 0 && request.resource.data.action.size() <= 400
             && request.resource.data.createdAt == request.time;
           allow delete: if isTrainer();
@@ -859,6 +937,7 @@ service cloud.firestore {
         //   "trainer" (Selbsteinschaetzung liegt getrennt in selfAssessments, Peer-Feedback gibt es nicht), Termin als Beleg nur ein bestehender Termin
         //   im Beobachtungszeitraum periodFrom..periodTo (SCRUM-408, nur beim Anlegen), nicht bei widerrufener
         //   Einwilligung. Aendern nie (Verlauf bleibt nachvollziehbar), loeschen Trainer.
+        // - Nachweis (SCRUM-493): Zeitpunkt vom Server, Name des eigenen Kontos, siehe observationProofOk.
         match /behaviorObservations/{observationId} {
           // Datum des Beleg-Termins innerhalb des Zeitraums (Grenzen eingeschlossen). Fehlt der Termin oder sein Datum: nein.
           function evidenceEventInPeriod() {
@@ -869,7 +948,7 @@ service cloud.firestore {
           allow create: if isTrainer()
             && exists(playerPath(playerId))
             && !consentRevoked(playerId)
-            && request.resource.data.keys().hasOnly(['playerId', 'framework', 'criterionId', 'value', 'date', 'periodFrom', 'periodTo', 'opportunities', 'eventId', 'evidence', 'source', 'by', 'byUid', 'createdAt'])
+            && request.resource.data.keys().hasOnly(['playerId', 'framework', 'criterionId', 'value', 'date', 'periodFrom', 'periodTo', 'opportunities', 'eventId', 'evidence', 'source', 'by', 'byUid', 'createdAt', 'originalCreatedAt'])
             && request.resource.data.keys().hasAll(['playerId', 'framework', 'criterionId', 'value', 'date', 'periodFrom', 'periodTo', 'opportunities', 'eventId', 'evidence', 'source', 'by', 'byUid', 'createdAt'])
             && request.resource.data.playerId == playerId
             && request.resource.data.byUid == request.auth.uid
@@ -887,8 +966,7 @@ service cloud.firestore {
                 && evidenceEventInPeriod()))
             && request.resource.data.evidence is string && request.resource.data.evidence.size() <= 300
             && request.resource.data.source == 'trainer'
-            && request.resource.data.by is string && request.resource.data.by.size() <= 80
-            && request.resource.data.createdAt is string && request.resource.data.createdAt.size() <= 40;
+            && observationProofOk(request.resource.data);
           allow delete: if isTrainer();
         }
 
@@ -940,12 +1018,19 @@ service cloud.firestore {
         //   Einschaetzungen zu psychologischen und sozialen Faehigkeiten Minderjaehriger; Erweiterung nur nach PO-Entscheidung.
         // - Anlegen nur Trainer, mit dem eigenen Konto, fuer einen bestehenden Spieler, nur diese Felder, Stufe 1-4,
         //   nicht bei widerrufener Einwilligung. Aendern nie (der Verlauf bleibt nachvollziehbar), loeschen Trainer.
+        // - Termin (SCRUM-492): keiner (null) oder ein Termin dieses Teams, den es nach dem Schreiben gibt (existsAfter).
+        //   Nur beim Anlegen; wird der Termin spaeter geloescht, bleibt der Eintrag. Das Datum des Termins wird bewusst
+        //   nicht geprueft (anders als bei behaviorObservations), Begruendung: docs/bewertungsmodell.md §5.
+        // - Nachweis (SCRUM-493): Zeitpunkt vom Server, Name des eigenen Kontos, siehe observationProofOk.
         match /competenceObservations/{observationId} {
+          function observedEventExists() {
+            return existsAfter(/databases/$(database)/documents/teams/$(teamId)/events/$(request.resource.data.eventId));
+          }
           allow read: if isTrainer();
           allow create: if isTrainer()
             && exists(playerPath(playerId))
             && !consentRevoked(playerId)
-            && request.resource.data.keys().hasOnly(['playerId', 'framework', 'criterionId', 'value', 'date', 'occasion', 'eventId', 'position', 'source', 'note', 'by', 'byUid', 'createdAt'])
+            && request.resource.data.keys().hasOnly(['playerId', 'framework', 'criterionId', 'value', 'date', 'occasion', 'eventId', 'position', 'source', 'note', 'by', 'byUid', 'createdAt', 'originalCreatedAt'])
             && request.resource.data.keys().hasAll(['playerId', 'framework', 'criterionId', 'value', 'date', 'occasion', 'eventId', 'position', 'source', 'note', 'by', 'byUid', 'createdAt'])
             && request.resource.data.playerId == playerId
             && request.resource.data.byUid == request.auth.uid
@@ -956,13 +1041,13 @@ service cloud.firestore {
             && request.resource.data.date is string && request.resource.data.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
             && request.resource.data.occasion in ['training', 'match', 'test', 'other']
             && (request.resource.data.eventId == null
-              || (request.resource.data.eventId is string && request.resource.data.eventId.size() > 0 && request.resource.data.eventId.size() <= 100))
+              || (request.resource.data.eventId is string && request.resource.data.eventId.size() > 0 && request.resource.data.eventId.size() <= 100
+                && observedEventExists()))
             && (request.resource.data.position == null
               || (request.resource.data.position is string && request.resource.data.position.size() > 0 && request.resource.data.position.size() <= 30))
             && request.resource.data.source == 'trainer'
             && request.resource.data.note is string && request.resource.data.note.size() <= 300
-            && request.resource.data.by is string && request.resource.data.by.size() <= 80
-            && request.resource.data.createdAt is string && request.resource.data.createdAt.size() <= 40;
+            && observationProofOk(request.resource.data);
           allow delete: if isTrainer();
         }
 
