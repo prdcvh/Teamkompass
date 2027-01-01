@@ -502,19 +502,35 @@ Diesen Eintrag einsetzen und nur `target` (`main`, `u15` oder `u17`) und `public
 }
 ```
 
-## 12. Verwaiste Daten gelöschter Spieler entfernen (`scripts/clean-orphans.mjs`, SCRUM-278)
+## 12. Verwaiste Daten gelöschter Spieler entfernen (`scripts/clean-orphans.mjs`, SCRUM-278, SCRUM-587)
 
-Bis SCRUM-278 hat „Spieler löschen“ die Angaben aus dem Check-in (Anstrengung `selfReports`, Befinden
-`wellness`) nicht mitgelöscht. Wurde seit SCRUM-138 ein Spieler gelöscht, können sie unter
-`teams/<team>/players/<gelöschte-id>/…` liegen geblieben sein. Das Skript findet solche Einträge (nur unter
-Spielern, deren Spielerdokument es nicht mehr gibt) und löscht sie auf Wunsch. Einrichtung wie Abschnitt 7
-(`npm install --no-save firebase-admin`, Service-Account-Schlüssel nie einchecken).
+Früher hat „Spieler löschen“ nicht alles mitgelöscht. Das Skript findet zwei Arten von Resten und entfernt sie auf
+Wunsch – nur für Spieler, deren Spielerdokument es nicht mehr gibt; vorhandene Spieler bleiben unberührt:
 
-1. Probelauf (Standard, ändert nichts):
-   `GOOGLE_APPLICATION_CREDENTIALS=/pfad/key.json node scripts/clean-orphans.mjs U17`
-2. Ausgabe prüfen (welche gelöschten Spieler, wie viele Einträge je Bereich).
-3. Erst dann löschen: derselbe Aufruf mit `--apply`.
-4. Für jedes Team wiederholen (`mein-team`, `U15`, `U17`, `U14`).
+- Angaben aus dem Check-in (Anstrengung `selfReports`, Befinden `wellness` u. a.) unter
+  `teams/<team>/players/<gelöschte-id>/…` (bis SCRUM-278),
+- den Eintrag `measurementPlan.<gelöschte-id>` in `meta/measurementPlan` und, aus der ersten Fassung, in
+  `meta/settings` (bis SCRUM-579).
+
+Wird unter dem Team **kein einziger Spieler** gefunden (z. B. teamId falsch geschrieben), bleibt der Messplan
+unverändert. Unerwartet aufgebaute Einträge werden nur gemeldet, nicht gelöscht.
+
+Einrichtung wie Abschnitt 7 (`npm install --no-save firebase-admin`, Service-Account-Schlüssel außerhalb des Repos,
+nie einchecken, danach löschen). Im Hauptordner des Repos, je Team **zuerst der Probelauf** (Standard, ändert nichts):
+
+```sh
+export GOOGLE_APPLICATION_CREDENTIALS=/pfad/key.json
+
+node scripts/clean-orphans.mjs U14
+node scripts/clean-orphans.mjs mein-team
+node scripts/clean-orphans.mjs U15
+node scripts/clean-orphans.mjs U17
+node scripts/clean-orphans.mjs U19
+```
+
+Ausgabe prüfen (welche gelöschten Spieler, wie viele Einträge). Erst dann für das jeweilige Team denselben Aufruf mit
+`--apply` wiederholen, z. B. `node scripts/clean-orphans.mjs U17 --apply`. Ein weiterer Probelauf meldet danach nichts
+mehr. Die teamIds genau so schreiben (Groß-/Kleinschreibung zählt).
 
 ## 13. Alte Rollenkennung `medical` aufräumen (`scripts/migrate-medical-role.mjs`, SCRUM-202)
 
