@@ -230,7 +230,8 @@ function readEvents({ tab, large }) {
   for (const item of items) {
     const title = item.querySelector('strong');
     const name = title.textContent.trim();
-    const card = item.closest('tk-card');
+    // Unter „Heute“ bildet die große Terminkarte den Rahmen um Bild und Antwort (SCRUM-558).
+    const card = item.closest('.next-card') ?? item.closest('tk-card');
     const style = getComputedStyle(card);
     if (card.querySelectorAll('.rsvp-item').length !== 1) problems.push(`„${name}“ hat keine eigene Karte`);
     if (style.outlineStyle === 'none' || parseFloat(style.outlineWidth) < 1) problems.push(`Karte „${name}“ ohne Kontur`);

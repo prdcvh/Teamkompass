@@ -9,6 +9,7 @@ tk-member-next > .next-card {
   overflow: hidden;
   background: var(--tk-surface);
   border-radius: var(--tk-radius-xl);
+  outline: 1px solid var(--tk-line-strong);
   box-shadow: var(--tk-shadow-card);
 }
 
@@ -47,10 +48,4 @@ tk-member-next > .next-card[data-size='compact'] tk-hero > tk-coach-backdrop > .
 
 tk-member-next > .next-card[data-size='compact'] > tk-rsvp-panel tk-card {
   padding-block: var(--tk-space-2);
-}
-
-@media (forced-colors: active) {
-  tk-member-next > .next-card {
-    outline: 1px solid;
-  }
 }
