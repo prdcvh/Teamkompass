@@ -55,6 +55,11 @@ describe('Profil: Wachstum, Belastung und Befinden', () => {
     expect(titles).toHaveLength(3);
     // Die Grundlinie steht 6 px über dem Teildiagramm; die Schrift reicht etwa 12 px darüber hinaus.
     for (const title of titles) expect(Number(title.getAttribute('y'))).toBeGreaterThanOrEqual(12);
+    // SCRUM-478: Nur die Zusätze sind markiert; sie entfallen in der schmalen Zeichnung (CSS).
+    const full = titles.map((title) => title.textContent);
+    expect(full[1]).toBe('Belastung (Müdigkeit und Fitness pro Woche)');
+    for (const extra of qa(fixture, 'tk-growth-load-card svg.chart .wide-only')) extra.remove();
+    expect(titles.map((title) => title.textContent)).toEqual(['Wachstum (cm/Jahr)', 'Belastung pro Woche', 'Befinden (höher ist besser)']);
   });
 
   it('der Wachstumshinweis lässt sich öffnen und nennt Intervall, Aktualität und Messqualität', async () => {

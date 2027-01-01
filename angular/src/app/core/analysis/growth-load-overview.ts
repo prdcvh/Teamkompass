@@ -138,7 +138,11 @@ export interface OverviewBar {
 
 export interface OverviewPanel {
   readonly key: 'growth' | 'load' | 'wellness';
-  readonly title: string;
+  /**
+   * Titel in Teilen: gerade Stellen stehen immer da, ungerade sind Zusätze, die in einer schmalen Zeichnung entfallen, damit
+   * der Titel in voller Schriftgröße ins Bild passt (SCRUM-478). Was dort wegfällt, sagen auch Legende und Wertetabelle.
+   */
+  readonly title: readonly string[];
   readonly top: number;
   readonly height: number;
   /** Bereiche ohne Daten (x, Breite), werden schraffiert. */
@@ -260,11 +264,11 @@ export function overviewChart(
   }
 
   const panels: OverviewPanel[] = [
-    { key: 'growth', title: 'Wachstum (cm/Jahr je Messintervall)', top: tops[0], height: panel, empty: growthEmpty, emptyText: rates.length === 0 && bars.length === 0 ? 'kein Messintervall im Zeitraum' : '' },
-    { key: 'load', title: 'Belastung (Müdigkeit und Fitness pro Woche)', top: tops[1], height: panel, empty: loadEmpty, emptyText: loadPoints.length === 0 ? 'keine Belastung erfasst' : '' },
+    { key: 'growth', title: ['Wachstum (cm/Jahr', ' je Messintervall', ')'], top: tops[0], height: panel, empty: growthEmpty, emptyText: rates.length === 0 && bars.length === 0 ? 'kein Messintervall im Zeitraum' : '' },
+    { key: 'load', title: ['Belastung', ' (Müdigkeit und Fitness', ' pro Woche', ')'], top: tops[1], height: panel, empty: loadEmpty, emptyText: loadPoints.length === 0 ? 'keine Belastung erfasst' : '' },
     {
       key: 'wellness',
-      title: 'Befinden (Summe 4 bis 28, höher ist besser)',
+      title: ['Befinden (', 'Summe 4 bis 28, ', 'höher ist besser)'],
       top: tops[2],
       height: panel,
       empty: [],
