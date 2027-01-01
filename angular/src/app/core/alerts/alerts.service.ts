@@ -13,7 +13,7 @@ import { addDays, todayIso } from '../shared/dates';
 import { TeamSettingsService } from '../team-settings/team-settings.service';
 import { TeamService } from '../team/team.service';
 import { RevokedExtraSessions } from './revoked-extra-sessions';
-import { RevokedStoredHealth, WINDOWED_KINDS } from './revoked-stored-health';
+import { HINT_KINDS, RevokedStoredHealth } from './revoked-stored-health';
 import { ALERT_LOG_DAYS, type AlertAudience, type AlertPlayerData, type AlertResult, DEFAULT_ALERT_SWITCHES, evaluateAlerts } from './alert-rules';
 
 /** So weit zurück wird das Befinden geladen: Protokollfenster + jüngste Antwort + Normalwert davor. */
@@ -84,7 +84,7 @@ export class AlertsService {
         .every(
           (player) =>
             (wellness.has(player.id) || failed.has(player.id)) &&
-            (audience !== 'trainer' || (reviews.has(player.id) && (player.consentStatus !== 'revoked' || (maturity.has(player.id) && extra.has(player.id) && this.revokedStored.answered(player.id, WINDOWED_KINDS))))),
+            (audience !== 'trainer' || (reviews.has(player.id) && (player.consentStatus !== 'revoked' || (maturity.has(player.id) && extra.has(player.id) && this.revokedStored.answered(player.id, HINT_KINDS))))),
         )
     );
   });
@@ -119,7 +119,7 @@ export class AlertsService {
         growthReviews: reviews.get(entry.player.id) ?? null,
         maturity: maturity.get(entry.player.id) ?? null,
         storedExtraSessions: this.revokedExtra.counts().get(entry.player.id),
-        storedHealth: this.revokedStored.anyStored(entry.player.id, WINDOWED_KINDS),
+        storedHealth: this.revokedStored.anyStored(entry.player.id, HINT_KINDS),
         uncheckedHealth: isConsentRevoked(entry.player) ? this.uncheckedHealth(entry.player.id) : [],
       }));
       return evaluateAlerts(players, this.team.events(), this.settings.alertSwitches(), 'trainer', today);
@@ -133,7 +133,7 @@ export class AlertsService {
     return [
       this.maturity().get(playerId) === null ? 'Angaben für den Reife-Kompass' : '',
       this.reviews().get(playerId) === null ? 'Prüfungen „Wachstum und Belastung“' : '',
-      ...this.revokedStored.unchecked(playerId, WINDOWED_KINDS),
+      ...this.revokedStored.unchecked(playerId, HINT_KINDS),
     ].filter(Boolean);
   }
 
@@ -162,7 +162,7 @@ export class AlertsService {
       untracked(() => {
         this.reconcileMaturity(ids);
         this.revokedExtra.reconcile(ids);
-        this.revokedStored.reconcile(ids, WINDOWED_KINDS);
+        this.revokedStored.reconcile(ids, HINT_KINDS);
       });
     });
     // Abmelden oder Rollenwechsel (anderes Team): nichts darf im Speicher bleiben.

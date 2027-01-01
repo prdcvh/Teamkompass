@@ -18,7 +18,7 @@ export interface AttendanceClear {
         <p>Mit „{{ entry.label }}“ werden Noten, Minuten, Tore und Vorlagen dieses Termins gelöscht. Das lässt sich nicht rückgängig machen.</p>
         <menu>
           <button tkButton type="button" variant="neutral" (click)="closed.emit()">Abbrechen</button>
-          <button tkButton type="button" variant="primary" class="danger" (click)="confirmed.emit()">Löschen und „{{ entry.label }}“ eintragen</button>
+          <button tkButton type="button" variant="danger" (click)="confirmed.emit()">Löschen und „{{ entry.label }}“ eintragen</button>
         </menu>
       }
     </tk-dialog>

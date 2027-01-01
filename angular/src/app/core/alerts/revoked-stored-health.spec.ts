@@ -31,6 +31,10 @@ describe('Hinweis nach Widerruf: ältere Einträge', () => {
     ['Abwesenheit', record('absences', { kind: 'injury', label: 'Verletzung', from: old, to: old })],
     ['Messwert', record('measurements', { date: old, height: '150', weight: '40' })],
     ['Befinden', (fb: FakeFirebase) => fb.selfReports.set('p1', 'wellness', 'e1', { playerId: 'p1', eventId: 'e1', date: old, fatigue: 3, by: 'player' })],
+    // Beobachtungen zu Verhalten und Kompetenzen (SCRUM-579): auch allein halten sie die Aufgabe offen.
+    ['Verhaltensbeobachtung', record('behaviorObservations', { date: old })],
+    ['Kompetenzbeobachtung', record('competenceObservations', { date: old })],
+    ['Selbsteinschätzung', (fb: FakeFirebase) => void fb.selfAssessments.docs.set('p1', new Map([['learning', { answer: 'often' }]]))],
   ])('nur noch alt gespeichert (%s): der Hinweis erscheint', async (_name, mutate) => {
     const { details } = await setup(mutate);
     expect(details()).toEqual(['Gesundheitsdaten prüfen und löschen']);
@@ -47,6 +51,18 @@ describe('Hinweis nach Widerruf: ältere Einträge', () => {
     expect(granted.details()).toEqual([]);
     expect(granted.firebase.records.calls.filter((call) => call.startsWith('watchAny'))).toEqual([]);
     expect(granted.firebase.selfReports.calls.filter((call) => call.startsWith('watchAny'))).toEqual([]);
+    expect(granted.firebase.selfAssessments.calls).toEqual([]);
+  });
+
+  it('Antworten der Selbsteinschätzung halten den Hinweis, bis sie gelöscht sind; nicht lesbar ist keine Entwarnung (SCRUM-586)', async () => {
+    const stored = await setup((fb) => void fb.selfAssessments.docs.set('p1', new Map([['learning', { answer: 'often' }]])));
+    expect(stored.details()).toEqual(['Gesundheitsdaten prüfen und löschen']);
+    await stored.firebase.selfAssessments.writeSelfAssessments('p1', new Map([['learning', null]]));
+    await vi.waitFor(() => expect(stored.details()).toEqual([]));
+
+    TestBed.resetTestingModule();
+    const unreadable = await setup((fb) => void (fb.selfAssessments.readError = denied));
+    expect(unreadable.details()).toEqual(['Gesundheitsdaten prüfen und löschen · Antworten der Selbsteinschätzung konnten nicht geprüft werden']);
   });
 
   it('leer nur aus dem Zwischenspeicher oder abgelehnt ist keine Entwarnung', async () => {
@@ -59,9 +75,10 @@ describe('Hinweis nach Widerruf: ältere Einträge', () => {
         return () => undefined;
       });
     });
-    expect(details()).toEqual(['Gesundheitsdaten prüfen und löschen · Abwesenheiten, Messwerte und Befinden-Angaben konnten nicht geprüft werden']);
+    const rest = 'Verhaltensbeobachtungen und Kompetenzbeobachtungen konnten nicht geprüft werden';
+    expect(details()).toEqual([`Gesundheitsdaten prüfen und löschen · Abwesenheiten, Messwerte, Befinden-Angaben, ${rest}`]);
     answer();
-    await vi.waitFor(() => expect(details()).toEqual(['Gesundheitsdaten prüfen und löschen · Messwerte und Befinden-Angaben konnten nicht geprüft werden']));
+    await vi.waitFor(() => expect(details()).toEqual([`Gesundheitsdaten prüfen und löschen · Messwerte, Befinden-Angaben, ${rest}`]));
   });
 
   it('verspätete Antworten nach Abmelden oder Teamwechsel landen nicht in der Anzeige', async () => {

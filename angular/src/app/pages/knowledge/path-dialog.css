@@ -40,10 +40,8 @@ tk-path-dialog .level-actions {
   gap: var(--tk-space-2);
 }
 
-/* `.tk-button` davor: muss gegen Größe/Variante des Knopf-Bausteins gewinnen (bisher Zufall der Style-Reihenfolge, SCRUM-458). */
-tk-path-dialog .tk-button.remove {
+tk-path-dialog .remove {
   margin-left: auto;
-  color: var(--tk-red);
 }
 
 tk-path-dialog .add {
@@ -54,10 +52,4 @@ tk-path-dialog .add {
   tk-path-dialog .pair {
     grid-template-columns: 1fr;
   }
-}
-
-/* Löschen-Knopf rot (Regel `.delete` aus entry-dialog.css): `.tk-button` davor, damit die Farbe wie bisher gegen die
-   Variante des Knopf-Bausteins gewinnt (bisher Zufall der Style-Reihenfolge, SCRUM-458). */
-tk-path-dialog .tk-button.delete {
-  color: var(--tk-red);
 }

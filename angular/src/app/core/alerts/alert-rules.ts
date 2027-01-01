@@ -26,7 +26,7 @@
  *   Termine dieses Teams plus eingetragene Einheiten außerhalb des Teams (SCRUM-463), nie bei widerrufener Einwilligung.
  * - Einwilligung widerrufen: solange die Einwilligung widerrufen ist und noch Gesundheitsdaten gespeichert sind (die
  *   Aufgabe „Gesundheitsdaten prüfen und löschen“ also noch offen ist). Dazu zählen auch die Einheiten außerhalb des
- *   Teams (SCRUM-464): genannt wird nur die Anzahl. Auch Einträge, die älter sind als die Zeitfenster der Auswertung,
+ *   Teams (SCRUM-464): genannt wird nur die Anzahl. Ebenso die Beobachtungen zu Verhalten und Kompetenzen (SCRUM-579). Auch Einträge, die älter sind als die Zeitfenster der Auswertung,
  *   zählen (SCRUM-509). Ist etwas davon nicht prüfbar, bleibt der Hinweis stehen und sagt das (SCRUM-500).
  * - Offene Bewertungen: ein vergangener Termin der letzten 7 Tage, bei dem noch Spieler ohne Bewertung sind; ab dem Tag
  *   nach dem Termin.
@@ -118,7 +118,7 @@ export const ALERT_RULES: readonly AlertRule[] = [
   {
     id: 'consentRevoked',
     title: 'Einwilligung widerrufen',
-    when: 'Die Einwilligung eines Spielers ist widerrufen und es sind noch Gesundheitsdaten gespeichert.',
+    when: 'Die Einwilligung eines Spielers ist widerrufen und es sind noch Gesundheitsdaten oder Beobachtungen zu Verhalten und Kompetenzen gespeichert.',
     health: false,
     audience: ['trainer'],
   },
@@ -162,7 +162,7 @@ export interface AlertPlayerData extends GrowthLoadData {
   readonly maturity?: MaturityInputs | null;
   /** Gespeicherte Einheiten außerhalb des Teams (SCRUM-464); nur bei Widerruf geprüft, `null` = nicht prüfbar. */
   readonly storedExtraSessions?: number | null;
-  /** Bei Widerruf: Abwesenheiten, Messwerte oder Befinden gespeichert, egal wie alt (SCRUM-509). */
+  /** Bei Widerruf: Abwesenheiten, Messwerte, Befinden oder Beobachtungen gespeichert, egal wie alt (SCRUM-509, SCRUM-579). */
   readonly storedHealth?: boolean;
   /** Bei Widerruf nicht prüfbare Angaben (SCRUM-500), Wortlaut in der Mehrzahl für den Hinweis. */
   readonly uncheckedHealth?: readonly string[];
@@ -218,7 +218,7 @@ export function loadSpikeMatch(data: AlertPlayerData, day: string): InjuryRisk |
 
 /**
  * Einwilligung widerrufen und noch Gesundheitsdaten da (Status, Abwesenheiten, Messwerte, Befinden, Prüfungen,
- * Reife-Kompass-Angaben oder Einheiten außerhalb des Teams) – oder etwas davon ist nicht prüfbar.
+ * Reife-Kompass-Angaben, Beobachtungen, Antworten der Selbsteinschätzung oder Einheiten außerhalb des Teams) – oder etwas davon ist nicht prüfbar.
  */
 export function consentRevokedMatch(data: AlertPlayerData): boolean {
   const { player } = data;

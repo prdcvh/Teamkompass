@@ -139,7 +139,7 @@ describe('Opponents (Gegneranalyse)', () => {
   it('löscht nur nach Bestätigung und meldet Fehler', async () => {
     const fixture = await render();
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    qa<HTMLButtonElement>(fixture, 'article.opponent .actions button.danger')[1].click(); // JSG Taunus
+    qa<HTMLButtonElement>(fixture, 'article.opponent .actions button[data-variant="danger"]')[1].click(); // JSG Taunus
     await flush(fixture);
     expect(qa(fixture, 'tk-dialog h2').map(text)).toContain('Gegnerprofil löschen?');
     expect(firebase.opponents.opponents.has('o1')).toBe(true);

@@ -96,7 +96,6 @@ tk-event-dialog menu {
 
 tk-event-dialog .delete {
   margin-right: auto;
-  color: var(--tk-red);
 }
 
 tk-event-dialog button:not(:where(tk-dialog > dialog > .panel > header > .tools > .close)),

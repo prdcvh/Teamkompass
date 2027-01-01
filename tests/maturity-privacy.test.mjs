@@ -55,7 +55,8 @@ const ALLOWED = {
   "pages/profile/growth-spurt-entry.ts": "Wachstumsspitze von Hand (SCRUM-388) in der Karte, nur Trainer/Medizin",
   "pages/profile/maturity-explanation.ts": "Erklaerung in der Karte (SCRUM-256), bekommt die fertige Einschaetzung von der Karte",
   "pages/profile/profile-extras.ts":"bindet die Karte ein",
-  "pages/profile/consent-panel.ts": "Aufgabe Gesundheitsdaten pruefen und loeschen (nur Trainer)"
+  "pages/profile/consent-panel.ts": "Aufgabe Gesundheitsdaten pruefen und loeschen (nur Trainer)",
+  "pages/profile/consent-dialog-texts.ts": "nur der Text der Rueckfrage zu dieser Aufgabe, liest keine Angaben"
 };
 
 test("Reifedaten werden nur an den bekannten Stellen verwendet (Datensicherung nur fuer Trainer, keine Suche, keine Noten/Punkte)", async () => {

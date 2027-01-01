@@ -24,6 +24,7 @@ describe('Profil: Einwilligung (SCRUM-245)', () => {
     clickByText(fixture, '.consent button', 'Einwilligung liegt vor – als dokumentiert eintragen');
     await settle(fixture);
     expect(firebase.players.players.get('p2')?.['consentStatus']).toBe('pending');
+    expect(qa(fixture, 'tk-dialog button').find((button) => text(button) === 'Ja, liegt vor')?.getAttribute('data-variant')).toBe('primary'); // SCRUM-466
     clickByText(fixture, 'tk-dialog button', 'Ja, liegt vor');
     await vi.waitFor(() => expect(firebase.players.players.get('p2')?.['consentStatus']).toBe('granted'));
     expect(firebase.players.players.get('p2')).toMatchObject({ consentByUid: 'uid-trainer', consentBy: 'trainer@example.test' });
@@ -60,6 +61,7 @@ describe('Profil: Einwilligung (SCRUM-245)', () => {
 
     clickByText(fixture, '.task button', 'Alle löschen');
     await settle(fixture);
+    expect(qa(fixture, 'tk-dialog button').find((button) => text(button) === 'Endgültig löschen')?.getAttribute('data-variant')).toBe('danger'); // SCRUM-466
     clickByText(fixture, 'tk-dialog button', 'Endgültig löschen');
     await vi.waitFor(() => expect(firebase.records.playerRecords.get('p2/absences')?.size ?? 0).toBe(0));
     await vi.waitFor(() => {

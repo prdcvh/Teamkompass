@@ -164,6 +164,14 @@ export class FakePlayerRecordsApi implements Pick<PlayerRecordsApi, keyof Player
     this.emitRecords(key);
   }
 
+  async deletePlayerRecords(playerId: string, name: string, ids: readonly string[]): Promise<void> {
+    this.calls.push(`deletePlayerRecords:${playerId}:${name}:${ids.length}`);
+    if (this.deletePlayerRecordError) throw this.deletePlayerRecordError;
+    const key = `${playerId}/${name}`;
+    for (const id of ids) this.playerRecords.get(key)?.delete(id);
+    this.emitRecords(key);
+  }
+
   async saveSelfReflection(playerId: string, planId: string, text: string, at: string): Promise<void> {
     this.calls.push(`saveSelfReflection:${playerId}:${planId}`);
     if (this.saveSelfReflectionError) throw this.saveSelfReflectionError;

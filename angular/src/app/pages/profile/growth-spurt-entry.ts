@@ -62,7 +62,7 @@ import { Dialog } from '../../ui/dialog/dialog';
           <div class="growth-spurt-actions">
             <button #editButton tkButton size="sm" type="button" data-test="growth-spurt-edit" [disabled]="locked()" (click)="open()">{{ entry() ? 'Einordnung ändern' : 'Von Hand einordnen' }}</button>
             @if (entry()) {
-              <button tkButton size="sm" type="button" data-test="growth-spurt-remove" (click)="askRemove()">Einordnung entfernen</button>
+              <button tkButton variant="danger" size="sm" type="button" data-test="growth-spurt-remove" (click)="askRemove()">Einordnung entfernen</button>
             }
           </div>
         }
@@ -73,7 +73,7 @@ import { Dialog } from '../../ui/dialog/dialog';
             @if (failed()) { <p class="error" role="alert">Entfernen fehlgeschlagen. Bitte Verbindung prüfen und erneut versuchen.</p> }
             <div class="confirm-actions">
               <button tkButton type="button" (click)="confirming.set(false)">Abbrechen</button>
-              <button tkButton type="button" variant="primary" data-test="growth-spurt-remove-confirm" [disabled]="busy()" (click)="remove()">{{ busy() ? 'Entfernt …' : 'Entfernen' }}</button>
+              <button tkButton type="button" variant="danger" data-test="growth-spurt-remove-confirm" [disabled]="busy()" (click)="remove()">{{ busy() ? 'Entfernt …' : 'Entfernen' }}</button>
             </div>
           }
         </tk-dialog>

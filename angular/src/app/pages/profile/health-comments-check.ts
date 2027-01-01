@@ -36,7 +36,7 @@ const TEXTS = {
             @for (entry of group.shown; track entry.event.id) {
               <li>
                 <span><span class="when">{{ label(entry) }}:</span> „{{ entry.note }}“</span>
-                <button tkButton size="sm" type="button" class="danger" [attr.aria-label]="group.texts.remove + ': ' + label(entry)" (click)="ask(group.kind, entry)">{{ group.texts.remove }}</button>
+                <button tkButton variant="danger" size="sm" type="button" [attr.aria-label]="group.texts.remove + ': ' + label(entry)" (click)="ask(group.kind, entry)">{{ group.texts.remove }}</button>
               </li>
             }
           </ul>
@@ -54,7 +54,7 @@ const TEXTS = {
       }
       <div class="confirm-actions">
         <button tkButton type="button" [disabled]="busy()" (click)="cancel()">Abbrechen</button>
-        <button tkButton type="button" variant="primary" [disabled]="busy() || result() === 'changed'" (click)="confirm()">{{ busy() ? 'Bitte warten …' : texts().remove }}</button>
+        <button tkButton type="button" variant="danger" [disabled]="busy() || result() === 'changed'" (click)="confirm()">{{ busy() ? 'Bitte warten …' : texts().remove }}</button>
       </div>
     </tk-dialog>
   `,

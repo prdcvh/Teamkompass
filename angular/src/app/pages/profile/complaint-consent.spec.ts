@@ -40,6 +40,7 @@ describe('Zusatz-Einwilligung Beschwerden (SCRUM-273)', () => {
       clickByText(fixture, '[data-test="complaint-consent"] button', 'Zusatz liegt vor – als dokumentiert eintragen');
       await settle(fixture);
       expect(firebase.players.players.get('p1')?.['complaintConsent']).toBeUndefined();
+      expect(qa(fixture, 'tk-complaint-consent tk-dialog button').find((button) => text(button) === 'Ja, liegt vor')?.getAttribute('data-variant')).toBe('primary'); // SCRUM-466
       clickByText(fixture, 'tk-complaint-consent tk-dialog button', 'Ja, liegt vor');
       await vi.waitFor(() => expect(firebase.players.players.get('p1')?.['complaintConsent']).toBe(true));
       expect(firebase.players.players.get('p1')?.['complaintConsentDate']).toMatch(/^\d{4}-\d{2}-\d{2}$/);
@@ -48,6 +49,7 @@ describe('Zusatz-Einwilligung Beschwerden (SCRUM-273)', () => {
 
       clickByText(fixture, '[data-test="complaint-consent"] button', 'Zusatz widerrufen');
       await settle(fixture);
+      expect(qa(fixture, 'tk-complaint-consent tk-dialog button').find((button) => text(button) === 'Widerrufen')?.getAttribute('data-variant')).toBe('danger'); // SCRUM-466
       clickByText(fixture, 'tk-complaint-consent tk-dialog button', 'Widerrufen');
       await vi.waitFor(() => expect(firebase.players.players.get('p1')?.['complaintConsent']).toBe(false));
     });
@@ -68,6 +70,7 @@ describe('Zusatz-Einwilligung Beschwerden (SCRUM-273)', () => {
       clickByText(fixture, '[data-test="complaint-consent"] button', '1 Check-in(s) mit Beschwerden löschen');
       await settle(fixture);
       expect(firebase.selfReports.docs.get('p1/wellness')?.size).toBe(2);
+      expect(qa(fixture, 'tk-complaint-consent tk-dialog button').find((button) => text(button) === 'Endgültig löschen')?.getAttribute('data-variant')).toBe('danger'); // SCRUM-466
       clickByText(fixture, 'tk-complaint-consent tk-dialog button', 'Endgültig löschen');
       await vi.waitFor(() => expect(firebase.selfReports.docs.get('p1/wellness')?.size).toBe(1));
       expect(firebase.selfReports.docs.get('p1/wellness')?.has('e2')).toBe(true);

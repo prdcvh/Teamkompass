@@ -42,7 +42,7 @@ export const HEALTH_CHECK_WAIT_MS = new InjectionToken<number>('HEALTH_CHECK_WAI
         @if (total() > shown().length) {
           <p>… und {{ total() - shown().length }} weitere.</p>
         }
-        <button tkButton size="sm" type="button" class="danger" (click)="open.set(true)">Nur die Gründe entfernen</button>
+        <button tkButton variant="danger" size="sm" type="button" (click)="open.set(true)">Nur die Gründe entfernen</button>
       }
       <tk-health-comments-check [player]="player()" />
       @if (service.ready()) {
@@ -73,7 +73,7 @@ export const HEALTH_CHECK_WAIT_MS = new InjectionToken<number>('HEALTH_CHECK_WAI
       }
       <div class="confirm-actions">
         <button tkButton type="button" (click)="cancel()">Abbrechen</button>
-        <button tkButton type="button" variant="primary" [disabled]="busy()" (click)="confirm()">{{ busy() ? 'Bitte warten …' : 'Gründe entfernen' }}</button>
+        <button tkButton type="button" variant="danger" [disabled]="busy()" (click)="confirm()">{{ busy() ? 'Bitte warten …' : 'Gründe entfernen' }}</button>
       </div>
     </tk-dialog>
   `,

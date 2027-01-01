@@ -122,6 +122,6 @@
   <p>Der Eintrag „{{ deleting()?.title }}“ wird gelöscht@if (deleting()?.audience !== 'trainer') {, auch für Spieler und Eltern}. Das lässt sich nicht rückgängig machen. Die verlinkte Seite selbst bleibt unverändert.</p>
   <div class="confirm-actions">
     <button tkButton type="button" (click)="deleting.set(null)">Abbrechen</button>
-    <button tkButton type="button" variant="primary" (click)="confirmDelete()">Endgültig löschen</button>
+    <button tkButton type="button" variant="danger" (click)="confirmDelete()">Endgültig löschen</button>
   </div>
 </tk-dialog>

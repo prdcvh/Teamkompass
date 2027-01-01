@@ -82,7 +82,7 @@ Rasterversion). Die beiden Sammlungen sind bewusst getrennt, solange SCRUM-266 n
 | Vereinsadmin | kein Zugriff (abweichend vom sonstigen Mitlesen, wie bei Trainerprüfungen) |
 | andere Teams, abgelaufene Zugänge | kein Zugriff |
 
-- Widerrufene Einwilligung: keine neuen Einträge; vorhandene bleiben, bis der Trainer sie löscht.
+- Widerrufene Einwilligung: keine neuen Einträge; vorhandene bleiben, bis der Trainer sie löscht (Lösch-Aufgabe im Profil, SCRUM-579).
 - Spieler löschen löscht auch die Beobachtungen.
 - Nicht in Berichten, Exporten, Scout-Sicht, Spieleransicht oder Team-/Vereinsübersichten.
 - Emulator-Tests: `tests/rules/behavior-observations.test.mjs`.

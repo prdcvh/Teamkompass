@@ -17,11 +17,11 @@
             } @else if (confirmRemove() === admin.uid) {
               <span class="confirm">
                 <span>Wirklich entfernen?</span>
-                <button tkButton variant="primary" type="button" [disabled]="admins.busy()" (click)="remove(admin.uid)">Ja, entfernen</button>
+                <button tkButton variant="danger" type="button" [disabled]="admins.busy()" (click)="remove(admin.uid)">Ja, entfernen</button>
                 <button tkButton type="button" (click)="confirmRemove.set(null)">Abbrechen</button>
               </span>
             } @else {
-              <button tkButton type="button" [disabled]="admins.busy()" (click)="remove(admin.uid)">Entfernen</button>
+              <button tkButton variant="danger" type="button" [disabled]="admins.busy()" (click)="remove(admin.uid)">Entfernen</button>
             }
           </li>
         }
@@ -29,7 +29,7 @@
       @for (invite of current.invites; track invite.code) {
         <p class="invite">
           <span>Eingeladen: <code>{{ format(invite.code) }}</code> · bis {{ day(invite.expiresAt) }}{{ invite.email ? ' · ' + invite.email : '' }}</span>
-          <button tkButton type="button" [disabled]="admins.busy()" (click)="admins.revoke(clubId(), invite.code)">Zurückziehen</button>
+          <button tkButton variant="danger" type="button" [disabled]="admins.busy()" (click)="admins.revoke(clubId(), invite.code)">Zurückziehen</button>
         </p>
       }
     } @else {

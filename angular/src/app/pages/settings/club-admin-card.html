@@ -68,7 +68,7 @@
           @for (invite of club.invites; track invite.code) {
             <li>
               <span><code>{{ format(invite.code) }}</code> · bis {{ date(invite.expiresAt) }}{{ invite.email ? ' · ' + invite.email : '' }}</span>
-              <button tkButton type="button" [disabled]="admin.busy()" (click)="admin.revoke(invite.code)">Zurückziehen</button>
+              <button tkButton variant="danger" type="button" [disabled]="admin.busy()" (click)="admin.revoke(invite.code)">Zurückziehen</button>
             </li>
           }
         </ul>

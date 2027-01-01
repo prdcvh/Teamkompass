@@ -90,7 +90,7 @@ import { SectionHead } from '../../ui/section-head/section-head';
         </div>
         @if (canEdit()) {
           <div class="row-actions">
-            <button tkButton size="sm" type="button" class="danger" (click)="askDelete(entry, group)" [attr.aria-label]="'Feldtest löschen: ' + group.name + ' vom ' + formatDate(entry.result.date)">Löschen</button>
+            <button tkButton variant="danger" size="sm" type="button" (click)="askDelete(entry, group)" [attr.aria-label]="'Feldtest löschen: ' + group.name + ' vom ' + formatDate(entry.result.date)">Löschen</button>
           </div>
         }
       </li>
@@ -151,7 +151,7 @@ import { SectionHead } from '../../ui/section-head/section-head';
         @if (deleteFailed()) { <p class="error" role="alert">Löschen fehlgeschlagen. Bitte Verbindung prüfen und erneut versuchen.</p> }
         <div class="confirm-actions">
           <button tkButton type="button" (click)="deleting.set(null)">Abbrechen</button>
-          <button tkButton type="button" variant="primary" [disabled]="deleteBusy()" (click)="confirmDelete()">{{ deleteBusy() ? 'Löscht …' : 'Endgültig löschen' }}</button>
+          <button tkButton type="button" variant="danger" [disabled]="deleteBusy()" (click)="confirmDelete()">{{ deleteBusy() ? 'Löscht …' : 'Endgültig löschen' }}</button>
         </div>
       </tk-dialog>
     }

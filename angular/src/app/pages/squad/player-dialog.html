@@ -177,7 +177,7 @@
 
     <menu>
       @if (editing()) {
-        <button tkButton type="button" variant="neutral" class="delete" (click)="askDelete()">Spieler löschen</button>
+        <button tkButton type="button" variant="danger" class="delete" (click)="askDelete()">Spieler löschen</button>
       }
       <button tkButton type="button" variant="neutral" (click)="closed.emit()">Abbrechen</button>
       <button tkButton type="submit" variant="primary">Speichern</button>

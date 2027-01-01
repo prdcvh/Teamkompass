@@ -46,10 +46,8 @@ tk-break-dialog menu {
   padding: 0;
 }
 
-/* `.tk-button` davor: muss gegen Größe/Variante des Knopf-Bausteins gewinnen (bisher Zufall der Style-Reihenfolge, SCRUM-458). */
-tk-break-dialog .tk-button.delete {
+tk-break-dialog .delete {
   margin-right: auto;
-  color: var(--tk-red);
 }
 
 tk-break-dialog button:not(:where(tk-dialog > dialog > .panel > header > .tools > .close)),

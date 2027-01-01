@@ -9,7 +9,5 @@ tk-complaint-consent h3 { margin: 0; font-size: var(--tk-text-md); }
 tk-complaint-consent p { margin: 0; }
 tk-complaint-consent .muted { color: var(--tk-muted); font-size: var(--tk-text-sm); }
 tk-complaint-consent .actions { display: flex; flex-wrap: wrap; gap: var(--tk-space-2); }
-/* .tk-button davor: gewinnt wie bisher gegen die Knopf-Variante (Style-Reihenfolge, SCRUM-458). */
-tk-complaint-consent .tk-button.danger { color: var(--tk-red); }
 tk-complaint-consent .error { color: var(--tk-red); }
 tk-complaint-consent .confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--tk-space-2); }

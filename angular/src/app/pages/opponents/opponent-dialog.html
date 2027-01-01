@@ -73,7 +73,7 @@
 
     <menu>
       @if (editing()) {
-        <button tkButton type="button" class="delete" (click)="askDelete()">Gegner löschen</button>
+        <button tkButton variant="danger" type="button" class="delete" (click)="askDelete()">Gegner löschen</button>
       }
       <button tkButton type="button" (click)="closed.emit()">Abbrechen</button>
       <button tkButton variant="primary" type="submit">Speichern</button>
