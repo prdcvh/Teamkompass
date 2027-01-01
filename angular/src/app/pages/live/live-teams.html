@@ -38,7 +38,7 @@
     <button tkButton type="button" [variant]="cards().length === 0 ? 'primary' : 'neutral'" (click)="editing.set('new')">Team anlegen</button>
     <button tkButton type="button" variant="neutral" (click)="drawing.set(true)">Teams auslosen</button>
     @if (cards().length > 0) {
-      <button tkButton type="button" variant="ghost" (click)="clearing.set(true)">Alle Teams löschen</button>
+      <button tkButton type="button" variant="danger" (click)="clearing.set(true)">Alle Teams löschen</button>
     }
   </div>
 }
@@ -51,6 +51,6 @@
   <p>Die Teams verschwinden bei allen Trainern. Die vergebenen Punkte bleiben.</p>
   <div class="confirm-actions">
     <button tkButton type="button" (click)="clearing.set(false)">Abbrechen</button>
-    <button tkButton type="button" variant="primary" (click)="clearAll()">Alle Teams löschen</button>
+    <button tkButton type="button" variant="danger" (click)="clearAll()">Alle Teams löschen</button>
   </div>
 </tk-dialog>

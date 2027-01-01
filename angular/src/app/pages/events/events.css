@@ -94,10 +94,6 @@ app-events .badge[data-type='Spiel'] {
   background: var(--tk-soft-red);
 }
 
-app-events .danger {
-  color: var(--tk-red);
-}
-
 app-events .empty {
   display: grid;
   justify-items: center;

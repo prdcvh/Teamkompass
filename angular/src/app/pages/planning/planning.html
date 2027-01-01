@@ -90,7 +90,7 @@
   <p class="preview" role="status" data-testid="delete-preview">{{ deletePreview(deleting()) ?? 'Es wird geprüft, welche Termine schon bewertet sind …' }}</p>
   <div class="confirm-actions">
     <button tkButton type="button" (click)="deleting.set(null)">Abbrechen</button>
-    <button tkButton type="button" variant="primary" (click)="confirmDelete()">Endgültig löschen</button>
+    <button tkButton type="button" variant="danger" (click)="confirmDelete()">Endgültig löschen</button>
   </div>
 </tk-dialog>
 
@@ -101,6 +101,6 @@
   <p class="preview" role="status" data-testid="delete-break-preview">{{ deleteBreakPreview(deletingBreak()) ?? 'Termine werden geladen …' }}</p>
   <div class="confirm-actions">
     <button tkButton type="button" (click)="deletingBreak.set(null)">Abbrechen</button>
-    <button tkButton type="button" variant="primary" [disabled]="planning.run().state === 'running'" (click)="confirmDeleteBreak()">Endgültig löschen</button>
+    <button tkButton type="button" variant="danger" [disabled]="planning.run().state === 'running'" (click)="confirmDeleteBreak()">Endgültig löschen</button>
   </div>
 </tk-dialog>

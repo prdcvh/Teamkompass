@@ -58,43 +58,43 @@ type Pending = 'grant' | 'status' | 'absences' | 'measurements' | 'maturity' | '
                 @if (statusStored()) {
                   <li>
                     <span>Status „{{ player().status }}“@if (player().injuryUntil) { (ca. bis {{ formatDate(player().injuryUntil) }})}</span>
-                    <button tkButton size="sm" type="button" class="danger" (click)="ask('status')">Auf „Fit“ zurücksetzen</button>
+                    <button tkButton variant="danger" size="sm" type="button" (click)="ask('status')">Auf „Fit“ zurücksetzen</button>
                   </li>
                 }
                 @if (records.absences().length > 0) {
                   <li>
                     <span>{{ records.absences().length }} Abwesenheit(en)/Verletzung(en)</span>
-                    <button tkButton size="sm" type="button" class="danger" (click)="ask('absences')">Alle löschen</button>
+                    <button tkButton variant="danger" size="sm" type="button" (click)="ask('absences')">Alle löschen</button>
                   </li>
                 }
                 @if (measurementCount() > 0) {
                   <li>
                     <span>{{ measurementLabel() }}</span>
-                    <button tkButton size="sm" type="button" class="danger" (click)="ask('measurements')">Alle löschen</button>
+                    <button tkButton variant="danger" size="sm" type="button" (click)="ask('measurements')">Alle löschen</button>
                   </li>
                 }
                 @if (maturityStored()) {
                   <li data-test="consent-task-maturity">
                     <span>Angaben für den Reife-Kompass (Größe der Eltern, Geschlecht für die Formel, Wachstumsspitze)</span>
-                    <button tkButton size="sm" type="button" class="danger" (click)="ask('maturity')">Angaben löschen</button>
+                    <button tkButton variant="danger" size="sm" type="button" (click)="ask('maturity')">Angaben löschen</button>
                   </li>
                 }
                 @if (reviews.reviews().length > 0) {
                   <li data-test="consent-task-growth-reviews">
                     <span>{{ reviews.reviews().length }} Prüfung(en) „Wachstum und Belastung“ (Notizen am Förderplan)</span>
-                    <button tkButton size="sm" type="button" class="danger" (click)="ask('growthReviews')">Alle löschen</button>
+                    <button tkButton variant="danger" size="sm" type="button" (click)="ask('growthReviews')">Alle löschen</button>
                   </li>
                 }
                 @if (wellnessCount() > 0) {
                   <li data-test="consent-task-wellness">
                     <span>{{ wellnessCount() }} Befinden-Angabe(n) aus dem Check-in (Müdigkeit, Schlaf, Muskelkater, Stress, Beschwerden)</span>
-                    <button tkButton size="sm" type="button" class="danger" (click)="ask('wellness')">Alle löschen</button>
+                    <button tkButton variant="danger" size="sm" type="button" (click)="ask('wellness')">Alle löschen</button>
                   </li>
                 }
                 @if (extraCount() > 0) {
                   <li data-test="consent-task-extra-sessions">
                     <span>{{ extraCount() }} Einheit(en) außerhalb des Teams</span>
-                    <button tkButton size="sm" type="button" class="danger" (click)="ask('extraSessions')">Alle löschen</button>
+                    <button tkButton variant="danger" size="sm" type="button" (click)="ask('extraSessions')">Alle löschen</button>
                   </li>
                 }
               </ul>
@@ -138,7 +138,7 @@ type Pending = 'grant' | 'status' | 'absences' | 'measurements' | 'maturity' | '
       }
       <div class="confirm-actions">
         <button tkButton type="button" (click)="cancel()">Abbrechen</button>
-        <button tkButton type="button" variant="primary" [disabled]="busy()" (click)="confirm()">{{ busy() ? 'Bitte warten …' : confirmLabel() }}</button>
+        <button tkButton type="button" [variant]="pending() === 'grant' ? 'primary' : 'danger'" [disabled]="busy()" (click)="confirm()">{{ busy() ? 'Bitte warten …' : confirmLabel() }}</button>
       </div>
     </tk-dialog>
   `,

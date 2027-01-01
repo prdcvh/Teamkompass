@@ -22,7 +22,7 @@
         }
         @if (trainer() && service.readable() && service.sessions().length > 0) {
           <div class="xs-actions">
-            <button tkButton size="sm" type="button" data-testid="xs-remove-all" (click)="removeAll()">
+            <button tkButton variant="danger" size="sm" type="button" data-testid="xs-remove-all" (click)="removeAll()">
               {{ confirmAll() ? 'Wirklich alle ' + service.sessions().length + ' Einträge löschen?' : 'Vorhandene Einträge löschen (' + service.sessions().length + ')' }}
             </button>
             @if (confirmAll()) {
@@ -167,7 +167,7 @@
                 @if (service.canEdit(entry.session)) {
                   <div class="xs-entry-actions">
                     <button tkButton size="sm" type="button" [attr.aria-label]="'Einheit vom ' + formatDate(entry.session.date) + ' korrigieren'" (click)="openEdit(entry.session)">Korrigieren</button>
-                    <button tkButton size="sm" type="button" [attr.aria-label]="'Einheit vom ' + formatDate(entry.session.date) + ' löschen'" [loading]="deleting() === entry.session.id" (click)="remove(entry.session)">
+                    <button tkButton variant="danger" size="sm" type="button" [attr.aria-label]="'Einheit vom ' + formatDate(entry.session.date) + ' löschen'" [loading]="deleting() === entry.session.id" (click)="remove(entry.session)">
                       {{ deleting() === entry.session.id ? 'Wird gelöscht …' : confirmDelete() === entry.session.id ? 'Wirklich löschen?' : 'Löschen' }}
                     </button>
                   </div>
