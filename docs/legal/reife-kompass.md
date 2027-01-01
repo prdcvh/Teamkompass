@@ -1,6 +1,6 @@
 # Datenblatt Reife-Kompass (Entwurf)
 
-> **Entwurf, keine Rechtsberatung.** Beschreibt, was die App beim Reife-Kompass (SCRUM-190), beim Bio-Banding
+> **Entwurf, keine Rechtsberatung, vor Nutzung anwaltlich prüfen.** Beschreibt, was die App beim Reife-Kompass (SCRUM-190), beim Bio-Banding
 > (SCRUM-191) und mit den Zugriffs- und Widerrufsregeln aus SCRUM-252 tatsächlich tut. Die Texte für Eltern und
 > Spieler (Abschnitt 7) sind **noch nicht freigegeben** und stehen nicht in der App.
 
