@@ -10,6 +10,8 @@
  * - Wachstums-Prüfungen brauchen den Förderplan, Verhaltensbeobachtungen einen bestehenden Termin (oder keinen).
  * - Liegt der Termin inzwischen außerhalb des Beobachtungszeitraums (nachträglich verschoben), lehnen die Regeln den
  *   Bezug ab (SCRUM-408): Die Beobachtung wird dann ohne Termin angelegt, damit die Einschätzung nicht verloren geht.
+ * - Gibt es den Termin einer Kompetenzbeobachtung weder in der Datei noch in der Datenbank (gelöscht), lehnen die Regeln
+ *   den Bezug ab (SCRUM-492): Sie wird ebenfalls ohne Termin angelegt.
  * Reine Funktionen.
  */
 import type { RawDoc } from '../firebase/types';
@@ -63,6 +65,8 @@ export interface ObservationPlan {
   readonly unmatched: number;
   /** In `docs` enthalten, aber ohne Termin-Bezug, weil der Termin nicht (mehr) im Beobachtungszeitraum liegt. */
   readonly unlinked: number;
+  /** Kompetenzbeobachtungen in `docs` ohne Termin-Bezug, weil es den Termin nicht (mehr) gibt (SCRUM-492). */
+  readonly unlinkedCompetence: number;
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -115,7 +119,8 @@ function clean(group: ObservationGroup, playerId: string, raw: Doc, context: Con
     (eventId === null || text(eventId, 1, 100)) &&
     (position === null || text(position, 1, 30)) &&
     text(note, 0, 300) && d['source'] === 'trainer';
-  return ok ? { ...data, eventId, position, note } : null;
+  if (!ok) return null;
+  return { ...data, eventId: typeof eventId === 'string' && context.eventDates.has(eventId) ? eventId : null, position, note };
 }
 
 /**
@@ -131,6 +136,7 @@ export function planObservations(backup: Backup, state: ObservationState | undef
   let withoutConsent = 0;
   let unmatched = 0;
   let unlinked = 0;
+  let unlinkedCompetence = 0;
   for (const group of OBSERVATION_GROUPS) {
     for (const [playerId, items] of Object.entries(backup[group])) {
       const player = players.get(playerId);
@@ -150,11 +156,12 @@ export function planObservations(backup: Backup, state: ObservationState | undef
         if (data) {
           docs[group].push({ playerId, id, data });
           if (group === 'behaviorObservations' && item['eventId'] && data['eventId'] === null) unlinked++;
+          if (group === 'competenceObservations' && item['eventId'] && data['eventId'] === null) unlinkedCompetence++;
         } else unmatched++;
       }
     }
   }
-  return { docs, kept, withoutConsent, unmatched, unlinked };
+  return { docs, kept, withoutConsent, unmatched, unlinked, unlinkedCompetence };
 }
 
 /** Alle drei Sammlungen eines Spielers lesen (Export; nur Trainer dürfen sie lesen). */
@@ -214,6 +221,7 @@ export interface ObservationSummary {
   readonly withoutConsent: number;
   readonly unmatched: number;
   readonly unlinked: number;
+  readonly unlinkedCompetence: number;
 }
 
 export function observationSummary(backup: Backup, state: ObservationState | undefined, revoked: RevokedConsent | undefined): ObservationSummary {
@@ -229,6 +237,7 @@ export function observationLines(summary: ObservationSummary): string[] {
     summary.behaviorObservations ? `Verhaltensbeobachtungen: ${summary.behaviorObservations} fehlende werden wiederhergestellt` : '',
     summary.unlinked ? `Verhaltensbeobachtungen: ${summary.unlinked} davon ohne Termin als Beleg, weil der Termin nicht im Beobachtungszeitraum liegt` : '',
     summary.competenceObservations ? `Kompetenzbeobachtungen: ${summary.competenceObservations} fehlende werden wiederhergestellt` : '',
+    summary.unlinkedCompetence ? `Kompetenzbeobachtungen: ${summary.unlinkedCompetence} davon ohne Termin, weil es den Termin nicht mehr gibt` : '',
     restored ? `${label}: als Eintragende/r wird dein Konto gespeichert (so verlangen es die Regeln); Name der bewertenden Person und Inhalt bleiben erhalten` : '',
     summary.kept ? `${label}: ${summary.kept} gibt es schon – sie bleiben unverändert (bestehende Einträge werden nie überschrieben)` : '',
     summary.withoutConsent ? `${label}: ${summary.withoutConsent} werden nicht eingespielt, weil die Einwilligung widerrufen ist (bzw. in fremden Vereinen nicht dokumentiert)` : '',

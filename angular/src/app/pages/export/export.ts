@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject
 import { CurrentTeam } from '../../core/team/current-team.service';
 import { type Backup, MAX_BACKUP_BYTES, type CurrentIds, backupOperations, overwriteCount, parseBackup, summarizeBackup, summaryLines, validateBackup } from '../../core/export/backup-import';
 import { EventsService } from '../../core/events/events.service';
+import { readStoredReviews } from '../../core/export/measurement-review-restore';
 import { buildExport, exportFileName, revokedPlayers } from '../../core/export/export';
 import { PlayerViewMode } from '../../core/ratings/player-view-mode';
 import { BackupApi } from '../../core/firebase/backup.api';
@@ -321,8 +322,9 @@ export class Export implements OnInit, OnDestroy {
       const revoked = await readRevokedConsent(this.playersApi, this.current.id());
       const existingMaturity = await this.existingMaturity(Object.keys(pending.backup.maturity));
       const observations = await readObservationState(this.playerRecordsApi, pending.backup, this.team.events());
+      const storedReviews = await readStoredReviews(this.playerRecordsApi, pending.backup);
       await this.backupApi.writeAll(
-        backupOperations(pending.backup, this.session.uid(), { playerCopies: await this.playerView.writesCopies(), revoked, existingMaturity, observations, extraSessions: await readExtraSessionState(this.extraSessionsApi, pending.backup) }),
+        backupOperations(pending.backup, this.session.uid(), { playerCopies: await this.playerView.writesCopies(), revoked, existingMaturity, observations, storedReviews, extraSessions: await readExtraSessionState(this.extraSessionsApi, pending.backup) }),
       );
       // Die Sicherung schreibt Bewertungen direkt: eingerichtete Zusammenfassungen danach neu berechnen (SCRUM-201).
       const statsOk = this.stats.state() !== 'on' || (await this.stats.rebuild())?.differences.length === 0;

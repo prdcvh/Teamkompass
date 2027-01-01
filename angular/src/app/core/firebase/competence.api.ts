@@ -20,17 +20,17 @@ export class CompetenceApi {
     return onSnapshot(
       collection(db, 'teams', this.team.id(), 'players', playerId, 'competenceObservations'),
       { includeMetadataChanges: true },
-      (snapshot) => onData(snapshot.docs.map((entry) => ({ id: entry.id, data: entry.data() })), { fromCache: snapshot.metadata.fromCache, hasPendingWrites: snapshot.metadata.hasPendingWrites }),
+      (snapshot) => onData(snapshot.docs.map((entry) => ({ id: entry.id, data: entry.data({ serverTimestamps: 'estimate' }) })), { fromCache: snapshot.metadata.fromCache, hasPendingWrites: snapshot.metadata.hasPendingWrites }),
       onError,
     );
   }
 
-  /** Mehrere Beobachtungen (eine je Kriterium) in einem Schreibvorgang. */
+  /** Mehrere Beobachtungen (eine je Kriterium) in einem Schreibvorgang; `createdAt` ist die Server-Zeit (Regeln, SCRUM-493). */
   async addObservations(playerId: string, entries: readonly { readonly id: string; readonly data: Record<string, unknown> }[]): Promise<void> {
     const { db } = await this.connection.get();
-    const { doc, writeBatch } = await import('firebase/firestore');
+    const { doc, serverTimestamp, writeBatch } = await import('firebase/firestore');
     const batch = writeBatch(db);
-    for (const entry of entries) batch.set(doc(db, 'teams', this.team.id(), 'players', playerId, 'competenceObservations', entry.id), entry.data);
+    for (const entry of entries) batch.set(doc(db, 'teams', this.team.id(), 'players', playerId, 'competenceObservations', entry.id), { ...entry.data, createdAt: serverTimestamp() });
     await batch.commit();
   }
 

@@ -8,6 +8,7 @@
  * Formular und Prüfung: measurement-draft.ts; Regeln und Grenzwerte: measurement-protocol.ts.
  */
 import { isFieldTestDoc } from './field-test';
+import { timeText } from '../shared/time-text';
 import { effectiveQuality } from './growth-velocity';
 import { MAX_READINGS, type MeasurementFlag, type MeasurementQuality, STATION_MAX, decimalText } from './measurement-protocol';
 
@@ -24,7 +25,7 @@ export interface MeasurementChange {
 
 /** Bestätigung einer markierten Messung „stimmt so“ (SCRUM-387): Wert bleibt unverändert, nur die Markierung entfällt. */
 export interface MeasurementReview {
-  /** Zeitpunkt (ISO, UTC). */
+  /** Zeitpunkt (ISO, UTC), vergibt der Server (SCRUM-493); leer, solange er noch nicht vergeben ist. */
   readonly at: string;
   /** Anzeigename des bestätigenden Kontos (keine E-Mail-Adresse). */
   readonly by: string;
@@ -32,6 +33,8 @@ export interface MeasurementReview {
   readonly byUid: string;
   /** Kurze Begründung; optional. */
   readonly reason?: string;
+  /** Aus einer Sicherung wiederhergestellt: Name und Zeitpunkt stammen aus der Datei. */
+  readonly restored?: boolean;
 }
 
 export const REVIEW_REASON_MAX = 200;
@@ -104,12 +107,20 @@ function changesFromDoc(value: unknown): MeasurementChange[] | undefined {
   return list;
 }
 
-function reviewFromDoc(value: unknown): MeasurementReview | undefined {
+/** Bestätigung aus dem Dokument: Zeitpunkt als Server-Zeitstempel (null = noch nicht vergeben) oder, bei älteren, als Text. */
+export function reviewFromDoc(value: unknown): MeasurementReview | undefined {
   if (!value || typeof value !== 'object') return undefined;
   const data = value as Record<string, unknown>;
-  if (typeof data['at'] !== 'string' || !data['at']) return undefined;
+  const at = timeText(data['originalAt'] ?? data['at']);
+  if (!at && data['at'] !== null) return undefined;
   const reason = text(data['reason'], REVIEW_REASON_MAX);
-  return { at: data['at'], by: text(data['by'], REVIEW_BY_MAX) ?? '', byUid: typeof data['byUid'] === 'string' ? data['byUid'] : '', ...(reason ? { reason } : {}) };
+  return {
+    at,
+    by: text(data['by'], REVIEW_BY_MAX) ?? '',
+    byUid: typeof data['byUid'] === 'string' ? data['byUid'] : '',
+    ...(reason ? { reason } : {}),
+    ...(data['originalAt'] === undefined ? {} : { restored: true }),
+  };
 }
 
 /** Dokument → Messung; Größe/Gewicht stehen wie in der bisherigen App als Text ('' = nicht erfasst). */
@@ -181,7 +192,7 @@ export function withoutReview<T extends { readonly review?: unknown }>(value: T)
   return copy as Omit<T, 'review'>;
 }
 
-/** Bestätigung als Dokumentfeld; Begründung nur, wenn vorhanden. */
+/** Bestätigung für die Sicherung (Zeitpunkt als ISO-Text); Begründung nur, wenn vorhanden. */
 export function reviewDoc(review: MeasurementReview): Record<string, unknown> {
   return { at: review.at, by: review.by, byUid: review.byUid, ...(review.reason ? { reason: review.reason } : {}) };
 }

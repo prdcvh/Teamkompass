@@ -6,6 +6,7 @@
  * Es gibt bewusst keine Funktion, die mehrere Spieler nach Raster oder Index ordnet oder vergleicht.
  */
 import { addDays, isIsoDate } from '../shared/dates';
+import { timeText } from '../shared/time-text';
 import type { CompetenceConfig } from './competence-config';
 
 // Team-Konfiguration (Versionen, Gewichte) liegt in competence-config.ts und wird hier mit angeboten.
@@ -57,7 +58,10 @@ export interface CompetenceObservation {
   readonly note: string;
   readonly by: string;
   readonly byUid: string;
+  /** Zeitpunkt des Speicherns (ISO-Text): vergibt der Server (SCRUM-493), bei älteren Einträgen Text vom Gerät. */
   readonly createdAt: string;
+  /** Aus einer Sicherung wiederhergestellt: Name und Zeitpunkt stammen aus der Datei. */
+  readonly restored?: boolean;
 }
 
 function isObservationValue(value: unknown): value is number {
@@ -94,10 +98,12 @@ export function observationFromDoc(id: string, data: Readonly<Record<string, unk
     note: text(data['note']),
     by: text(data['by']),
     byUid: text(data['byUid']),
-    createdAt: text(data['createdAt']),
+    createdAt: timeText(data['originalCreatedAt'] ?? data['createdAt']),
+    ...(data['originalCreatedAt'] === undefined ? {} : { restored: true }),
   };
 }
 
+/** Felder beim Speichern; `createdAt` ergänzt `CompetenceApi.addObservations` als Server-Zeit. */
 export function docFromObservation(observation: CompetenceObservation): Record<string, unknown> {
   return {
     playerId: observation.playerId,
@@ -112,7 +118,6 @@ export function docFromObservation(observation: CompetenceObservation): Record<s
     note: observation.note,
     by: observation.by,
     byUid: observation.byUid,
-    createdAt: observation.createdAt,
   };
 }
 

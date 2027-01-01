@@ -93,7 +93,7 @@ export class GrowthReviewsService {
       createdAt: new Date().toISOString(),
     };
     try {
-      await this.api.saveGrowthReview(playerId, review.id, docFromGrowthReview(review));
+      await this.api.saveStampedRecord(playerId, 'growthReviews', review.id, docFromGrowthReview(review));
       this.reviews.update((list) => [...list.filter((item) => item.id !== review.id), review]);
       return {};
     } catch (error) {

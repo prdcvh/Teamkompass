@@ -13,6 +13,7 @@ import { type Player, docFromPlayer, isConsentRevoked } from '../player/player';
 import { type Rating, docFromRating } from '../ratings/rating';
 import { type Absence, docFromAbsence } from '../records/absence';
 import { type FieldTestResult, docFromFieldTest } from '../records/field-test';
+import { timeText } from '../shared/time-text';
 import { type Measurement, docFromMeasurement } from '../records/measurement';
 import { type DevelopmentPlan, docFromPlan } from '../records/plan';
 import { type MaturityInputs, docFromMaturityInputs, hasStoredMaturityData } from '../records/maturity';
@@ -84,12 +85,11 @@ function reportDoc(raw: RawDoc, fields: readonly string[]): Doc {
 }
 
 /**
- * Wachstums-Prüfung (SCRUM-397): `createdAt` als ISO-Text, wann sie ursprünglich dokumentiert wurde – der
- * Server-Zeitstempel wäre als JSON nicht wieder einspielbar.
+ * Wachstums-Prüfungen und Beobachtungen (SCRUM-397, SCRUM-493): `createdAt` als ISO-Text, wann sie ursprünglich
+ * eingetragen wurden – der Server-Zeitstempel wäre als JSON nicht wieder einspielbar.
  */
-function reviewTime(data: RawDoc['data']): Doc {
-  const created = data['originalCreatedAt'] ?? data['createdAt'];
-  return { createdAt: typeof created === 'string' ? created : (isoOf(created) ?? '') };
+function createdTime(data: RawDoc['data']): Doc {
+  return { createdAt: timeText(data['originalCreatedAt'] ?? data['createdAt']) };
 }
 
 // Das Konto (`byUid`, SCRUM-494) bleibt bewusst weg: Die Datei soll keine Konto-Kennungen weitergeben.
@@ -113,8 +113,8 @@ export function buildExport(input: ExportInput): ExportData {
     for (const [playerId, rating] of input.ratings.get(eventId) ?? new Map<string, Rating>()) result[playerId] = docFromRating(rating);
     return result;
   };
-  const observations = (group: (typeof OBSERVATION_GROUPS)[number], extra: (data: RawDoc['data']) => Doc = () => ({})) =>
-    byPlayer(input[group] ?? new Map<string, readonly RawDoc[]>(), players, (raw) => ({ id: raw.id, ...observationDoc(raw.data, group), ...extra(raw.data) }));
+  const observations = (group: (typeof OBSERVATION_GROUPS)[number]) =>
+    byPlayer(input[group] ?? new Map<string, readonly RawDoc[]>(), players, (raw) => ({ id: raw.id, ...observationDoc(raw.data, group), ...createdTime(raw.data) }));
   return {
     app: 'TeamKompass',
     teamId: input.teamId,
@@ -135,7 +135,7 @@ export function buildExport(input: ExportInput): ExportData {
     ),
     selfReports: byPlayer(input.selfReports ?? new Map(), players, (raw) => reportDoc(raw, SELF_REPORT_FIELDS), (raw) => selfReportFromDoc(raw.id, raw.data) !== null),
     wellness: byPlayer(input.wellness ?? new Map(), players, (raw) => reportDoc(raw, WELLNESS_DOC_FIELDS)),
-    growthReviews: observations('growthReviews', reviewTime),
+    growthReviews: observations('growthReviews'),
     behaviorObservations: observations('behaviorObservations'),
     competenceObservations: observations('competenceObservations'),
     // Einheiten außerhalb des Teams (SCRUM-274): bei widerrufener Einwilligung nicht anzeigen, also auch nicht exportieren.

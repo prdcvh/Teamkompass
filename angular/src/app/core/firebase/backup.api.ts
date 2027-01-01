@@ -15,6 +15,8 @@ export interface WriteOperation {
 /** Wie viele Einzel-Schreibvorgänge gleichzeitig laufen. */
 const PARALLEL = 10;
 
+const hasServerTime = (value: unknown): value is Readonly<Record<string, unknown>> => !!value && typeof value === 'object' && !Array.isArray(value) && Object.values(value).includes(SERVER_TIME);
+
 /** Schreibt eine Liste von Dokumenten des Teams (`teams/{teamId}/…`) in Blöcken; nur für das Einspielen einer Sicherung. */
 @Injectable({ providedIn: 'root' })
 export class BackupApi {
@@ -29,8 +31,10 @@ export class BackupApi {
   async writeAll(operations: readonly WriteOperation[]): Promise<void> {
     const { db } = await this.connection.get();
     const { doc, serverTimestamp, setDoc, writeBatch } = await import('firebase/firestore');
-    const resolve = (data: Readonly<Record<string, unknown>>) =>
-      Object.fromEntries(Object.entries(data).map(([key, value]) => [key, value === SERVER_TIME ? serverTimestamp() : value]));
+    // Platzhalter für die Server-Zeit, auch eine Ebene tiefer (Bestätigung einer Messung: `review.at`, SCRUM-493). Andere
+    // Objekte (z. B. gespeicherte Zeitstempel) bleiben, wie sie sind.
+    const resolve = (data: Readonly<Record<string, unknown>>): Record<string, unknown> =>
+      Object.fromEntries(Object.entries(data).map(([key, value]) => [key, value === SERVER_TIME ? serverTimestamp() : hasServerTime(value) ? resolve(value) : value]));
     const grouped = operations.filter((op) => !op.alone);
     const single = operations.filter((op) => op.alone);
     for (const block of eventBlocks(grouped, (op) => (op.path[0] === 'events' ? op.path[1] : null), 450)) {
