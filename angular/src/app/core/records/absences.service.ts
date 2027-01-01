@@ -5,6 +5,8 @@ import { RatingsApi } from '../firebase/ratings.api';
 import { ProfileService } from '../profile/profile.service';
 import { docFromRating } from '../ratings/rating';
 import { SquadService } from '../player/squad.service';
+import { healthRevokedMessage } from '../player/consent';
+import { isConsentRevoked } from '../player/player';
 import { type Absence, type AbsenceDraft, type AbsenceErrors, absenceFromDraft, docFromAbsence, validateAbsence } from './absence';
 import { AbsenceSyncService } from './absence-sync.service';
 import { autoAbsenceRating, unavailabilityReason } from './availability';
@@ -31,6 +33,9 @@ export class AbsencesService {
     if (!playerId) return { reason: 'Nur Trainer dürfen Abwesenheiten ändern.' };
     const errors = validateAbsence(draft);
     if (Object.keys(errors).length > 0) return errors;
+    // Widerruf (SCRUM-578): die Regeln lehnen neue und geänderte Abwesenheiten ab.
+    const player = this.squad.players().find((entry) => entry.id === playerId);
+    if (isConsentRevoked(player)) return { reason: healthRevokedMessage(player!.name) };
     const id = draft.id ?? `ab${crypto.randomUUID()}`;
     const absence = absenceFromDraft(draft, id);
     const next = [...this.state.absences().filter((item) => item.id !== id), absence];

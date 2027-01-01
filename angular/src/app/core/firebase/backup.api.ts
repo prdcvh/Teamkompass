@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { CurrentTeam } from '../team/current-team.service';
-import { eventBlocks } from './event-blocks';
+import { eventBlocks, ruleReadKey } from './event-blocks';
 import { FirebaseConnection } from './firebase-connection';
 import { SERVER_TIME } from '../ratings/player-view';
 
@@ -24,7 +24,7 @@ export class BackupApi {
   private readonly team = inject(CurrentTeam);
 
   /**
-   * Schreibt in Blöcken (Limit 500 je Schreibvorgang, nur wenige Termine je Block, SCRUM-513), danach die Einzel-Vorgänge (`alone`, z. B. Beobachtungen,
+   * Schreibt in Blöcken (Limit 500 je Schreibvorgang, nur wenige Termine und Spieler je Block, SCRUM-513, SCRUM-578), danach die Einzel-Vorgänge (`alone`, z. B. Beobachtungen,
    * SCRUM-411: deren Regeln prüfen Spieler, Förderplan und Termin, das sprengt in großen Blöcken das Lese-Limit der Regeln).
    * Bricht ein Block ab, bleiben bereits geschriebene Blöcke bestehen.
    */
@@ -37,7 +37,7 @@ export class BackupApi {
       Object.fromEntries(Object.entries(data).map(([key, value]) => [key, value === SERVER_TIME ? serverTimestamp() : hasServerTime(value) ? resolve(value) : value]));
     const grouped = operations.filter((op) => !op.alone);
     const single = operations.filter((op) => op.alone);
-    for (const block of eventBlocks(grouped, (op) => (op.path[0] === 'events' ? op.path[1] : null), 450)) {
+    for (const block of eventBlocks(grouped, (op) => ruleReadKey(op.path), 450)) {
       const batch = writeBatch(db);
       for (const op of block) {
         const ref = doc(db, 'teams', this.team.id(), ...op.path);

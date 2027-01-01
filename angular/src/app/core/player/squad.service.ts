@@ -4,7 +4,7 @@ import { authErrorMessage, errorCode } from '../auth/auth-errors';
 import { PlayersApi } from '../firebase/players.api';
 import type { SnapshotMeta } from '../firebase/types';
 import { CurrentTeam } from '../team/current-team.service';
-import { hasHealthFields, healthLockedMessage, requiresDocumentedConsent } from './consent';
+import { hasHealthFields, healthLockedMessage, healthRevokedMessage, requiresDocumentedConsent } from './consent';
 import { type Player, type PlayerDraft, type PlayerErrors, playerFromCard, playerFromDoc, playerFromDraft, docFromPlayer, validateDraft } from './player';
 import { EventsService } from '../events/events.service';
 import { isOpenInjury } from '../records/availability';
@@ -194,16 +194,21 @@ export class SquadService {
     if (!this.canWrite()) return { name: 'Nur Trainer dürfen Spieler ändern.' };
     if (this.load() !== 'ready') return { name: 'Der Kader ist noch nicht geladen. Bitte kurz warten und erneut versuchen.' };
     const errors: PlayerErrors = validateDraft(draft, this.players());
+    const previous = this.players().find((entry) => entry.id === draft.id);
+    const revoked = draft.consentStatus === 'revoked';
     // Fremde Vereine (SCRUM-245): Gesundheitsangaben nur mit dokumentierter Einwilligung (die Regeln sperren es sonst).
     if (requiresDocumentedConsent(this.team.id()) && draft.consentStatus !== 'granted' && hasHealthFields({ status: draft.status, injuryUntil: draft.injuryUntil, injuredSince: '' })) {
-      errors.status = healthLockedMessage(draft.name.trim() || 'diesen Spieler');
+      errors.status = (revoked ? healthRevokedMessage : healthLockedMessage)(draft.name.trim() || 'diesen Spieler');
     }
+    // Widerruf (SCRUM-578): auch in eigenen Teams keine neuen oder geänderten Angaben (wie die Regeln); „Fit“ geht.
+    if (revoked && addsHealthFields(draft, previous)) errors.status = healthRevokedMessage(draft.name.trim() || 'diesen Spieler');
     if (Object.keys(errors).length > 0) return errors;
     const id = draft.id ?? `p${crypto.randomUUID()}`;
-    const previous = this.players().find((entry) => entry.id === id);
     const now = new Date();
     const today = todayIso(now);
     let player = playerFromDraft(draft, id, previous ?? null, now);
+    // Nach einem Widerruf entsteht auch kein neues „verletzt seit“ (ältere Dokumente ohne das Feld).
+    if (revoked && player.status === 'Verletzt') player = { ...player, injuredSince: previous?.injuredSince ?? '' };
     // Neu „dokumentiert“: Datum (falls leer) und wer es eingetragen hat festhalten (die Regeln verlangen die eigene UID).
     if (player.consentStatus === 'granted' && previous?.consentStatus !== 'granted') {
       player = { ...player, consentDate: player.consentDate || today, consentBy: this.session.email() ?? '', consentByUid: this.session.uid() ?? '' };
@@ -264,4 +269,11 @@ export class SquadService {
     if (!this.scope.isCurrent(startedAt)) return; // keine Meldung beim neuen Team oder nach dem Abmelden (SCRUM-523)
     this.sync.fail(`${text} ${authErrorMessage(errorCode(error), this.session.role())}`);
   }
+}
+
+/** Legt der Entwurf eine neue oder geänderte Angabe zu Status bzw. „verletzt bis“ an? „Fit“ und Leeren zählen nicht. */
+function addsHealthFields(draft: PlayerDraft, previous: Player | undefined): boolean {
+  if (draft.status === 'Fit') return false;
+  if (draft.status !== previous?.status) return true;
+  return draft.status === 'Verletzt' && !!draft.injuryUntil && draft.injuryUntil !== previous.injuryUntil;
 }

@@ -126,19 +126,19 @@
             <tk-view-rows heading="Weiter" [rows]="loadRows()" (opened)="show($event)" />
           }
           @case ('abwesenheiten') {
-            <tk-profile-extras part="absences" [healthLocked]="healthLocked()" (consentRequested)="show('verwaltung', 'einwilligung')" />
+            <tk-profile-extras part="absences" [healthLocked]="healthLocked()" [healthRevoked]="healthRevoked()" (consentRequested)="show('verwaltung', 'einwilligung')" />
           }
           @case ('messwerte') {
-            <tk-profile-extras part="measurements" [healthLocked]="healthLocked()" (consentRequested)="show('verwaltung', 'einwilligung')" />
+            <tk-profile-extras part="measurements" [healthLocked]="healthLocked()" [healthRevoked]="healthRevoked()" (consentRequested)="show('verwaltung', 'einwilligung')" />
           }
           @case ('wachstumstempo') {
-            <tk-profile-extras part="velocity" [healthLocked]="healthLocked()" (consentRequested)="show('verwaltung', 'einwilligung')" />
+            <tk-profile-extras part="velocity" [healthLocked]="healthLocked()" [healthRevoked]="healthRevoked()" (consentRequested)="show('verwaltung', 'einwilligung')" />
           }
           @case ('reife') {
-            <tk-profile-extras part="reife" [healthLocked]="healthLocked()" (consentRequested)="show('verwaltung', 'einwilligung')" />
+            <tk-profile-extras part="reife" [healthLocked]="healthLocked()" [healthRevoked]="healthRevoked()" (consentRequested)="show('verwaltung', 'einwilligung')" />
           }
           @case ('feldtests') {
-            <tk-profile-extras part="fieldTests" [healthLocked]="healthLocked()" (consentRequested)="show('verwaltung', 'einwilligung')" />
+            <tk-profile-extras part="fieldTests" [healthLocked]="healthLocked()" [healthRevoked]="healthRevoked()" (consentRequested)="show('verwaltung', 'einwilligung')" />
           }
           @case ('befinden') {
             <!-- Anstrengung (Trainer/Spieler je Termin) und Befinden des Spielers (SCRUM-138). -->

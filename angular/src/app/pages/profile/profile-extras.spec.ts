@@ -242,6 +242,22 @@ describe('Profile: Zusatzdaten', () => {
     expect(text(q(fixture, 'tk-profile-extras'))).toContain('Messqualität nicht dokumentiert');
   });
 
+  it('widerrufene Einwilligung (SCRUM-578): Hinweis statt „eintragen“; Bestätigung lässt sich zurücknehmen, nicht setzen', async () => {
+    const flagged = { height: '170', weight: '43', quality: 'flagged', flags: ['height-jump'] };
+    const fixture = await renderExtras('trainer', (f) => {
+      f.players.players.set('p1', { ...f.players.players.get('p1'), consentStatus: 'revoked' });
+      f.records.playerRecords.set('p1/measurements', new Map([
+        ['me1', { ...flagged, date: '2026-08-01', review: { at: '2026-08-02T10:00:00.000Z', by: 'Test Person', byUid: 'coach' } }],
+        ['me2', { ...flagged, date: '2026-10-01' }],
+      ]));
+    });
+    const page = visibleText(root(fixture));
+    expect(page).toContain('Einwilligung für Gesundheitsdaten von Jonas Keller ist widerrufen');
+    expect(qa(fixture, 'tk-profile-extras .block-head button').map(text).join()).not.toContain('eintragen');
+    expect(page).not.toContain('Messung stimmt');
+    expect(root(fixture).innerHTML).toContain('Bestätigung zurücknehmen');
+  });
+
   it('zeigt Ladefehler der Zusatzdaten mit „Erneut versuchen“', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     isMobile.set(false);

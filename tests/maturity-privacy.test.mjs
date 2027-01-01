@@ -44,6 +44,7 @@ const ALLOWED = {
   "core/records/maturity-assessment.ts": "Erklaerung der Einordnung (SCRUM-256), rechnet nur mit den Angaben aus maturityInputsForCalculation",
   "core/records/bio-banding.ts":"Vorschlag, rechnet ueber maturityInputsForCalculation",
   "core/records/bio-banding.service.ts": "nur Trainer/Medizin, ohne widerrufene Spieler",
+  "core/firebase/event-blocks.ts": "nur der Pfadname: zaehlt beim Einspielen die Spieler je Schreibblock (SCRUM-578), liest keine Angaben",
   "core/export/backup-import.ts": "Sicherung einspielen (SCRUM-280, PO 04.11.2026): Reife-Angaben zurueckschreiben, nur Trainer, Widerruf ohne Groessen",
   "core/export/backup-check.ts": "Sicherung einspielen: prueft nur den Aufbau des Abschnitts Reife-Angaben in der Datei (aus backup-import.ts ausgelagert, SCRUM-274)",
   "core/export/revoked-consent.ts": "Sicherung einspielen (SCRUM-416): Widerruf in der Datenbank – Reife-Angaben ohne Groessen der Eltern, fremde Vereine gar nicht",

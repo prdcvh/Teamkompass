@@ -200,6 +200,20 @@ describe('MeasurementsService', () => {
       expect(stored().find(([id]) => id === 'me2')![1]).not.toHaveProperty('review');
     });
 
+    it('Widerruf (SCRUM-578): nicht speichern oder bestätigen, Bestätigung zurücknehmen und Löschen gehen', async () => {
+      const { measurements } = await withFlagged();
+      TestBed.inject(SessionService).uid.set('coach1');
+      await measurements.confirmMeasurement('me2');
+      await firebase.players.savePlayer('p1', { ...firebase.players.players.get('p1'), consentStatus: 'revoked' });
+      await vi.waitFor(() => expect(TestBed.inject(SquadService).players()[0]?.consentStatus).toBe('revoked'));
+      const before = stored().length;
+      expect(measurements.saveMeasurement({ ...emptyMeasurementDraft('2026-11-12', '17:30'), height: ['156', '156', ''] }, new Date('2026-11-12T18:00:00Z')).date).toContain('widerrufen');
+      expect(stored()).toHaveLength(before);
+      expect(await measurements.withdrawReview('me2')).toBe(true);
+      expect(await measurements.confirmMeasurement('me2')).toBe(false);
+      expect(await measurements.deleteMeasurement('me2')).toBe(true);
+    });
+
     it('meldet einen Schreibfehler und lässt den Zustand unverändert', async () => {
       const { measurements } = await withFlagged();
       TestBed.inject(SessionService).uid.set('coach1');

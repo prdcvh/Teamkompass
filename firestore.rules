@@ -415,6 +415,9 @@ service cloud.firestore {
       // - Einwilligung "widerrufen" (consentStatus "revoked"): Spieler, Eltern und Medizin lesen diese Daten
       //   nicht mehr (das Spielerdokument gar nicht - dafuer gibt es playerCards, siehe unten). Der Trainer
       //   liest weiter alles und loescht von Hand; geloescht wird nie automatisch.
+      // - Einwilligung "widerrufen", Schreiben (SCRUM-578): in JEDEM Team keine neuen oder geaenderten Abwesenheiten,
+      //   Messwerte, Feldtests und Gesundheitsangaben am Spieler. Loeschen, "Fit"/leeren und die Bestaetigung einer
+      //   Messung entfernen gehen weiter, ebenso eine neue Einwilligung (auch im selben Schreibvorgang).
       // - Einwilligung "offen" in den eigenen Teams: alles wie bisher.
       // - Fremde Vereine (jedes Team ausser den eigenen Teams unten): Gesundheitsdaten werden nur mit
       //   dokumentierter Einwilligung (consentStatus "granted") gespeichert - volle Sperre beim Schreiben.
@@ -443,6 +446,22 @@ service cloud.firestore {
       function mayStoreHealth(playerId) {
         return isOwnTeam()
           || getAfter(playerPath(playerId)).data.get('consentStatus', 'pending') == 'granted';
+      }
+
+      // Abwesenheiten, Messwerte und Feldtests (SCRUM-578): wie mayStoreHealth, aber nie nach einem Widerruf. Massgeblich
+      // ist der Stand NACH dem Schreibvorgang (Widerruf bzw. neue Einwilligung und Eintrag duerfen zusammen kommen). Liest
+      // in eigenen Teams je Spieler das Spielerdokument (Lese-Limit je Schreibvorgang, siehe event-blocks.ts).
+      function revokedAfter(playerId) {
+        return getAfter(playerPath(playerId)) != null
+          && getAfter(playerPath(playerId)).data.get('consentStatus', 'pending') == 'revoked';
+      }
+      function mayStoreRecord(playerId) {
+        return mayStoreHealth(playerId) && !revokedAfter(playerId);
+      }
+      // Nur etwas entfernt (oder gar nichts geaendert): speichert nichts Neues.
+      function onlyRemoves(fields) {
+        let diff = request.resource.data.diff(resource.data);
+        return diff.addedKeys().size() == 0 && diff.changedKeys().size() == 0 && diff.removedKeys().hasOnly(fields);
       }
 
       // Nachweis "wer und wann" bei Wachstums-Pruefungen (SCRUM-397), Verhaltens- und Kompetenzbeobachtungen sowie
@@ -480,6 +499,18 @@ service cloud.firestore {
         return data.get('status', 'Fit') == 'Fit'
           && data.get('injuryUntil', '') in ['', null]
           && data.get('injuredSince', '') in ['', null];
+      }
+
+      // Nach einem Widerruf (SCRUM-578) bekommt das Spielerdokument keine neuen oder geaenderten Gesundheitsangaben: jedes
+      // Feld bleibt, wie es ist, oder wird "Fit" bzw. leer. So bleiben Name, Nummer usw. aenderbar, solange alte Angaben
+      // noch nicht geloescht sind.
+      function revokedHealthFieldsOk() {
+        return request.resource.data.get('consentStatus', 'pending') != 'revoked'
+          || withoutHealthFields(request.resource.data)
+          || (resource != null
+            && request.resource.data.get('status', 'Fit') in ['Fit', resource.data.get('status', 'Fit')]
+            && request.resource.data.get('injuryUntil', '') in ['', null, resource.data.get('injuryUntil', '')]
+            && request.resource.data.get('injuredSince', '') in ['', null, resource.data.get('injuredSince', '')]);
       }
 
       // Das Team-Dokument selbst (SCRUM-180). Lesen: Teammitglieder und die Admins des eigenen Vereins.
@@ -680,6 +711,7 @@ service cloud.firestore {
           && (isOwnTeam()
             || request.resource.data.get('consentStatus', 'pending') == 'granted'
             || withoutHealthFields(request.resource.data))
+          && revokedHealthFieldsOk()
           && (request.resource.data.get('consentStatus', 'pending') != 'granted'
             || (resource != null && resource.data.get('consentStatus', 'pending') == 'granted')
             || request.resource.data.get('consentByUid', null) == request.auth.uid);
@@ -704,18 +736,22 @@ service cloud.firestore {
         }
 
         // Abwesenheiten/Verletzungen und Messwerte sind Gesundheitsdaten (SCRUM-245): bei widerrufener Einwilligung
-        // nur noch fuer den Trainer lesbar; in fremden Vereinen nur mit dokumentierter Einwilligung speicherbar.
+        // nur noch fuer den Trainer lesbar und nicht mehr anlegbar oder aenderbar (SCRUM-578); in fremden Vereinen nur mit
+        // dokumentierter Einwilligung speicherbar.
         // Loeschen darf der Trainer immer (Aufgabe "Daten pruefen und loeschen").
         match /absences/{absenceId} {
           allow read: if isTrainer()
             || ((isPhysio() || (isTeamMember() && memberDoc().data.role in ["player", "parent"] && resource.data.playerId == memberDoc().data.get('playerId', null)))
               && !consentRevoked(playerId));
-          allow create, update: if isTrainer() && mayStoreHealth(playerId);
+          allow create: if isTrainer() && mayStoreRecord(playerId);
+          // Unveraendertes Zurueckschreiben zuerst: speichert nichts Neues und braucht kein Nachschlagen (Lese-Limit beim
+          // Einspielen einer Sicherung, auch mit aelteren App-Versionen).
+          allow update: if isTrainer() && (onlyRemoves([]) || mayStoreRecord(playerId));
           allow delete: if isTrainer();
         }
 
         // Bestaetigung einer markierten Messung "stimmt so" (SCRUM-387): Feld `review` {at, by, byUid, reason?}. Ausser dem
-        // Trainer (darf wie bisher alles schreiben) darf die Medizin NUR dieses eine Feld setzen oder entfernen - nie
+        // Trainer (darf alles schreiben, ausser nach einem Widerruf: dann nur noch `review` entfernen, SCRUM-578) darf die Medizin NUR dieses eine Feld setzen oder entfernen - nie
         // Messwerte, nie anlegen oder loeschen. Setzen nur bei einer als "flagged" markierten Messung (keine Feldtests),
         // mit dem eigenen Konto und kurzen Textfeldern; nicht bei widerrufener Einwilligung, fremde Vereine nur mit
         // dokumentierter Einwilligung. Spieler und Eltern schreiben nie.
@@ -757,10 +793,12 @@ service cloud.firestore {
           allow read: if isTrainer()
             || ((isPhysio() || (isTeamMember() && memberDoc().data.role in ["player", "parent"] && resource.data.playerId == memberDoc().data.get('playerId', null)))
               && !consentRevoked(playerId));
-          allow create: if isTrainer() && mayStoreHealth(playerId) && measurementOk(request.resource.data);
-          allow update: if (isTrainer() && mayStoreHealth(playerId)
-              && request.resource.data.get('kind', null) == resource.data.get('kind', null)
-              && measurementOk(request.resource.data))
+          allow create: if isTrainer() && mayStoreRecord(playerId) && measurementOk(request.resource.data);
+          allow update: if (isTrainer() && (onlyRemoves([])
+              || (mayStoreRecord(playerId)
+                && request.resource.data.get('kind', null) == resource.data.get('kind', null)
+                && measurementOk(request.resource.data))
+              || (revokedAfter(playerId) && onlyRemoves(['review']))))
             || physioReviewOnly();
           allow delete: if isTrainer();
 

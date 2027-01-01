@@ -224,8 +224,8 @@ test("Widerruf und fremder Verein: speichern nur mit zulässiger Einwilligung, l
   await assertSucceeds(setDoc(m(foreign, "neu", "p3", FOREIGN), sprint({ playerId: "p3" })));
   for (const id of ["p1", "p2"]) await assertFails(setDoc(m(foreign, "neu", id, FOREIGN), sprint({ playerId: id })));
   await assertSucceeds(deleteDoc(m(foreign, "ft", "p2", FOREIGN)));
-  // Eigenes Team: wie bei allen Messwerten bleibt das Einspielen einer Sicherung möglich (die App bietet Neues nicht an)
-  await assertSucceeds(setDoc(m(as("coach"), "neu", "p2"), sprint({ playerId: "p2" })));
+  // Eigenes Team, widerrufen: seit SCRUM-578 auch hier nichts Neues (das Einspielen einer Sicherung lässt es weg)
+  await assertFails(setDoc(m(as("coach"), "neu", "p2"), sprint({ playerId: "p2" })));
   for (const uid of ["medic", "pl2"]) await assertFails(getDoc(m(as(uid), "ft", "p2")));
   await assertSucceeds(getDoc(m(as("coach"), "ft", "p2")));
   await assertSucceeds(deleteDoc(m(as("coach"), "ft", "p2")));

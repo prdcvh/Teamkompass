@@ -61,10 +61,13 @@ export class ProfileExtras {
   /** Förderpläne anzeigen (die medizinische Rolle darf sie nicht lesen). */
   readonly showPlans = input(true);
   /**
-   * Fremder Verein ohne dokumentierte Einwilligung (SCRUM-245): Hinweistext; Abwesenheiten und Messwerte lassen sich
-   * dann nicht anlegen oder ändern (die Regeln sperren es), nur löschen. Leer = keine Sperre.
+   * Einwilligung widerrufen (SCRUM-578) oder fremder Verein ohne dokumentierte Einwilligung (SCRUM-245): Hinweistext;
+   * Abwesenheiten und Messwerte lassen sich dann nicht anlegen oder ändern (die Regeln sperren es), nur löschen.
+   * Leer = keine Sperre.
    */
   readonly healthLocked = input('');
+  /** Sperre wegen Widerruf: Eine Bestätigung „stimmt so“ darf dann noch zurückgenommen werden. */
+  readonly healthRevoked = input(false);
   /**
    * Welcher Teil gezeigt wird (SCRUM-403): `all` wie bisher; die Spieleransicht zeigt `plans` (Förderpläne) bei
    * „Meine Entwicklung“ und `health` (alles andere) eingeklappt im „Rückblick“; das Trainerprofil zeigt je Unteransicht
@@ -98,7 +101,8 @@ export class ProfileExtras {
   /** Leerer Gesundheitsabschnitt (SCRUM-482): „keine Einträge“ und „ohne Einwilligung nicht möglich“ sind zweierlei. */
   protected readonly healthKind = computed<SectionStatusKind>(() => (this.canEdit() && this.healthLocked() ? 'blocked' : 'none'));
   protected healthStatus(empty: string): string {
-    return this.healthKind() === 'blocked' ? 'Einwilligung noch nicht dokumentiert' : empty;
+    if (this.healthKind() !== 'blocked') return empty;
+    return this.healthRevoked() ? 'Einwilligung widerrufen' : 'Einwilligung noch nicht dokumentiert';
   }
   protected readonly hiddenText = HEALTH_HIDDEN_TEXT;
   /**
@@ -130,6 +134,8 @@ export class ProfileExtras {
 
   /** „Messung stimmt“ (SCRUM-387): Trainer und Medizin, nicht bei gesperrten Gesundheitsdaten. */
   protected readonly canReview = computed(() => this.measurementsService.canReview() && !this.healthLocked());
+  /** Zurücknehmen entfernt nur etwas und geht deshalb auch nach einem Widerruf. */
+  private readonly canWithdraw = computed(() => this.measurementsService.canReview() && (!this.healthLocked() || this.healthRevoked()));
   protected readonly reviewMax = REVIEW_REASON_MAX;
   protected readonly reviewing = signal<{ id: string; text: string } | null>(null);
   protected readonly reviewReason = signal('');
@@ -230,9 +236,8 @@ export class ProfileExtras {
   }
 
   private reviewActions(measurement: Measurement): MenuItem[] {
-    if (!this.canReview()) return [];
-    if (this.isFlagged(measurement)) return [{ label: 'Messung stimmt', icon: 'check', run: () => this.askReview(measurement) }];
-    if (measurement.review && measurement.quality === 'flagged') return [{ label: 'Bestätigung zurücknehmen', icon: 'repeat', disabled: this.reviewBusy(), run: () => void this.withdrawReview(measurement) }];
+    if (this.isFlagged(measurement)) return this.canReview() ? [{ label: 'Messung stimmt', icon: 'check', run: () => this.askReview(measurement) }] : [];
+    if (this.canWithdraw() && measurement.review && measurement.quality === 'flagged') return [{ label: 'Bestätigung zurücknehmen', icon: 'repeat', disabled: this.reviewBusy(), run: () => void this.withdrawReview(measurement) }];
     return [];
   }
 

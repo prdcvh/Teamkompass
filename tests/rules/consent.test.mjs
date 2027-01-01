@@ -159,8 +159,8 @@ test("Eigene Teams, Einwilligung offen: alles wie bisher", async () => {
   await assertSucceeds(setDoc(doc(db, p(OWN, "players/p2/measurements/m2")), { playerId: "p2", weight: 60 }));
   await assertSucceeds(setDoc(doc(db, p(OWN, "players/p9")), { name: "neu", status: "Angeschlagen", consentStatus: "pending" }));
   await assertSucceeds(setDoc(doc(as("pl2"), p(OWN, "events/e1/responses/p2")), { ...answer("no", "player", "krank"), playerId: "p2" }));
-  // Auch bei widerrufener Einwilligung speichert der Trainer im eigenen Team weiter (PO: keine Sperre ausser Befinden).
-  await assertSucceeds(setDoc(doc(db, p(OWN, "players/p1/absences/a2")), { playerId: "p1", label: "Grippe" }));
+  // Bei widerrufener Einwilligung speichert der Trainer auch im eigenen Team nichts Neues (SCRUM-578, revoked-writes.test.mjs).
+  await assertFails(setDoc(doc(db, p(OWN, "players/p1/absences/a2")), { playerId: "p1", label: "Grippe" }));
 });
 
 test("Fremder Verein ohne dokumentierte Einwilligung: Gesundheitsdaten speichern verboten", async () => {

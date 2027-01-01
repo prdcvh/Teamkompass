@@ -1,7 +1,7 @@
 import { Injectable, computed, inject } from '@angular/core';
 import { PlayerRecordsApi } from '../firebase/player-records.api';
 import { SquadService } from '../player/squad.service';
-import { mayStoreHealth } from '../player/consent';
+import { healthRevokedMessage, mayStoreHealth } from '../player/consent';
 import { CurrentTeam } from '../team/current-team.service';
 import { accountName } from '../shared/account-name';
 import { todayIso } from '../shared/dates';
@@ -40,6 +40,9 @@ export class MeasurementsService {
     if (!playerId) return { date: 'Nur Trainer dürfen Messwerte ändern.' };
     const evaluation = evaluateMeasurement(draft, this.context(draft.id, todayIso(now)));
     if (Object.keys(evaluation.errors).length > 0) return evaluation.errors;
+    // Widerruf (SCRUM-578): die Regeln lehnen neue und geänderte Messungen ab.
+    const revoked = this.revokedName(playerId);
+    if (revoked !== null) return { date: healthRevokedMessage(revoked) };
     const id = draft.id ?? `me${crypto.randomUUID()}`;
     const previous = draft.id ? (this.state.measurementList().find((entry) => entry.id === draft.id) ?? null) : null;
     const measurement = measurementFromDraft(draft, id, evaluation, previous, now.toISOString());
@@ -51,6 +54,12 @@ export class MeasurementsService {
     this.state.write('Messung konnte nicht gespeichert werden.', () => this.playerRecordsApi.savePlayerRecord(playerId, 'measurements', id, docFromMeasurement(measurement)));
     if (changes.length) this.state.write(RECALCULATION_ERROR, () => this.saveFlagChanges(playerId, changes));
     return {};
+  }
+
+  /** Name des Spielers, wenn seine Einwilligung widerrufen ist, sonst null. */
+  private revokedName(playerId: string): string | null {
+    const player = this.squad.players().find((entry) => entry.id === playerId);
+    return player?.consentStatus === 'revoked' ? player.name : null;
   }
 
   /**
@@ -94,7 +103,7 @@ export class MeasurementsService {
     const playerId = this.state.playerId();
     const uid = this.session.uid();
     const target = this.state.measurementList().find((entry) => entry.id === id);
-    if (!this.canReview() || !playerId || !uid || !target || target.quality !== 'flagged' || target.review) return false;
+    if (!this.canReview() || !playerId || !uid || !target || target.quality !== 'flagged' || target.review || this.revokedName(playerId) !== null) return false;
     const review = { at: now.toISOString(), by: accountName(this.session.email()), byUid: uid, ...(reason.trim() ? { reason: reason.trim().slice(0, REVIEW_REASON_MAX) } : {}) };
     return this.writeReview(playerId, target, review, 'Die Bestätigung konnte nicht gespeichert werden.');
   }
