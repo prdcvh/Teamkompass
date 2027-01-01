@@ -41,7 +41,7 @@ export const BACKUP_COVERAGE: Readonly<Record<string, BackupCoverage>> = {
   'events/*/ratings': { status: 'gesichert', sections: ['events'] },
   'events/*/ratingValues': { status: 'ausgenommen', reason: 'Kopie der Bewertung für die Spieleransicht; entsteht beim Einspielen neu.' },
   'events/*/ratingGrades': { status: 'ausgenommen', reason: 'Kopie der Bewertung für die Spieleransicht; entsteht beim Einspielen neu.' },
-  'events/*/privateNotes': { status: 'ausgenommen', reason: 'Interne Trainer-Notizen sollen nicht in einer Datei liegen (ältere Sicherungen werden eingespielt).' },
+  'events/*/privateNotes': { status: 'ausgenommen', reason: 'Interne Notizen kommen bewusst in keine neue Datei. Aus älteren Sicherungen werden sie weiter eingespielt.' },
   'events/*/responses': { status: 'ausgenommen', reason: 'Zu-/Absagen samt Grund (ggf. Gesundheit); anlegen dürfen nur Spieler und Eltern.' },
   'events/*/liveTeams': { status: 'ausgenommen', reason: 'Leibchen-Teams eines Trainings, nur für den Moment.' },
   'events/*/liveTeamPlayers': { status: 'ausgenommen', reason: 'Leibchen-Teams eines Trainings, nur für den Moment.' },
