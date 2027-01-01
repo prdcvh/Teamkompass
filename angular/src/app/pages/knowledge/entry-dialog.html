@@ -102,6 +102,34 @@
       }
     </div>
 
+    <div class="field">
+      <label class="tk-label">
+        Sichtbar für
+        <select
+          class="tk-input"
+          name="audience"
+          [value]="draft().audience"
+          [disabled]="!canRelease()"
+          [attr.aria-invalid]="errors().audience ? 'true' : null"
+          [attr.aria-describedby]="errors().audience ? 'err-audience' : 'hint-audience'"
+          (change)="setAudience($event)"
+        >
+          @for (audience of audiences; track audience.value) {
+            <option [value]="audience.value" [selected]="draft().audience === audience.value">{{ audience.label }}</option>
+          }
+        </select>
+      </label>
+      @if (errors().audience) {
+        <span class="error" id="err-audience" role="alert">{{ errors().audience }}</span>
+      } @else if (!canRelease()) {
+        <span class="hint" id="hint-audience">{{ releaseDenied() ? 'Freigeben ist noch nicht freigeschaltet.' : 'Freigeben geht gerade nicht.' }}</span>
+      } @else if (draft().audience === 'members') {
+        <span class="hint" id="hint-audience">Spieler und Eltern sehen Titel, Text, Link und Kategorie. Trage nichts über einzelne Spieler ein.</span>
+      } @else {
+        <span class="hint" id="hint-audience">Spieler und Eltern sehen diesen Eintrag nicht.</span>
+      }
+    </div>
+
     <menu>
       @if (editing()) {
         <button tkButton type="button" variant="neutral" class="delete" (click)="askDelete()">Eintrag löschen</button>

@@ -89,9 +89,15 @@ und Codes, die auf bestehende Vereine/Teams zeigen, werden abgewiesen. Beitritts
 eigenen Verein): neues Team mit erstem Trainer, aber keine Adminrechte und kein Zugriff auf Nachbarteams. Ein mit dem
 Skript `scripts/create-club-invite.mjs` (Logik `scripts/club-invite-lib.mjs`) erzeugter Code lässt sich einlösen.
 
-`knowledge.test.mjs`: Wissen (SCRUM-106) liegt als Map `knowledge.{id}` im Trainer-Dokument `meta/settings` – nur Trainer lesen und
-schreiben, Spieler, Eltern, Medizin, Scout, abgelaufene Trainer und Fremde nicht; und der Befund, dass eine neue Unter-Sammlung
-unter `teams/{teamId}` ohne Regeländerung für alle gesperrt wäre.
+`knowledge.test.mjs`: Wissen (SCRUM-106) „nur Trainer“ liegt als Map `knowledge.{id}` im Trainer-Dokument `meta/settings` – nur
+Trainer lesen und schreiben, Spieler, Eltern, Medizin, Scout, abgelaufene Trainer und Fremde nicht; nicht vorgesehene
+Unter-Sammlungen sind für alle gesperrt.
+
+`shared-knowledge.test.mjs`: freigegebenes Wissen (SCRUM-366) unter `sharedKnowledge/{id}` – Spieler und Zugänge mit Rolle
+`parent` lesen nur `audience` „members“ („Spieler und Eltern“), Listen nur mit passendem `audience`-Filter; Vereinsadmin liest
+mit; Medizin, Scouts, abgelaufene Zugänge, andere Teams und collectionGroup nichts; schreiben und löschen nur der Trainer im
+festen Format; Rücknahme, Ändern und Löschen kommen beim offenen Abo sofort an. Einträge „nur Trainer“ (`meta/settings`)
+lesen weiterhin nur Trainer und Vereinsadmin.
 
 `learning.test.mjs`: Lernpfade (SCRUM-192) – `learningPaths/{pathId}` lesen Trainer, Spieler und Eltern, schreiben nur der
 Trainer (nur die vorgesehenen Felder, höchstens 12 Stufen, Zeitpunkt vom Server); `learningProgress/{playerId}` lesen nur

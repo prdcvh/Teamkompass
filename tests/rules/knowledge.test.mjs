@@ -1,6 +1,6 @@
 // Emulator-Tests: Wissen (SCRUM-106). Die Wissen-Einträge liegen als Map `knowledge.{id}` im Trainer-Dokument
 // teams/{teamId}/meta/settings. Geprüft wird: nur Trainer lesen und schreiben, alle anderen Rollen nicht – und dass
-// eine NEUE Unter-Sammlung ohne Regeländerung für niemanden erreichbar wäre (deshalb wird keine verwendet).
+// eine nicht vorgesehene Unter-Sammlung für niemanden erreichbar ist. Freigegebene Einträge (SCRUM-366): shared-knowledge.test.mjs.
 // Starten: siehe tests/rules/README.md. Es werden nur erfundene Testdaten im Emulator verwendet.
 import { test, before, after, beforeEach } from "node:test";
 import { readFileSync } from "node:fs";
@@ -70,7 +70,7 @@ test("Ein Trainer eines anderen Teams erreicht das Wissen dieses Teams nicht", a
   await assertFails(setDoc(doc(as("otherCoach"), t("meta/settings")), { knowledge: { k9: entry } }, { merge: true }));
 });
 
-test("Befund: eine neue Unter-Sammlung teams/{teamId}/knowledge wäre ohne Regeländerung für alle gesperrt, auch für Trainer", async () => {
+test("Befund: eine nicht vorgesehene Unter-Sammlung teams/{teamId}/knowledge ist für alle gesperrt, auch für Trainer", async () => {
   await assertFails(getDoc(doc(as("coach"), t("knowledge/k1"))));
   await assertFails(getDocs(collection(as("coach"), t("knowledge"))));
   await assertFails(setDoc(doc(as("coach"), t("knowledge/k2")), entry));

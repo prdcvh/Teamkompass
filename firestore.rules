@@ -1,7 +1,7 @@
 rules_version = '2';
 
 // Datenmodell:
-// - teams/{teamId}/{meta,members,invites,players,events,opponents,scoutProfiles,playerStats,gradeReleases,notifications}
+// - teams/{teamId}/{meta,members,invites,players,events,opponents,scoutProfiles,playerStats,gradeReleases,notifications,sharedKnowledge}
 // - clubs/{clubId}/admins und clubInvites/{code} fuer Vereine und Registrierung (siehe unten)
 // - clubs/{clubId}/comparison und comparisonReaders fuer den Vereinsvergleich (SCRUM-197, siehe unten)
 // Siehe README/FIREBASE_SETUP.md fuer den Hintergrund. Kernidee:
@@ -1611,6 +1611,36 @@ service cloud.firestore {
           && request.resource.data.hidden is list
           && request.resource.data.hidden.size() <= 5
           && request.resource.data.hidden.hasOnly(['reifekompass', 'opponents', 'knowledge', 'teamAnalysis', 'fieldTests']);
+      }
+
+      // ---------------------------------------------------------------------------------------------
+      // Freigegebenes Wissen (SCRUM-366, PO-Entscheidung 25.12.2026). Eintraege "nur Trainer" bleiben in meta/settings
+      // (dort aendert sich nichts). Erst die Freigabe legt den Eintrag als eigenes Dokument sharedKnowledge/{id} an;
+      // Zuruecknehmen und Loeschen entfernen es wieder.
+      // - audience "members" (Spieler und Eltern, der einzige erlaubte Wert): lesen Spieler und Eltern dieses Teams
+      //   (Rollen "player" und "parent"). Ein Dokument mit anderem oder fehlendem Wert lesen sie nicht.
+      // - Listen: Spieler und Eltern nur mit where('audience', '==', 'members') - sonst lehnt Firestore die ganze Abfrage ab.
+      // - Lesen ausserdem Trainer und der Vereinsadmin des Teams (wie bisher bei meta/settings, SCRUM-183). Medizin,
+      //   Scouts, abgelaufene Zugaenge und andere Teams nie. Schreiben und Loeschen nur der Trainer, nur diese Felder.
+      // ---------------------------------------------------------------------------------------------
+      match /sharedKnowledge/{entryId} {
+        allow read: if isTrainer() || isClubAdminOfTeam()
+          || (isTeamMember() && memberDoc().data.role in ["player", "parent"] && resource.data.audience == "members");
+        allow create, update: if isTrainer()
+          && request.resource.data.keys().hasOnly(['type', 'title', 'url', 'description', 'category', 'audience', 'releasedOn'])
+          && request.resource.data.keys().hasAll(['type', 'title', 'url', 'description', 'category', 'audience', 'releasedOn'])
+          && request.resource.data.type in ['link', 'glossary']
+          && request.resource.data.title is string
+          && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 120
+          && (request.resource.data.url == null
+            || (request.resource.data.url is string && request.resource.data.url.size() <= 20000
+              && request.resource.data.url.matches('https://.*')))
+          && request.resource.data.description is string && request.resource.data.description.size() <= 2000
+          && request.resource.data.category is string && request.resource.data.category.size() <= 40
+          && request.resource.data.audience == "members"
+          && request.resource.data.releasedOn is string
+          && request.resource.data.releasedOn.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}');
+        allow delete: if isTrainer();
       }
 
       // ---------------------------------------------------------------------------------------------
