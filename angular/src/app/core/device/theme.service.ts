@@ -8,13 +8,24 @@ export const BAR_COLORS = { light: '#f7f7f5', dark: '#111615' } as const;
 /** Dunkles Design: Auswahl wird pro Gerät gemerkt; ohne Auswahl gilt die Systemeinstellung. */
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
+  /** Es wurde selbst gewählt; sonst folgt der Stand der Systemeinstellung. */
+  private chosen = false;
   readonly dark = signal(this.initial());
+
+  constructor() {
+    if (typeof matchMedia !== 'function') return;
+    // Ohne Auswahl wechselt das Design mit dem Gerät (z. B. abends): Der Schalter muss mitgehen (SCRUM-572).
+    matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', (event) => {
+      if (!this.chosen) this.dark.set(event.matches);
+    });
+  }
 
   toggle(): void {
     this.set(!this.dark());
   }
 
   set(dark: boolean): void {
+    this.chosen = true;
     this.dark.set(dark);
     this.apply(dark ? 'dark' : 'light');
     try {
@@ -43,7 +54,10 @@ export class ThemeService {
     const dark =
       stored === 'dark' ||
       (stored === null && typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches);
-    if (stored === 'dark' || stored === 'light') this.apply(stored);
+    if (stored === 'dark' || stored === 'light') {
+      this.chosen = true;
+      this.apply(stored);
+    }
     return dark;
   }
 }

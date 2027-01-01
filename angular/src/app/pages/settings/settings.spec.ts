@@ -24,7 +24,7 @@ describe('Settings (Einstellungen & Datenschutz)', () => {
 
   it('rendert die Bereiche Darstellung, Daten auf diesem Gerät, Aktivitätsverlauf und Wettervorhersage', async () => {
     const fixture = await render();
-    const headings = [...root(fixture).querySelectorAll('.page > tk-card h2')].map((h) => h.textContent);
+    const headings = [...root(fixture).querySelectorAll('.page > tk-card h2, .page > :is(tk-display-settings-card, tk-device-data-card) > tk-card h2')].map((h) => h.textContent);
     expect(headings).toEqual(['Darstellung', 'Daten auf diesem Gerät', 'Aktivitätsverlauf', 'Wettervorhersage']);
     expect(root(fixture).textContent).toContain('Noch keine Einträge auf diesem Gerät.');
   });
