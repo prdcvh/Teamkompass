@@ -1,7 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { SessionService } from '../../core/auth/session.service';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
-import { TEAM_DATA_PREFIX } from '../../core/device/local-data';
 import { ThemeService } from '../../core/device/theme.service';
 import { WORKSPACE_KEY } from '../../core/device/workspace';
 import { Settings } from './settings';
@@ -49,31 +48,13 @@ describe('Settings (Einstellungen & Datenschutz)', () => {
     theme.set(false);
   });
 
-  it('speichert die Aufbewahrungsdauer und protokolliert die Änderung', async () => {
+  it('bietet keine Aufbewahrungsdauer mehr an; ein früher gespeicherter Wert stört nicht (SCRUM-573)', async () => {
+    localStorage.setItem(WORKSPACE_KEY, JSON.stringify({ retentionDays: 30, activity: [{ id: '1', at: '2026-10-01T10:00:00.000Z', action: 'Sicherung heruntergeladen' }] }));
     const fixture = await render();
-    const select = root(fixture).querySelector('select') as HTMLSelectElement;
-    select.value = '180';
-    select.dispatchEvent(new Event('change'));
-    await fixture.whenStable();
-    fixture.detectChanges();
-    const stored = JSON.parse(localStorage.getItem(WORKSPACE_KEY) ?? '{}');
-    expect(stored.retentionDays).toBe(180);
-    expect(root(fixture).textContent).toContain('Aufbewahrung auf diesem Gerät auf 180 Tage gesetzt');
-  });
-
-  it('löscht lokale Teamdaten erst nach Bestätigung und lässt die Einstellungen stehen', async () => {
-    localStorage.setItem(`${TEAM_DATA_PREFIX}players`, '[]');
-    const fixture = await render();
-    const button = [...root(fixture).querySelectorAll('button')].find((b) => b.textContent?.includes('Daten auf diesem Gerät löschen')) as HTMLButtonElement;
-    button.click();
-    fixture.detectChanges();
-    expect(localStorage.getItem(`${TEAM_DATA_PREFIX}players`)).not.toBeNull();
-    const confirm = [...root(fixture).querySelectorAll('tk-dialog button')].find((b) => b.textContent?.trim() === 'Daten löschen') as HTMLButtonElement;
-    confirm.click();
-    fixture.detectChanges();
-    expect(localStorage.getItem(`${TEAM_DATA_PREFIX}players`)).toBeNull();
-    expect(root(fixture).textContent).toContain('Die Daten auf diesem Gerät wurden gelöscht.');
-    expect(root(fixture).textContent).toContain('Daten auf diesem Gerät gelöscht');
+    expect(root(fixture).querySelector('tk-device-data-card select')).toBeNull();
+    expect(root(fixture).textContent).not.toContain('Wie lange aufbewahren?');
+    expect(root(fixture).textContent).toContain('Sicherung heruntergeladen');
+    expect(visibleText(root(fixture).querySelector('tk-device-data-card')!)).toContain('Beim Abmelden werden sie hier gelöscht.');
   });
 
   it('gibt Verlaufstexte nie als HTML aus', async () => {

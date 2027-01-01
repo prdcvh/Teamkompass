@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { AuthService, displayNameFor } from './auth.service';
 import { SessionService } from './session.service';
+import { WORKSPACE_KEY } from '../device/workspace';
+import { WorkspaceService } from '../device/workspace.service';
 import { TEAM_DATA_PREFIX } from '../device/local-data';
 import { FakeFirebase, provideFakeFirebase } from '../testing/fake-firebase';
 
@@ -275,6 +277,22 @@ describe('AuthService', () => {
     await auth.signOut();
     expect(firebase.auth.cacheClears).toBeGreaterThan(before);
     expect(firebase.calls.lastIndexOf('clearLocalCache')).toBeGreaterThan(firebase.calls.lastIndexOf('signOut'));
+  });
+
+  it('SCRUM-573: Abmelden löscht auch den Verlauf dieses Geräts, denn er nennt Spieler beim Namen; die Darstellung bleibt', async () => {
+    firebase.access.members.set('uid-1', { role: 'trainer', playerId: null });
+    auth.start(0);
+    await auth.signInTrainer('coach@verein.de', 'x');
+    await vi.waitFor(() => expect(auth.status()).toBe('ready'));
+    localStorage.setItem('teamkompass-theme', 'dark');
+    const workspace = TestBed.inject(WorkspaceService);
+    workspace.record('Spielerprofil als PDF vorbereitet (Jonas Keller)');
+    expect(localStorage.getItem(WORKSPACE_KEY)).toContain('Jonas Keller');
+    await auth.signOut();
+    expect(localStorage.getItem(WORKSPACE_KEY)).toBeNull();
+    expect(workspace.activity()).toEqual([]);
+    expect(localStorage.getItem('teamkompass-theme')).toBe('dark');
+    localStorage.removeItem('teamkompass-theme');
   });
 
   it('SCRUM-199: ohne Anmeldung (z. B. Abmeldung in anderem Tab) wird der Speicher ebenfalls geleert', async () => {

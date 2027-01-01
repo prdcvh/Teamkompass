@@ -21,9 +21,17 @@ export function hasUnsent(changes: UnsentChanges): boolean {
   return changes.live > 0 || changes.waiting;
 }
 
+/** Überschrift der Warnung vor ungesendeten Änderungen (SCRUM-220). */
+export function unsentHeadline(changes: UnsentChanges): string {
+  if (changes.live === 1) return '1 Änderung ist noch nicht gespeichert – erst wieder Netz abwarten?';
+  if (changes.live > 1) return `${changes.live} Änderungen sind noch nicht gespeichert – erst wieder Netz abwarten?`;
+  return 'Einige Änderungen sind noch nicht gespeichert – erst wieder Netz abwarten?';
+}
+
 /**
  * Prüft vor dem Abmelden, ob noch Eingaben auf dem Gerät warten. Das Abmelden leert aus Datenschutzgründen den ganzen
- * lokalen Speicher – was dann noch nicht gesendet ist, ginge verloren. Die Seite „Abmelden“ fragt deshalb vorher nach.
+ * lokalen Speicher – was dann noch nicht gesendet ist, ginge verloren. Die Seite „Abmelden“ fragt deshalb vorher nach,
+ * ebenso „Daten auf diesem Gerät löschen“ (SCRUM-573).
  * Ein Fehler bei der Prüfung blockiert das Abmelden nie (dann gilt: nichts bekannt).
  */
 @Injectable({ providedIn: 'root' })

@@ -86,7 +86,7 @@ export class AuthApi {
     return stillPendingAfter(waitForPendingWrites(db), timeoutMs);
   }
 
-  /** Leert den lokalen Firestore-Speicher des Browsers (Datenschutz beim Abmelden, SCRUM-199). Rückgabe: konnte geleert werden? */
+  /** Leert den lokalen Firestore-Speicher des Browsers (Datenschutz beim Abmelden, SCRUM-199, und in den Einstellungen, SCRUM-573). Rückgabe: konnte geleert werden? */
   clearLocalCache(): Promise<boolean> {
     return this.connection.clearLocalCache();
   }

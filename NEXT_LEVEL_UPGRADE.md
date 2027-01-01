@@ -41,7 +41,7 @@ Eine Co-Trainer-Rolle wurde bewusst nicht eingeführt.
 - globale Suche über `Strg/⌘ + K`
 - lokaler und synchronisierter Aktivitätsverlauf
 - dokumentierter Einwilligungsstatus pro Spieler
-- konfigurierbare lokale Datenaufbewahrung
+- Löschen der Daten auf dem Gerät (die einstellbare Aufbewahrungsdauer war ohne Wirkung und entfiel mit SCRUM-573)
 - PWA-App-Shell für instabile Verbindungen
 - zugängliche Textzusammenfassung aller Canvas-Diagramme
 - eindeutige Formationsnamen und nachvollziehbare Empfehlungen

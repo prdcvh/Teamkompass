@@ -21,7 +21,7 @@ import { DeviceDataCard } from './device-data-card';
 import { DisplaySettingsCard } from './display-settings-card';
 import { PageHead } from '../../ui/page-head/page-head';
 
-/** Einstellungen & Datenschutz: Darstellung, lokale Aufbewahrung, lokale Daten löschen, Bundesland des Teams, Aktivitätsverlauf. */
+/** Einstellungen & Datenschutz: Darstellung, Daten auf diesem Gerät, Bundesland des Teams, Aktivitätsverlauf. */
 @Component({
   selector: 'app-settings',
   imports: [Button, Card, ClubAdminCard, CompetenceSettingsCard, DeviceDataCard, DisplaySettingsCard, FormsModule, InfoButton, RatingScaleCard, PageHead, Switch],

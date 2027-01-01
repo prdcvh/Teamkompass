@@ -3,8 +3,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import type { Role } from '../../core/auth/role';
 import { SessionService } from '../../core/auth/session.service';
+import { AppUpdateService } from '../../core/device/app-update.service';
 import { TEAM_DATA_PREFIX } from '../../core/device/local-data';
-import { WORKSPACE_KEY } from '../../core/device/workspace';
 import { LayoutService } from '../../core/shell/layout.service';
 import { MEMBER_SETTINGS_PATH } from '../../core/shell/navigation';
 import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-firebase';
@@ -81,7 +81,7 @@ describe('Spieleransicht: Geräte-Einstellungen (SCRUM-572)', () => {
     await until(() => expect(settings(root)).not.toBeNull());
     expect([...settings(root)!.querySelectorAll('tk-card h2')].map(text)).toEqual(['Darstellung', 'Daten auf diesem Gerät']);
     expect(settings(root)!.querySelectorAll('input[role="switch"]')).toHaveLength(2);
-    expect(settings(root)!.querySelectorAll('select')).toHaveLength(1);
+    expect(settings(root)!.querySelectorAll('select')).toHaveLength(0);
     expect(settings(root)!.querySelector('input[type="password"], tk-club-admin-card, tk-rating-scale-card, tk-competence-settings-card')).toBeNull();
     for (const word of ['Passwort', 'Bundesland', 'Spielform', 'Aktivitätsverlauf', 'Kennzahlen-Zusammenfassung']) expect(text(settings(root))).not.toContain(word);
     // Die Tabs darunter sind verdeckt, „Zurück“ führt nach „Ich“.
@@ -120,7 +120,7 @@ describe('Spieleransicht: Geräte-Einstellungen (SCRUM-572)', () => {
     await until(() => expect(darkSwitch(root).checked).toBe(true));
   });
 
-  it('Löschen fragt nach, betrifft nur dieses Gerät und schreibt nichts auf den Server', async () => {
+  it('Löschen fragt nach, leert den Speicher dieses Geräts, schreibt nichts auf den Server und lädt neu', async () => {
     localStorage.setItem(`${TEAM_DATA_PREFIX}U14`, 'x');
     localStorage.setItem('teamkompass-theme', 'dark');
     const { root, until } = await render('player', { url: MEMBER_SETTINGS_PATH });
@@ -129,12 +129,14 @@ describe('Spieleransicht: Geräte-Einstellungen (SCRUM-572)', () => {
     button(root, 'Daten auf diesem Gerät löschen').click();
     await until(() => expect(text(settings(root))).toContain('Was für das Team gespeichert ist, bleibt erhalten.'));
     expect(localStorage.getItem(`${TEAM_DATA_PREFIX}U14`)).toBe('x');
+    const reload = vi.spyOn(TestBed.inject(AppUpdateService), 'reload').mockImplementation(() => undefined);
+    await until(() => expect(button(root, 'Daten löschen').disabled).toBe(false));
     button(root, 'Daten löschen').click();
-    await until(() => expect(text(settings(root))).toContain('Die Daten auf diesem Gerät wurden gelöscht.'));
+    await until(() => expect(reload).toHaveBeenCalledOnce());
     expect(localStorage.getItem(`${TEAM_DATA_PREFIX}U14`)).toBeNull();
     expect(localStorage.getItem('teamkompass-theme')).toBe('dark');
-    expect(localStorage.getItem(WORKSPACE_KEY)).toContain('Daten auf diesem Gerät gelöscht');
-    expect(firebase.calls).toEqual([]);
+    expect(firebase.calls).toEqual(['clearLocalCache']);
+    sessionStorage.clear();
   });
 
   it('halb Ausgefülltes unter „Heute“ bleibt stehen', async () => {

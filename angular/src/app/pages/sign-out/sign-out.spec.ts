@@ -3,8 +3,8 @@ import { provideRouter, Router } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import type { Role } from '../../core/auth/role';
 import { SessionService } from '../../core/auth/session.service';
-import { NOTHING_UNSENT, type UnsentChanges, UnsentChangesService } from '../../core/auth/unsent-changes.service';
-import { SignOut, unsentHeadline } from './sign-out';
+import { NOTHING_UNSENT, type UnsentChanges, UnsentChangesService, unsentHeadline } from '../../core/auth/unsent-changes.service';
+import { SignOut } from './sign-out';
 
 describe('SignOut (Abmelden)', () => {
   let signOut: ReturnType<typeof vi.fn>;
