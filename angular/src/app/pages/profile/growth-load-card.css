@@ -156,14 +156,31 @@ tk-growth-load-card .chart .nodata {
   fill-opacity: 0.12;
 }
 
+/* Breite der Zeichnung für die Container-Abfrage unten (SCRUM-478). */
+tk-growth-load-card .chart-box {
+  container: growth-chart / inline-size;
+}
+
 tk-growth-load-card .chart .axis.panel-title {
-  /* Der längste Titel (43 Zeichen) passt so auch bei großer Schrift in die Zeichnung. */
+  /* Auch bei großer Schrift begrenzt, aber nie unter 12 px auf dem Schirm. */
   font-size: max(calc(12px * var(--tk-chart-unit, 1)), min(var(--tk-chart-text), calc(var(--tk-chart-width, 380px) * 0.04)));
   font-weight: 600;
 }
 
 tk-growth-load-card .chart .empty-text {
   font-style: italic;
+}
+
+/* Schmaler als 18 rem (Handy mit 320 px, große Schrift): Die vollen Titel ragten in 12 px Schrift aus der Karte, deshalb
+   entfallen dort ihre Zusätze, statt die Schrift zu verkleinern. Die Hinweise im Teildiagramm wachsen dort nur wie die Titel. */
+@container growth-chart (max-width: 17.9375rem) {
+  tk-growth-load-card .chart .wide-only {
+    display: none;
+  }
+
+  tk-growth-load-card .chart .axis.empty-text {
+    font-size: max(calc(12px * var(--tk-chart-unit, 1)), min(var(--tk-chart-text), calc(var(--tk-chart-width, 380px) * 0.04)));
+  }
 }
 
 tk-growth-load-card .chart .bar {

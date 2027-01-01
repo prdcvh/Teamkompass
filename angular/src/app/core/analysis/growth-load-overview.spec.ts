@@ -120,6 +120,20 @@ describe('Wachstum, Belastung und Befinden (SCRUM-257)', () => {
       expect(chart.panels.find((p) => p.key === 'load')!.empty.length).toBeGreaterThan(0); // vor der ersten Belastung
     });
 
+    it('Titel in Teilen: voll wie bisher, ohne die Zusätze kurz genug für die schmale Zeichnung (SCRUM-478)', () => {
+      const { panels } = overviewChart(analyzeGrowth([m('a', '2026-06-01', 150)], TODAY), [], [], TODAY)!;
+      expect(panels.map((panel) => panel.title.join(''))).toEqual([
+        'Wachstum (cm/Jahr je Messintervall)',
+        'Belastung (Müdigkeit und Fitness pro Woche)',
+        'Befinden (Summe 4 bis 28, höher ist besser)',
+      ]);
+      expect(panels.map((panel) => panel.title.filter((_, index) => index % 2 === 0).join(''))).toEqual([
+        'Wachstum (cm/Jahr)',
+        'Belastung pro Woche',
+        'Befinden (höher ist besser)',
+      ]);
+    });
+
     it('Befinden: keine Angaben vs. nicht lesbar, nie als Punkt', () => {
       const analysis = analyzeGrowth([m('a', '2026-05-01', 150), m('b', '2026-08-01', 152)], TODAY);
       expect(overviewChart(analysis, [], [], TODAY)!.panels[2].emptyText).toBe('keine Angaben');

@@ -100,8 +100,53 @@ async function measureHeightChange() {
   return problems;
 }
 
-export async function checkChartLabels({ base, browser, cleanup, openPage }) {
+/** Läuft im Browser: „Wachstum, Belastung und Befinden“ – Schrift mindestens 11 px und jede Beschriftung im Bild (SCRUM-478). */
+function measureGrowthChart() {
+  const svg = document.querySelector('tk-growth-load-card svg.chart');
+  const box = svg.getBoundingClientRect();
+  const scale = box.width / svg.viewBox.baseVal.width;
+  const problems = [];
+  const texts = [...svg.querySelectorAll('text')].filter((text) => getComputedStyle(text).visibility !== 'hidden');
+  for (const text of texts) {
+    const rect = text.getBoundingClientRect();
+    const size = parseFloat(getComputedStyle(text).fontSize) * scale;
+    const label = text.textContent.trim();
+    if (size < 11) problems.push(`„${label}“ nur ${size.toFixed(1)} px groß`);
+    const over = Math.max(box.left - rect.left, rect.right - box.right);
+    if (over > 0.5) problems.push(`„${label}“ ragt ${over.toFixed(1)} px aus der Zeichnung`);
+  }
+  if (svg.querySelectorAll('text.panel-title').length !== 3 || !svg.querySelector('text.empty-text')) problems.push('Titel oder Hinweistext fehlen, der Prüffall misst nichts');
+  return problems;
+}
+
+/** Handybreiten, auch mit vergrößerter Schrift; `befinden-fehler` zeigt den längsten Hinweistext. */
+async function checkGrowthChart({ base, browser, cleanup, openPage }) {
   const failures = [];
+  for (const [width, font] of [[320, 100], [360, 100], [390, 100], [320, 150], [320, 200], [390, 200]]) {
+    const context = await browser.newContext({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
+    cleanup.add(`Wachstumsdiagramm ${width}px ${font}%`, () => context.close());
+    await context.addInitScript((percent) => {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(`html { font-size: ${percent}% }`);
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+    }, font);
+    const page = await openPage(context);
+    await page.goto(`${base}/profile/p1?bereich=wachstum&last=wachstum,befinden-fehler`);
+    await page.locator('tk-growth-load-card svg.chart').waitFor();
+    await page.locator('#tk-splash').waitFor({ state: 'detached' });
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(200);
+    const problems = await page.evaluate(measureGrowthChart);
+    // Wo Platz ist, bleiben die vollen Titel stehen.
+    if (width === 390 && font === 100 && !(await page.locator('tk-growth-load-card tspan.wide-only').first().isVisible())) problems.push('voller Titel fehlt, obwohl er passt');
+    failures.push(...problems.map((text) => `${width}px ${font}% Wachstumsdiagramm: ${text}`));
+    await context.close();
+  }
+  return failures;
+}
+
+export async function checkChartLabels({ base, browser, cleanup, openPage }) {
+  const failures = await checkGrowthChart({ base, browser, cleanup, openPage });
   for (const width of [320, 360, 390, 430]) {
     const context = await browser.newContext({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' });
     cleanup.add(`Diagramm ${width}px`, () => context.close());
