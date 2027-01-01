@@ -52,7 +52,7 @@ import { SelfAssessmentRemoval } from './self-assessment-removal';
             @if (loading()) {
               <p class="muted" role="status">Daten werden geladen …</p>
             } @else if (nothingLeft()) {
-              <p class="done">Keine Gesundheitsdaten mehr gespeichert (Status, Abwesenheiten, Messwerte, Befinden, Angaben für den Reife-Kompass, Prüfungen „Wachstum und Belastung“, Einheiten außerhalb des Teams, Verhaltens- und Kompetenzbeobachtungen).</p>
+              <p class="done">Keine Gesundheitsdaten mehr gespeichert (Status, Abwesenheiten, Messwerte, Befinden, Angaben für den Reife-Kompass, Prüfungen „Wachstum und Belastung“, Einheiten außerhalb des Teams, Verhaltens- und Kompetenzbeobachtungen, Antworten der Selbsteinschätzung).</p>
             } @else {
               <ul>
                 @if (statusStored()) {
@@ -192,8 +192,10 @@ export class ConsentPanel {
   /** Messwerte und Feldtest-Ergebnisse (SCRUM-263) liegen in derselben Sammlung und werden gemeinsam gelöscht. */
   protected readonly measurementCount = computed(() => this.records.measurementList().length + this.records.fieldTests().length);
   protected readonly measurementLabel = computed(() => {
+    const values = this.records.measurementList().length;
     const tests = this.records.fieldTests().length;
-    return `${this.records.measurementList().length} Messwert(e)${tests > 0 ? ` und ${tests} Feldtest-Ergebnis(se)` : ''}`;
+    // Nur nennen, wovon es Einträge gibt (SCRUM-586).
+    return [values > 0 ? `${values} Messwert(e)` : '', tests > 0 ? `${tests} Feldtest-Ergebnis(se)` : ''].filter(Boolean).join(' und ');
   });
   /** Abwesenheiten und Messwerte geladen – oder nicht ladbar (dann steht eine Fehlermeldung da)? */
   private readonly recordsLoaded = computed(() => this.records.playerId() === this.player().id && !this.records.loading());

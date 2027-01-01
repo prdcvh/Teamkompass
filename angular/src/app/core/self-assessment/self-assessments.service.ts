@@ -32,13 +32,16 @@ export class SelfAssessmentsService {
     });
   }
 
-  /** Lädt einmalig; derselbe Spieler wird erst nach {@link stop} oder einem Fehler erneut geladen. */
-  async load(playerId: string): Promise<void> {
+  /**
+   * Lädt einmalig; derselbe Spieler wird erst nach {@link stop} oder einem Fehler erneut geladen – mit `fresh` auch dann,
+   * wenn schon ein Stand da ist (zum Löschen darf es kein alter sein, SCRUM-586).
+   */
+  async load(playerId: string, fresh = false): Promise<void> {
     if (!this.mayRead(playerId)) {
       this.stop();
       return;
     }
-    if (this.playerId() === playerId && this.state() !== 'error') return;
+    if (this.playerId() === playerId && this.state() !== 'error' && !(fresh && this.state() === 'ready')) return;
     this.stop();
     const generation = this.generation;
     this.playerId.set(playerId);

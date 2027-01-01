@@ -218,7 +218,7 @@ export function loadSpikeMatch(data: AlertPlayerData, day: string): InjuryRisk |
 
 /**
  * Einwilligung widerrufen und noch Gesundheitsdaten da (Status, Abwesenheiten, Messwerte, Befinden, Prüfungen,
- * Reife-Kompass-Angaben, Beobachtungen oder Einheiten außerhalb des Teams) – oder etwas davon ist nicht prüfbar.
+ * Reife-Kompass-Angaben, Beobachtungen, Antworten der Selbsteinschätzung oder Einheiten außerhalb des Teams) – oder etwas davon ist nicht prüfbar.
  */
 export function consentRevokedMatch(data: AlertPlayerData): boolean {
   const { player } = data;

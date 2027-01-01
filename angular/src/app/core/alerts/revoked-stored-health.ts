@@ -2,19 +2,20 @@ import { Injectable, type OnDestroy, inject, signal } from '@angular/core';
 import { SessionService } from '../auth/session.service';
 import { ExtraSessionsApi } from '../firebase/extra-sessions.api';
 import { PlayerRecordsApi } from '../firebase/player-records.api';
+import { SelfAssessmentsApi } from '../firebase/self-assessments.api';
 import { SelfReportsApi } from '../firebase/self-reports.api';
 import type { SnapshotMeta } from '../firebase/types';
 
-export type StoredHealthKind = 'absences' | 'measurements' | 'wellness' | 'growthReviews' | 'extraSessions' | 'behaviorObservations' | 'competenceObservations';
+export type StoredHealthKind = 'absences' | 'measurements' | 'wellness' | 'growthReviews' | 'extraSessions' | 'behaviorObservations' | 'competenceObservations' | 'selfAssessments';
 /** `true` = gespeichert, `false` = vom Server bestätigt leer, `null` = nicht prüfbar. */
 export type StoredHealthAnswer = boolean | null;
 
 /** Von diesen Sammlungen lädt die Startseite sonst nur die letzten Monate. */
 export const WINDOWED_KINDS: readonly StoredHealthKind[] = ['absences', 'measurements', 'wellness'];
-/** Für den Hinweis: dazu die Beobachtungen zu Verhalten und Kompetenzen (SCRUM-579), die die Startseite sonst nie lädt. */
-export const HINT_KINDS: readonly StoredHealthKind[] = [...WINDOWED_KINDS, 'behaviorObservations', 'competenceObservations'];
+/** Für den Hinweis: dazu die Beobachtungen zu Verhalten und Kompetenzen (SCRUM-579) und die Selbsteinschätzung (SCRUM-586), die die Startseite sonst nie lädt. */
+export const HINT_KINDS: readonly StoredHealthKind[] = [...WINDOWED_KINDS, 'behaviorObservations', 'competenceObservations', 'selfAssessments'];
 /** Die Aufgabe im Profil meldet „nichts mehr gespeichert“ erst, wenn alle diese leer sind (Reife-Angaben: MaturityService). */
-export const PROFILE_KINDS: readonly StoredHealthKind[] = [...WINDOWED_KINDS, 'growthReviews', 'extraSessions'];
+export const PROFILE_KINDS: readonly StoredHealthKind[] = [...WINDOWED_KINDS, 'growthReviews', 'extraSessions', 'selfAssessments'];
 
 const LABELS: Readonly<Record<StoredHealthKind, string>> = {
   absences: 'Abwesenheiten',
@@ -24,6 +25,7 @@ const LABELS: Readonly<Record<StoredHealthKind, string>> = {
   extraSessions: 'Einheiten außerhalb des Teams',
   behaviorObservations: 'Verhaltensbeobachtungen',
   competenceObservations: 'Kompetenzbeobachtungen',
+  selfAssessments: 'Antworten der Selbsteinschätzung',
 };
 
 /**
@@ -37,6 +39,7 @@ export class RevokedStoredHealth implements OnDestroy {
   private readonly records = inject(PlayerRecordsApi);
   private readonly selfReports = inject(SelfReportsApi);
   private readonly extraSessions = inject(ExtraSessionsApi);
+  private readonly selfAssessments = inject(SelfAssessmentsApi);
 
   private readonly answers = signal<ReadonlyMap<string, StoredHealthAnswer>>(new Map());
   /** Laufende (oder gerade startende) Abos; `clears` erkennt Abmelden und Teamwechsel (SCRUM-520). */
@@ -115,6 +118,8 @@ export class RevokedStoredHealth implements OnDestroy {
         return this.selfReports.watchAnySelfReport(playerId, kind, any, fail);
       case 'extraSessions':
         return this.extraSessions.watchAnyExtraSession(playerId, any, fail);
+      case 'selfAssessments':
+        return this.selfAssessments.watchAnySelfAssessment(playerId, any, fail);
       default:
         return this.records.watchAnyRecord(playerId, kind, any, fail);
     }
