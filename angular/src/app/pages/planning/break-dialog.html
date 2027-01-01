@@ -15,7 +15,7 @@
       </div>
       <menu>
         <button tkButton type="button" variant="neutral" [disabled]="busy()" (click)="back()">Zurück</button>
-        <button tkButton type="button" variant="primary" class="confirm" [disabled]="busy()" (click)="confirm(impact)">{{ busy() ? 'Wird geprüft …' : 'Endgültig löschen und speichern' }}</button>
+        <button tkButton type="button" variant="danger" class="confirm" [disabled]="busy()" (click)="confirm(impact)">{{ busy() ? 'Wird geprüft …' : 'Endgültig löschen und speichern' }}</button>
       </menu>
     } @else {
       <div class="field">
@@ -85,7 +85,7 @@
 
       <menu>
         @if (editing()) {
-          <button tkButton type="button" variant="neutral" class="delete" (click)="askDelete()">Pause löschen</button>
+          <button tkButton type="button" variant="danger" class="delete" (click)="askDelete()">Pause löschen</button>
         }
         <button tkButton type="button" variant="neutral" (click)="closed.emit()">Abbrechen</button>
         <button tkButton type="submit" variant="primary" [disabled]="busy()">{{ busy() ? 'Wird geprüft …' : 'Speichern' }}</button>

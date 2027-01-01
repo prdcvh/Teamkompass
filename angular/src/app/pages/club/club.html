@@ -179,11 +179,11 @@
                           } @else if (confirmRemove() === team.teamId + '/' + trainer.uid) {
                             <span class="confirm">
                               <span>Wirklich entfernen?</span>
-                              <button tkButton variant="primary" type="button" [disabled]="overview.busy()" (click)="remove(team.teamId, trainer.uid)">Ja, entfernen</button>
+                              <button tkButton variant="danger" type="button" [disabled]="overview.busy()" (click)="remove(team.teamId, trainer.uid)">Ja, entfernen</button>
                               <button tkButton type="button" (click)="confirmRemove.set(null)">Abbrechen</button>
                             </span>
                           } @else {
-                            <button tkButton type="button" [disabled]="overview.busy()" (click)="remove(team.teamId, trainer.uid)">Entfernen</button>
+                            <button tkButton variant="danger" type="button" [disabled]="overview.busy()" (click)="remove(team.teamId, trainer.uid)">Entfernen</button>
                           }
                         </li>
                       }
@@ -192,7 +192,7 @@
                     @for (invite of team.invites; track invite.code) {
                       <p class="invite">
                         <span>Eingeladen: <code>{{ format(invite.code) }}</code> · bis {{ day(invite.expiresAt) }}{{ invite.email ? ' · ' + invite.email : '' }}</span>
-                        <button tkButton type="button" [disabled]="overview.busy()" (click)="overview.revokeInvite(invite.code)">Zurückziehen</button>
+                        <button tkButton variant="danger" type="button" [disabled]="overview.busy()" (click)="overview.revokeInvite(invite.code)">Zurückziehen</button>
                       </p>
                     }
 

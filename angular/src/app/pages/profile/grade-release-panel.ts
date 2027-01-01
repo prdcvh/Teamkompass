@@ -49,7 +49,7 @@ type Pending = 'publish' | 'revoke';
             {{ active() ? 'Erneut veröffentlichen (bis jetzt)' : 'Bewertung veröffentlichen' }}
           </button>
           @if (release()) {
-            <button tkButton size="sm" type="button" class="danger" (click)="ask('revoke')">Freigabe zurücknehmen</button>
+            <button tkButton variant="danger" size="sm" type="button" (click)="ask('revoke')">Freigabe zurücknehmen</button>
           }
         </div>
       </section>
@@ -84,7 +84,7 @@ type Pending = 'publish' | 'revoke';
         <p>{{ player().name }} (und die Eltern) sehen danach keine Noten mehr, bis du erneut veröffentlichst. Die Werte bleiben sichtbar.</p>
         <div class="confirm-actions">
           <button tkButton type="button" (click)="cancel()">Abbrechen</button>
-          <button tkButton type="button" variant="primary" class="danger" [disabled]="busy()" (click)="confirm($event)">{{ busy() ? 'Bitte warten …' : 'Zurücknehmen' }}</button>
+          <button tkButton type="button" variant="danger" [disabled]="busy()" (click)="confirm($event)">{{ busy() ? 'Bitte warten …' : 'Zurücknehmen' }}</button>
         </div>
       }
     </tk-dialog>

@@ -93,9 +93,6 @@ tk-field-test-card .row-actions {
   gap: var(--tk-space-2);
 }
 
-/* `.tk-button` davor: muss gegen Größe/Variante des Knopf-Bausteins gewinnen (bisher Zufall der Style-Reihenfolge, SCRUM-458). */
-tk-field-test-card .danger,
-tk-field-test-card .tk-button.danger,
 tk-field-test-card .error {
   color: var(--tk-red);
 }

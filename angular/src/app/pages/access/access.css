@@ -70,9 +70,8 @@ app-access .who small.expired {
   font-weight: 600;
 }
 
-app-access .danger {
+app-access .revoke {
   flex: none;
-  color: var(--tk-red);
 }
 
 app-access .error:not(:where(tk-icon, tk-invite-dialog, tk-dialog > dialog > .panel > header) *) {
@@ -91,7 +90,7 @@ app-access .confirm-actions {
     align-items: stretch;
   }
 
-  app-access .danger {
+  app-access .revoke {
     min-height: var(--tk-touch);
   }
 }

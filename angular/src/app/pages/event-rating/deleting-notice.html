@@ -10,7 +10,7 @@
       <p class="deleting-error" role="alert">Das hat nicht geklappt. Bitte Verbindung prüfen und erneut versuchen.</p>
     }
     <div class="deleting-actions">
-      <button tkButton variant="primary" type="button" (click)="resumeRequested.emit()">Löschen fortsetzen</button>
+      <button tkButton variant="danger" type="button" (click)="resumeRequested.emit()">Löschen fortsetzen</button>
       <button tkButton type="button" [disabled]="busy()" (click)="keep()">{{ busy() ? 'Wird freigegeben …' : 'Termin behalten' }}</button>
     </div>
   }

@@ -91,7 +91,6 @@ tk-series-dialog menu {
 
 tk-series-dialog .delete {
   margin-right: auto;
-  color: var(--tk-red);
 }
 
 tk-series-dialog button:not(:where(tk-dialog > dialog > .panel > header > .tools > .close)),

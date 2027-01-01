@@ -103,10 +103,8 @@ tk-player-dialog menu {
   padding: 0;
 }
 
-/* `.tk-button` davor: muss gegen Größe/Variante des Knopf-Bausteins gewinnen (bisher Zufall der Style-Reihenfolge, SCRUM-458). */
-tk-player-dialog .tk-button.delete {
+tk-player-dialog .delete {
   margin-right: auto;
-  color: var(--tk-red);
 }
 
 tk-player-dialog button:not(:where(tk-dialog > dialog > .panel > header > .tools > .close)),

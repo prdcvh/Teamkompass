@@ -34,7 +34,7 @@ import { StatusDialog } from './status-dialog';
         }
         <div class="confirm-actions">
           <button tkButton type="button" (click)="opened.set(null)">Abbrechen</button>
-          <button tkButton type="button" variant="primary" [disabled]="deleteBusy()" (click)="confirmDelete()">{{ deleteBusy() ? 'Löscht …' : 'Endgültig löschen' }}</button>
+          <button tkButton type="button" variant="danger" [disabled]="deleteBusy()" (click)="confirmDelete()">{{ deleteBusy() ? 'Löscht …' : 'Endgültig löschen' }}</button>
         </div>
       </tk-dialog>
     }

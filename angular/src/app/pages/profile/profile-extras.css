@@ -97,10 +97,6 @@ tk-profile-extras > :is(tk-dialog, tk-plan-dialog, tk-absence-dialog, tk-measure
   gap: var(--tk-space-2);
 }
 
-:is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .danger:not(:where(tk-field-test-card, tk-growth-velocity-card, tk-plan-dialog, tk-absence-dialog, tk-measurement-dialog, tk-dialog > dialog > .panel > header) *) {
-  color: var(--tk-red);
-}
-
 :is(tk-maturity-card, tk-maturity-explanation, tk-profile-extras) .chart .line[data-series='height'] {
   stroke: var(--tk-chart-1);
 }

@@ -16,10 +16,10 @@ import { Button } from '../../ui/button/button';
       <p>Es sind noch {{ count() }} Antwort(en) aus der Selbsteinschätzung gespeichert. Sie werden nicht mehr angezeigt.</p>
       <div class="actions">
         @if (confirming()) {
-          <button tkButton size="sm" variant="primary" type="button" [disabled]="service.saving()" (click)="remove()">Antworten endgültig löschen</button>
+          <button tkButton size="sm" variant="danger" type="button" [disabled]="service.saving()" (click)="remove()">Antworten endgültig löschen</button>
           <button tkButton size="sm" type="button" (click)="confirming.set(false)">Abbrechen</button>
         } @else {
-          <button tkButton size="sm" type="button" (click)="confirming.set(true)">Antworten löschen</button>
+          <button tkButton variant="danger" size="sm" type="button" (click)="confirming.set(true)">Antworten löschen</button>
         }
       </div>
     }
