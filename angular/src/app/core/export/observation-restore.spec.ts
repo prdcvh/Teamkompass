@@ -133,4 +133,22 @@ describe('Sicherung einspielen: Wachstums-Prüfungen und Beobachtungen (SCRUM-41
     expect(b1(withoutEvents, new Map([['e1', '2026-08-15']]))['eventId']).toBe('e1');
     expect(b1(parseBackup(raw(), TODAY), new Map([['e1', '2026-10-01']]))['eventId']).toBe('e1');
   });
+
+  it('Kompetenzbeobachtung mit gelöschtem Termin: ohne Termin statt abgelehntem Schreibvorgang (SCRUM-492)', () => {
+    const linked = { ...competence, eventId: 'e1' };
+    const data = (file: ReturnType<typeof parseBackup>, events: ReadonlyMap<string, string> = new Map()) =>
+      backupOperations(file, 'u', { observations: state({ events }) }).find((entry) => entry.path.join('/') === 'players/p1/competenceObservations/c1')!.data;
+    const withEvent = { ...raw(), competenceObservations: { p1: [linked] } };
+    // Termin in der Datei oder nur in der Datenbank: Bezug bleibt, auch mit abweichendem Tag (die Regeln prüfen nur die Existenz).
+    expect(data(parseBackup(withEvent, TODAY))['eventId']).toBe('e1');
+    expect(data(parseBackup({ ...withEvent, events: [] }, TODAY), new Map([['e1', '2026-10-01']]))['eventId']).toBe('e1');
+    // Weder noch: Bezug entfällt, der Rest bleibt.
+    const file = parseBackup({ ...withEvent, events: [] }, TODAY);
+    expect(data(file)).toMatchObject({ eventId: null, value: 2, criterionId: 'tech.passing', by: 'Tom' });
+    const summary = summarizeBackup({ ...noCurrent(), observations: state() }, file);
+    expect(summary.observations).toMatchObject({ competenceObservations: 1, unlinkedCompetence: 1 });
+    expect(summaryLines(summary).join('\n')).toContain('Kompetenzbeobachtungen: 1 davon ohne Termin, weil es den Termin nicht mehr gibt');
+    // Ohne Termin in der Datei: kein Hinweis.
+    expect(summarizeBackup({ ...noCurrent(), observations: state() }, parseBackup(raw(), TODAY)).observations.unlinkedCompetence).toBe(0);
+  });
 });

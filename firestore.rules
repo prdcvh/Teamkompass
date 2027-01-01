@@ -980,8 +980,14 @@ service cloud.firestore {
         //   Einschaetzungen zu psychologischen und sozialen Faehigkeiten Minderjaehriger; Erweiterung nur nach PO-Entscheidung.
         // - Anlegen nur Trainer, mit dem eigenen Konto, fuer einen bestehenden Spieler, nur diese Felder, Stufe 1-4,
         //   nicht bei widerrufener Einwilligung. Aendern nie (der Verlauf bleibt nachvollziehbar), loeschen Trainer.
+        // - Termin (SCRUM-492): keiner (null) oder ein Termin dieses Teams, den es nach dem Schreiben gibt (existsAfter).
+        //   Nur beim Anlegen; wird der Termin spaeter geloescht, bleibt der Eintrag. Das Datum des Termins wird bewusst
+        //   nicht geprueft (anders als bei behaviorObservations), Begruendung: docs/bewertungsmodell.md §5.
         // - Nachweis (SCRUM-493): Zeitpunkt vom Server, Name des eigenen Kontos, siehe observationProofOk.
         match /competenceObservations/{observationId} {
+          function observedEventExists() {
+            return existsAfter(/databases/$(database)/documents/teams/$(teamId)/events/$(request.resource.data.eventId));
+          }
           allow read: if isTrainer();
           allow create: if isTrainer()
             && exists(playerPath(playerId))
@@ -997,7 +1003,8 @@ service cloud.firestore {
             && request.resource.data.date is string && request.resource.data.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
             && request.resource.data.occasion in ['training', 'match', 'test', 'other']
             && (request.resource.data.eventId == null
-              || (request.resource.data.eventId is string && request.resource.data.eventId.size() > 0 && request.resource.data.eventId.size() <= 100))
+              || (request.resource.data.eventId is string && request.resource.data.eventId.size() > 0 && request.resource.data.eventId.size() <= 100
+                && observedEventExists()))
             && (request.resource.data.position == null
               || (request.resource.data.position is string && request.resource.data.position.size() > 0 && request.resource.data.position.size() <= 30))
             && request.resource.data.source == 'trainer'

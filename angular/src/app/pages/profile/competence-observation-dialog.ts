@@ -171,7 +171,9 @@ export class CompetenceObservationDialog {
     event.preventDefault();
     if (this.busy()) return;
     this.busy.set(true);
-    const errors = await this.service.addObservations(this.draft());
+    // Termin inzwischen gelöscht (die Auswahl zeigt dann „ohne Termin“): ohne Bezug speichern, sonst lehnen die Regeln ab (SCRUM-492).
+    const draft = this.draft();
+    const errors = await this.service.addObservations(this.events().some((entry) => entry.id === draft.eventId) ? draft : { ...draft, eventId: '' });
     this.busy.set(false);
     this.errors.set(errors);
     if (Object.keys(errors).length === 0) this.closed.emit();
