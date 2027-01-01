@@ -31,6 +31,9 @@ describe('Hinweis nach Widerruf: ältere Einträge', () => {
     ['Abwesenheit', record('absences', { kind: 'injury', label: 'Verletzung', from: old, to: old })],
     ['Messwert', record('measurements', { date: old, height: '150', weight: '40' })],
     ['Befinden', (fb: FakeFirebase) => fb.selfReports.set('p1', 'wellness', 'e1', { playerId: 'p1', eventId: 'e1', date: old, fatigue: 3, by: 'player' })],
+    // Beobachtungen zu Verhalten und Kompetenzen (SCRUM-579): auch allein halten sie die Aufgabe offen.
+    ['Verhaltensbeobachtung', record('behaviorObservations', { date: old })],
+    ['Kompetenzbeobachtung', record('competenceObservations', { date: old })],
   ])('nur noch alt gespeichert (%s): der Hinweis erscheint', async (_name, mutate) => {
     const { details } = await setup(mutate);
     expect(details()).toEqual(['Gesundheitsdaten prüfen und löschen']);
@@ -59,9 +62,10 @@ describe('Hinweis nach Widerruf: ältere Einträge', () => {
         return () => undefined;
       });
     });
-    expect(details()).toEqual(['Gesundheitsdaten prüfen und löschen · Abwesenheiten, Messwerte und Befinden-Angaben konnten nicht geprüft werden']);
+    const rest = 'Verhaltensbeobachtungen und Kompetenzbeobachtungen konnten nicht geprüft werden';
+    expect(details()).toEqual([`Gesundheitsdaten prüfen und löschen · Abwesenheiten, Messwerte, Befinden-Angaben, ${rest}`]);
     answer();
-    await vi.waitFor(() => expect(details()).toEqual(['Gesundheitsdaten prüfen und löschen · Messwerte und Befinden-Angaben konnten nicht geprüft werden']));
+    await vi.waitFor(() => expect(details()).toEqual([`Gesundheitsdaten prüfen und löschen · Messwerte, Befinden-Angaben, ${rest}`]));
   });
 
   it('verspätete Antworten nach Abmelden oder Teamwechsel landen nicht in der Anzeige', async () => {

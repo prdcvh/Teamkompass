@@ -203,7 +203,7 @@ Raster oder Index ordnet oder vergleicht. Raster und Index erscheinen nur im Pro
   Spieler, Eltern, Medizin, Scouts, Vereinsadmin, andere Teams: kein Zugriff.
 - **Anlegen nur mit dem eigenen Konto** (`byUid`), nur bekannte Felder und Werte; **ändern nie**; Beobachtungen
   löschen dürfen Trainer, Konfigurationsversionen niemand.
-- **Widerrufene Einwilligung** (SCRUM-245): keine neuen Beobachtungen. Vorhandene bleiben, bis der Trainer sie löscht.
+- **Widerrufene Einwilligung** (SCRUM-245): keine neuen Beobachtungen. Vorhandene bleiben, bis der Trainer sie löscht (Lösch-Aufgabe im Profil, SCRUM-579).
 - **Spieler löschen** löscht auch alle Beobachtungen.
 - Ob Spieler oder Eltern ihr Raster später sehen sollen, entscheidet der PO (offene Frage, siehe Ticket).
 

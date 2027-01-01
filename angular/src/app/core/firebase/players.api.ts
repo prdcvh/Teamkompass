@@ -131,11 +131,11 @@ export class PlayersApi {
     await setDoc(doc(db, 'teams', teamId, 'players', id), data, { merge: true });
   }
 
-  /** Löscht den Spieler samt Unterdaten, Bewertungen, internen Notizen, Zu-/Absagen und Live-Teams in allen Events und Zusammenfassung (in Blöcken, Limit 500 je Schreibvorgang). */
+  /** Löscht den Spieler samt Unterdaten, Bewertungen, internen Notizen, Zu-/Absagen und Live-Teams in allen Events, Zusammenfassung und Eintrag im Messplan (in Blöcken, Limit 500 je Schreibvorgang). */
   async deletePlayer(id: string): Promise<void> {
     const teamId = this.team.id(); // beim Aufruf, nicht erst nach dem Warten (SCRUM-523)
     const { db } = await this.connection.get();
-    const { collection, deleteDoc, doc, getDocs, query, where, writeBatch } = await import('firebase/firestore');
+    const { FieldPath, collection, deleteDoc, deleteField, doc, getDoc, getDocs, query, updateDoc, where, writeBatch } = await import('firebase/firestore');
     const base = ['teams', teamId] as const;
     const [events, invites, members, ...children] = await Promise.all([
       getDocs(collection(db, ...base, 'events')),
@@ -188,6 +188,14 @@ export class PlayersApi {
         })
         .catch(ignorePermissionDenied);
     }
+    // Eintrag im Messplan (SCRUM-579): nur den Schlüssel dieses Spielers entfernen. updateDoc statt setDoc mit merge, damit
+    // bei fehlendem Dokument keines entsteht; FieldPath, weil eine Spieler-ID auch Punkte enthalten kann. Steht noch ein
+    // Eintrag der ersten Fassung in meta/settings (SCRUM-392), zuerst dort: sonst käme er mit der Übernahme zurück.
+    const entry = new FieldPath('measurementPlan', id);
+    const settings = doc(db, ...base, 'meta', 'settings');
+    const legacyPlan = (await getDoc(settings)).data()?.['measurementPlan'] as Record<string, unknown> | undefined;
+    if (legacyPlan && Object.hasOwn(legacyPlan, id)) await updateDoc(settings, entry, deleteField());
+    await updateDoc(doc(db, ...base, 'meta', 'measurementPlan'), entry, deleteField()).catch(ignoreNotFound);
     for (let offset = 0; offset < refs.length; offset += 450) {
       const batch = writeBatch(db);
       refs.slice(offset, offset + 450).forEach((ref) => batch.delete(ref));
@@ -199,4 +207,9 @@ export class PlayersApi {
 /** Ältere Regeln kennen eine neue Sammlung noch nicht: permission-denied heißt dort „nichts da“, alles andere ist ein Fehler. */
 function ignorePermissionDenied(error: unknown): void {
   if ((error as { code?: unknown } | null)?.code !== 'permission-denied') throw error;
+}
+
+/** Das Dokument gibt es nicht: dann ist auch nichts zu entfernen. */
+function ignoreNotFound(error: unknown): void {
+  if ((error as { code?: unknown } | null)?.code !== 'not-found') throw error;
 }
