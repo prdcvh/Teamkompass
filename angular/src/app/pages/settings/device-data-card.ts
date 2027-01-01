@@ -37,7 +37,7 @@ import { Dialog } from '../../ui/dialog/dialog';
         @if (waiting()) {
           <p role="alert"><strong>{{ headline() }}</strong></p>
         }
-        <p>Gelöscht werden die Teamdaten und der Verlauf auf diesem Gerät. Was für das Team gespeichert ist, bleibt erhalten.</p>
+        <p>Gelöscht werden die Teamdaten und der Verlauf auf diesem Gerät. Deine Einstellungen zur Darstellung bleiben. Was für das Team gespeichert ist, bleibt erhalten.</p>
         <p><strong>Eingaben, die noch nicht gespeichert sind, gehen verloren.</strong></p>
         <p>Du bleibst angemeldet. Die App lädt danach neu, auch in anderen Tabs, und braucht dafür Internet. Was du dann ansiehst, merkt sie sich wieder. Soll nichts auf diesem Gerät bleiben, melde dich ab.</p>
         <div class="confirm-actions">

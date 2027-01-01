@@ -2,6 +2,7 @@ import { ApplicationRef, type Injector, afterNextRender } from '@angular/core';
 import type { AccessApi } from '../firebase/access.api';
 import type { AuthApi } from '../firebase/auth.api';
 import type { InviteRecord } from '../firebase/types';
+import { WorkspaceService } from '../device/workspace.service';
 import { authErrorMessage, errorCode } from './auth-errors';
 import { LiveOutboxService } from '../live/live-outbox.service';
 import type { Role } from './role';
@@ -10,12 +11,14 @@ import type { Role } from './role';
 export const CACHE_CLEAR_RETRY_MS = 1000;
 
 /**
- * Leert den lokalen Firestore-Speicher (SCRUM-199) und die Warteschlange ungesendeter Live-Punkte. Ein Fehler darf das
- * Abmelden nie aufhalten. Gibt zurück, ob der Speicher geleert ist (SCRUM-573, „Daten auf diesem Gerät löschen“).
+ * Leert den lokalen Firestore-Speicher (SCRUM-199), die Warteschlange ungesendeter Live-Punkte und den Aktivitätsverlauf
+ * dieses Geräts (er nennt Spieler beim Namen, SCRUM-573). Ein Fehler darf das Abmelden nie aufhalten. Gibt zurück, ob der
+ * Firestore-Speicher geleert ist (für „Daten auf diesem Gerät löschen“).
  */
 export async function purgeLocalCaches(authApi: Pick<AuthApi, 'clearLocalCache'>, injector: Injector): Promise<boolean> {
   // Wie die Firestore-Warteschlange: ungesendete Live-Punkte (SCRUM-216) bleiben nicht liegen. Erst hier geholt (keine Startabhängigkeit).
   try { injector.get(LiveOutboxService).clear(); } catch (error) { console.error(error); }
+  try { injector.get(WorkspaceService).clearActivity(); } catch (error) { console.error(error); }
   try {
     if (await authApi.clearLocalCache()) return true;
     await new Promise((resolve) => setTimeout(resolve, CACHE_CLEAR_RETRY_MS));

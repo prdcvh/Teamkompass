@@ -59,6 +59,7 @@ describe('DeviceDataCard (SCRUM-573)', () => {
     view.open();
     expect(view.text()).toContain('Was für das Team gespeichert ist, bleibt erhalten.');
     expect(view.text()).toContain('Eingaben, die noch nicht gespeichert sind, gehen verloren.');
+    expect(view.text()).toContain('Deine Einstellungen zur Darstellung bleiben.');
     expect(view.text()).toContain('Du bleibst angemeldet.');
     await view.until(() => expect(view.button('Daten löschen').disabled).toBe(false));
     expect(view.firebase.calls).toEqual([]);
@@ -92,7 +93,7 @@ describe('DeviceDataCard (SCRUM-573)', () => {
     expect(view.root.querySelector('[role="alert"]')?.textContent).toContain('konnten nicht vollständig gelöscht werden');
     expect(view.text()).toContain('Schließe alle anderen Tabs');
     expect(sessionStorage.getItem(CLEARED_KEY)).toBeNull();
-    expect(localStorage.getItem(WORKSPACE_KEY)).not.toContain('gelöscht');
+    expect(localStorage.getItem(WORKSPACE_KEY)).toBeNull();
     expect(view.text()).not.toContain('wurden gelöscht');
     // Nicht von selbst neu laden, sonst sähe niemand die Meldung.
     expect(view.reload).not.toHaveBeenCalled();

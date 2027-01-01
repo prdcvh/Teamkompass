@@ -9,7 +9,12 @@ export class WorkspaceService {
 
   /** Leert den Verlauf: Er nennt Spieler beim Namen (z. B. „Spielerprofil als PDF vorbereitet (…)“). */
   clearActivity(): void {
-    this.save(DEFAULT_WORKSPACE);
+    this.state.set(DEFAULT_WORKSPACE);
+    try {
+      localStorage.removeItem(WORKSPACE_KEY);
+    } catch {
+      // Speicher gesperrt: es kann dann auch nichts darin liegen.
+    }
   }
 
   /** Vermerkt eine Aktion im lokalen Aktivitätsverlauf (z. B. einen Export). */

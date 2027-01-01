@@ -30,7 +30,6 @@ export class DeviceDataService {
    */
   async clear(): Promise<boolean> {
     clearLocalTeamData();
-    this.workspace.clearActivity();
     const cleared = await purgeLocalCaches(this.authApi, this.injector);
     announceCleared();
     if (!cleared) return false;
