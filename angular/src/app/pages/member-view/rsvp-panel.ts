@@ -21,8 +21,9 @@ import { Icon, type IconName } from '../../ui/icon/icon';
     @if (rsvp.canAnswer()) {
       <section class="rsvp" [attr.aria-labelledby]="titleId()">
         <h2 [id]="titleId()">{{ next() ? 'Nächster Termin' : 'Nächste Termine' }}</h2>
-        @if (rsvp.error()) {
-          <p class="rsvp-error" role="alert">{{ rsvp.error() }}</p>
+        <!-- Meldungen zu Terminen, deren Karte nicht zu sehen ist (eingeklappt oder gelöscht). -->
+        @for (error of hiddenErrors(); track error) {
+          <p class="rsvp-error" role="alert">{{ error.text }}</p>
         }
         @for (event of visible(); track event.id) {
           <tk-card>
@@ -41,7 +42,6 @@ import { Icon, type IconName } from '../../ui/icon/icon';
                     type="button"
                     value="yes"
                     title="Zusagen"
-                    [disabled]="rsvp.saving() !== null"
                     [attr.aria-pressed]="status(event) === 'yes'"
                     [attr.aria-label]="(parent() ? 'Zusagen: ' : 'Ich bin dabei: ') + (event.title || event.type)"
                     (click)="answer(event, 'yes')"
@@ -51,7 +51,6 @@ import { Icon, type IconName } from '../../ui/icon/icon';
                     type="button"
                     value="no"
                     title="Absagen"
-                    [disabled]="rsvp.saving() !== null"
                     [attr.aria-pressed]="status(event) === 'no'"
                     [attr.aria-label]="(parent() ? 'Absagen: ' : 'Ich kann nicht: ') + (event.title || event.type)"
                     (click)="answer(event, 'no')"
@@ -71,12 +70,12 @@ import { Icon, type IconName } from '../../ui/icon/icon';
                         autocomplete="off"
                         [attr.maxlength]="reasonMax"
                         placeholder="z. B. Familienfeier"
-                        [value]="reasonOf(event)"
+                        [value]="fieldValue(event)"
                         [attr.aria-label]="'Grund bei Absage: ' + (event.title || event.type)"
                       />
                     </label>
                     <div class="rsvp-form-actions">
-                      <button tkButton variant="primary" type="submit" [disabled]="rsvp.saving() !== null && rsvp.saving() !== event.id">Fertig</button>
+                      <button tkButton variant="primary" type="submit">Fertig</button>
                       <button tkButton type="button" class="rsvp-skip" (click)="close(event)">Überspringen</button>
                     </div>
                   </form>
@@ -97,6 +96,11 @@ import { Icon, type IconName } from '../../ui/icon/icon';
                     >{{ reasonOf(event) ? 'Grund ändern' : 'Grund angeben' }}</button>
                   </div>
                 }
+              }
+              <!-- Steht immer da, sonst wird der Hinweis oft nicht vorgelesen; leer nimmt er keinen Platz ein. -->
+              <p class="rsvp-pending" role="status">@if (rsvp.waiting().has(event.id)) {Noch nicht gesendet – wird gespeichert, sobald Netz da ist.}</p>
+              @if (rsvp.errors().get(event.id); as error) {
+                <p class="rsvp-error" role="alert">{{ error.text }}</p>
               }
             </article>
           </tk-card>
@@ -131,6 +135,8 @@ export class RsvpPanel {
   protected readonly expanded = signal(false);
   /** Termine, bei denen das Feld für den Grund offen ist. */
   protected readonly editing = signal<ReadonlySet<string>>(new Set());
+  /** Abgeschickte, noch nicht bestätigte Gründe: nach einem Fehler steht der Text wieder im Feld. */
+  private readonly drafts = new Map<string, string>();
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
   protected readonly visible = computed(() => {
@@ -138,6 +144,12 @@ export class RsvpPanel {
     const next = this.next();
     if (next) return [next];
     return this.expanded() ? [...shown, ...more] : shown;
+  });
+  /** In der großen Karte nur der eigene Termin; andere meldet dort die Kopfzeile. */
+  protected readonly hiddenErrors = computed(() => {
+    if (this.next()) return [];
+    const ids = new Set(this.visible().map((event) => event.id));
+    return [...this.rsvp.errors()].filter(([id]) => !ids.has(id)).map(([, error]) => error);
   });
 
   protected status(event: TeamEvent): RsvpStatus {
@@ -164,6 +176,10 @@ export class RsvpPanel {
     return own?.status === 'no' ? own.reason : '';
   }
 
+  protected fieldValue(event: TeamEvent): string {
+    return this.drafts.get(event.id) ?? this.reasonOf(event);
+  }
+
   protected detail(event: TeamEvent): string {
     return [
       formatDate(event.date) + (event.startTime ? `, ${event.startTime} Uhr` : ''),
@@ -179,21 +195,31 @@ export class RsvpPanel {
   protected answer(event: TeamEvent, status: RsvpAnswer): void {
     // Schon Getipptes geht beim erneuten Tipp auf „Absagen“ mit, nicht verloren.
     const reason = status === 'no' ? (this.typed(event.id) ?? this.reasonOf(event)) : '';
+    if (status === 'yes') this.drafts.delete(event.id);
     this.setEditing(event.id, status === 'no');
     void this.rsvp.answer(event.id, status, reason);
   }
 
-  /** „Fertig“ (auch Eingabetaste): Grund speichern; bei einem Fehler bleibt das Feld mit dem Text offen. */
+  /**
+   * „Fertig“ (auch Eingabetaste): Grund speichern. Das Feld schließt sofort, auch ohne Netz (SCRUM-575); bei einem Fehler
+   * geht es mit dem Text wieder auf.
+   */
   protected done(domEvent: Event, event: TeamEvent): void {
     domEvent.preventDefault();
     const reason = this.typed(event.id) ?? '';
     if (rsvpReason(reason) === this.reasonOf(event)) return this.close(event);
+    this.close(event);
+    this.drafts.set(event.id, reason);
     void this.rsvp.answer(event.id, 'no', reason).then((ok) => {
-      if (ok) this.close(event);
+      if (this.drafts.get(event.id) !== reason) return;
+      if (ok) this.drafts.delete(event.id);
+      // Überholt von einer neueren Antwort: keine Meldung, also auch nichts wieder öffnen.
+      else if (this.rsvp.errors().has(event.id)) this.setEditing(event.id, true);
     });
   }
 
   protected edit(event: TeamEvent): void {
+    this.drafts.delete(event.id);
     this.setEditing(event.id, true);
     this.focusLater(event.id, 'input[name="reason"]');
   }

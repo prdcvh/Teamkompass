@@ -1,8 +1,9 @@
-import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
+import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { authErrorMessage, errorCode } from '../auth/auth-errors';
 import type { Role } from '../auth/role';
+import { SessionScope } from '../auth/session-scope.service';
 import { SessionService } from '../auth/session.service';
-import type { TeamEvent } from '../events/event';
+import { type TeamEvent, formatDate } from '../events/event';
 import { EventWriteErrors } from '../events/event-write-errors';
 import { EventsService } from '../events/events.service';
 import { RatingsApi } from '../firebase/ratings.api';
@@ -29,6 +30,7 @@ import {
   splitWeekEvents,
   upcomingRsvpEvents,
 } from './rsvp';
+import { type PendingAnswer, RsvpPending } from './rsvp-pending';
 
 type Mode = { readonly kind: 'trainer' } | { readonly kind: 'own'; readonly playerId: string; readonly role: Role };
 
@@ -53,12 +55,14 @@ export class RsvpService {
   private readonly sync = inject(SyncService);
   private readonly team = inject(CurrentTeam);
   private readonly writeErrors = inject(EventWriteErrors);
+  private readonly scope = inject(SessionScope);
 
   /** Rückmeldungen je Event-ID (nur Events, deren erste Antwort schon da ist). */
   readonly responses = signal<ReadonlyMap<string, EventResponses>>(new Map());
-  /** Event, für das gerade eine Rückmeldung gespeichert wird. */
-  readonly saving = signal<string | null>(null);
-  readonly error = signal('');
+  private readonly pending = new RsvpPending();
+  /** Siehe {@link RsvpPending.errors} und {@link RsvpPending.waiting}. */
+  readonly errors = this.pending.errors;
+  readonly waiting = this.pending.waiting;
   /** Termine, auf die Spieler/Eltern antworten können (heute und später, höchstens 10). */
   readonly upcoming = computed<readonly TeamEvent[]>(() => upcomingRsvpEvents(this.events.events().filter((event) => !event.deleting), this.today()));
   /** Dieselben Termine für die Anzeige: diese Woche sofort, die übrigen auf Wunsch (SCRUM-401). */
@@ -87,6 +91,7 @@ export class RsvpService {
   private again = false;
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.pending.reset());
     effect(() => {
       const role = this.session.role();
       const playerId = this.session.playerId();
@@ -115,26 +120,44 @@ export class RsvpService {
 
   /**
    * Speichert die Zu- oder Absage des eigenen Spielers. Nur Spieler und Eltern, nur für einen der angezeigten Termine.
-   * Rückgabe: gespeichert?
+   * Ohne Netz bestätigt die Datenbank erst später (SCRUM-575): Deshalb sperrt hier nichts, weitere Antworten dürfen sofort
+   * folgen. Firestore sendet sie in dieser Reihenfolge, die letzte gewinnt; bei einer Ablehnung zeigt das Abo von selbst
+   * wieder den gespeicherten Stand. Rückgabe (erst mit der Bestätigung): gespeichert?
    */
-  async answer(eventId: string, status: RsvpAnswer, reason: string): Promise<boolean> {
+  answer(eventId: string, status: RsvpAnswer, reason: string): Promise<boolean> {
     const playerId = this.session.playerId();
     const payload = buildRsvpResponse(playerId, status, this.reasonAllowed() ? reason : '', this.session.role());
-    // Derselbe Termin darf nachlegen, solange sein Speichern noch läuft (Grund direkt nach der Absage, auch offline, SCRUM-329).
-    const busy = this.saving() !== null && this.saving() !== eventId;
-    if (!payload || !playerId || !this.upcoming().some((event) => event.id === eventId) || busy) return false;
-    this.saving.set(eventId);
-    this.error.set('');
+    const event = this.upcoming().find((entry) => entry.id === eventId);
+    if (!payload || !playerId || !event) return Promise.resolve(false);
+    const key = JSON.stringify([this.scope.stamp(), payload]);
+    const running = this.pending.running(eventId, key);
+    if (running) return running;
+    const answer = this.pending.begin(eventId, key, this.upcoming().map((entry) => entry.id));
+    answer.result = this.send(event, playerId, payload, answer);
+    return answer.result;
+  }
+
+  private async send(event: TeamEvent, playerId: string, payload: NonNullable<ReturnType<typeof buildRsvpResponse>>, answer: PendingAnswer): Promise<boolean> {
+    const startedAt = this.scope.stamp();
+    // Nach Abmelden, Team- oder Spielerwechsel und nach einer neueren Antwort zu diesem Termin gibt es nichts mehr zu melden.
+    const current = () => this.scope.isCurrent(startedAt) && this.session.playerId() === playerId && this.pending.isLatest(event.id, answer);
     try {
-      await this.api.saveResponse(eventId, playerId, payload);
-      this.sync.clearError();
+      await this.api.saveResponse(event.id, playerId, payload);
+      // Ein noch offener Fehler eines anderen Termins bleibt in der Kopfzeile stehen.
+      if (current() && this.errors().size === 0) this.sync.clearError();
+      this.pending.settle(event.id, answer);
       return true;
     } catch (error) {
       console.error(error);
-      this.error.set(`Rückmeldung konnte nicht gespeichert werden. ${await this.writeErrors.text(eventId, error)}`);
+      this.pending.settle(event.id, answer);
+      if (!current()) return false;
+      const reason = await this.writeErrors.text(event.id, error);
+      if (!current()) return false;
+      const title = `„${event.title || event.type}“ am ${formatDate(event.date)}`;
+      this.pending.fail(event.id, { title, text: `Rückmeldung zu ${title} konnte nicht gespeichert werden. ${reason}` });
+      // Auch in der Kopfzeile: Man kann inzwischen in einem anderen Bereich sein.
+      this.sync.fail(`Rückmeldung zu ${title}.`);
       return false;
-    } finally {
-      this.saving.set(null);
     }
   }
 
@@ -163,6 +186,7 @@ export class RsvpService {
       if (ids.has(eventId)) continue;
       unsubscribe();
       this.listeners.delete(eventId);
+      this.pending.setUnsent(eventId, false);
       this.responses.update((map) => {
         const next = new Map(map);
         next.delete(eventId);
@@ -189,8 +213,9 @@ export class RsvpService {
           : this.api.watchOwnResponse(
               eventId,
               mode.playerId,
-              (data) => {
+              (data, meta) => {
                 if (!active || generation !== this.generation) return;
+                this.pending.setUnsent(eventId, meta.hasPendingWrites);
                 const response = responseFromDoc(data);
                 this.setEvent(eventId, new Map(response ? [[mode.playerId, response]] : []));
               },
@@ -215,8 +240,7 @@ export class RsvpService {
     this.listeners.clear();
     this.responses.set(new Map());
     this.processed.clear();
-    this.saving.set(null);
-    this.error.set('');
+    this.pending.reset();
     this.mode = null;
     this.again = false;
   }

@@ -6,6 +6,7 @@ import { FakeFirebase, provideFakeFirebase } from '../../core/testing/fake-fireb
 import { RsvpPanel } from './rsvp-panel';
 
 describe('RsvpPanel: Nächste Termine (SCRUM-205)', () => {
+  afterEach(() => vi.restoreAllMocks());
   const text = (element: Element | null | undefined) => element?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
 
   async function render(role: Role, playerId: string | null = 'p1', extra = false) {
@@ -118,7 +119,6 @@ describe('RsvpPanel: Nächste Termine (SCRUM-205)', () => {
     await until(view, () => expect(text(item(root).querySelector('tk-chip'))).toBe('Zugesagt'));
     expect(item(root).querySelector('.rsvp-reason, .rsvp-form')).toBeNull();
     expect(stored(firebase)).toMatchObject({ status: 'yes', reason: '' });
-    await until(view, () => expect(thumb(root, 'no').disabled).toBe(false));
     thumb(root, 'no').click();
     await until(view, () => expect(reason(root)?.value).toBe(''));
   });
@@ -143,7 +143,6 @@ describe('RsvpPanel: Nächste Termine (SCRUM-205)', () => {
     expect(stored(firebase, 'e1')).toBeUndefined();
     expect(stored(firebase, 'spaeter')).toBeUndefined();
     expect(text(item(root).querySelector('tk-chip'))).toBe('Noch offen');
-    await until(view, () => expect(thumb(root, 'yes', 'spaeter').disabled).toBe(false));
     thumb(root, 'yes', 'spaeter').click();
     await vi.waitFor(() => expect(stored(firebase, 'spaeter')).toMatchObject({ status: 'yes' }));
     expect(stored(firebase, 'spaet')).toMatchObject({ status: 'no' });
@@ -152,23 +151,87 @@ describe('RsvpPanel: Nächste Termine (SCRUM-205)', () => {
     expect(titles()).toEqual(['Training morgen']);
   });
 
-  it('Grund geht auch, solange die Absage noch nicht beim Server ist (schlechtes Netz)', async () => {
-    const view = await render('player');
+  const pending = (root: HTMLElement, id = 'e1') => text(item(root, id).querySelector('.rsvp-pending'));
+  const disabled = (root: HTMLElement) => root.querySelectorAll('button:disabled').length;
+
+  /** Ohne Netz: Gespeichertes ist sofort zu sehen, die Bestätigung kommt erst mit `goOnline()`. */
+  async function offline(extra = false) {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const view = await render('player', 'p1', extra);
+    await until(view, () => expect(view.root.querySelector('.rsvp-item')).not.toBeNull());
+    if (extra) {
+      view.root.querySelector<HTMLButtonElement>('.rsvp-more')!.click();
+      view.fixture.detectChanges();
+    }
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    view.firebase.rsvp.goOffline();
+    return view;
+  }
+
+  it('SCRUM-575: ohne Netz bleibt nichts gesperrt – andere Termine beantworten und die Antwort ändern', async () => {
+    const view = await offline(true);
     const { root, firebase } = view;
-    await until(view, () => expect(root.querySelector('.rsvp-item')).not.toBeNull());
-    const write = firebase.rsvp.saveResponse.bind(firebase.rsvp);
-    // Wie Firestore offline: sofort lokal zu sehen, die Bestätigung kommt nicht.
-    const save = vi.spyOn(firebase.rsvp, 'saveResponse').mockImplementation((...args) => {
-      void write(...args);
-      return new Promise<void>(() => undefined);
-    });
+    thumb(root, 'yes').click();
+    await until(view, () => expect(pending(root)).toBe('Noch nicht gesendet – wird gespeichert, sobald Netz da ist.'));
+    expect(disabled(root)).toBe(0);
+    expect(pending(root, 'spaet')).toBe('');
+    thumb(root, 'no', 'spaet').click();
+    await until(view, () => expect(reason(root, 'spaet')).not.toBeNull());
+    reason(root, 'spaet')!.value = 'Klassenfahrt';
+    button(root, 'Fertig', 'spaet')!.click();
+    // Das Feld schließt sofort, der Grund steht da.
+    await until(view, () => expect(text(item(root, 'spaet').querySelector('.rsvp-reason p'))).toBe('Grund: Klassenfahrt'));
     thumb(root, 'no').click();
-    await until(view, () => expect(button(root, 'Fertig')?.disabled).toBe(false));
-    expect(thumb(root, 'yes').disabled).toBe(true);
-    reason(root)!.value = 'Krank';
+    await until(view, () => expect(text(item(root).querySelector('tk-chip'))).toBe('Abgesagt'));
+
+    firebase.rsvp.goOnline();
+    await until(view, () => expect(pending(root)).toBe(''));
+    expect(stored(firebase)).toMatchObject({ status: 'no', reason: '' });
+    expect(stored(firebase, 'spaet')).toMatchObject({ status: 'no', reason: 'Klassenfahrt' });
+    expect(root.querySelector('.rsvp-error')).toBeNull();
+  });
+
+  it('SCRUM-575: Doppeltipp auf denselben Daumen schreibt nur einmal', async () => {
+    const view = await offline();
+    const { root, firebase } = view;
+    thumb(root, 'no').click();
+    thumb(root, 'no').click();
+    view.fixture.detectChanges();
+    thumb(root, 'no').click();
+    expect(firebase.calls.filter((call) => call.startsWith('saveResponse'))).toHaveLength(1);
+  });
+
+  it('SCRUM-575: späte Ablehnung – Meldung in der richtigen Karte, Stand zurück', async () => {
+    const view = await offline(true);
+    const { root, firebase } = view;
+    firebase.rsvp.rejectWrite = (eventId) => (eventId === 'spaet' ? { code: 'permission-denied' } : null);
+    thumb(root, 'yes').click();
+    thumb(root, 'yes', 'spaet').click();
+    await until(view, () => expect(text(item(root, 'spaet').querySelector('tk-chip'))).toBe('Zugesagt'));
+    firebase.rsvp.goOnline();
+    await until(view, () => expect(text(item(root, 'spaet').querySelector('.rsvp-error'))).toContain('Rückmeldung zu „Spiel später“'));
+    expect(text(item(root, 'spaet').querySelector('tk-chip'))).toBe('Noch offen');
+    expect(item(root).querySelector('.rsvp-error')).toBeNull();
+    expect(text(item(root).querySelector('tk-chip'))).toBe('Zugesagt');
+    // Eingeklappt: Die Meldung bleibt oben zu sehen.
+    root.querySelector<HTMLButtonElement>('.rsvp-more')!.click();
+    view.fixture.detectChanges();
+    expect(text(root.querySelector('.rsvp > .rsvp-error'))).toContain('„Spiel später“');
+  });
+
+  it('SCRUM-575: abgelehnter Grund – die Absage bleibt, das Feld geht mit dem Text wieder auf', async () => {
+    const view = await offline();
+    const { root, firebase } = view;
+    firebase.rsvp.rejectWrite = (_, data) => (data['reason'] ? { code: 'permission-denied' } : null);
+    thumb(root, 'no').click();
+    await until(view, () => expect(reason(root)).not.toBeNull());
+    reason(root)!.value = 'Zahnarzt';
     button(root, 'Fertig')!.click();
-    await until(view, () => expect(stored(firebase)).toMatchObject({ status: 'no', reason: 'Krank' }));
-    expect(save).toHaveBeenCalledTimes(2);
+    await until(view, () => expect(reason(root)).toBeNull());
+    firebase.rsvp.goOnline();
+    await until(view, () => expect(reason(root)?.value).toBe('Zahnarzt'));
+    expect(text(item(root).querySelector('.rsvp-error'))).toContain('konnte nicht gespeichert werden');
+    expect(stored(firebase)).toMatchObject({ status: 'no', reason: '' });
   });
 
   it('Speichern fehlgeschlagen: Meldung, das Feld bleibt mit dem Text offen', async () => {
@@ -177,7 +240,7 @@ describe('RsvpPanel: Nächste Termine (SCRUM-205)', () => {
     const { root, firebase } = view;
     await until(view, () => expect(root.querySelector('.rsvp-item')).not.toBeNull());
     thumb(root, 'no').click();
-    await until(view, () => expect(button(root, 'Fertig')?.disabled).toBe(false));
+    await until(view, () => expect(reason(root)).not.toBeNull());
     vi.spyOn(firebase.rsvp, 'saveResponse').mockRejectedValue({ code: 'unavailable' });
     reason(root)!.value = 'Zahnarzt';
     button(root, 'Fertig')!.click();
