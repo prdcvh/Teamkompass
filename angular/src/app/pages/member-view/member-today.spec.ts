@@ -68,6 +68,18 @@ describe('Spieleransicht: „Heute“ mit Terminkarte und Aufgaben (SCRUM-558)',
     expect(hero()).not.toContain('Schon vorbei');
   });
 
+  it('offener Check-in: Die Terminkarte ist flach, damit er ohne Scrollen geht; sonst groß', async () => {
+    const size = (root: HTMLElement) => root.querySelector('tk-member-next .next-card')?.getAttribute('data-size');
+    const next = (f: FakeFirebase) => f.events.events.set('m', training('2026-11-05'));
+    const open = await render('player', (f) => (yesterday(f), next(f)));
+    await open.until(() => expect(open.root.querySelector('tk-member-today .sr')).not.toBeNull());
+    await open.until(() => expect(size(open.root)).toBe('compact'));
+    TestBed.resetTestingModule();
+    const quiet = await render('player', next);
+    await quiet.until(() => expect(quiet.hero()).toContain('Morgen'));
+    expect(size(quiet.root)).toBe('hero');
+  });
+
   it('kein Termin: kurze Karte und ein Satz statt leerer Karten', async () => {
     const { root, until, hero, summary } = await render('parent', () => undefined);
     await until(() => expect(summary()).toBe('Alles erledigt. Gerade ist nichts offen.'));

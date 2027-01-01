@@ -40,6 +40,15 @@ tk-member-next > .next-card > tk-rsvp-panel .rsvp-item {
   border-top: 0;
 }
 
+/* Offener Check-in: weniger Rand, damit darunter auch „Speichern“ über der Leiste liegt (SCRUM-329). */
+tk-member-next > .next-card[data-size='compact'] tk-hero > tk-coach-backdrop > .content {
+  padding-block: var(--tk-space-3);
+}
+
+tk-member-next > .next-card[data-size='compact'] > tk-rsvp-panel tk-card {
+  padding-block: var(--tk-space-2);
+}
+
 @media (forced-colors: active) {
   tk-member-next > .next-card {
     outline: 1px solid;

@@ -17,12 +17,12 @@ import { RsvpPanel } from './rsvp-panel';
   selector: 'tk-member-next',
   imports: [Hero, RsvpPanel],
   template: `
-    <div class="next-card">
+    <div class="next-card" [attr.data-size]="size()">
       <!-- Ladefehler meldet die Ansicht selbst, mit „Erneut versuchen“. -->
       @if (events.load() !== 'ready') {
         <tk-hero eyebrow="Nächster Termin" heading="Nächster Termin" loading />
       } @else if (view(); as next) {
-        <tk-hero [eyebrow]="next.eyebrow" [heading]="next.heading" [meta]="next.meta" [note]="next.note" [motif]="next.motif" />
+        <tk-hero [eyebrow]="next.eyebrow" [heading]="next.heading" [meta]="next.meta" [note]="next.note" [motif]="next.motif" [size]="size()" />
         <tk-rsvp-panel [next]="next.event" />
       } @else {
         <tk-hero size="compact" heading="Kein Termin geplant" />
@@ -35,6 +35,9 @@ export class MemberNext {
   protected readonly events = inject(EventsService);
   private readonly data = inject(MemberData);
   private readonly motifs = inject(CoachMotifService);
+
+  /** Solange ein Check-in offen ist, bleibt die Karte flach: So ist er darunter ohne Scrollen erledigt (SCRUM-329). */
+  protected readonly size = computed(() => (this.data.unansweredReport() ? 'compact' : 'hero'));
 
   protected readonly view = computed(() => {
     const event = this.data.nextEvent();
