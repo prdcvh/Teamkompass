@@ -1,101 +1,139 @@
 @if (reports.canAnswer()) {
   @for (item of open(); track item.event.id) {
     <tk-card>
-      <section class="sr" [attr.aria-labelledby]="'sr-' + item.event.id">
+      <section class="sr" [attr.data-event]="item.event.id" [attr.aria-labelledby]="'sr-' + item.event.id">
         <div class="sr-head">
-          <div>
-            <div class="sr-title">
-              <h2 [id]="'sr-' + item.event.id">{{ question() }}</h2>
-              <!-- SCRUM-468: sichtbar bleibt die Kurzfassung an der Skala, die Einzelheiten stehen hier. -->
-              <tk-info topic="Welche Anstrengung ist gemeint?" [label]="'Erklärung zur Anstrengung: ' + title(item.event) + ', ' + detail(item.event)">
-                <p>{{ exertionDetails(item.event) }}</p>
-                <p>Am besten bald nach dem Ende angeben.</p>
-                <p>{{ until(item.event) }}. Du kannst deine Angabe bis dahin ändern.</p>
-              </tk-info>
-            </div>
-            <small>{{ title(item.event) }} · {{ detail(item.event) }}</small>
+          <div class="sr-title">
+            <h2 [id]="'sr-' + item.event.id">{{ heading(item.event) }}</h2>
+            <!-- SCRUM-468: sichtbar bleibt die Kurzfassung an der Skala, die Einzelheiten stehen hier. -->
+            <tk-info topic="Welche Anstrengung ist gemeint?" [label]="'Erklärung zur Anstrengung: ' + title(item.event) + ', ' + detail(item.event)">
+              <p>{{ exertionDetails(item.event) }}</p>
+              <p>Am besten bald nach dem Ende angeben.</p>
+              <p>{{ until(item.event) }}. Du kannst deine Angabe bis dahin ändern.</p>
+            </tk-info>
           </div>
-          @if (exertionOf(item.event) !== null) {
-            <span class="sr-done">{{ saved().has(item.event.id) ? 'Gespeichert' : 'Beantwortet' }}</span>
+          <small>{{ title(item.event) }} · {{ detail(item.event) }}</small>
+        </div>
+
+        <!-- Kurze Bestätigung mit Serienstand (SCRUM-329). Der Bereich steht immer da, sonst wird er oft nicht vorgelesen. -->
+        <div class="sr-result" role="status" tabindex="-1" data-result>
+          @if (done(item.event)) {
+            <p class="sr-done">
+              @if (sending().has(item.event.id)) {
+                Wird gespeichert …
+              } @else {
+                <tk-icon name="check" />{{ saved().has(item.event.id) ? 'Gespeichert' : 'Beantwortet' }}
+              }
+            </p>
+            <p class="sr-label">Anstrengung: {{ exertionOf(item.event) ?? '…' }}</p>
+            @if (!sending().has(item.event.id) && streak(); as text) {
+              <p class="sr-streak" data-testid="sr-streak"><tk-icon name="flame" />{{ text }}</p>
+            }
           }
         </div>
-        <p class="sr-hint">{{ notice() }}</p>
-        <form class="sr-form" (submit)="submit($event, item.event)" (change)="answered($event, item.event)">
-          <tk-scale
-            name="exertion"
-            kind="exertion"
-            [label]="exertionHeading()"
-            [hint]="exertionHint()"
-            [options]="exertions"
-            [value]="exertionOf(item.event)"
-          />
+        @if (done(item.event)) {
+          <div class="sr-actions">
+            <button tkButton type="button" class="sr-change" [disabled]="reports.saving()" (click)="change(item.event)">Angabe ändern</button>
+            <small class="sr-label">{{ until(item.event) }}.</small>
+          </div>
+        }
+        @if (reports.painLevelMissing().has(item.event.id)) {
+          <p class="sr-alert" role="alert" data-test="pain-level-missing">Die Stärke der Schmerzen konnte noch nicht gespeichert werden – alles andere ist gespeichert. Bitte sag deinem Trainerteam selbst, wie stark es wehtut.</p>
+        }
+
+        <!-- Bleibt auch nach dem Speichern im Dokument: Bei einem Fehler stehen die Antworten noch da. -->
+        <form class="sr-form" [hidden]="done(item.event)" (submit)="submit($event, item.event)">
+          @if (steps().length > 1) {
+            <small class="sr-label sr-progress">Frage {{ stepOf(item.event) + 1 }} von {{ steps().length }}</small>
+          }
+          <div class="sr-step" data-step="exertion" role="group" tabindex="-1" [attr.aria-label]="stepLabel(0, 'exertion')" [hidden]="stepName(item.event) !== 'exertion'">
+            <tk-scale
+              name="exertion"
+              kind="exertion"
+              [label]="exertionHeading()"
+              [hint]="exertionHint()"
+              [options]="exertions"
+              [value]="exertionOf(item.event)"
+            />
+          </div>
           @if (showWellness()) {
-            <fieldset class="sr-wellness">
-              <legend class="tk-sr-only">Wie geht es dir? <span class="sr-optional">(freiwillig)</span></legend>
-              <!-- Freiwilliges erst nach der Anstrengung (SCRUM-328): Mit der Antwort darauf geht der Teil von selbst auf. -->
-              <tk-disclosure summary="Wie geht es dir?" hint="freiwillig" [expanded]="wellnessOpen().has(item.event.id)" (expandedChange)="openWellness(item.event, $event)">
-                <div class="sr-questions">
-                  <small class="sr-label" data-test="wellness-direction">{{ direction }}</small>
-                  @for (field of fields; track field) {
-                    <tk-scale
-                      kind="wellness"
-                      noneLabel="keine Angabe"
-                      [name]="field"
-                      [label]="questions[field].label"
-                      [options]="options(field)"
-                      [value]="wellnessOf(item.event, field)"
-                    />
-                  }
-                  @if (showComplaint()) {
-                    <label class="tk-label">
-                      <span class="sr-label">{{ complaintQuestion }}</span>
-                      <select class="tk-input" name="complaint" [attr.aria-label]="complaintQuestion + ' ' + title(item.event)" (change)="chooseComplaint(item.event, $event)">
-                        <option value="" [selected]="complaintOf(item.event) === null">– keine Angabe –</option>
-                        @for (entry of complaintOptions; track entry.value) {
-                          <option [value]="entry.value" [selected]="complaintOf(item.event) === entry.value">{{ entry.label }}</option>
-                        }
-                      </select>
-                    </label>
-                    <label class="tk-label">
-                      <span class="sr-label">{{ painAreaQuestion }}</span>
-                      <select class="tk-input" name="painArea" [attr.aria-label]="painAreaQuestion + ' ' + title(item.event)">
-                        <option value="" [selected]="painAreaOf(item.event) === null">– keine Angabe –</option>
-                        @for (entry of painAreas; track entry.value) {
-                          <option [value]="entry.value" [selected]="painAreaOf(item.event) === entry.value">{{ entry.label }}</option>
-                        }
-                      </select>
-                    </label>
-                    @if (asksPainLevel(item.event)) {
-                      <tk-scale
-                        name="painLevel"
-                        noneLabel="keine Angabe"
-                        [label]="painLevelQuestion"
-                        [hint]="painLevelHint"
-                        [options]="painLevels"
-                        [value]="painLevelOf(item.event)"
+            @for (field of fields; track field; let index = $index) {
+              <div class="sr-step" [attr.data-step]="field" role="group" tabindex="-1" [attr.aria-label]="stepLabel(index + 1, field)" [hidden]="stepName(item.event) !== field">
+                <tk-scale
+                  kind="wellness"
+                  noneLabel="Überspringen"
+                  [name]="field"
+                  [label]="questions[field].label"
+                  [options]="options(field)"
+                  [value]="wellnessOf(item.event, field)"
+                />
+              </div>
+            }
+            <p class="sr-label" [hidden]="stepName(item.event) === 'exertion' || stepName(item.event) === 'complaint'">
+              <span data-test="wellness-direction">{{ direction }}</span>&ngsp;<span class="sr-optional">(freiwillig)</span>
+            </p>
+            @if (showComplaint()) {
+              <div class="sr-step" data-step="complaint" role="group" tabindex="-1" [attr.aria-label]="stepLabel(steps().length - 1, 'complaint')" [hidden]="stepName(item.event) !== 'complaint'">
+                <fieldset class="sr-choices">
+                  <legend>{{ complaintQuestion }}</legend>
+                  @for (entry of complaintOptions; track entry.value) {
+                    <label class="sr-choice" [class.sr-skip]="!entry.value">
+                      <input
+                        type="radio"
+                        name="complaint"
+                        [value]="entry.value"
+                        [checked]="(complaintOf(item.event) ?? '') === entry.value"
+                        (change)="chooseComplaint(item.event, entry.value)"
                       />
-                    }
-                    <small class="sr-label" data-test="complaint-note">{{ complaintNote }}</small>
+                      <span>{{ entry.label }}</span>
+                    </label>
                   }
-                </div>
-              </tk-disclosure>
-            </fieldset>
+                </fieldset>
+                <small class="sr-label">Die Antwort speichert den Check-in. Bei Schmerzen fragen wir noch kurz nach.</small>
+                <label class="tk-label" [hidden]="!asksPainLevel(item.event)">
+                  <span class="sr-label">{{ painAreaQuestion }}</span>
+                  <select class="tk-input" name="painArea" [attr.aria-label]="painAreaQuestion + ' ' + title(item.event)">
+                    <option value="" [selected]="painAreaOf(item.event) === null">– keine Angabe –</option>
+                    @for (entry of painAreas; track entry.value) {
+                      <option [value]="entry.value" [selected]="painAreaOf(item.event) === entry.value">{{ entry.label }}</option>
+                    }
+                  </select>
+                </label>
+                @if (asksPainLevel(item.event)) {
+                  <tk-scale
+                    name="painLevel"
+                    noneLabel="keine Angabe"
+                    [label]="painLevelQuestion"
+                    [hint]="painLevelHint"
+                    [options]="painLevels"
+                    [value]="painLevelOf(item.event)"
+                  />
+                }
+                <small class="sr-label" data-test="complaint-note">{{ complaintNote }}</small>
+              </div>
+            }
           }
           @if (missing().has(item.event.id)) {
             <p class="sr-alert" role="alert">Bitte zuerst die Anstrengung antippen – erst dann kann gespeichert werden.</p>
           }
-          @if (reports.painLevelMissing().has(item.event.id)) {
-            <p class="sr-alert" role="alert" data-test="pain-level-missing">Die Stärke der Schmerzen konnte noch nicht gespeichert werden – alles andere ist gespeichert. Bitte sag deinem Trainerteam selbst, wie stark es wehtut.</p>
-          }
           <div class="sr-actions">
-            <button tkButton variant="primary" type="submit" [disabled]="reports.saving()">Speichern</button>
-            <small class="sr-label">{{ until(item.event) }}.</small>
+            @if (stepOf(item.event) > 0) {
+              <button tkButton type="button" class="sr-back" (click)="back(item.event)">Zurück</button>
+            }
+            <button tkButton variant="primary" type="submit" [disabled]="lastStep(item.event) && reports.saving()">{{ lastStep(item.event) ? 'Speichern' : 'Weiter' }}</button>
           </div>
+          <p class="sr-hint">{{ notice() }}</p>
+          <small class="sr-label">{{ until(item.event) }}.</small>
         </form>
       </section>
     </tk-card>
   }
+}
 
+<!-- Unter „Heute“ liegt hier der nächste Termin: nach dem offenen Check-in, vor der Belastung. -->
+<ng-content />
+
+@if (reports.canAnswer()) {
   <tk-member-load-card
     [player]="player()"
     [now]="now()"

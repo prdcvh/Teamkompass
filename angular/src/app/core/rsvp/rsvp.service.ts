@@ -120,7 +120,9 @@ export class RsvpService {
   async answer(eventId: string, status: RsvpAnswer, reason: string): Promise<boolean> {
     const playerId = this.session.playerId();
     const payload = buildRsvpResponse(playerId, status, this.reasonAllowed() ? reason : '', this.session.role());
-    if (!payload || !playerId || !this.upcoming().some((event) => event.id === eventId) || this.saving()) return false;
+    // Derselbe Termin darf nachlegen, solange sein Speichern noch läuft (Grund direkt nach der Absage, auch offline, SCRUM-329).
+    const busy = this.saving() !== null && this.saving() !== eventId;
+    if (!payload || !playerId || !this.upcoming().some((event) => event.id === eventId) || busy) return false;
     this.saving.set(eventId);
     this.error.set('');
     try {

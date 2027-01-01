@@ -143,6 +143,8 @@ export async function checkMemberTabWays(env) {
     await page.goto(`${env.base}/?as=player&noten=frei`);
     await settle(page);
     await at('/ansicht', 'heute', 'nach der Anmeldung');
+    // Das Feld für den Grund gibt es erst nach einer Absage (SCRUM-329).
+    await page.locator('[data-tab="heute"] .rsvp-actions button[value="no"]').first().click();
     const reason = page.locator('[data-tab="heute"] input[name="reason"]').first();
     await reason.fill('Klassenfahrt');
     for (const [path, label] of MEMBER_TABS.slice(1)) {
@@ -209,6 +211,100 @@ export async function checkMemberTabWays(env) {
     await page.goto(`${env.base}/ansicht/ich?as=parent`);
     await settle(page);
     check((await child()).includes('Elias Wagner'), `${where}: nach dem Neuladen nicht mehr das gewählte Kind`);
+    await context.close();
+  }
+  return problems;
+}
+
+/** Läuft im Browser: Jeder Termin eine eigene Karte mit Kontur und Abstand, der Stand groß und in Worten (SCRUM-329). */
+function readEvents({ tab, large }) {
+  const problems = [];
+  const items = [...document.querySelectorAll(`[data-tab="${tab}"] .rsvp-item`)].filter((item) => item.checkVisibility());
+  if (!items.length) return ['kein Termin zu sehen'];
+  let bottom = null;
+  for (const item of items) {
+    const title = item.querySelector('strong');
+    const name = title.textContent.trim();
+    const card = item.closest('tk-card');
+    const style = getComputedStyle(card);
+    if (card.querySelectorAll('.rsvp-item').length !== 1) problems.push(`„${name}“ hat keine eigene Karte`);
+    if (style.outlineStyle === 'none' || parseFloat(style.outlineWidth) < 1) problems.push(`Karte „${name}“ ohne Kontur`);
+    const box = card.getBoundingClientRect();
+    if (bottom !== null && box.top - bottom < 8) problems.push(`Karte „${name}“ klebt an der darüber (${Math.round(box.top - bottom)} px)`);
+    bottom = box.bottom;
+    const chip = item.querySelector('tk-chip');
+    if (!/^(Zugesagt|Abgesagt|Noch offen)$/.test(chip.textContent.trim()) || !chip.querySelector('tk-icon')) problems.push(`Stand von „${name}“ ohne Wort oder Zeichen`);
+    const size = (el) => parseFloat(getComputedStyle(el).fontSize);
+    // Bei sehr großer Schrift begrenzt die Breite den Stand, damit „Noch offen“ in einer Zeile bleibt.
+    if (size(chip) < (large ? 24 : size(title) * 1.2)) problems.push(`Stand von „${name}“ zu klein (${size(chip)} px, Titel ${size(title)} px)`);
+    for (const button of item.querySelectorAll('.rsvp-actions button')) {
+      const { width, height } = button.getBoundingClientRect();
+      if (width < 43.9 || height < 43.9) problems.push(`Daumen von „${name}“ nur ${Math.round(width)}×${Math.round(height)} px`);
+    }
+    const field = item.querySelector('input[name="reason"], .rsvp-reason');
+    if (field && item.dataset.status !== 'no') problems.push(`„${name}“ zeigt ein Grund-Feld ohne Absage`);
+  }
+  if (document.documentElement.scrollWidth > document.documentElement.clientWidth) problems.push('seitliches Scrollen');
+  return problems;
+}
+
+/**
+ * Termin-Karten auf kleinen Bildschirmen in allen drei Ständen, und der Check-in bei 390 × 844 ohne Scrollen in höchstens
+ * 6 Tipps, auch mit der Frage nach Beschwerden (`?last=normal` gibt die Zusatz-Einwilligung) (SCRUM-329).
+ */
+export async function checkRsvpAndCheckIn(env) {
+  const problems = [];
+  for (const size of [{ width: 390 }, { width: 390, dark: true }, { width: 320 }, { width: 320, font: 32 }]) {
+    const { context, page } = await openContext(env, size);
+    const where = `${size.width}px${size.font ? ' Schrift 200 %' : ''}${size.dark ? ' dunkel' : ''}`;
+    await page.goto(`${env.base}/ansicht/termine?as=player`);
+    await settle(page);
+    const items = page.locator('[data-tab="termine"] .rsvp-item');
+    await items.nth(1).waitFor();
+    await items.nth(0).locator('button[value="yes"]').click();
+    await items.nth(1).locator('button[value="no"]').click();
+    await items.nth(1).locator('input[name="reason"]').waitFor();
+    problems.push(...(await page.evaluate(readEvents, { tab: 'termine', large: !!size.font })).map((text) => `${where} Termine: ${text}`));
+    // Der gewählte Daumen zeigt den Tastaturfokus: Sein eigener Innenrand darf den Fokusring nicht verdecken.
+    await items.nth(0).locator('button[value="yes"][aria-pressed="true"]:enabled').focus();
+    await page.keyboard.press('Shift+Tab');
+    await page.keyboard.press('Tab');
+    const ring = await page.evaluate(() => {
+      const el = document.activeElement;
+      return el.matches('[aria-pressed="true"]:focus-visible') && !getComputedStyle(el).boxShadow.includes('inset');
+    });
+    if (!ring) problems.push(`${where}: kein Fokusring auf dem gewählten Daumen`);
+    await page.locator('tk-tab-bar a').filter({ hasText: 'Heute' }).click();
+    await page.locator('[data-tab="heute"] .rsvp-item').waitFor();
+    problems.push(...(await page.evaluate(readEvents, { tab: 'heute', large: !!size.font })).map((text) => `${where} Heute: ${text}`));
+    await context.close();
+  }
+  for (const [seed, answers] of [['', ['7', '3', '5', '4', '6', 'Speichern']], ['&last=normal', ['7', '3', '5', '4', '6', 'none']]]) {
+    const { context, page } = await openContext(env, { width: 390 });
+    await page.goto(`${env.base}/ansicht?as=player${seed}`);
+    await settle(page);
+    const where = `Check-in${seed ? ' mit Beschwerden-Frage' : ''}`;
+    // Die elf Felder der Anstrengung bleiben auch auf 320 px groß genug zum Antippen.
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      const small = await page.locator('.sr-step:not([hidden]) .scale-box').evaluateAll((boxes) => boxes.map((box) => box.getBoundingClientRect()).filter((box) => box.width < 43.9 || box.height < 43.9).length);
+      if (small) problems.push(`${where} ${width}px: ${small} Felder der Anstrengung unter 44 px`);
+    }
+    for (const answer of answers) {
+      const target = answer === 'Speichern'
+        ? page.locator('.sr-form:not([hidden]) button[type="submit"]').first()
+        : page.locator(`.sr-step:not([hidden]) input[value="${answer}"]`).first();
+      await target.waitFor();
+      const box = await target.boundingBox();
+      const bar = await page.locator('tk-tab-bar').boundingBox();
+      const scrolled = await page.evaluate(() => scrollY);
+      if (scrolled !== 0 || box.y < 0 || box.y + box.height > bar.y) problems.push(`${where}: „${answer}“ erst nach Scrollen zu treffen (bis ${Math.round(box.y + box.height)} px, Leiste ab ${Math.round(bar.y)}, gescrollt ${scrolled})`);
+      if (box.width < 43.9 || box.height < 43.9) problems.push(`${where}: Feld „${answer}“ nur ${Math.round(box.width)}×${Math.round(box.height)} px`);
+      await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+      await page.waitForTimeout(350);
+    }
+    const done = await page.locator('.sr-done').first().textContent({ timeout: 5000 }).catch(() => '');
+    if (!done.includes('Gespeichert')) problems.push(`${where}: nach ${answers.length} Tipps nicht gespeichert`);
     await context.close();
   }
   return problems;

@@ -73,13 +73,15 @@ describe('Spieleransicht: fünf Tabs (SCRUM-328)', () => {
   it('Zusage unter „Heute“ steht sofort auch unter „Termine“', async () => {
     const { root, until } = await render('player');
     await until(() => expect(root.querySelector('[data-tab="heute"] .rsvp-item button')).not.toBeNull());
-    [...root.querySelectorAll<HTMLButtonElement>('[data-tab="heute"] .rsvp-item button')].find((button) => text(button) === 'Ich bin dabei')!.click();
+    root.querySelector<HTMLButtonElement>('[data-tab="heute"] .rsvp-item button[value="yes"]')!.click();
     await openTab('/ansicht/termine');
     await until(() => expect(text(root.querySelector('[data-tab="termine"] .rsvp-item'))).not.toContain('Noch offen'));
   });
 
   it('halb Ausgefülltes bleibt beim Tab-Wechsel stehen, und es wird nichts doppelt geladen', async () => {
     const { root, until, firebase } = await render('player');
+    await until(() => expect(root.querySelector('[data-tab="heute"] .rsvp-item button')).not.toBeNull());
+    root.querySelector<HTMLButtonElement>('[data-tab="heute"] .rsvp-item button[value="no"]')!.click();
     await until(() => expect(root.querySelector('[data-tab="heute"] input[name="reason"]')).not.toBeNull());
     const field = root.querySelector<HTMLInputElement>('[data-tab="heute"] input[name="reason"]')!;
     field.value = 'Klassenfahrt';

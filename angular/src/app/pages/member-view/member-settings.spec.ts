@@ -139,6 +139,9 @@ describe('Spieleransicht: Geräte-Einstellungen (SCRUM-572)', () => {
 
   it('halb Ausgefülltes unter „Heute“ bleibt stehen', async () => {
     const { root, until } = await render('player', { url: '/ansicht', mutate: (f) => f.events.events.set('n1', { type: 'Training', title: 'Training', date: '2999-01-01' }) });
+    // Das Feld für den Grund gibt es nur nach einer Absage (SCRUM-329).
+    await until(() => expect(root.querySelector('[data-tab="heute"] .rsvp-item button[value="no"]')).not.toBeNull());
+    root.querySelector<HTMLButtonElement>('[data-tab="heute"] .rsvp-item button[value="no"]')!.click();
     await until(() => expect(root.querySelector('[data-tab="heute"] input[name="reason"]')).not.toBeNull());
     const field = root.querySelector<HTMLInputElement>('[data-tab="heute"] input[name="reason"]')!;
     field.value = 'Klassenfahrt';

@@ -10,7 +10,8 @@ import { RecordsStateService } from '../../core/records/records-state.service';
 import { SelfReportsService } from '../../core/self-report/self-reports.service';
 import { SyncService } from '../../core/shell/sync.service';
 import { todayIso } from '../../core/shared/dates';
-import { checkInStreak, learningStreak } from '../../core/streaks/streak';
+import { CheckInStreakService } from '../../core/streaks/check-in-streak.service';
+import { learningStreak } from '../../core/streaks/streak';
 import { CurrentTeam } from '../../core/team/current-team.service';
 import { Button } from '../../ui/button/button';
 import { Dialog } from '../../ui/dialog/dialog';
@@ -59,25 +60,11 @@ export class StreakPanel implements OnInit {
 
   protected readonly parent = computed(() => this.session.role() === 'parent');
   private readonly now = signal(new Date());
-  /** Ohne Einwilligung sind Abwesenheiten nicht lesbar: dann ließe sich der Pause-Schutz nicht zusichern, also keine Serie. */
-  private readonly allowed = computed(() => this.reports.canAnswer() && !this.player().healthHidden);
-
-  private readonly pauses = computed(() => ({ breaks: this.breaks.breaks(), absences: this.records.absences() }));
-
-  /**
-   * `hidden`: keine Serie für diesen Zugang. Eine Zahl gibt es erst, wenn Angaben, Termine, Abwesenheiten und Pausen geladen sind
-   * (sonst flackert sie, und ohne Pausen wäre sie zu niedrig).
-   */
-  protected readonly state = computed<'hidden' | 'loading' | 'error' | 'ready'>(() => {
-    if (!this.allowed()) return 'hidden';
-    if (this.reports.failed() || this.profile.error() || this.records.error() || this.breaks.load() === 'error') return 'error';
-    return this.reports.loaded() && this.profile.playerId() !== null && !this.profile.loading() && this.records.ready() && this.breaks.load() === 'ready' ? 'ready' : 'loading';
-  });
-
-  /** Termine mit Angabe. Eine neue zählt erst, wenn sie bestätigt gespeichert ist. */
-  private readonly answered = computed(() => [...this.reports.reports().keys()].filter((id) => !this.reports.checkIns.unconfirmed().has(id)));
+  private readonly streaks = inject(CheckInStreakService);
+  private readonly allowed = computed(() => this.streaks.allowed(this.player()));
+  protected readonly state = computed(() => this.streaks.state(this.player()));
   /** Check-in-Serie. */
-  protected readonly checkIn = computed(() => (this.state() === 'ready' ? this.streakOf(this.answered()) : null));
+  protected readonly checkIn = computed(() => (this.state() === 'ready' ? this.streakOf(this.streaks.answered()) : null));
 
   /** Name des Knopfs für Vorleseprogramme. */
   protected readonly name = computed(() => {
@@ -105,7 +92,7 @@ export class StreakPanel implements OnInit {
       .map((path) => pathView(path, progress))
       .filter((view) => view.done > 0 || pathFitsPlayer(view.path, this.player(), this.team.label()));
     const nothingToDo = views.length > 0 && views.every((view) => view.done >= view.total);
-    return learningStreak(dates, this.pauses(), todayIso(this.now()), nothingToDo);
+    return learningStreak(dates, this.streaks.pauses(), todayIso(this.now()), nothingToDo);
   });
 
   constructor() {
@@ -123,7 +110,7 @@ export class StreakPanel implements OnInit {
       if (!confirmed) return untracked(() => this.calm());
       if (confirmed.seq <= this.seen) return;
       const state = this.state();
-      const answered = this.answered();
+      const answered = this.streaks.answered();
       if (state === 'loading' || (state === 'ready' && !answered.includes(confirmed.eventId))) return; // kommt gleich
       this.seen = confirmed.seq;
       if (state === 'ready') untracked(() => this.celebrate(this.streakOf(answered).current - this.streakOf(answered.filter((id) => id !== confirmed.eventId)).current));
@@ -143,7 +130,7 @@ export class StreakPanel implements OnInit {
   }
 
   private streakOf(answered: readonly string[]) {
-    return checkInStreak(this.profile.items(), new Set(answered), this.pauses(), this.now());
+    return this.streaks.of(answered, this.now());
   }
 
   private celebrate(gain: number): void {
