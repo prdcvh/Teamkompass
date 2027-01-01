@@ -5,6 +5,7 @@
 import { validExtraSessions } from './extra-session-restore';
 import { validObservations } from './observation-restore';
 import { REPORT_GROUPS } from './skipped-reports';
+import { validTeamContent } from './team-content';
 
 const BACKUP_ID_PATTERN = /^[A-Za-z0-9_.-]{1,128}$/;
 const GROUPS = ['developmentPlans', 'absences', 'measurements'] as const;
@@ -58,6 +59,7 @@ export function validateBackup(raw: unknown): BackupCheck {
   }
   if (!validObservations(raw, (id) => isBackupId(id))) return fail('Die Datei enthält ungültige Wachstums-Prüfungen, Verhaltens- oder Kompetenzbeobachtungen.');
   if (!validExtraSessions(raw, (id) => isBackupId(id))) return fail('Die Datei enthält ungültige Einheiten außerhalb des Teams.');
+  if (!validTeamContent(raw, isBackupId)) return fail('Die Datei enthält ungültige Wissen-Einträge, Lernpfade oder Rätsel.');
   const maturity = raw['maturity'];
   if (maturity !== undefined && !(isObject(maturity) && Object.entries(maturity).every(([playerId, doc]) => isBackupId(playerId) && isObject(doc)))) {
     return fail('Die Datei enthält ungültige Angaben für den Reife-Kompass.');

@@ -2,7 +2,8 @@
  * Datenexport (JSON): Sicherung aller Teamdaten als Datei. Enthält Spieler, Events mit allen Bewertungen, Förderpläne,
  * Abwesenheiten, Messwerte, die Angaben nach dem Termin (Anstrengung `selfReports`, Befinden `wellness`, SCRUM-138),
  * die Angaben für den Reife-Kompass (`maturity`, SCRUM-190), Wachstums-Prüfungen sowie Verhaltens- und Kompetenzbeobachtungen (SCRUM-411), Einheiten außerhalb des Teams (`extraSessions`, SCRUM-274) und Gegnerprofile in demselben Aufbau wie die Dokumente in der
- * Datenbank. Exportiert werden nur Daten, die der Trainer ohnehin lesen darf (der Export ist nur für Trainer). Interne
+ * Datenbank, dazu Wissen, Lernpfade und Rätsel (SCRUM-576, team-content.ts). Welche Sammlung dabei ist und welche aus welchem
+ * Grund nicht, steht in backup-coverage.ts. Exportiert werden nur Daten, die der Trainer ohnehin lesen darf (der Export ist nur für Trainer). Interne
  * Trainer-Notizen (privateNotes) und gemeldete Beschwerden im Befinden (SCRUM-495) gehören bewusst nicht dazu. Spieler mit widerrufener Einwilligung werden vor dem
  * Export benannt (SCRUM-51), damit niemand sie unbemerkt weitergibt.
  */
@@ -19,6 +20,7 @@ import { type DevelopmentPlan, docFromPlan } from '../records/plan';
 import { type MaturityInputs, docFromMaturityInputs, hasStoredMaturityData } from '../records/maturity';
 import { OBSERVATION_GROUPS, observationDoc } from './observation-restore';
 import { extraSessionExportDoc } from './extra-session-restore';
+import { type TeamContent, type TeamContentDocs, teamContentExport } from './team-content';
 import { WELLNESS_FIELDS, selfReportFromDoc } from '../self-report/self-report';
 import { type RatingsByEvent } from '../team/team';
 
@@ -46,11 +48,13 @@ export interface ExportInput {
   readonly competenceObservations?: ReadonlyMap<string, readonly RawDoc[]>;
   /** Rohdokumente `players/{id}/extraSessions` (SCRUM-274); bei widerrufener Einwilligung weggelassen. */
   readonly extraSessions?: ReadonlyMap<string, readonly RawDoc[]>;
+  /** Wissen, Lernpfade und Rätsel als Rohdokumente (SCRUM-576). */
+  readonly content?: TeamContentDocs;
 }
 
 type Doc = Record<string, unknown>;
 
-export interface ExportData {
+export interface ExportData extends TeamContent {
   readonly app: 'TeamKompass';
   readonly teamId: string;
   readonly exportedAt: string;
@@ -108,6 +112,7 @@ function byPlayer<T>(source: ReadonlyMap<string, readonly T[]>, players: readonl
 
 export function buildExport(input: ExportInput): ExportData {
   const { players } = input;
+  const content = input.content ?? { settings: null, sharedKnowledge: [], learningPaths: [], learningProgress: [], puzzles: [], puzzleSolutions: [] };
   const ratingsOf = (eventId: string): Record<string, Doc> => {
     const result: Record<string, Doc> = {};
     for (const [playerId, rating] of input.ratings.get(eventId) ?? new Map<string, Rating>()) result[playerId] = docFromRating(rating);
@@ -150,6 +155,7 @@ export function buildExport(input: ExportInput): ExportData {
       }),
     ),
     opponents: [...input.opponents].sort((a, b) => a.name.localeCompare(b.name, 'de')).map((opponent) => ({ id: opponent.id, ...docFromOpponent(opponent) })),
+    ...teamContentExport(content, new Set(players.map((player) => player.id))),
   };
 }
 

@@ -54,6 +54,11 @@ export class FakeLearningApi implements Pick<LearningApi, keyof LearningApi> {
     return () => this.progressListeners.delete(onData);
   }
 
+  async readAll(): Promise<{ paths: RawDoc[]; progress: RawDoc[] }> {
+    this.calls.push('readAllLearning');
+    return { paths: this.pathDocs(), progress: this.progressDocs() };
+  }
+
   async savePath(id: string, data: Readonly<Record<string, unknown>>): Promise<void> {
     this.calls.push(`savePath:${id}`);
     if (this.saveError) throw this.saveError;

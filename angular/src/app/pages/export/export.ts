@@ -9,16 +9,17 @@ import { BackupApi } from '../../core/firebase/backup.api';
 import { FileOutput } from '../../core/export/file-output';
 import { MaturityApi } from '../../core/firebase/maturity.api';
 import { SelfReportsApi } from '../../core/firebase/self-reports.api';
-import { type MaturityInputs, maturityInputsFromDoc } from '../../core/records/maturity';
+import { readExportReports } from '../../core/export/export-reports';
 import { PlayerRecordsApi } from '../../core/firebase/player-records.api';
 import { PlayersApi } from '../../core/firebase/players.api';
 import { readRevokedConsent } from '../../core/export/revoked-consent';
 import { OpponentsService } from '../../core/opponents/opponents.service';
 import { todayIso } from '../../core/shared/dates';
 import { type Player, consentRevokedMessage } from '../../core/player/player';
-import { observationMaps, readObservationDocs, readObservationState } from '../../core/export/observation-restore';
+import { readObservationState } from '../../core/export/observation-restore';
 import { readExtraSessionDocs, readExtraSessionState, readReportExtraSessions } from '../../core/export/extra-session-restore';
 import { ExtraSessionsApi } from '../../core/firebase/extra-sessions.api';
+import { TeamContentReader } from '../../core/export/team-content-reader';
 import { skippedReportsText } from '../../core/export/skipped-reports';
 import { RatingScaleService } from '../../core/ratings/rating-scale.service';
 import { PROFILE_REPORT_CSS, profileReportHtml } from '../../core/profile/profile-report';
@@ -68,6 +69,7 @@ export class Export implements OnInit, OnDestroy {
   private readonly selfReportsApi = inject(SelfReportsApi);
   private readonly extraSessionsApi = inject(ExtraSessionsApi);
   private readonly maturityApi = inject(MaturityApi);
+  private readonly teamContent = inject(TeamContentReader);
   private readonly files = inject(FileOutput);
   private readonly backupApi = inject(BackupApi);
   private readonly playerView = inject(PlayerViewMode);
@@ -163,7 +165,7 @@ export class Export implements OnInit, OnDestroy {
     // Mit Rückmeldungstexten: bei eingerichteten Zusammenfassungen einmalig vom Server gelesen (SCRUM-201).
     const ratings = await this.team.fullRatings();
     // Angaben nach dem Termin und Reife-Angaben (SCRUM-280): als Trainer lesbar; schlägt das Lesen fehl, bricht der Export ab.
-    const reports = await this.readReports(players);
+    const reports = await readExportReports({ selfReports: this.selfReportsApi, maturity: this.maturityApi, records: this.playerRecordsApi }, players);
     const now = new Date();
     const data = buildExport({
       teamId: this.current.id(),
@@ -178,27 +180,11 @@ export class Export implements OnInit, OnDestroy {
       opponents: this.opponents.opponents(),
       ...reports,
       extraSessions: await readExtraSessionDocs(this.extraSessionsApi, players.map((player) => player.id)),
+      content: await this.teamContent.read(),
     });
     this.files.saveText(exportFileName(now), JSON.stringify(data, null, 2));
     this.workspace.record('Sicherung heruntergeladen');
     this.done.set('Die Sicherung wurde heruntergeladen.');
-  }
-
-  /** Anstrengung, Befinden, Reife-Angaben, Wachstums-Prüfungen, Beobachtungen und Einheiten außerhalb des Teams je Spieler, einmalig beim Export gelesen (SCRUM-280, SCRUM-411, SCRUM-274). */
-  private async readReports(players: readonly Player[]) {
-    const rows = await Promise.all(
-      players.map(async (player) => {
-        const read = (kind: 'selfReports' | 'wellness') => this.selfReportsApi.readSelfReports(player.id, kind);
-        const [selfReports, wellness, maturity, observations] = await Promise.all([read('selfReports'), read('wellness'), this.maturityApi.readMaturity(player.id), readObservationDocs(this.playerRecordsApi, player.id)]);
-        return { id: player.id, selfReports, wellness, observations, maturity: maturity ? maturityInputsFromDoc(maturity) : null };
-      }),
-    );
-    return {
-      selfReports: new Map(rows.map((row) => [row.id, row.selfReports] as const)),
-      wellness: new Map(rows.map((row) => [row.id, row.wellness] as const)),
-      ...observationMaps(rows.map((row) => [row.id, row.observations] as const)),
-      maturity: new Map<string, MaturityInputs>(rows.flatMap((row) => (row.maturity ? [[row.id, row.maturity] as const] : []))),
-    };
   }
 
   /**
@@ -298,6 +284,7 @@ export class Export implements OnInit, OnDestroy {
       maturity: await this.existingMaturity(Object.keys(backup.maturity)),
       observations: await readObservationState(this.playerRecordsApi, backup, this.team.events()),
       extraSessions: await readExtraSessionState(this.extraSessionsApi, backup),
+      content: await this.teamContent.readFor(backup.content),
     };
   }
 
@@ -323,8 +310,9 @@ export class Export implements OnInit, OnDestroy {
       const existingMaturity = await this.existingMaturity(Object.keys(pending.backup.maturity));
       const observations = await readObservationState(this.playerRecordsApi, pending.backup, this.team.events());
       const storedReviews = await readStoredReviews(this.playerRecordsApi, pending.backup);
+      const content = await this.teamContent.readFor(pending.backup.content);
       await this.backupApi.writeAll(
-        backupOperations(pending.backup, this.session.uid(), { playerCopies: await this.playerView.writesCopies(), revoked, existingMaturity, observations, storedReviews, extraSessions: await readExtraSessionState(this.extraSessionsApi, pending.backup) }),
+        backupOperations(pending.backup, this.session.uid(), { playerCopies: await this.playerView.writesCopies(), revoked, existingMaturity, observations, storedReviews, extraSessions: await readExtraSessionState(this.extraSessionsApi, pending.backup), content }),
       );
       // Die Sicherung schreibt Bewertungen direkt: eingerichtete Zusammenfassungen danach neu berechnen (SCRUM-201).
       const statsOk = this.stats.state() !== 'on' || (await this.stats.rebuild())?.differences.length === 0;

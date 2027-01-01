@@ -53,6 +53,15 @@ export class PuzzlesApi {
     );
   }
 
+  /** Einmaliges Lesen aller Rätsel und Lösungen für die Datensicherung (SCRUM-576; nur Trainer). */
+  async readAll(): Promise<{ puzzles: RawDoc[]; solutions: RawDoc[] }> {
+    const { db } = await this.connection.get();
+    const { collection, getDocs } = await import('firebase/firestore');
+    const read = async (name: 'puzzles' | 'puzzleSolutions') => (await getDocs(collection(db, 'teams', this.team.id(), name))).docs.map((entry) => ({ id: entry.id, data: entry.data() }));
+    const [puzzles, solutions] = await Promise.all([read('puzzles'), read('puzzleSolutions')]);
+    return { puzzles, solutions };
+  }
+
   /** Spieler/Eltern: Lösung eines beantworteten Rätsels (null = gibt es nicht). */
   async getSolution(puzzleId: string): Promise<Readonly<Record<string, unknown>> | null> {
     const { db } = await this.connection.get();

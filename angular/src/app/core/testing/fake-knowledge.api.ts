@@ -32,6 +32,11 @@ export class FakeKnowledgeApi implements Pick<KnowledgeApi, keyof KnowledgeApi> 
     this.listener?.(this.doc, meta);
   }
 
+  async readAll(): Promise<{ settings: Readonly<Record<string, unknown>> | null; shared: RawDoc[] }> {
+    this.calls.push('readAllKnowledge');
+    return { settings: this.doc, shared: [...this.shared].map(([id, data]) => ({ id, data })) };
+  }
+
   get knowledge(): Record<string, unknown> {
     return (this.doc?.['knowledge'] as Record<string, unknown> | undefined) ?? {};
   }
