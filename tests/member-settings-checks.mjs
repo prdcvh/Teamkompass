@@ -99,7 +99,48 @@ export async function checkMemberSettings(env, measure, design) {
     await page.goto(`${env.base}/ansicht?${person}`);
     await settle(page);
     check(await page.evaluate(() => document.documentElement.dataset.theme) === after, 'Wahl gilt unter „Heute“ nach dem Neuladen nicht');
+    problems.push(...(await checkDeviceData(page, `${env.base}${PAGE}?${person}`, look)).map((text) => `${where}: ${text}`));
     await context.close();
   })));
+  // Dieselbe Karte in den Trainer-Einstellungen.
+  await Promise.all([{ width: 390 }, { width: 1280, height: 900, dark: true }].map(async (size) => {
+    const { context, page } = await openContext(env, size);
+    problems.push(...(await checkDeviceData(page, `${env.base}/einstellungen?as=trainer`, async () => undefined)).map((text) => `${size.width}px Trainer: ${text}`));
+    await context.close();
+  }));
+  return problems;
+}
+
+/** „Daten auf diesem Gerät löschen“ (SCRUM-573): Warnung, Löschen mit Neuladen und Meldung, ehrlicher Fehlschlag. */
+async function checkDeviceData(page, url, look) {
+  const problems = [];
+  const card = page.locator('tk-device-data-card');
+  const dialog = card.locator('dialog[open]');
+  const open = async (state) => {
+    await page.goto(url + state);
+    await card.locator('h2').first().waitFor();
+    await page.locator('#tk-splash').waitFor({ state: 'detached' });
+    await card.getByRole('button', { name: 'Daten auf diesem Gerät löschen' }).click();
+  };
+  const shows = (text) => card.getByText(text).first().waitFor({ timeout: 8000 }).catch(() => problems.push(`„${text}“ erscheint nicht`));
+
+  await open('&geraet=offen');
+  await shows('Einige Änderungen sind noch nicht gespeichert');
+  await look('Warnung vor dem Löschen');
+  await dialog.getByRole('button', { name: 'Warten' }).click();
+  await dialog.waitFor({ state: 'detached' });
+  if (await card.locator('select').count()) problems.push('Aufbewahrungsdauer noch da');
+
+  await open('&geraet=fehler');
+  await dialog.getByRole('button', { name: 'Daten löschen' }).click();
+  await shows('konnten nicht vollständig gelöscht werden');
+  await look('Löschen fehlgeschlagen');
+
+  await open('');
+  const loaded = page.waitForEvent('load');
+  await dialog.getByRole('button', { name: 'Daten löschen' }).click();
+  await loaded;
+  await shows('Die Daten auf diesem Gerät wurden gelöscht.');
+  await look('gelöscht');
   return problems;
 }

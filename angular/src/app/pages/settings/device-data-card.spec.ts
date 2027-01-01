@@ -3,7 +3,7 @@ import { CACHE_CLEAR_RETRY_MS } from '../../core/auth/auth-helpers';
 import { SessionService } from '../../core/auth/session.service';
 import { NOTHING_UNSENT, type UnsentChanges, UnsentChangesService } from '../../core/auth/unsent-changes.service';
 import { AppUpdateService } from '../../core/device/app-update.service';
-import { CLEAR_RESULT_KEY } from '../../core/device/device-data.service';
+import { CLEARED_KEY } from '../../core/device/device-data.service';
 import { TEAM_DATA_PREFIX } from '../../core/device/local-data';
 import { WORKSPACE_KEY } from '../../core/device/workspace';
 import { OUTBOX_STORAGE_KEY } from '../../core/live/live-outbox';
@@ -72,7 +72,7 @@ describe('DeviceDataCard (SCRUM-573)', () => {
     const workspace = JSON.parse(localStorage.getItem(WORKSPACE_KEY)!);
     expect(workspace.activity.map((item: { action: string }) => item.action)).toEqual(['Daten auf diesem Gerät gelöscht']);
     expect(workspace).not.toHaveProperty('retentionDays');
-    expect(sessionStorage.getItem(CLEAR_RESULT_KEY)).toBe('cleared');
+    expect(sessionStorage.getItem(CLEARED_KEY)).toBe('1');
   });
 
   it('meldet keinen Erfolg, wenn der Speicher auch beim zweiten Versuch nicht geleert werden konnte', async () => {
@@ -88,24 +88,27 @@ describe('DeviceDataCard (SCRUM-573)', () => {
     expect(view.button('Abbrechen').disabled).toBe(true);
     await vi.advanceTimersByTimeAsync(CACHE_CLEAR_RETRY_MS);
     expect(view.firebase.auth.cacheClears).toBe(2);
-    expect(view.reload).toHaveBeenCalledOnce();
-    expect(sessionStorage.getItem(CLEAR_RESULT_KEY)).toBe('failed');
+    view.fixture.detectChanges();
+    expect(view.root.querySelector('[role="alert"]')?.textContent).toContain('konnten nicht vollständig gelöscht werden');
+    expect(view.text()).toContain('Schließe alle anderen Tabs');
+    expect(sessionStorage.getItem(CLEARED_KEY)).toBeNull();
     expect(localStorage.getItem(WORKSPACE_KEY)).not.toContain('gelöscht');
     expect(view.text()).not.toContain('wurden gelöscht');
+    // Nicht von selbst neu laden, sonst sähe niemand die Meldung.
+    expect(view.reload).not.toHaveBeenCalled();
+    view.button('App neu laden').click();
+    expect(view.reload).toHaveBeenCalledOnce();
   });
 
-  it.each([
-    ['cleared', '[role="status"]', 'wurden gelöscht'],
-    ['failed', '[role="alert"]', 'konnten nicht vollständig gelöscht werden. Schließe alle anderen Tabs'],
-  ])('zeigt das Ergebnis (%s) genau einmal nach dem Neuladen', (result, selector, message) => {
-    sessionStorage.setItem(CLEAR_RESULT_KEY, result);
+  it('meldet das Löschen genau einmal nach dem Neuladen', () => {
+    sessionStorage.setItem(CLEARED_KEY, '1');
     const view = render();
-    expect(view.root.querySelector(selector)?.textContent?.replace(/\s+/g, ' ')).toContain(message);
-    expect(sessionStorage.getItem(CLEAR_RESULT_KEY)).toBeNull();
+    expect(view.root.querySelector('[role="status"]')?.textContent).toContain('wurden gelöscht');
+    expect(sessionStorage.getItem(CLEARED_KEY)).toBeNull();
     view.fixture.destroy();
     const again = TestBed.createComponent(DeviceDataCard);
     again.detectChanges();
-    expect((again.nativeElement as HTMLElement).querySelector(selector)).toBeNull();
+    expect((again.nativeElement as HTMLElement).querySelector('[role="status"]')).toBeNull();
   });
 
   it('warnt vor Änderungen, die noch auf das Netz warten; „Warten“ löscht nichts', async () => {
