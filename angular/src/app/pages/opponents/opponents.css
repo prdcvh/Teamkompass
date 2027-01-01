@@ -85,10 +85,6 @@ app-opponents .actions {
   gap: var(--tk-space-2);
 }
 
-app-opponents .danger {
-  color: var(--tk-red);
-}
-
 app-opponents summary {
   cursor: pointer;
   font-size: var(--tk-text-sm);

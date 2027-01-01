@@ -323,10 +323,6 @@ app-lineup .actions {
   margin-top: var(--tk-space-3);
 }
 
-app-lineup .danger {
-  color: var(--tk-red);
-}
-
 app-lineup .error {
   margin-bottom: var(--tk-space-3);
   color: var(--tk-red);

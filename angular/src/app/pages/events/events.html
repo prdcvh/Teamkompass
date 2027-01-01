@@ -167,7 +167,7 @@
                     <div class="actions">
                       @if (events.canWrite()) {
                         <a tkButton size="sm" variant="primary" [routerLink]="['/events', event.id]" [attr.aria-label]="'Bewerten: ' + event.title">Bewerten</a>
-                        <button tkButton size="sm" type="button" class="danger" (click)="askDelete(event)" [attr.aria-label]="'Löschen: ' + event.title">Löschen</button>
+                        <button tkButton variant="danger" size="sm" type="button" (click)="askDelete(event)" [attr.aria-label]="'Löschen: ' + event.title">Löschen</button>
                       }
                     </div>
                   </td>

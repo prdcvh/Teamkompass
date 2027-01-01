@@ -171,6 +171,18 @@ export class PlayerRecordsApi {
     await deleteDoc(doc(db, 'teams', teamId, 'players', playerId, name, id));
   }
 
+  /** Viele Einträge einer Unterkollektion auf einmal löschen, in Blöcken (Limit 500 je Schreibvorgang). */
+  async deletePlayerRecords(playerId: string, name: PlayerRecordKind, ids: readonly string[]): Promise<void> {
+    const teamId = this.team.id(); // beim Aufruf, nicht erst nach dem Warten (SCRUM-523)
+    const { db } = await this.connection.get();
+    const { doc, writeBatch } = await import('firebase/firestore');
+    for (let offset = 0; offset < ids.length; offset += 450) {
+      const batch = writeBatch(db);
+      for (const id of ids.slice(offset, offset + 450)) batch.delete(doc(db, 'teams', teamId, 'players', playerId, name, id));
+      await batch.commit();
+    }
+  }
+
   /** Selbstreflexion: ändert nur diese beiden Felder des Förderplans (so erlauben es die Regeln dem Spieler). */
   async saveSelfReflection(playerId: string, planId: string, text: string, at: string): Promise<void> {
     const { db } = await this.connection.get();

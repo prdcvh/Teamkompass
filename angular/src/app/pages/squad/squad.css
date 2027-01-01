@@ -144,10 +144,6 @@ app-squad .note {
   color: var(--tk-muted);
 }
 
-app-squad .danger {
-  color: var(--tk-red);
-}
-
 app-squad .empty {
   display: grid;
   justify-items: center;

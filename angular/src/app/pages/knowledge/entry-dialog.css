@@ -42,7 +42,6 @@
 
 :is(tk-knowledge-dialog, tk-path-dialog, tk-puzzle-dialog) .delete {
   margin-right: auto;
-  color: var(--tk-red);
 }
 
 :is(tk-knowledge-dialog, tk-path-dialog, tk-puzzle-dialog) button:not(:where(tk-dialog > dialog > .panel > header) *),

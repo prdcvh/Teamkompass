@@ -13,17 +13,17 @@ import { GrowthReviewsService } from '../../core/records/growth-reviews.service'
 import { FieldTestsService } from '../../core/records/field-tests.service';
 import { MeasurementsService } from '../../core/records/measurements.service';
 import { RecordsStateService } from '../../core/records/records-state.service';
+import { RevokedObservations } from '../../core/records/revoked-observations.service';
 import { todayIso } from '../../core/shared/dates';
 import { CurrentTeam } from '../../core/team/current-team.service';
 import { Button } from '../../ui/button/button';
 import { Card } from '../../ui/card/card';
 import { Dialog } from '../../ui/dialog/dialog';
 import { ComplaintConsent } from './complaint-consent';
+import { type Pending, consentDialog } from './consent-dialog-texts';
 import { ConsentDocument } from './consent-document';
 import { HealthReasonsTask } from './health-reasons-task';
 import { SelfAssessmentRemoval } from './self-assessment-removal';
-
-type Pending = 'grant' | 'status' | 'absences' | 'measurements' | 'maturity' | 'growthReviews' | 'wellness' | 'extraSessions';
 
 /**
  * Einwilligung im Spielerprofil (nur Trainer, SCRUM-245): Stand der Einwilligung mit Datum und wer sie eingetragen hat,
@@ -33,7 +33,7 @@ type Pending = 'grant' | 'status' | 'absences' | 'measurements' | 'maturity' | '
 @Component({
   selector: 'tk-consent-panel',
   imports: [Button, Card, ComplaintConsent, ConsentDocument, Dialog, HealthReasonsTask, SelfAssessmentRemoval],
-  providers: [RevokedStoredHealth],
+  providers: [RevokedStoredHealth, RevokedObservations],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <tk-card>
@@ -52,49 +52,61 @@ type Pending = 'grant' | 'status' | 'absences' | 'measurements' | 'maturity' | '
             @if (loading()) {
               <p class="muted" role="status">Daten werden geladen …</p>
             } @else if (nothingLeft()) {
-              <p class="done">Keine Gesundheitsdaten mehr gespeichert (Status, Abwesenheiten, Messwerte, Befinden, Angaben für den Reife-Kompass, Prüfungen „Wachstum und Belastung“, Einheiten außerhalb des Teams).</p>
+              <p class="done">Keine Gesundheitsdaten mehr gespeichert (Status, Abwesenheiten, Messwerte, Befinden, Angaben für den Reife-Kompass, Prüfungen „Wachstum und Belastung“, Einheiten außerhalb des Teams, Verhaltens- und Kompetenzbeobachtungen).</p>
             } @else {
               <ul>
                 @if (statusStored()) {
                   <li>
                     <span>Status „{{ player().status }}“@if (player().injuryUntil) { (ca. bis {{ formatDate(player().injuryUntil) }})}</span>
-                    <button tkButton size="sm" type="button" class="danger" (click)="ask('status')">Auf „Fit“ zurücksetzen</button>
+                    <button tkButton variant="danger" size="sm" type="button" (click)="ask('status')">Auf „Fit“ zurücksetzen</button>
                   </li>
                 }
                 @if (records.absences().length > 0) {
                   <li>
                     <span>{{ records.absences().length }} Abwesenheit(en)/Verletzung(en)</span>
-                    <button tkButton size="sm" type="button" class="danger" (click)="ask('absences')">Alle löschen</button>
+                    <button tkButton variant="danger" size="sm" type="button" (click)="ask('absences')">Alle löschen</button>
                   </li>
                 }
                 @if (measurementCount() > 0) {
                   <li>
                     <span>{{ measurementLabel() }}</span>
-                    <button tkButton size="sm" type="button" class="danger" (click)="ask('measurements')">Alle löschen</button>
+                    <button tkButton variant="danger" size="sm" type="button" (click)="ask('measurements')">Alle löschen</button>
                   </li>
                 }
                 @if (maturityStored()) {
                   <li data-test="consent-task-maturity">
                     <span>Angaben für den Reife-Kompass (Größe der Eltern, Geschlecht für die Formel, Wachstumsspitze)</span>
-                    <button tkButton size="sm" type="button" class="danger" (click)="ask('maturity')">Angaben löschen</button>
+                    <button tkButton variant="danger" size="sm" type="button" (click)="ask('maturity')">Angaben löschen</button>
                   </li>
                 }
                 @if (reviews.reviews().length > 0) {
                   <li data-test="consent-task-growth-reviews">
                     <span>{{ reviews.reviews().length }} Prüfung(en) „Wachstum und Belastung“ (Notizen am Förderplan)</span>
-                    <button tkButton size="sm" type="button" class="danger" (click)="ask('growthReviews')">Alle löschen</button>
+                    <button tkButton variant="danger" size="sm" type="button" (click)="ask('growthReviews')">Alle löschen</button>
                   </li>
                 }
                 @if (wellnessCount() > 0) {
                   <li data-test="consent-task-wellness">
                     <span>{{ wellnessCount() }} Befinden-Angabe(n) aus dem Check-in (Müdigkeit, Schlaf, Muskelkater, Stress, Beschwerden)</span>
-                    <button tkButton size="sm" type="button" class="danger" (click)="ask('wellness')">Alle löschen</button>
+                    <button tkButton variant="danger" size="sm" type="button" (click)="ask('wellness')">Alle löschen</button>
                   </li>
                 }
                 @if (extraCount() > 0) {
                   <li data-test="consent-task-extra-sessions">
                     <span>{{ extraCount() }} Einheit(en) außerhalb des Teams</span>
-                    <button tkButton size="sm" type="button" class="danger" (click)="ask('extraSessions')">Alle löschen</button>
+                    <button tkButton variant="danger" size="sm" type="button" (click)="ask('extraSessions')">Alle löschen</button>
+                  </li>
+                }
+                @if (behaviorCount() > 0) {
+                  <li data-test="consent-task-behavior">
+                    <span>{{ behaviorCount() }} Verhaltensbeobachtung(en) der Trainer</span>
+                    <button tkButton variant="danger" size="sm" type="button" (click)="ask('behaviorObservations')">Alle löschen</button>
+                  </li>
+                }
+                @if (competenceCount() > 0) {
+                  <li data-test="consent-task-competence">
+                    <span>{{ competenceCount() }} Kompetenzbeobachtung(en) (Entwicklungsraster)</span>
+                    <button tkButton variant="danger" size="sm" type="button" (click)="ask('competenceObservations')">Alle löschen</button>
                   </li>
                 }
               </ul>
@@ -131,14 +143,14 @@ type Pending = 'grant' | 'status' | 'absences' | 'measurements' | 'maturity' | '
       </section>
     </tk-card>
 
-    <tk-dialog [open]="pending() !== null" [title]="dialogTitle()" (closed)="cancel()">
-      <p>{{ dialogText() }}</p>
+    <tk-dialog [open]="pending() !== null" [title]="dialog().title" (closed)="cancel()">
+      <p>{{ dialog().text }}</p>
       @if (failed()) {
         <p class="error" role="alert">Das hat nicht geklappt. Bitte Verbindung prüfen und erneut versuchen.</p>
       }
       <div class="confirm-actions">
         <button tkButton type="button" (click)="cancel()">Abbrechen</button>
-        <button tkButton type="button" variant="primary" [disabled]="busy()" (click)="confirm()">{{ busy() ? 'Bitte warten …' : confirmLabel() }}</button>
+        <button tkButton type="button" [variant]="pending() === 'grant' ? 'primary' : 'danger'" [disabled]="busy()" (click)="confirm()">{{ busy() ? 'Bitte warten …' : dialog().confirm }}</button>
       </div>
     </tk-dialog>
   `,
@@ -147,6 +159,7 @@ export class ConsentPanel {
   private readonly squad = inject(SquadService);
   protected readonly records = inject(RecordsStateService);
   private readonly stored = inject(RevokedStoredHealth);
+  private readonly observations = inject(RevokedObservations);
   private readonly absences = inject(AbsencesService);
   private readonly measurements = inject(MeasurementsService);
   private readonly fieldTests = inject(FieldTestsService);
@@ -173,6 +186,9 @@ export class ConsentPanel {
   /** Einheiten außerhalb des Teams (SCRUM-464): nach dem Widerruf nur die Anzahl; nicht lesbar ist nicht „keine“. */
   protected readonly extraLoaded = computed(() => this.extraSessions.playerId() === this.player().id && (this.extraSessions.readable() || this.extraSessions.failed()));
   protected readonly extraCount = computed(() => (this.extraSessions.playerId() === this.player().id ? this.extraSessions.sessions().length : 0));
+  /** Beobachtungen zu Verhalten und Kompetenzen (SCRUM-579): auch sie bleiben, bis der Trainer sie löscht. */
+  protected readonly behaviorCount = computed(() => this.observations.count(this.player().id, 'behaviorObservations'));
+  protected readonly competenceCount = computed(() => this.observations.count(this.player().id, 'competenceObservations'));
   /** Messwerte und Feldtest-Ergebnisse (SCRUM-263) liegen in derselben Sammlung und werden gemeinsam gelöscht. */
   protected readonly measurementCount = computed(() => this.records.measurementList().length + this.records.fieldTests().length);
   protected readonly measurementLabel = computed(() => {
@@ -188,12 +204,14 @@ export class ConsentPanel {
       !this.reviewsLoaded() ||
       !this.wellnessLoaded() ||
       !this.extraLoaded() ||
+      !this.observations.loaded(this.player().id) ||
       !this.stored.answered(this.player().id, PROFILE_KINDS),
   );
   /** Nicht prüfbar (ohne Internet oder abgelehnt): weder „gespeichert“ noch „nichts gespeichert“. */
   protected readonly unchecked = computed(() => [
     ...this.stored.unchecked(this.player().id, PROFILE_KINDS),
     ...(this.maturityUnconfirmed() ? ['Angaben für den Reife-Kompass'] : []),
+    ...this.observations.unchecked(this.player().id),
   ]);
   /** Die Reife-Angaben liest der {@link MaturityService}: leer nur aus dem Zwischenspeicher ist nicht „keine“. */
   private readonly maturityUnconfirmed = computed(() => this.maturityLoaded() && this.maturity.state() === 'ready' && !this.maturityStored() && this.maturity.fromCache());
@@ -212,7 +230,8 @@ export class ConsentPanel {
       this.wellnessCount() === 0 &&
       this.selfReports.wellnessReadable() &&
       this.extraCount() === 0 &&
-      !this.extraSessions.failed(),
+      !this.extraSessions.failed() &&
+      this.observations.allEmpty(this.player().id),
   );
   protected readonly stateLabel = computed(() => consentStateLabel(this.player(), this.team.id()));
 
@@ -220,40 +239,18 @@ export class ConsentPanel {
   protected readonly busy = signal(false);
   protected readonly failed = signal(false);
 
-  protected readonly dialogTitle = computed(() => {
-    switch (this.pending()) {
-      case 'grant':
-        return 'Einwilligung dokumentieren?';
-      case 'status':
-        return 'Status zurücksetzen?';
-      default:
-        return 'Gesundheitsdaten löschen?';
-    }
-  });
-  protected readonly dialogText = computed(() => {
-    const name = this.player().name;
-    switch (this.pending()) {
-      case 'grant':
-        return `Bitte nur bestätigen, wenn die unterschriebene Einwilligung für ${name} vorliegt. Gespeichert werden das heutige Datum und dein Konto.`;
-      case 'status':
-        return `Status von ${name} wird auf „Fit“ gesetzt, „verletzt bis/seit“ wird gelöscht.`;
-      case 'absences':
-        return `Alle ${this.records.absences().length} Abwesenheiten/Verletzungen von ${name} werden gelöscht. Das lässt sich nicht rückgängig machen.`;
-      case 'measurements':
-        return `Alle ${this.measurementLabel()} von ${name} werden gelöscht. Das lässt sich nicht rückgängig machen.`;
-      case 'growthReviews':
-        return `Alle ${this.reviews.reviews().length} Prüfungen „Wachstum und Belastung“ von ${name} (Datum, Trainer, Maßnahme) werden gelöscht. Die Förderpläne selbst bleiben. Das lässt sich nicht rückgängig machen.`;
-      case 'wellness':
-        return `Alle ${this.wellnessCount()} Befinden-Angaben (Müdigkeit, Schlaf, Muskelkater, Stress, Beschwerden) von ${name} werden gelöscht. Die Anstrengung nach den Terminen bleibt. Das lässt sich nicht rückgängig machen.`;
-      case 'extraSessions':
-        return `Alle ${this.extraCount()} Einheiten außerhalb des Teams von ${name} werden gelöscht. Das lässt sich nicht rückgängig machen.`;
-      case 'maturity':
-        return `Die Angaben für den Reife-Kompass von ${name} (Größe der Eltern, Einverständnis der Eltern, Geschlecht für die Formel, Einordnung zur Wachstumsspitze) werden gelöscht. Ein Reifestand lässt sich danach nicht mehr berechnen. Das lässt sich nicht rückgängig machen.`;
-      default:
-        return '';
-    }
-  });
-  protected readonly confirmLabel = computed(() => (this.pending() === 'grant' ? 'Ja, liegt vor' : this.pending() === 'status' ? 'Zurücksetzen' : 'Endgültig löschen'));
+  protected readonly dialog = computed(() =>
+    consentDialog(this.pending(), {
+      name: this.player().name,
+      absences: this.records.absences().length,
+      measurements: this.measurementLabel(),
+      growthReviews: this.reviews.reviews().length,
+      wellness: this.wellnessCount(),
+      extraSessions: this.extraCount(),
+      behaviorObservations: this.behaviorCount(),
+      competenceObservations: this.competenceCount(),
+    }),
+  );
 
   protected formatDate = formatDate;
 
@@ -265,6 +262,7 @@ export class ConsentPanel {
       untracked(() => {
         if (revoked) this.maturity.start(id);
         this.stored.reconcile(revoked ? [id] : [], PROFILE_KINDS);
+        this.observations.start(revoked ? id : null);
       });
     });
   }
@@ -308,6 +306,7 @@ export class ConsentPanel {
     if (kind === 'growthReviews') return this.reviews.removeAll();
     if (kind === 'wellness') return this.selfReports.removeAllWellness();
     if (kind === 'extraSessions') return this.extraSessions.removeAll();
+    if (kind === 'behaviorObservations' || kind === 'competenceObservations') return this.observations.removeAll(kind);
     for (const measurement of [...this.records.measurementList()]) if (!(await this.measurements.deleteMeasurement(measurement.id, { recalculate: false }))) return false;
     for (const result of [...this.records.fieldTests()]) if (!(await this.fieldTests.deleteResult(result.id))) return false;
     return true;

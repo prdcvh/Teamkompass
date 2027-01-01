@@ -129,11 +129,11 @@ const QUALITY_TONES: Readonly<Record<Quality, Tone>> = { none: 'neutral', limite
                         </div>
                         @if (pendingDelete() === entry.id) {
                           <span class="confirm">
-                            <button tkButton size="sm" variant="primary" type="button" (click)="remove(entry.id)">Wirklich löschen</button>
+                            <button tkButton size="sm" variant="danger" type="button" (click)="remove(entry.id)">Wirklich löschen</button>
                             <button tkButton size="sm" variant="neutral" type="button" (click)="pendingDelete.set(null)">Abbrechen</button>
                           </span>
                         } @else {
-                          <button tkButton size="sm" variant="neutral" type="button" (click)="pendingDelete.set(entry.id)" [attr.aria-label]="'Eintrag vom ' + format(entry.date) + ' löschen'">Löschen</button>
+                          <button tkButton size="sm" variant="danger" type="button" (click)="pendingDelete.set(entry.id)" [attr.aria-label]="'Eintrag vom ' + format(entry.date) + ' löschen'">Löschen</button>
                         }
                       </li>
                     }
@@ -153,11 +153,11 @@ const QUALITY_TONES: Readonly<Record<Quality, Tone>> = { none: 'neutral', limite
                         </div>
                         @if (pendingDelete() === entry.id) {
                           <span class="confirm">
-                            <button tkButton size="sm" variant="primary" type="button" (click)="remove(entry.id)">Wirklich löschen</button>
+                            <button tkButton size="sm" variant="danger" type="button" (click)="remove(entry.id)">Wirklich löschen</button>
                             <button tkButton size="sm" variant="neutral" type="button" (click)="pendingDelete.set(null)">Abbrechen</button>
                           </span>
                         } @else {
-                          <button tkButton size="sm" variant="neutral" type="button" (click)="pendingDelete.set(entry.id)">Löschen</button>
+                          <button tkButton size="sm" variant="danger" type="button" (click)="pendingDelete.set(entry.id)">Löschen</button>
                         }
                       </li>
                     }

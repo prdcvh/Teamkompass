@@ -74,7 +74,7 @@
                 <small>{{ row.kind }}@if (shortCode(row.entry)) { · {{ shortCode(row.entry) }}}</small>
                 <small [class.expired]="row.expired">{{ row.validity }}</small>
               </div>
-              <button tkButton size="sm" type="button" class="danger" (click)="askRevoke(row.entry)" [attr.aria-label]="'Zugang sperren: ' + row.name">
+              <button tkButton variant="danger" size="sm" type="button" class="revoke" (click)="askRevoke(row.entry)" [attr.aria-label]="'Zugang sperren: ' + row.name">
                 {{ row.entry.kind === 'invite' ? 'Code zurückziehen' : 'Zugang sperren' }}
               </button>
             </article>
@@ -113,7 +113,7 @@
     }
     <div class="confirm-actions">
       <button tkButton type="button" (click)="cancelRevoke()">Abbrechen</button>
-      <button tkButton type="button" variant="primary" [disabled]="revokeBusy()" (click)="confirmRevoke()">
+      <button tkButton type="button" variant="danger" [disabled]="revokeBusy()" (click)="confirmRevoke()">
         {{ revokeBusy() ? 'Sperrt …' : revoking()?.kind === 'invite' ? 'Zurückziehen' : 'Sperren' }}
       </button>
     </div>

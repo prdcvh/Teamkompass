@@ -37,12 +37,12 @@ type Pending = 'grant' | 'withdraw' | 'delete';
       </details>
       <div class="actions">
         @if (granted()) {
-          <button tkButton size="sm" type="button" (click)="ask('withdraw')">Zusatz widerrufen</button>
+          <button tkButton variant="danger" size="sm" type="button" (click)="ask('withdraw')">Zusatz widerrufen</button>
         } @else if (player().consentStatus === 'granted') {
           <button tkButton size="sm" type="button" variant="primary" (click)="ask('grant')">Zusatz liegt vor – als dokumentiert eintragen</button>
         }
         @if (!granted() && storedCount() > 0) {
-          <button tkButton size="sm" type="button" class="danger" (click)="ask('delete')">{{ storedCount() }} Check-in(s) mit Beschwerden löschen</button>
+          <button tkButton variant="danger" size="sm" type="button" (click)="ask('delete')">{{ storedCount() }} Check-in(s) mit Beschwerden löschen</button>
         }
       </div>
     </div>
@@ -54,7 +54,7 @@ type Pending = 'grant' | 'withdraw' | 'delete';
       }
       <div class="confirm-actions">
         <button tkButton type="button" (click)="pending.set(null)">Abbrechen</button>
-        <button tkButton type="button" variant="primary" [disabled]="busy()" (click)="confirm()">{{ busy() ? 'Bitte warten …' : confirmLabel() }}</button>
+        <button tkButton type="button" [variant]="pending() === 'grant' ? 'primary' : 'danger'" [disabled]="busy()" (click)="confirm()">{{ busy() ? 'Bitte warten …' : confirmLabel() }}</button>
       </div>
     </tk-dialog>
   `,

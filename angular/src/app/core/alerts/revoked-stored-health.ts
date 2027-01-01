@@ -5,12 +5,14 @@ import { PlayerRecordsApi } from '../firebase/player-records.api';
 import { SelfReportsApi } from '../firebase/self-reports.api';
 import type { SnapshotMeta } from '../firebase/types';
 
-export type StoredHealthKind = 'absences' | 'measurements' | 'wellness' | 'growthReviews' | 'extraSessions';
+export type StoredHealthKind = 'absences' | 'measurements' | 'wellness' | 'growthReviews' | 'extraSessions' | 'behaviorObservations' | 'competenceObservations';
 /** `true` = gespeichert, `false` = vom Server bestätigt leer, `null` = nicht prüfbar. */
 export type StoredHealthAnswer = boolean | null;
 
 /** Von diesen Sammlungen lädt die Startseite sonst nur die letzten Monate. */
 export const WINDOWED_KINDS: readonly StoredHealthKind[] = ['absences', 'measurements', 'wellness'];
+/** Für den Hinweis: dazu die Beobachtungen zu Verhalten und Kompetenzen (SCRUM-579), die die Startseite sonst nie lädt. */
+export const HINT_KINDS: readonly StoredHealthKind[] = [...WINDOWED_KINDS, 'behaviorObservations', 'competenceObservations'];
 /** Die Aufgabe im Profil meldet „nichts mehr gespeichert“ erst, wenn alle diese leer sind (Reife-Angaben: MaturityService). */
 export const PROFILE_KINDS: readonly StoredHealthKind[] = [...WINDOWED_KINDS, 'growthReviews', 'extraSessions'];
 
@@ -20,6 +22,8 @@ const LABELS: Readonly<Record<StoredHealthKind, string>> = {
   wellness: 'Befinden-Angaben',
   growthReviews: 'Prüfungen „Wachstum und Belastung“',
   extraSessions: 'Einheiten außerhalb des Teams',
+  behaviorObservations: 'Verhaltensbeobachtungen',
+  competenceObservations: 'Kompetenzbeobachtungen',
 };
 
 /**

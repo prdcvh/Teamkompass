@@ -143,10 +143,10 @@
                 </div>
                 <div class="row-actions">
                   @if (confirmDelete() === scene.id) {
-                    <button tkButton type="button" size="sm" variant="primary" (click)="remove(scene)">Wirklich löschen</button>
+                    <button tkButton type="button" size="sm" variant="danger" (click)="remove(scene)">Wirklich löschen</button>
                     <button tkButton type="button" size="sm" (click)="cancelDelete()">Abbrechen</button>
                   } @else {
-                    <button tkButton type="button" size="sm" variant="ghost" [attr.aria-label]="'Szene löschen: ' + nameOf(scene)" (click)="askDelete(scene)">Löschen</button>
+                    <button tkButton type="button" size="sm" variant="danger" [attr.aria-label]="'Szene löschen: ' + nameOf(scene)" (click)="askDelete(scene)">Löschen</button>
                   }
                 </div>
               </li>

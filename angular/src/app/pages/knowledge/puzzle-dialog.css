@@ -64,11 +64,6 @@ tk-puzzle-dialog .grow {
   min-width: 0;
 }
 
-/* `.tk-button` davor: muss gegen Größe/Variante des Knopf-Bausteins gewinnen (bisher Zufall der Style-Reihenfolge, SCRUM-458). */
-tk-puzzle-dialog .tk-button.remove {
-  color: var(--tk-red);
-}
-
 tk-puzzle-dialog .add {
   justify-self: start;
 }
@@ -81,10 +76,4 @@ tk-puzzle-dialog .add {
   tk-puzzle-dialog .grow {
     flex-basis: calc(100% - 7rem);
   }
-}
-
-/* Löschen-Knopf rot (Regel `.delete` aus entry-dialog.css): `.tk-button` davor, damit die Farbe wie bisher gegen die
-   Variante des Knopf-Bausteins gewinnt (bisher Zufall der Style-Reihenfolge, SCRUM-458). */
-tk-puzzle-dialog .tk-button.delete {
-  color: var(--tk-red);
 }

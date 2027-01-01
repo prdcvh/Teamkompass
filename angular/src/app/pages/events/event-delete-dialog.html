@@ -27,10 +27,10 @@
     <div class="confirm-actions" [class.stacked]="c.kind === 'series'">
       <button tkButton type="button" (click)="cancel()">Abbrechen</button>
       @if (c.kind === 'series') {
-        <button tkButton type="button" variant="primary" class="delete-one" [disabled]="busy()" (click)="confirm()">{{ busy() ? 'Löscht …' : 'Nur diesen Termin' }}</button>
-        <button tkButton type="button" variant="primary" class="delete-series" [disabled]="busy() || !c.allAvailable || seriesPreview() === null" (click)="confirmSeries()">Alle Termine der Serie</button>
+        <button tkButton type="button" variant="danger" class="delete-one" [disabled]="busy()" (click)="confirm()">{{ busy() ? 'Löscht …' : 'Nur diesen Termin' }}</button>
+        <button tkButton type="button" variant="danger" class="delete-series" [disabled]="busy() || !c.allAvailable || seriesPreview() === null" (click)="confirmSeries()">Alle Termine der Serie</button>
       } @else {
-        <button tkButton type="button" variant="primary" [disabled]="busy()" (click)="confirm()">{{ busy() ? 'Löscht …' : 'Endgültig löschen' }}</button>
+        <button tkButton type="button" variant="danger" [disabled]="busy()" (click)="confirm()">{{ busy() ? 'Löscht …' : 'Endgültig löschen' }}</button>
       }
     </div>
   }

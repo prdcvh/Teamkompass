@@ -128,7 +128,7 @@ import { CompetenceObservationDialog } from './competence-observation-dialog';
                   @for (entry of service.recent(); track entry.id) {
                     <li>
                       <span>{{ formatDate(entry.date) }} · {{ occasions[entry.occasion] }}@if (entry.position) { · {{ entry.position }}} · {{ criterionText(entry) }}: {{ stepLabel(entry.value) }} · {{ entry.by }}@if (entry.note) { – {{ entry.note }}}</span>
-                      <button tkButton size="sm" variant="ghost" type="button" [attr.aria-label]="'Beobachtung vom ' + formatDate(entry.date) + ' löschen'" (click)="pendingDelete.set(entry)">Löschen</button>
+                      <button tkButton size="sm" variant="danger" type="button" [attr.aria-label]="'Beobachtung vom ' + formatDate(entry.date) + ' löschen'" (click)="pendingDelete.set(entry)">Löschen</button>
                     </li>
                   }
                 </ul>
@@ -144,7 +144,7 @@ import { CompetenceObservationDialog } from './competence-observation-dialog';
         }
         <div class="confirm-actions">
           <button tkButton type="button" (click)="pendingDelete.set(null)">Abbrechen</button>
-          <button tkButton type="button" variant="primary" data-testid="competence-delete-confirm" [disabled]="busy()" (click)="remove()">{{ busy() ? 'Bitte warten …' : 'Endgültig löschen' }}</button>
+          <button tkButton type="button" variant="danger" data-testid="competence-delete-confirm" [disabled]="busy()" (click)="remove()">{{ busy() ? 'Bitte warten …' : 'Endgültig löschen' }}</button>
         </div>
       </tk-dialog>
       <tk-competence-observation-dialog [open]="dialogOpen()" [positions]="player().positions" [events]="events()" (closed)="dialogOpen.set(false)" />
