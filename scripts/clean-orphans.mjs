@@ -3,9 +3,10 @@
 // (vor allem Anstrengung `selfReports` und Befinden `wellness` aus dem Check-in, SCRUM-138).
 //   node scripts/clean-orphans.mjs U17            Probelauf (Standard, loescht nichts, zeigt nur an)
 //   node scripts/clean-orphans.mjs U17 --apply    echter Lauf
-// Angefasst wird nur teams/<teamId>/players/<id>/..., wenn es das Spielerdokument players/<id> nicht mehr gibt.
+// Angefasst wird nur teams/<teamId>/players/<id>/..., wenn es das Spielerdokument players/<id> nicht mehr gibt, und
+// (SCRUM-587) dessen Messplan-Eintrag `measurementPlan.<id>` in meta/measurementPlan bzw. meta/settings.
 // Bestehende Spieler bleiben unveraendert. Mehrfach ausfuehrbar. Einrichtung wie FIREBASE_SETUP.md, Abschnitt 7.
-import { parseArgs, planCleanup, summarize } from "./clean-orphans-lib.mjs";
+import { PLAN_DOCS, parseArgs, planCleanup, planMeasurementCleanup, removeMeasurementEntries, summarize } from "./clean-orphans-lib.mjs";
 
 let options;
 try {
@@ -34,6 +35,10 @@ if (!useEmulator && !process.env.GOOGLE_APPLICATION_CREDENTIALS) {
 appModule.initializeApp(useEmulator ? { projectId: process.env.GCLOUD_PROJECT || "demo-clean-orphans" } : { credential: appModule.applicationDefault() });
 const db = firestoreModule.getFirestore();
 
+// Messplan VOR der Spielerliste lesen: so gilt ein gerade neu angelegter Spieler samt Eintrag nicht als verwaist.
+const planDocs = {};
+for (const name of PLAN_DOCS) planDocs[name] = (await db.doc(`teams/${teamId}/meta/${name}`).get()).data();
+
 // listDocuments() liefert auch Spieler ohne eigenes Dokument, unter denen nur noch Unterdaten liegen.
 const players = [];
 for (const ref of await db.collection(`teams/${teamId}/players`).listDocuments()) {
@@ -48,6 +53,7 @@ for (const ref of await db.collection(`teams/${teamId}/players`).listDocuments()
 }
 
 const orphans = planCleanup(players);
+const measurement = planMeasurementCleanup(planDocs, players.filter((player) => player.exists).map((player) => player.id));
 let errors = 0;
 if (apply && orphans.length) {
   const writer = db.bulkWriter();
@@ -61,8 +67,18 @@ if (apply && orphans.length) {
   await writer.close();
 }
 
-for (const line of summarize(teamId, orphans, apply)) console.log(line);
+if (apply) {
+  try {
+    measurement.entries = await removeMeasurementEntries(db, firestoreModule, teamId, measurement.entries);
+  } catch (error) {
+    errors += 1;
+    measurement.entries = [];
+    console.error(`Messplan-Eintraege konnten nicht entfernt werden: ${error.message}`);
+  }
+}
+
+for (const line of summarize(teamId, orphans, apply, measurement)) console.log(line);
 if (errors) {
-  console.error(`${errors} Dokument(e) konnten nicht geloescht werden.`);
+  console.error(`${errors} Loeschvorgang/-vorgaenge fehlgeschlagen.`);
   process.exit(1);
 }
