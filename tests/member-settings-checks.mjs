@@ -3,7 +3,7 @@
  * und Tastatur, gilt nach dem Neuladen in jedem Tab, Zurück führt nach „Ich“, nichts ragt über den Rand, alles antippbar.
  * Aufgerufen aus responsive.test.mjs; liefert gefundene Probleme als Text.
  */
-/* global document, localStorage, matchMedia */
+/* global document, localStorage, matchMedia, requestAnimationFrame */
 
 import { openContext, settle, smallTargets } from './member-tab-checks.mjs';
 
@@ -20,6 +20,7 @@ export async function checkMemberSettings(env, measure, design) {
     const path = () => page.evaluate(() => location.pathname);
     const theme = () => page.evaluate(() => document.documentElement.dataset.theme ?? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
     const look = async (state) => {
+      await still(page);
       problems.push(...(await page.evaluate(measure)).map((text) => `${where} ${state}: ${text}`));
       problems.push(...(await design(page, size.font ? ['schrift', 'text'] : ['schrift', 'kontrast', 'flaechen', 'text'])).map((text) => `${where} ${state}: ${text}`));
       if (!mobile) return;
@@ -109,6 +110,25 @@ export async function checkMemberSettings(env, measure, design) {
     await context.close();
   }));
   return problems;
+}
+
+/**
+ * Wartet, bis der offene Dialog steht: Am Desktop blendet er 180 ms lang ein, am Handy fährt er herein. Mitten im Einblenden
+ * ist jeder Text blasser, als ihn jemand liest; gemessen wird der Zustand danach. Endlose Bewegungen (Ladekreis) zählen nicht.
+ */
+async function still(page) {
+  await page.evaluate(async () => {
+    const dialog = document.querySelector('dialog[open]');
+    const finite = (animation) => Number.isFinite(Number(animation.effect?.getComputedTiming().endTime));
+    await Promise.all((dialog?.getAnimations({ subtree: true }) ?? []).filter(finite).map((animation) => animation.finished.catch(() => undefined)));
+    // Das Blatt am Handy bewegt core/motion ohne Animations-API: warten, bis es zwei Bilder lang an derselben Stelle steht.
+    const top = () => dialog?.getBoundingClientRect().top;
+    for (let last, same = 0, frames = 0; same < 2 && frames < 300; frames++) {
+      await new Promise((next) => requestAnimationFrame(next));
+      same = top() === last ? same + 1 : 0;
+      last = top();
+    }
+  });
 }
 
 /** „Daten auf diesem Gerät löschen“ (SCRUM-573): Warnung, Löschen mit Neuladen und Meldung, ehrlicher Fehlschlag. */
