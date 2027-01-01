@@ -53,6 +53,11 @@ export class FakePuzzlesApi implements Pick<PuzzlesApi, keyof PuzzlesApi> {
     return () => this.ownAnswerListeners.delete(onData);
   }
 
+  async readAll(): Promise<{ puzzles: RawDoc[]; solutions: RawDoc[] }> {
+    this.calls.push('readAllPuzzles');
+    return { puzzles: this.docs(this.puzzles), solutions: this.docs(this.solutions) };
+  }
+
   async getSolution(puzzleId: string): Promise<Readonly<Record<string, unknown>> | null> {
     this.calls.push(`getPuzzleSolution:${puzzleId}`);
     if (this.solutionReader !== null && !this.answers.has(`${puzzleId}_${this.solutionReader}`)) throw { code: 'permission-denied' };

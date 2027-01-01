@@ -10,6 +10,8 @@ export interface WriteOperation {
   readonly merge: boolean;
   /** Einzeln und nach allen anderen schreiben: Regeln, die viele andere Dokumente lesen (Lese-Limit je Vorgang). */
   readonly alone?: boolean;
+  /** Vorgänge mit gleichem Wert gehen gemeinsam in einen eigenen Schreibvorgang (Rätsel und Lösung, SCRUM-576). */
+  readonly together?: string;
 }
 
 /** Wie viele Einzel-Schreibvorgänge gleichzeitig laufen. */
@@ -35,9 +37,12 @@ export class BackupApi {
     // Objekte (z. B. gespeicherte Zeitstempel) bleiben, wie sie sind.
     const resolve = (data: Readonly<Record<string, unknown>>): Record<string, unknown> =>
       Object.fromEntries(Object.entries(data).map(([key, value]) => [key, value === SERVER_TIME ? serverTimestamp() : hasServerTime(value) ? resolve(value) : value]));
-    const grouped = operations.filter((op) => !op.alone);
+    const grouped = operations.filter((op) => !op.alone && !op.together);
     const single = operations.filter((op) => op.alone);
-    for (const block of eventBlocks(grouped, (op) => ruleReadKey(op.path), 450)) {
+    // Eigene Gruppen nie teilen und nicht mit anderen mischen: ihre Regeln lesen weitere Dokumente (Lese-Limit je Vorgang).
+    const groups = new Map<string, WriteOperation[]>();
+    for (const op of operations) if (op.together) groups.set(op.together, [...(groups.get(op.together) ?? []), op]);
+    for (const block of [...eventBlocks(grouped, (op) => ruleReadKey(op.path), 450), ...groups.values()]) {
       const batch = writeBatch(db);
       for (const op of block) {
         const ref = doc(db, 'teams', this.team.id(), ...op.path);

@@ -19,7 +19,7 @@ before(async () => {
 });
 after(async () => { await env.cleanup(); });
 
-const members = { coach: { role: "trainer" }, medic: { role: "physio" }, pl1: { role: "player", playerId: "revoked", expiresAt: null } };
+const members = { coach: { role: "trainer" }, medic: { role: "physio" }, pl1: { role: "player", playerId: "revoked", expiresAt: null }, parent1: { role: "parent", playerId: "revoked", expiresAt: null } };
 const consents = { revoked: "revoked", pending: "pending", granted: "granted" };
 const injured = { status: "Verletzt", injuryUntil: "2026-12-01", injuredSince: "2026-11-01" };
 const player = (id, consentStatus, extra = {}) => ({ name: id, number: 1, status: "Fit", injuryUntil: "", injuredSince: "", consentStatus, ...(consentStatus === "granted" ? { consentByUid: "coach" } : {}), ...extra });
@@ -140,8 +140,8 @@ test("Widerrufen mit alten Angaben: eigenes Team darf anderes aendern, auf Fit s
   await assertSucceeds(updateDoc(ref(FOREIGN, "players/old"), { status: "Fit", injuryUntil: "", injuredSince: "" }));
 });
 
-test("Medizin und Spieler schreiben wie bisher nichts davon", async () => {
-  for (const uid of ["medic", "pl1"]) {
+test("Medizin, Spieler und Eltern schreiben wie bisher nichts davon", async () => {
+  for (const uid of ["medic", "pl1", "parent1"]) {
     await assertFails(setDoc(ref(OWN, "players/revoked/absences/neu", uid), absence("revoked")));
     await assertFails(setDoc(ref(OWN, "players/revoked/measurements/neu", uid), growth("revoked")));
     await assertFails(updateDoc(ref(OWN, "players/revoked/measurements/m1", uid), { review: deleteField() }));
@@ -166,4 +166,26 @@ test("Grosse Sicherung: Abwesenheiten und Messungen von 40 Spielern und 10 Termi
     for (const op of block) batch.set(doc(db, `teams/${OWN}/${op.path}`), op.data);
     await assertSucceeds(batch.commit());
   }
+});
+
+// Eine noch offene aeltere App-Fassung teilt nur nach Terminen: Unveraendertes Zurueckschreiben braucht kein Nachschlagen,
+// neu angelegte Eintraege gehen fuer bis zu 18 Spieler je Schreibvorgang. Mehr lehnt die Datenbank ab, bis die App neu laedt.
+test("Aeltere App-Fassung: unveraendert zurueckschreiben fuer 40 Spieler, neu anlegen fuer 18 Spieler in einem Schreibvorgang", async () => {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    for (let i = 0; i < 40; i++) {
+      await setDoc(doc(ctx.firestore(), `teams/${OWN}/players/s${i}`), player(`s${i}`, "pending"));
+      await setDoc(doc(ctx.firestore(), `teams/${OWN}/players/s${i}/absences/a`), absence(`s${i}`));
+      await setDoc(doc(ctx.firestore(), `teams/${OWN}/players/s${i}/measurements/m`), growth(`s${i}`));
+    }
+  });
+  const db = as("coach");
+  const again = writeBatch(db);
+  for (let i = 0; i < 40; i++) {
+    again.set(doc(db, `teams/${OWN}/players/s${i}/absences/a`), absence(`s${i}`));
+    again.set(doc(db, `teams/${OWN}/players/s${i}/measurements/m`), growth(`s${i}`));
+  }
+  await assertSucceeds(again.commit());
+  const fresh = writeBatch(db);
+  for (let i = 0; i < 18; i++) fresh.set(doc(db, `teams/${OWN}/players/s${i}/absences/neu`), absence(`s${i}`));
+  await assertSucceeds(fresh.commit());
 });

@@ -61,6 +61,15 @@ export class LearningApi {
     );
   }
 
+  /** Einmaliges Lesen aller Pfade und bestätigten Stufen für die Datensicherung (SCRUM-576; nur Trainer). */
+  async readAll(): Promise<{ paths: RawDoc[]; progress: RawDoc[] }> {
+    const { db } = await this.connection.get();
+    const { collection, getDocs } = await import('firebase/firestore');
+    const read = async (name: 'learningPaths' | 'learningProgress') => (await getDocs(collection(db, 'teams', this.team.id(), name))).docs.map((entry) => ({ id: entry.id, data: entry.data() }));
+    const [paths, progress] = await Promise.all([read('learningPaths'), read('learningProgress')]);
+    return { paths, progress };
+  }
+
   /** Legt den Pfad an oder ersetzt ihn vollständig (mit Server-Zeitpunkt). */
   async savePath(id: string, data: Readonly<Record<string, unknown>>): Promise<void> {
     const { db } = await this.connection.get();

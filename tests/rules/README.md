@@ -128,7 +128,8 @@ trägt die eigene UID ein (`consentByUid`). SCRUM-248: Der Trainer darf in einer
 
 `revoked-writes.test.mjs`: nach dem Widerruf keine neuen oder geänderten Gesundheitsdaten (SCRUM-578) – Abwesenheiten,
 Messwerte, Feldtests und Status/„verletzt bis/seit“ am Spieler in eigenen und fremden Teams; Löschen, „Fit“, Bestätigung
-einer Messung entfernen und neue Einwilligung gehen; „offen“ im eigenen Team wie bisher; große Sicherung im Lese-Limit.
+einer Messung entfernen und neue Einwilligung gehen; „offen“ im eigenen Team wie bisher; große Sicherung im Lese-Limit,
+auch das Zurückschreiben durch eine ältere App-Fassung.
 
 `maturity.test.mjs`: Reife-Kompass (SCRUM-190) unter `players/{playerId}/maturity/parents` (Geschlecht für die Formel,
 Einverständnis der Eltern, Größe von Mutter und Vater) – lesen nur Trainer und Medizin (Medizin nicht bei widerrufener
