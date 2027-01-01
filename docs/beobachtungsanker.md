@@ -41,7 +41,8 @@ Etiketten, Diagnosen oder medizinischen Schlüsse und keine Rangliste.
 | `evidence` | optional: kurzes konkretes Beispiel, max. 300 Zeichen |
 | `source` | Quelle, heute nur `trainer` |
 | `by`, `byUid` | Name und Konto der bewertenden Person (eigenes Konto, von den Regeln geprüft) |
-| `createdAt` | Zeitpunkt des Speicherns |
+| `createdAt` | Zeitpunkt des Speicherns, vom Server vergeben (SCRUM-493; ältere Einträge: Text vom Gerät) |
+| `originalCreatedAt` | nur bei Einträgen aus einer Sicherung: ursprünglicher Zeitpunkt; `by` ist dann der Name aus der Datei |
 
 Den Termin im Zeitraum prüfen auch die Regeln (SCRUM-408), und zwar nur beim Anlegen: Wird ein Termin später verschoben,
 bleibt die Beobachtung les- und löschbar. Beim Einspielen einer Sicherung wird ein Eintrag, dessen Termin nicht (mehr) im

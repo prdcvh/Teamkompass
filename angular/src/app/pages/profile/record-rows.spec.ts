@@ -53,7 +53,7 @@ describe('Profil: Einträge als Zeilen', () => {
       const fixture = await renderExtras('trainer', flagged);
       const session = TestBed.inject(SessionService);
       session.uid.set('coach1');
-      session.displayName.set('Trainer Test');
+      session.email.set('trainer.test@example.com');
       fixture.detectChanges();
       await settle(fixture);
       const item = () => text(q(fixture, 'button.tk-row[data-id="me2"]'));
@@ -64,11 +64,11 @@ describe('Profil: Einträge als Zeilen', () => {
       typeInto(q<HTMLTextAreaElement>(fixture, 'tk-profile-extras textarea.tk-input[placeholder^="z. B. Spieler"]')!, 'Zweimal nachgemessen');
       await settle(fixture);
       clickByText(fixture, 'tk-profile-extras .confirm-actions button', 'Messung stimmt');
-      await vi.waitFor(() => expect(firebase.records.playerRecords.get('p1/measurements')!.get('me2')).toMatchObject({ height: '149', review: { by: 'Trainer Test', byUid: 'coach1', reason: 'Zweimal nachgemessen' } }));
+      await vi.waitFor(() => expect(firebase.records.playerRecords.get('p1/measurements')!.get('me2')).toMatchObject({ height: '149', review: { by: 'trainer.test', byUid: 'coach1', reason: 'Zweimal nachgemessen' } }));
       await settle(fixture);
       expect(item()).toContain('Messung geprüft');
       expect(item()).not.toContain('Prüfen:');
-      expect(item()).toMatch(/Geprüft am \d{2}\.\d{2}\.\d{4} von Trainer Test: Zweimal nachgemessen/);
+      expect(item()).toMatch(/Geprüft am \d{2}\.\d{2}\.\d{4} von trainer\.test: Zweimal nachgemessen/);
       expect(rowActions(fixture, '01.10.2026')).toEqual(['Bestätigung zurücknehmen', 'Löschen']);
       await vi.waitFor(() => {
         fixture.detectChanges();

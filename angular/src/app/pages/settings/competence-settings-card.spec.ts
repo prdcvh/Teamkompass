@@ -55,7 +55,7 @@ describe('Settings: Entwicklungsraster', () => {
     el<HTMLButtonElement>(fixture, 'competence-save')!.click();
     await vi.waitFor(() => expect(firebase.competence.configs.has('v1')).toBe(true));
     expect(firebase.competence.configs.get('v1')).toMatchObject({
-      version: 1, framework: 'raster-1', weightProfile: 'foundation', indexEnabled: true, by: 'Pascal Trainer', byUid: 'uid-trainer',
+      version: 1, framework: 'raster-1', weightProfile: 'foundation', indexEnabled: true, by: 'Trainer', byUid: 'uid-trainer',
       weights: { technique: 40, tactics: 20, physical: 0, psychological: 20, social: 20 },
     });
 

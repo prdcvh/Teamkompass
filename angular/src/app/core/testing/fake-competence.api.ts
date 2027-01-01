@@ -33,7 +33,7 @@ export class FakeCompetenceApi implements Pick<CompetenceApi, keyof CompetenceAp
     this.calls.push(`addCompetenceObservations:${playerId}:${entries.length}`);
     if (this.saveError) throw this.saveError;
     const list = this.observations.get(playerId) ?? new Map<string, Record<string, unknown>>();
-    for (const entry of entries) list.set(entry.id, { ...entry.data });
+    for (const entry of entries) list.set(entry.id, { ...entry.data, createdAt: { toDate: () => new Date() } });
     this.observations.set(playerId, list);
     this.emitObservations(playerId);
   }

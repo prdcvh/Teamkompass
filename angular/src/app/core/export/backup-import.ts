@@ -12,12 +12,14 @@ import { docFromRating, ratingFromDoc } from '../ratings/rating';
 import { SERVER_TIME, gradesDoc, valuesDoc } from '../ratings/player-view';
 import { absenceFromDoc, docFromAbsence } from '../records/absence';
 import { docFromFieldTest, fieldTestFromDoc, isFieldTestDoc } from '../records/field-test';
+import { timeText } from '../shared/time-text';
 import { docFromMeasurement, measurementFromDoc } from '../records/measurement';
 import { docFromMaturityInputs, hasMaturityData, maturityInputsFromDoc } from '../records/maturity';
 import { docFromPlan, planFromDoc } from '../records/plan';
 import { isConsentRevoked } from '../player/player';
 import { todayIso } from '../shared/dates';
 import { type ObservationState, type ObservationSummary, observationLines, observationOperations, observationSummary, parseObservations } from './observation-restore';
+import { type StoredReviews, restoredMeasurement } from './measurement-review-restore';
 import { REPORT_GROUPS } from './skipped-reports';
 import { type ExtraSessionState, extraSessionLines, extraSessionOperations, parseExtraSessions } from './extra-session-restore';
 export { MAX_BACKUP_BYTES, type BackupCheck, isBackupId, validateBackup } from './backup-check';
@@ -119,35 +121,35 @@ export function parseBackup(raw: Record<string, unknown>, today: string, newId: 
     growthSpurts,
     selfReports: reports('selfReports'),
     wellness: reports('wellness'),
-    growthReviews: restorableReviews(parseObservations(raw, 'growthReviews', playerIds), today),
-    behaviorObservations: parseObservations(raw, 'behaviorObservations', playerIds),
-    competenceObservations: parseObservations(raw, 'competenceObservations', playerIds),
+    growthReviews: withoutFuture(withTextTime(parseObservations(raw, 'growthReviews', playerIds)), today),
+    behaviorObservations: withTextTime(parseObservations(raw, 'behaviorObservations', playerIds)),
+    competenceObservations: withTextTime(parseObservations(raw, 'competenceObservations', playerIds)),
     extraSessions: parseExtraSessions(raw, playerIds),
     lineup: lineupIsEmpty(lineup) ? null : docFromLineup(lineup),
   };
 }
 
-/**
- * Wachstums-Prüfungen aus der Datei so, wie die Regeln sie annehmen (SCRUM-397): Ein Datum in der Zukunft lehnen sie ab
- * (das würde das Einspielen abbrechen); ein Zeitstempel als Objekt (Export einer älteren App-Version) wird zum Text.
- */
-function restorableReviews(groups: Record<string, Doc[]>, today: string): Record<string, Doc[]> {
-  const result: Record<string, Doc[]> = {};
-  for (const [playerId, items] of Object.entries(groups)) {
-    const valid = items
-      .filter((item) => !(isDay(item['date']) && String(item['date']) > today))
-      .map((item) => {
-        const seconds = (item['createdAt'] as { seconds?: unknown } | null | undefined)?.seconds;
-        return typeof seconds === 'number' ? { ...item, createdAt: new Date(seconds * 1000).toISOString() } : item;
-      });
-    if (valid.length) result[playerId] = valid;
-  }
-  return result;
+/** Zeitstempel als Objekt (Export einer App-Version, die ihn noch nicht umwandelte) wird zum Text, wie ihn die Regeln annehmen. */
+function withTextTime(groups: Record<string, Doc[]>): Record<string, Doc[]> {
+  return Object.fromEntries(
+    Object.entries(groups).map(([playerId, items]) => [playerId, items.map((item) => (item['createdAt'] && typeof item['createdAt'] === 'object' ? { ...item, createdAt: timeText(item['createdAt']) } : item))]),
+  );
 }
 
-/** Wiederhergestellte Wachstums-Prüfung: `createdAt` vom Server (Regeln, SCRUM-397), der ursprüngliche Zeitpunkt bleibt. */
+/** Wachstums-Prüfungen ohne solche mit einem Datum in der Zukunft: die Regeln lehnen sie ab, das Einspielen bräche ab (SCRUM-397). */
+function withoutFuture(groups: Record<string, Doc[]>, today: string): Record<string, Doc[]> {
+  return Object.fromEntries(
+    Object.entries(groups)
+      .map(([playerId, items]) => [playerId, items.filter((item) => !(isDay(item['date']) && String(item['date']) > today))] as const)
+      .filter(([, items]) => items.length > 0),
+  );
+}
+
+/**
+ * Wiederhergestellte Wachstums-Prüfung oder Beobachtung: `createdAt` vom Server (Regeln, SCRUM-397, SCRUM-493), der
+ * ursprüngliche Zeitpunkt bleibt.
+ */
 function withServerTime(operation: BackupOperation): BackupOperation {
-  if (operation.path[2] !== 'growthReviews') return operation;
   return { ...operation, data: { ...operation.data, createdAt: SERVER_TIME, originalCreatedAt: operation.data['createdAt'] } };
 }
 
@@ -291,6 +293,7 @@ export function backupOperations(
     revoked?: RevokedConsent;
     existingMaturity?: ReadonlyMap<string, Doc | null>;
     observations?: ObservationState;
+    storedReviews?: StoredReviews;
     extraSessions?: ExtraSessionState;
     now?: Date;
   } = {},
@@ -319,7 +322,11 @@ export function backupOperations(
   }
   for (const name of GROUPS) {
     for (const [playerId, items] of Object.entries(backup[name])) {
-      for (const item of items) ops.push({ path: ['players', playerId, name, String(item['id'])], data: { ...item, playerId }, merge: false });
+      for (const item of items) {
+        const id = String(item['id']);
+        const data = name === 'measurements' ? restoredMeasurement(item, options.storedReviews?.get(playerId)?.get(id), uid) : item;
+        ops.push({ path: ['players', playerId, name, id], data: { ...data, playerId }, merge: false });
+      }
     }
   }
   // Reife-Angaben (SCRUM-280): vollständig überschreiben wie beim Speichern im Profil. Den Nachweis des Einverständnisses

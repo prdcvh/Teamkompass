@@ -126,7 +126,8 @@ Eine Beobachtung = **ein Kriterium, ein Spieler, ein Tag, eine bewertende Person
 | `source` | Quelle; heute nur `trainer` |
 | `note` | optional, kurze Notiz (max. 300 Zeichen) |
 | `by`, `byUid` | Name und Konto der bewertenden Person |
-| `createdAt` | Zeitpunkt des Speicherns |
+| `createdAt` | Zeitpunkt des Speicherns, vom Server vergeben (SCRUM-493; ältere Einträge: Text vom Gerät) |
+| `originalCreatedAt` | nur bei Einträgen aus einer Sicherung: ursprünglicher Zeitpunkt; `by` ist dann der Name aus der Datei |
 
 - Beobachtungen werden **nie geändert**, nur angelegt oder gelöscht (Fehleintrag löschen und neu anlegen). So bleibt
   der Verlauf nachvollziehbar.

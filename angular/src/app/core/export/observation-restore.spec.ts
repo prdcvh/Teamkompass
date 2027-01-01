@@ -55,6 +55,14 @@ describe('Sicherung einspielen: Wachstums-Prüfungen und Beobachtungen (SCRUM-41
     expect(ops[0].data).toMatchObject({ createdAt: SERVER_TIME, originalCreatedAt: '2026-09-02T10:00:00.000Z' });
   });
 
+  it('Beobachtungen: Zeitpunkt vom Server, der ursprüngliche bleibt – auch aus Dateien älterer App-Versionen (SCRUM-493)', () => {
+    const file = parseBackup({ ...raw(), behaviorObservations: { p1: [behavior, { ...behavior, id: 'b2', createdAt: { seconds: 1788343200, nanoseconds: 0 } }] } }, TODAY);
+    const data = (id: string) => backupOperations(file, 'u', { observations: state() }).find((entry) => entry.path[3] === id)!.data;
+    expect(data('b1')).toMatchObject({ by: 'Tom', byUid: 'u', createdAt: SERVER_TIME, originalCreatedAt: '2026-09-02T10:00:00Z' });
+    expect(data('b2')).toMatchObject({ createdAt: SERVER_TIME, originalCreatedAt: '2026-09-02T10:00:00.000Z' });
+    expect(data('c1')).toMatchObject({ by: 'Tom', byUid: 'u', createdAt: SERVER_TIME, originalCreatedAt: '2026-09-02T10:00:00Z' });
+  });
+
   it('ohne Konto wird nichts angelegt', () => {
     expect(paths(backupOperations(parseBackup(raw(), TODAY), null, { observations: state() }))).toEqual([]);
   });
