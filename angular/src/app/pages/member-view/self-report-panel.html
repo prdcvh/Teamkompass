@@ -129,16 +129,3 @@
     </tk-card>
   }
 }
-
-<!-- Unter „Heute“ liegt hier der nächste Termin: nach dem offenen Check-in, vor der Belastung. -->
-<ng-content />
-
-@if (reports.canAnswer()) {
-  <tk-member-load-card
-    [player]="player()"
-    [now]="now()"
-    [audience]="parent() ? 'parent' : 'player'"
-    [canReport]="unanswered() !== null"
-    (reportRequested)="toReport(unanswered()!)"
-  />
-}

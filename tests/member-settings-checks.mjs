@@ -35,8 +35,10 @@ export async function checkMemberSettings(env, measure, design) {
     const entry = page.locator(`app-member-view a[href="${PAGE}"]`);
     const box = await entry.boundingBox();
     check(box && box.height >= 43.9, 'Eintrag „Einstellungen“ unter 44 px');
-    // Ohne Scrollen zu sehen; bei sehr großer Schrift füllt der Kopf mehr als den ersten Bildschirm.
-    if (!size.font) check(box && box.y + box.height <= (size.height ?? 844), 'Eintrag „Einstellungen“ erst nach Scrollen');
+    // Seit SCRUM-558 beginnt „Ich“ mit dem Profilkopf; die Einstellungen stehen direkt über „Zugang“.
+    const hero = await page.locator('tk-member-hero').boundingBox();
+    const access = await page.locator('tk-member-access').boundingBox();
+    check(box && hero && access && hero.y < box.y && box.y + box.height <= access.y, 'Eintrag „Einstellungen“ nicht zwischen Profilkopf und „Zugang“');
     await look('Ich');
     await entry.click();
     await waitFor(PAGE);

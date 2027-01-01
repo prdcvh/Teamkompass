@@ -3,7 +3,6 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { InstallHintService } from '../../core/device/install-hint.service';
 import { Button } from '../../ui/button/button';
-import { Card } from '../../ui/card/card';
 import { Disclosure } from '../../ui/disclosure/disclosure';
 import { InstallSteps } from '../../ui/install-hint/install-steps';
 import { ListGroup } from '../../ui/list-group/list-group';
@@ -16,26 +15,21 @@ import { ConnectEmail } from './connect-email';
  */
 @Component({
   selector: 'tk-member-access',
-  imports: [Button, Card, ConnectEmail, Disclosure, InstallSteps, ListGroup, ListRow, RouterLink],
+  imports: [Button, ConnectEmail, Disclosure, InstallSteps, ListGroup, ListRow, RouterLink],
   template: `
-    <section class="access" id="zugang" aria-labelledby="zugang-title">
-      <h2 class="section-title" id="zugang-title">Zugang</h2>
+    <tk-list-group heading="Zugang" class="folds" id="zugang">
       <tk-connect-email />
       @if (install.available(); as mode) {
-        <tk-card class="fold" id="startbildschirm">
-          <tk-disclosure summary="Auf den Startbildschirm" [(expanded)]="steps">
-            <p>Dann öffnest du die App mit einem Tipp, wie jede andere.</p>
-            <tk-install-steps [mode]="mode" />
-            @if (mode === 'prompt') {
-              <button tkButton variant="primary" type="button" (click)="install.install()">Installieren</button>
-            }
-          </tk-disclosure>
-        </tk-card>
+        <tk-disclosure summary="Auf den Startbildschirm" id="startbildschirm" [(expanded)]="steps">
+          <p>Dann öffnest du die App mit einem Tipp, wie jede andere.</p>
+          <tk-install-steps [mode]="mode" />
+          @if (mode === 'prompt') {
+            <button tkButton variant="primary" type="button" (click)="install.install()">Installieren</button>
+          }
+        </tk-disclosure>
       }
-      <tk-list-group>
-        <a tkRow icon="logout" [danger]="true" [arrow]="false" routerLink="/abmelden">Abmelden</a>
-      </tk-list-group>
-    </section>
+      <a tkRow icon="logout" [danger]="true" [arrow]="false" routerLink="/abmelden">Abmelden</a>
+    </tk-list-group>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

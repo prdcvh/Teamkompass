@@ -5,13 +5,12 @@ import { ageFromBirthdate } from '../../core/shared/dates';
 import { Card } from '../../ui/card/card';
 import { PlayerInitials } from '../../ui/player-initials/player-initials';
 import { Status } from '../../ui/status/status';
-import { LoadReportAction } from '../profile/load-report-action';
 import { MemberData } from './member-data';
 
-/** Spielerkarte (SCRUM-403): wer, Status, Ø Note und Belastungsprotokoll auf einen Blick. */
+/** Spielerkarte für Medizin (mit Status) und Scouts (mit Ø Note). Spieler und Eltern haben {@link MemberHero}. */
 @Component({
   selector: 'tk-member-card',
-  imports: [Card, LoadReportAction, PlayerInitials, Status],
+  imports: [Card, PlayerInitials, Status],
   template: `
     @let p = player();
     <tk-card>
@@ -29,18 +28,13 @@ import { MemberData } from './member-data';
             <span class="status-line"><tk-status [label]="data.status()" />{{ injury() }}</span>
           }
         </div>
-        @if (!data.physio() && data.gradesShown()) {
+        @if (data.scout()) {
           <div class="grade">
             <span>{{ data.scale() === 'levels' ? 'Ø Stufe' : 'Ø Note' }}</span>
             <strong>{{ data.gradeLabel(data.figures().average) }}</strong>
           </div>
         }
       </div>
-      @if (data.reportAllowed()) {
-        <div class="report-actions">
-          <tk-load-report-action [player]="p" [items]="data.profile.items()" [absences]="data.records.absences()" [measurements]="data.records.measurementList()" [extraSessions]="data.extraSessionList()" />
-        </div>
-      }
     </tk-card>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

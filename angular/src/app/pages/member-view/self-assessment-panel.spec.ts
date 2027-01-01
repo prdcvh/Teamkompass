@@ -33,7 +33,7 @@ describe('Spieleransicht: „So sehe ich mich“', () => {
         check();
       });
     await openTab('/ansicht/ich');
-    await until(() => expect(root.querySelector('.header')).not.toBeNull());
+    await until(() => expect(root.querySelector('tk-member-hero, .header')).not.toBeNull());
     await fixture.whenStable();
     fixture.detectChanges();
     return { firebase, root, until, panel: () => root.querySelector('[data-testid="self-assessment"]') };

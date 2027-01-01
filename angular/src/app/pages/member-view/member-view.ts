@@ -29,8 +29,8 @@ import { MemberMe } from './member-me';
 import { MemberPastEvents } from './member-past-events';
 import { MemberRanking } from './member-ranking';
 import { MemberSettings } from './member-settings';
+import { MemberToday } from './member-today';
 import { RsvpPanel } from './rsvp-panel';
-import { SelfReportPanel } from './self-report-panel';
 import { StreakPanel } from './streak-panel';
 
 /**
@@ -53,7 +53,7 @@ import { StreakPanel } from './streak-panel';
  */
 @Component({
   selector: 'app-member-view',
-  imports: [AlertsPanel, BreakNotice, Button, Card, ExtraSessionsCard, GradeTrendCard, InstallHint, ListGroup, ListRow, MemberAccess, MemberCard, MemberHints, MemberKnowledge, MemberMe, MemberPastEvents, MemberRanking, MemberSettings, PageHead, ProfileExtras, RouterLink, RsvpPanel, SelfReportHistory, SelfReportPanel, StreakPanel],
+  imports: [AlertsPanel, BreakNotice, Button, Card, ExtraSessionsCard, GradeTrendCard, InstallHint, ListGroup, ListRow, MemberAccess, MemberCard, MemberHints, MemberKnowledge, MemberMe, MemberPastEvents, MemberRanking, MemberSettings, MemberToday, PageHead, ProfileExtras, RouterLink, RsvpPanel, SelfReportHistory, StreakPanel],
   providers: [MemberData],
   templateUrl: './member-view.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

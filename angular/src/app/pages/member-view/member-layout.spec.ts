@@ -17,6 +17,7 @@ async function render(role: Role) {
   const firebase = new FakeFirebase();
   firebase.players.players.set('p1', { name: 'Jonas Keller', positions: ['TW'], number: 1, birthdate: '2012-05-05', status: 'Fit', consentStatus: 'granted' });
   firebase.events.events.set('e1', { type: 'Spiel', title: 'Heimspiel', date: '2026-09-08', goalsFor: 3, goalsAgainst: 1 });
+  firebase.events.events.set('n1', { type: 'Training', title: 'Kommt noch', date: '2999-01-01' });
   firebase.ratings.ratings.set('e1', new Map([['p1', { attendance: 'present', effort: 2, technique: 2, tactics: 2, comprehension: 2, playerId: 'p1' }]]));
   firebase.records.playerRecords.set('p1/developmentPlans', new Map([['dp1', { focus: 'Orientierung', goal: 'Blick heben', status: 'In Arbeit', createdAt: '2026-09-01', selfReflection: '', coachReview: '' }]]));
   firebase.records.playerRecords.set('p1/absences', new Map([['ab1', { kind: 'absence', label: 'Schule', from: '2026-09-01', to: '2026-09-02', playerId: 'p1' }]]));
@@ -42,7 +43,7 @@ async function render(role: Role) {
       fixture.detectChanges();
       check();
     });
-  await settled(() => expect(root.querySelector('tk-rsvp-panel, .header')).not.toBeNull());
+  await settled(() => expect(root.querySelector('tk-member-next, .header')).not.toBeNull());
   return { root, settled };
 }
 
@@ -65,8 +66,12 @@ describe('Spieleransicht aufgeräumt (SCRUM-403)', () => {
     };
     // Heute: der nächste Termin und die Selbstauskunft. Die ganze Terminliste steht unter „Termine“.
     expect(tab('heute').querySelectorAll('tk-rsvp-panel')).toHaveLength(1);
-    expect(textOf(tab('heute').querySelector('tk-rsvp-panel h2'))).toBe('Nächster Termin');
+    // Heute beginnt mit der großen Terminkarte, darunter steht nur, was zu tun ist (SCRUM-558).
+    expect(tab('heute').firstElementChild!.tagName).toBe('TK-MEMBER-NEXT');
+    expect(before(tab('heute').querySelector('tk-hero'), tab('heute').querySelector('tk-rsvp-panel'))).toBe(true);
+    expect(before(tab('heute'), root.querySelector('tk-member-hints'))).toBe(true);
     only('heute', 'tk-self-report-panel');
+    only('ich', 'tk-member-load-card');
     expect(tab('termine').querySelectorAll('tk-rsvp-panel')).toHaveLength(1);
     expect(textOf(tab('termine').querySelector('tk-rsvp-panel h2'))).toBe('Nächste Termine');
     only('termine', '[data-testid="history-toggle"]');
@@ -75,15 +80,19 @@ describe('Spieleransicht aufgeräumt (SCRUM-403)', () => {
     only('wissen', 'tk-puzzle-panel');
     expect(root.querySelectorAll('tk-member-ranking')).toHaveLength(1);
     expect(tab('rangliste').tagName).toBe('TK-MEMBER-RANKING');
-    // Ich: Karte und Kennzahlen offen, alles Weitere eine Zeile zum Aufklappen.
+    // Ich: Profilkopf und Kennzahlen offen, alles Weitere eine Zeile zum Aufklappen, gruppiert statt je einer Karte.
     const me = tab('ich');
-    only('ich', '.header');
-    expect(before(me.querySelector('.header'), me.querySelector('[data-testid="figures"]'))).toBe(true);
-    const folds = [...me.querySelectorAll<HTMLElement>('tk-disclosure')].map((fold) => [textOf(fold.querySelector('.toggle .head')), fold.querySelector('.toggle')?.getAttribute('aria-expanded')]);
+    expect(me.firstElementChild!.tagName).toBe('TK-MEMBER-HERO');
+    expect(textOf(me.querySelector('tk-member-hero'))).toMatch(/Rückennummer #1.*Fit.*Jonas Keller.*TW · \d+ Jahre.*Geboren am 05\.05\.2012/);
+    expect([...me.children].filter((element) => element.tagName === 'TK-CARD')).toEqual([]);
+    expect([...me.querySelectorAll('tk-list-group > .heading')].map(textOf)).toEqual(['Leistung', 'Entwicklung', 'Belastung und Gesundheit']);
+    expect(before(me.querySelector('tk-member-hero'), me.querySelector('[data-testid="figures"]'))).toBe(true);
+    const folds = [...me.querySelectorAll<HTMLElement>('.folds > .rows > tk-disclosure')].map((fold) => [textOf(fold.querySelector('.toggle .head')), fold.querySelector('.toggle')?.getAttribute('aria-expanded')]);
     expect(folds).toEqual([
       ['Verfügbarkeit', 'false'],
       ['Förderpläne 1', 'false'],
       ...(role === 'player' ? [['So sehe ich mich', 'false']] : []),
+      [role === 'player' ? 'Deine Belastung' : 'Belastung', 'false'],
       [role === 'player' ? 'Deine Angaben nach den Terminen' : 'Angaben nach den Terminen', 'false'],
       ['Abwesenheiten und Messwerte', 'false'],
     ]);

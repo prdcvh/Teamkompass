@@ -35,22 +35,9 @@
     }
   </tk-page-head>
 
-  @if (data.member()) {
-    <div class="tab" [hidden]="tab() !== '/ansicht'">
-      <tk-break-notice />
-      <tk-member-hints />
-    </div>
-  } @else {
+  @if (!data.member()) {
     <tk-break-notice />
     <tk-install-hint />
-  }
-
-  @if (data.member() && visited().has('/ansicht/ich')) {
-    <!-- Außerhalb der Ladezustände: Die Geräte-Einstellungen gehen auch ohne Profil (SCRUM-572). -->
-    <tk-list-group class="settings-entry" [hidden]="tab() !== '/ansicht/ich'">
-      <!-- &shy;: gewollte Trennstellen für sehr große Schrift auf schmalen Handys. -->
-      <a tkRow icon="gear" [routerLink]="settingsPath">Ein&shy;stel&shy;lungen</a>
-    </tk-list-group>
   }
 
   @if (data.unlinked()) {
@@ -72,12 +59,7 @@
         <!-- Die fünf Bereiche (SCRUM-328). Ein Tab entsteht beim ersten Öffnen und wird danach nur ausgeblendet: So bleibt
              stehen, was dort halb ausgefüllt ist. -->
         @if (visited().has('/ansicht')) {
-          <div class="tab" data-tab="heute" [hidden]="tab() !== '/ansicht'">
-            <!-- Ein offener Check-in steht vor dem nächsten Termin (SCRUM-329): So ist er ohne Scrollen erledigt. -->
-            <tk-self-report-panel [player]="p">
-              <tk-rsvp-panel next />
-            </tk-self-report-panel>
-          </div>
+          <tk-member-today class="tab" data-tab="heute" [hidden]="tab() !== '/ansicht'" [player]="p" />
         }
         @if (visited().has('/ansicht/termine')) {
           <div class="tab" data-tab="termine" [hidden]="tab() !== '/ansicht/termine'">
@@ -158,7 +140,19 @@
     }
   }
 
+  @if (data.member()) {
+    <!-- Unter der Terminkarte und dem, was zu tun ist (SCRUM-558). -->
+    <div class="tab" [hidden]="tab() !== '/ansicht'">
+      <tk-member-hints />
+      <tk-break-notice />
+    </div>
+  }
   @if (data.member() && visited().has('/ansicht/ich')) {
+    <!-- Außerhalb der Ladezustände: Die Geräte-Einstellungen gehen auch ohne Profil (SCRUM-572). -->
+    <tk-list-group class="settings-entry" [hidden]="tab() !== '/ansicht/ich'">
+      <!-- &shy;: gewollte Trennstellen für sehr große Schrift auf schmalen Handys. -->
+      <a tkRow icon="gear" [routerLink]="settingsPath">Ein&shy;stel&shy;lungen</a>
+    </tk-list-group>
     <!-- Außerhalb der Ladezustände: Abmelden geht immer. -->
     <tk-member-access [hidden]="tab() !== '/ansicht/ich'" />
   }

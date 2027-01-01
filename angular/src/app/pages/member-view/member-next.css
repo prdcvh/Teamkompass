@@ -1,0 +1,51 @@
+/* Globale Styles von <tk-member-next> (SCRUM-558): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-member-next {
+  display: block;
+  min-width: 0;
+}
+
+/* Eine Karte wie auf der Trainer-Startseite: oben das Motiv bis an den Rand, darunter die Zu- oder Absage. */
+tk-member-next > .next-card {
+  overflow: hidden;
+  background: var(--tk-surface);
+  border-radius: var(--tk-radius-xl);
+  outline: 1px solid var(--tk-line-strong);
+  box-shadow: var(--tk-shadow-card);
+}
+
+tk-member-next tk-hero > tk-coach-backdrop {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* Sehr große Schrift auf schmalen Handys: an der Breite begrenzt, damit lange Wörter ganz bleiben. */
+tk-member-next .hero-title {
+  font-size: min(var(--tk-text-xl), 8vw);
+}
+
+/* Überschrift, Termin und Stand stehen schon in der Karte darüber; keine Karte in der Karte. */
+tk-member-next > .next-card > tk-rsvp-panel :is(h2, .rsvp-head, .rsvp-info, .rsvp > .rsvp-hint) {
+  display: none;
+}
+
+tk-member-next > .next-card > tk-rsvp-panel tk-card {
+  padding: var(--tk-space-4);
+  background: none;
+  border-radius: 0;
+  outline: 0;
+  box-shadow: none;
+}
+
+tk-member-next > .next-card > tk-rsvp-panel .rsvp-item {
+  padding-top: 0;
+  border-top: 0;
+}
+
+/* Offener Check-in: weniger Rand, damit darunter auch „Speichern“ über der Leiste liegt (SCRUM-329). */
+tk-member-next > .next-card[data-size='compact'] tk-hero > tk-coach-backdrop > .content {
+  padding-block: var(--tk-space-3);
+}
+
+tk-member-next > .next-card[data-size='compact'] > tk-rsvp-panel tk-card {
+  padding-block: var(--tk-space-2);
+}

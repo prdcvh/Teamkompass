@@ -70,13 +70,18 @@ export function smallTargets(scope) {
   return { small, count };
 }
 
-/** Läuft im Browser: Zeilen in Wertelisten – Bezeichnung links, Wert rechts, beides ganz zu lesen. */
+/** Läuft im Browser: Kennzahl-Kacheln unter „Ich“ – ganz zu lesen, und am normalen Handy nie eine allein in voller Breite (SCRUM-558). */
 function readFigures() {
-  return [...document.querySelectorAll('[data-testid="figures"] .tk-row')].flatMap((row) => {
-    const label = row.querySelector('.label');
-    const value = row.querySelector('.value');
-    const cut = [label, value].filter((el) => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX !== 'visible');
-    return cut.map((el) => `Kennzahl „${el.textContent.trim()}“ ist abgeschnitten`);
+  const group = document.querySelector('[data-testid="figures"]');
+  if (!group?.checkVisibility()) return [];
+  const large = document.documentElement.hasAttribute('data-large-text');
+  const tiles = [...group.querySelectorAll('tk-stat')];
+  if (tiles.length < 4) return [`nur ${tiles.length} Kennzahlen`];
+  return tiles.flatMap((tile) => {
+    const name = tile.textContent.trim();
+    const problems = [...tile.children].filter((el) => el.scrollWidth > el.clientWidth + 1).map(() => `Kennzahl „${name}“ ist abgeschnitten`);
+    if (!large && tile.getBoundingClientRect().width > group.getBoundingClientRect().width * 0.6) problems.push(`Kennzahl „${name}“ steht allein in voller Breite`);
+    return problems;
   });
 }
 
@@ -225,7 +230,8 @@ function readEvents({ tab, large }) {
   for (const item of items) {
     const title = item.querySelector('strong');
     const name = title.textContent.trim();
-    const card = item.closest('tk-card');
+    // Unter „Heute“ bildet die große Terminkarte den Rahmen um Bild und Antwort (SCRUM-558).
+    const card = item.closest('.next-card') ?? item.closest('tk-card');
     const style = getComputedStyle(card);
     if (card.querySelectorAll('.rsvp-item').length !== 1) problems.push(`„${name}“ hat keine eigene Karte`);
     if (style.outlineStyle === 'none' || parseFloat(style.outlineWidth) < 1) problems.push(`Karte „${name}“ ohne Kontur`);

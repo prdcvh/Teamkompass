@@ -1,0 +1,26 @@
+/* Globale Styles von <tk-member-today> (SCRUM-558): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+tk-member-today .todo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--tk-space-3);
+}
+
+tk-member-today .todo > .todo-title {
+  margin: 0;
+  font-size: var(--tk-text-lg);
+}
+
+tk-member-today .todo > .todo-title:focus {
+  outline: none;
+}
+
+tk-member-today .todo > .todo-text {
+  margin: 0;
+  color: var(--tk-muted);
+  font-size: var(--tk-text-md);
+}
+
+/* Beide Zeilen sind Aufforderungen und sollen ganz zu lesen sein, auch auf 320 px. */
+tk-member-today .todo > tk-list-group > .rows > .tk-row > .text > .label {
+  white-space: normal;
+}

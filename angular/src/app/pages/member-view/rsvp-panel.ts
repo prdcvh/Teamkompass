@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, booleanAttribute, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, input, signal } from '@angular/core';
 import { SessionService } from '../../core/auth/session.service';
 import { type TeamEvent, formatDate } from '../../core/events/event';
 import { RSVP_REASON_MAX, type RsvpAnswer, type RsvpStatus, rsvpReason } from '../../core/rsvp/rsvp';
@@ -118,8 +118,8 @@ import { Icon, type IconName } from '../../ui/icon/icon';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RsvpPanel {
-  /** Nur den allernächsten Termin zeigen, für „Heute“ (SCRUM-328); die ganze Liste steht unter „Termine“. */
-  readonly next = input(false, { transform: booleanAttribute });
+  /** Nur diesen Termin zeigen, für die große Karte unter „Heute“ (SCRUM-558); die ganze Liste steht unter „Termine“. */
+  readonly next = input<TeamEvent | null>(null);
 
   protected readonly titleId = computed(() => (this.next() ? 'rsvp-next-title' : 'rsvp-title'));
   protected readonly rsvp = inject(RsvpService);
@@ -135,7 +135,8 @@ export class RsvpPanel {
   private readonly injector = inject(Injector);
   protected readonly visible = computed(() => {
     const { shown, more } = this.view();
-    if (this.next()) return shown.slice(0, 1);
+    const next = this.next();
+    if (next) return [next];
     return this.expanded() ? [...shown, ...more] : shown;
   });
 

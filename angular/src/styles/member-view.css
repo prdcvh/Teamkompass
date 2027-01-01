@@ -7,11 +7,14 @@
 @import '../app/pages/member-view/member-view-chart.css';
 @import '../app/pages/member-view/connect-email.css';
 @import '../app/pages/member-view/learning-panel.css';
+@import '../app/pages/member-view/member-hero.css';
 @import '../app/pages/member-view/member-library.css';
 @import '../app/pages/member-view/member-load-card.css';
 @import '../app/pages/member-view/member-ranking.css';
 @import '../app/pages/member-view/puzzle-panel.css';
 @import '../app/pages/member-view/rsvp-panel.css';
+@import '../app/pages/member-view/member-next.css';
+@import '../app/pages/member-view/member-today.css';
 @import '../app/pages/member-view/self-assessment-panel.css';
 @import '../app/pages/member-view/self-report.css';
 @import '../app/pages/member-view/streak-panel.css';

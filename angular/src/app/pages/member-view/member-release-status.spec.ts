@@ -79,13 +79,13 @@ describe('MemberView: Statuszeile zur Freigabe', () => {
   it('abgelaufen: nennt das Ablaufdatum', async () => {
     const fixture = await render('player', { mutate: (f) => releaseNow(f, new Date('2026-01-05T12:00:00')) });
     await settled(fixture, () => expect(text(fixture, status)).toBe('Freigabe abgelaufen am 05.01.2026'));
-    expect(root(fixture).querySelector('.grade')).toBeNull();
+    expect(root(fixture).querySelector('[data-testid="average"]')).toBeNull();
   });
 
   it('läuft bei offener Ansicht ab: Status und Noten ändern sich, auch nach dem Standby', async () => {
     const expiresAt = new Date(Date.now() + 3_600_000);
     const fixture = await render('player', { mutate: (f) => releaseNow(f, expiresAt) });
-    await settled(fixture, () => expect(root(fixture).querySelector('.grade')).not.toBeNull());
+    await settled(fixture, () => expect(root(fixture).querySelector('[data-testid="average"]')).not.toBeNull());
     vi.useFakeTimers({ toFake: ['Date'] });
     try {
       vi.setSystemTime(expiresAt.getTime() + 1000);
@@ -94,16 +94,16 @@ describe('MemberView: Statuszeile zur Freigabe', () => {
       vi.useRealTimers();
     }
     await settled(fixture, () => expect(text(fixture, status)).toMatch(/^Freigabe abgelaufen am /));
-    expect(root(fixture).querySelector('.grade')).toBeNull();
+    expect(root(fixture).querySelector('[data-testid="average"]')).toBeNull();
     expect(text(fixture)).not.toContain('Notenverlauf');
   });
 
   it('zurückgenommen bei offener Ansicht: eigener Status, keine alten Noten; neu freigegeben wieder gültig', async () => {
     const fixture = await render('player', { mutate: (f) => releaseNow(f) });
-    await settled(fixture, () => expect(root(fixture).querySelector('.grade')).not.toBeNull());
+    await settled(fixture, () => expect(root(fixture).querySelector('[data-testid="average"]')).not.toBeNull());
     firebase.gradeReleases.set('p1', null);
     await settled(fixture, () => expect(text(fixture, status)).toBe('Freigabe zurückgenommen'));
-    expect(root(fixture).querySelector('.grade')).toBeNull();
+    expect(root(fixture).querySelector('[data-testid="average"]')).toBeNull();
     expect(text(fixture)).not.toContain('Kompetenzprofil');
     firebase.gradeReleases.set('p1', { playerId: 'p1', publishedUntil: new Date(), expiresAt: null, createdBy: 'coach' });
     await settled(fixture, () => expect(text(fixture, status)).toContain('freigegeben · unbefristet sichtbar'));
@@ -125,6 +125,6 @@ describe('MemberView: Statuszeile zur Freigabe', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const fixture = await render('player', { mutate: (f) => (f.gradeReleases.watchError = { code: 'unavailable' }) });
     await settled(fixture, () => expect(text(fixture, status)).toBe('Freigabe konnte nicht geprüft werden'));
-    expect(root(fixture).querySelector('.grade')).toBeNull();
+    expect(root(fixture).querySelector('[data-testid="average"]')).toBeNull();
   });
 });

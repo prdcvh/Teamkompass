@@ -1,5 +1,11 @@
 @let p = player();
-<tk-member-card [player]="p" />
+<tk-member-hero [player]="p" />
+
+<tk-stat-group label="Kennzahlen" class="figures" [attr.data-count]="figures().length" data-testid="figures">
+  @for (figure of figures(); track figure.label) {
+    <tk-stat [label]="figure.label" [value]="figure.value" [note]="figure.note ?? ''" [attr.data-testid]="figure.testId ?? null" />
+  }
+</tk-stat-group>
 
 <!-- Bewertungen erst nach Freigabe durch den Trainer (SCRUM-115); kurze Statuszeile (SCRUM-557). -->
 <div class="release-note">
@@ -9,20 +15,21 @@
   </tk-info>
 </div>
 
-<tk-list-group heading="Kennzahlen" class="figures" data-testid="figures">
-  @for (row of figures(); track row.label) {
-    <div tkRow [value]="row.value">{{ row.label }}</div>
-  }
-</tk-list-group>
+@if (data.records.error()) {
+  <!-- Hier oben, weil Förderpläne und Messwerte darunter zugeklappt sind. -->
+  <div class="notice" role="alert">
+    <p>{{ data.records.error() }}</p>
+    <button tkButton type="button" (click)="data.records.retry()">Erneut versuchen</button>
+  </div>
+}
 
-@if (data.gradesShown()) {
-  <tk-card class="fold">
+<!-- Eine Zeile je Thema, nach Bereichen gruppiert (SCRUM-558). -->
+<tk-list-group heading="Leistung" class="folds">
+  @if (data.gradesShown()) {
     <tk-disclosure summary="Notenverlauf" data-testid="fold-trend">
       <tk-grade-trend-card [graded]="data.graded()" [scale]="data.scale()" [today]="data.today" />
     </tk-disclosure>
-  </tk-card>
-  <tk-card class="fold">
-    <tk-disclosure summary="Kompetenz&shy;profil" data-testid="fold-skills" [expanded]="true">
+    <tk-disclosure summary="Kompetenz&shy;profil" data-testid="fold-skills">
       <ul class="bars">
         @for (skill of data.skills(); track skill.field) {
           <li>
@@ -32,10 +39,7 @@
         }
       </ul>
     </tk-disclosure>
-  </tk-card>
-}
-
-<tk-card class="fold">
+  }
   <tk-disclosure summary="Verfügbarkeit" data-testid="fold-attendance">
     <ul class="bars">
       @for (row of attendance(); track row.label) {
@@ -46,43 +50,42 @@
       }
     </ul>
   </tk-disclosure>
-</tk-card>
+</tk-list-group>
 
-@if (data.records.error()) {
-  <!-- Hier oben, weil Förderpläne und Messwerte darunter zugeklappt sind. -->
-  <div class="notice" role="alert">
-    <p>{{ data.records.error() }}</p>
-    <button tkButton type="button" (click)="data.records.retry()">Erneut versuchen</button>
-  </div>
-} @else {
-  <!-- Förderpläne mit Selbstreflexion (SCRUM-403). -->
-  <tk-card class="fold" data-heading="hidden">
-    <tk-disclosure summary="Förderpläne" data-testid="fold-plans" [count]="planCount()">
-      <tk-profile-extras part="plans" [editable]="false" [healthHidden]="!!p.healthHidden" />
-    </tk-disclosure>
-  </tk-card>
+@if (!data.records.error() || selfAssessment()) {
+  <tk-list-group heading="Entwicklung" class="folds">
+    @if (!data.records.error()) {
+      <!-- Förderpläne mit Selbstreflexion (SCRUM-403). -->
+      <tk-disclosure summary="Förderpläne" data-testid="fold-plans" data-heading="hidden" [count]="planCount()">
+        <tk-profile-extras part="plans" [editable]="false" [healthHidden]="!!p.healthHidden" />
+      </tk-disclosure>
+    }
+    @if (selfAssessment()) {
+      <!-- Freiwillige Selbsteinschätzung (SCRUM-406): nur der Spieler selbst, nicht Eltern. -->
+      <tk-disclosure summary="So sehe ich mich" data-testid="fold-self-assessment">
+        <tk-self-assessment-panel [player]="p" />
+      </tk-disclosure>
+    }
+  </tk-list-group>
 }
 
-@if (selfAssessment()) {
-  <!-- Freiwillige Selbsteinschätzung (SCRUM-406): nur der Spieler selbst, nicht Eltern. -->
-  <tk-card class="fold">
-    <tk-disclosure summary="So sehe ich mich" data-testid="fold-self-assessment">
-      <tk-self-assessment-panel [player]="p" />
-    </tk-disclosure>
-  </tk-card>
-}
-
-<!-- Anstrengung und Befinden (SCRUM-138): die eigenen Angaben. -->
-<tk-card class="fold" data-heading="hidden">
-  <tk-disclosure [summary]="data.reportsHeading()" data-testid="fold-self-reports">
+<tk-list-group heading="Belastung und Gesundheit" class="folds">
+  <!-- Einordnung der eigenen Belastung (SCRUM-554), mit dem Protokoll zum Mitnehmen (SCRUM-139). -->
+  <tk-disclosure id="belastung" [summary]="data.parent() ? 'Belastung' : 'Deine Belastung'" data-testid="fold-load" data-heading="hidden" [hint]="loadLevel()" [(expanded)]="loadOpen">
+    <tk-member-load-card [player]="p" [now]="data.now()" [audience]="data.parent() ? 'parent' : 'player'" [canReport]="data.unansweredReport() !== null" (reportRequested)="toReport()" />
+    @if (data.reportAllowed()) {
+      <div class="report-actions">
+        <tk-load-report-action [player]="p" [items]="data.profile.items()" [absences]="data.records.absences()" [measurements]="data.records.measurementList()" [extraSessions]="data.extraSessionList()" />
+      </div>
+    }
+  </tk-disclosure>
+  <!-- Anstrengung und Befinden (SCRUM-138): die eigenen Angaben. -->
+  <tk-disclosure [summary]="data.reportsHeading()" data-testid="fold-self-reports" data-heading="hidden">
     <tk-self-report-history [compare]="false" [heading]="data.reportsHeading()" />
   </tk-disclosure>
-</tk-card>
-
-@if (!data.records.error()) {
-  <tk-card class="fold">
+  @if (!data.records.error()) {
     <tk-disclosure summary="Abwesen&shy;heiten und Messwerte" data-testid="fold-health">
       <tk-profile-extras part="health" [editable]="false" [healthHidden]="!!p.healthHidden" />
     </tk-disclosure>
-  </tk-card>
-}
+  }
+</tk-list-group>

@@ -38,7 +38,6 @@ import { Card } from '../../ui/card/card';
 import { Icon } from '../../ui/icon/icon';
 import { InfoButton } from '../../ui/info-button/info-button';
 import { Scale } from '../../ui/scale/scale';
-import { MemberLoadCard } from './member-load-card';
 
 type Step = 'exertion' | WellnessField | 'complaint';
 const DOUBLE_TAP_MS = 300;
@@ -46,12 +45,11 @@ const DOUBLE_TAP_MS = 300;
 /**
  * „Wie anstrengend war die Einheit insgesamt für dich?“ für Spieler und Eltern (SCRUM-138): je Termin mit Teilnahme ab dessen Ende bis
  * zum Ende des Folgetags. Eine Frage nach der anderen (SCRUM-329): Ein Tipp geht weiter, gespeichert wird am Ende alles zusammen.
- * Dazu – nur mit dokumentierter Einwilligung – 4 freiwillige Fragen zum Befinden, und die
- * Einordnung der eigenen Belastung (`<tk-member-load-card>`, SCRUM-554). Andere Rollen sehen hier nichts.
+ * Dazu – nur mit dokumentierter Einwilligung – 4 freiwillige Fragen zum Befinden. Andere Rollen sehen hier nichts.
  */
 @Component({
   selector: 'tk-self-report-panel',
-  imports: [Button, Card, Icon, InfoButton, MemberLoadCard, Scale],
+  imports: [Button, Card, Icon, InfoButton, Scale],
   templateUrl: './self-report-panel.html',
   // Am Element der Komponente: Jeder Klick auf ein Antwortfeld kommt hier an (auch die der Tastatur, siehe `tapped`).
   host: { '(click)': 'tapped($event)' },
@@ -110,9 +108,6 @@ export class SelfReportPanel implements OnInit {
   /** Termine, bei denen ohne gewählte Anstrengung auf „Speichern“ getippt wurde (Hinweis statt stillem Nichtstun). */
   protected readonly missing = signal<ReadonlySet<string>>(new Set());
 
-  /** Jüngster Termin, zu dem die eigene Angabe noch fehlt (Ziel von „Jetzt angeben“ in der Belastungskarte). */
-  protected readonly unanswered = computed(() => this.open().find((item) => !this.reports.reports().has(item.event.id))?.event ?? null);
-
   /** Die Fragen nacheinander (SCRUM-329): Anstrengung, mit Einwilligung das Befinden, mit Zusatz-Einwilligung die Beschwerden. */
   protected readonly steps = computed<readonly Step[]>(() => [
     'exertion',
@@ -168,15 +163,6 @@ export class SelfReportPanel implements OnInit {
     const last = addDays(event.date, 1);
     const weekday = new Intl.DateTimeFormat('de-DE', { weekday: 'long', timeZone: 'UTC' }).format(new Date(`${last}T12:00:00Z`));
     return `Offen bis ${weekday}, ${formatDate(last).slice(0, 6)} um 24 Uhr`;
-  }
-
-  /** Zum Formular dieses Termins: Überschrift in Sicht und im Fokus, damit Tastatur und Screenreader dort weitermachen. */
-  protected toReport(event: TeamEvent): void {
-    const heading = this.host.nativeElement.querySelector<HTMLElement>(`[id="sr-${event.id}"]`);
-    if (!heading) return;
-    heading.tabIndex = -1;
-    heading.focus({ preventScroll: true });
-    heading.scrollIntoView?.({ block: 'center' });
   }
 
   protected exertionOf(event: TeamEvent): number | null {

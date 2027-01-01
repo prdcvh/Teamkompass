@@ -602,7 +602,7 @@ test("Belastungsanzeige im Profil trennt 7-Tage-Wert und Wochenschnitt (SCRUM-13
   // Seit SCRUM-554 stehen beide Werte in <tk-load-details> („Details zur Belastung“), einmal für Trainer, Spieler und
   // Eltern. Beide Ansichten müssen diesen Baustein zeigen und dürfen die Werte nicht selbst noch einmal ausgeben.
   assert.match(await read("angular/src/app/pages/profile/profile.html"), /<tk-load-explanation \[assessment\]="current\.assessment"/);
-  assert.match(await read("angular/src/app/pages/member-view/self-report-panel.html"), /<tk-member-load-card/);
+  assert.match(await read("angular/src/app/pages/member-view/member-me.html"), /<tk-member-load-card/);
   for (const card of ["profile/load-explanation.ts", "member-view/member-load-card.ts"]) {
     const source = await read(`angular/src/app/pages/${card}`);
     assert.match(source, /<tk-disclosure summary="Details zur Belastung">\s*<tk-load-details \[assessment\]=/, card);

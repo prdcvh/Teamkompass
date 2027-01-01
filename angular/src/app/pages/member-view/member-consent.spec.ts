@@ -54,8 +54,8 @@ describe('Einwilligung widerrufen: Ansicht für Spieler und Eltern (SCRUM-245)',
       expect(root.querySelector('.health-hidden')).not.toBeNull();
       expect(root.querySelector('.block')).not.toBeNull();
     });
-    expect(text(root.querySelector('.who'))).toContain('Jonas Keller');
-    expect(text(root.querySelector('.who'))).toContain('Gesundheitsangaben ausgeblendet');
+    expect(text(root.querySelector('tk-member-hero'))).toContain('Jonas Keller');
+    expect(text(root.querySelector('tk-member-hero'))).toContain('Gesundheitsangaben ausgeblendet');
     expect(text(root)).not.toContain('Verletzt');
     expect(text(root)).not.toContain('Zerrung');
     expect(text(root)).toContain('Orientierung');

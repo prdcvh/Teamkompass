@@ -36,7 +36,7 @@ describe('SelfReportPanel: Beschwerden-Frage', () => {
     await vi.waitFor(() => {
       TestBed.tick();
       fixture.detectChanges();
-      expect(root.querySelector('#sr-week')).not.toBeNull();
+      expect(TestBed.inject(SelfReportsService).loaded() && !TestBed.inject(ProfileService).loading()).toBe(true);
     });
     const radio = (name: string, value: string) => root.querySelector<HTMLInputElement>(`input[type="radio"][name="${name}"][value="${value}"]`)!;
     // Die Beschwerden sind Antippfelder (SCRUM-329), die Stelle ist eine Auswahlliste.
