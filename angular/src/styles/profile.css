@@ -17,9 +17,9 @@
 @import '../app/pages/profile/profile-extras.css';
 @import '../app/pages/profile/growth-load-card.css';
 @import '../app/pages/profile/growth-velocity-card.css';
-@import '../app/pages/profile/profile-chart.css';
+/* Diagramm-Stil für alle Seiten (SCRUM-473); hier, weil er die Wachstums-Karten darüber überstimmen muss. */
+@import '../app/ui/chart/chart.css';
 @import '../app/pages/profile/record-dialogs.css';
-@import '../app/pages/profile/self-report.css';
 @import '../app/pages/profile/behavior-observation-dialog.css';
 @import '../app/pages/profile/behavior-observations-card.css';
 @import '../app/pages/profile/cohort-card.css';

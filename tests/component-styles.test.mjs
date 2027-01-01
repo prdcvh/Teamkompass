@@ -4,6 +4,7 @@
 // Wächter: Keine Komponente bekommt neue eigene Styles (styleUrl/styleUrls/styles); die Liste der noch nicht
 // umgezogenen Komponenten darf nur schrumpfen. Umgezogene Stylesheets sind über einen Bereich in angular.json
 // eingebunden, enthalten kein :host/::ng-deep mehr und beginnen jede Regel mit dem Element ihrer Komponente.
+// SCRUM-473: Keine zwei Stylesheets mit (fast) denselben Regeln – geteilter Stil steht einmal, mit :is(…) davor.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
@@ -86,10 +87,12 @@ test('Umgezogene Stylesheets: kein :host/::ng-deep, jede Regel beginnt mit dem E
     assert.doesNotMatch(text, /:host|::ng-deep/, `${rel(css)}: :host/::ng-deep wirken global nicht – siehe Umzugsregel`);
     // Komponente zur Datei: gleiche Basis im selben Ordner. Geteilte Dateien (SCRUM-459, z. B. record-dialogs.css):
     // keine Komponente gleichen Namens, dann gilt jede Komponente aus demselben Ordner als Besitzer.
+    // Seitenübergreifend geteilt (SCRUM-473, ui/chart/chart.css): Ordner ohne Komponente, dann beginnt jede Regel
+    // mit :is(…) aus Elementen vorhandener Komponenten.
     const component = components.find(({ file }) => file === css.replace(/\.css$/, '.ts'));
     const owners = component ? [component] : components.filter(({ file }) => dirname(file) === dirname(css));
-    assert.ok(owners.length, `${rel(css)}: keine Komponente gleichen Namens bzw. im selben Ordner`);
-    const hosts = owners.flatMap(({ text }) => {
+    const shared = owners.length === 0;
+    const hosts = (shared ? components : owners).flatMap(({ text }) => {
       const selector = /selector:\s*'([^']+)'/.exec(text)?.[1];
       const hostClass = /host:\s*\{[^}]*?\bclass:\s*'([^' ]+)/s.exec(text)?.[1];
       return [selector, hostClass && `.${hostClass}`];
@@ -100,12 +103,54 @@ test('Umgezogene Stylesheets: kein :host/::ng-deep, jede Regel beginnt mit dem E
         const hasHost = (text) => hosts.some((h) => new RegExp(`(^|[^\\w-])${h.replace('.', '\\.')}(?![\\w-])`).test(text));
         // Geteilte Datei mit :is(tk-a, tk-b) … davor: jede Alternative muss ein Besitzer sein.
         const alternatives = /^:is\(([^()]*)\)/.exec(first)?.[1].split(',').map((s) => s.trim());
-        const scoped = !component && alternatives ? alternatives.every(hasHost) : hasHost(first);
-        assert.ok(scoped, `${rel(css)}: „${sel}“ beginnt nicht mit ${hosts.join(' oder ')} und wirkt dadurch auf die ganze App`);
+        const scoped = !component && alternatives ? alternatives.every(hasHost) : !shared && hasHost(first);
+        const expected = shared ? ':is(…) aus Komponenten-Elementen' : hosts.join(' oder ');
+        assert.ok(scoped, `${rel(css)}: „${sel}“ beginnt nicht mit ${expected} und wirkt dadurch auf die ganze App`);
       }
     }
   }
 });
+
+test('Keine doppelten Stylesheets: keine zwei Dateien mit (fast) denselben Regeln', () => {
+  // Verglichen wird ohne das Element davor, sonst sähe eine Kopie für eine andere Komponente verschieden aus.
+  // Sehr kleine Dateien (ein, zwei Regeln wie `display: block`) gleichen sich zufällig und zählen nicht.
+  const sheets = imported.map((css) => ({ css, rules: ruleSet(stripComments(readFileSync(css, 'utf8'))) })).filter((s) => s.rules.size >= 4);
+  const doubles = sheets.flatMap((a, i) => sheets.slice(i + 1).flatMap((b) => {
+    const common = [...a.rules].filter((rule) => b.rules.has(rule)).length;
+    const share = common / (a.rules.size + b.rules.size - common);
+    return share >= 0.8 ? [`${rel(a.css)} ≈ ${rel(b.css)} (${Math.round(share * 100)} % gleiche Regeln)`] : [];
+  }));
+  assert.deepEqual(doubles, [], 'Bitte nicht kopieren: den Stil einmal ablegen und die Elemente mit :is(…) davor aufzählen (angular/README.md).');
+});
+
+/** Regeln einer Datei als „At-Regeln | Selektoren ohne Element davor | Deklarationen“. */
+function ruleSet(css) {
+  const rules = new Set();
+  const stack = [];
+  let start = 0;
+  let selector = null;
+  const flat = (text) => text.trim().replace(/\s+/g, ' ');
+  for (let i = 0; i < css.length; i++) {
+    if (css[i] === '{') {
+      const prelude = css.slice(start, i).trim();
+      if (prelude.startsWith('@')) stack.push(flat(prelude));
+      else selector = prelude;
+      start = i + 1;
+    } else if (css[i] === '}') {
+      if (selector === null) {
+        stack.pop();
+      } else {
+        const bare = selector.replace(/:not\(:where\([^()]*\)\s*\*\)/g, '').split(/,(?![^(]*\))/)
+          .map((s) => flat(s).replace(/^(:is\([^()]*\)|\.tk-[\w-]+|[a-z]+-[a-z0-9-]+)\s*/, '')).sort();
+        const body = css.slice(start, i).split(';').map(flat).filter(Boolean).sort();
+        rules.add(`${stack.join(' ')}|${[...new Set(bare)].join(', ')}|${body.join('; ')}`);
+        selector = null;
+      }
+      start = i + 1;
+    }
+  }
+  return rules;
+}
 
 /** Erster Teil eines Selektors bis zum ersten Kombinator außerhalb von Klammern. */
 function firstCompound(selector) {

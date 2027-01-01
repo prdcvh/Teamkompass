@@ -1,4 +1,224 @@
 /* Globale Styles von <app-member-view> (SCRUM-236): Regel in angular/README.md, „Styles: global statt in der Komponente“. */
+/* ---------- Seite ---------- */
+app-member-view {
+  display: block;
+}
+
+app-member-view .page {
+  display: grid;
+  gap: var(--tk-space-4);
+  max-width: 68.75rem;
+}
+
+app-member-view h2:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
+  margin: 0 0 var(--tk-space-3);
+  font-size: var(--tk-text-lg);
+}
+
+app-member-view .section-title {
+  margin: var(--tk-space-2) 0 calc(var(--tk-space-2) * -1);
+}
+
+app-member-view .muted:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
+  margin: 0;
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+}
+
+app-member-view .notice:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
+  display: grid;
+  justify-items: start;
+  gap: var(--tk-space-3);
+  padding: var(--tk-space-4);
+  color: var(--tk-red);
+  background: var(--tk-soft-red);
+  border-radius: var(--tk-radius-lg);
+}
+
+app-member-view .notice p:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
+  margin: 0;
+}
+
+app-member-view .empty {
+  display: grid;
+  justify-items: center;
+  padding: var(--tk-space-5);
+  color: var(--tk-muted);
+}
+
+app-member-view .header {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--tk-space-4);
+  align-items: center;
+}
+
+/* Platzhalter mit Kürzel (SCRUM-488), darunter die Rückennummer. */
+app-member-view .badge-col {
+  display: grid;
+  justify-items: center;
+  gap: var(--tk-space-1);
+}
+
+app-member-view .number {
+  font-size: var(--tk-text-sm);
+  font-weight: 700;
+}
+
+app-member-view .number::before {
+  content: 'Nr. ';
+  color: var(--tk-muted);
+  font-weight: 400;
+}
+
+app-member-view .who {
+  display: grid;
+  gap: var(--tk-space-1);
+  min-width: 0;
+}
+
+app-member-view .who strong:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
+  font-size: var(--tk-text-lg);
+}
+
+app-member-view .who span:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *),
+app-member-view .who small:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+}
+
+app-member-view .status-line {
+  display: inline-flex;
+  gap: var(--tk-space-2);
+  align-items: center;
+}
+
+app-member-view .grade {
+  display: grid;
+  justify-items: end;
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+}
+
+app-member-view .grade strong:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
+  color: var(--tk-ink);
+  font-size: var(--tk-text-title);
+}
+
+/* SCRUM-139: Belastungsprotokoll (PDF) im Kopfbereich. */
+app-member-view .report-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--tk-space-3);
+}
+
+/* ---------- Auswertung: Diagramme, Kennzahlen, Verlauf ---------- */
+app-member-view .columns {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: var(--tk-space-4);
+}
+
+app-member-view .bars {
+  display: grid;
+  gap: var(--tk-space-3);
+  margin: 0 0 var(--tk-space-4);
+  padding: 0;
+  list-style: none;
+}
+
+app-member-view .bars li:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
+  display: grid;
+  gap: var(--tk-space-1);
+}
+
+app-member-view .bars li > div:first-child:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--tk-text-md);
+}
+
+app-member-view .bar:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
+  height: 8px;
+  overflow: hidden;
+  background: var(--tk-field);
+  border-radius: var(--tk-radius-pill);
+}
+
+app-member-view .bar span:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
+  display: block;
+  height: 100%;
+  background: var(--tk-red-fill);
+}
+
+app-member-view .bar.muted-bar span:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
+  background: var(--tk-muted);
+}
+
+app-member-view .cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.375rem), 1fr));
+  gap: var(--tk-space-3);
+}
+
+app-member-view .stat:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
+  display: grid;
+  gap: var(--tk-space-1);
+  padding: var(--tk-space-4);
+  background: var(--tk-surface);
+  border: 1px solid var(--tk-line);
+  border-radius: var(--tk-radius-lg);
+}
+
+app-member-view .stat span:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+}
+
+app-member-view .stat strong:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
+  font-size: var(--tk-text-lg);
+}
+
+app-member-view .history {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+app-member-view .history li:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--tk-space-3);
+  padding: var(--tk-space-3) 0;
+}
+
+app-member-view .history li + li:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
+  border-top: 1px solid var(--tk-line);
+}
+
+app-member-view .history small:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
+  display: block;
+  color: var(--tk-muted);
+  font-size: var(--tk-text-sm);
+}
+
+app-member-view .history p:not(:where(tk-break-notice, tk-install-hint, tk-connect-email, tk-alerts-panel, tk-status, tk-load-report-action, tk-rsvp-panel, tk-self-report-panel, tk-extra-sessions-card, tk-streak-panel, tk-grade-trend-card, tk-learning-summary, tk-profile-extras, tk-learning-panel, tk-puzzle-panel, app-home-ranking, tk-self-report-history) *) {
+  margin: var(--tk-space-1) 0 0;
+}
+
+app-member-view .badge {
+  align-self: start;
+  display: grid;
+  place-items: center;
+  min-width: 2.75rem;
+  height: 2.75rem;
+  color: var(--tk-red);
+  background: var(--tk-soft-red);
+  border-radius: 50%;
+  font-weight: 700;
+}
+
 /* Nicht breiter: Ab 40rem Kartenbreite schriebe die Anstrengungs-Skala ihre Worte in die Kästchen, dort brächen sie mitten durch. */
 app-member-view .page {
   max-width: 42rem;
