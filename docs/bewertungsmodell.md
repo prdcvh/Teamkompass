@@ -121,15 +121,24 @@ Eine Beobachtung = **ein Kriterium, ein Spieler, ein Tag, eine bewertende Person
 | `value` | 1–4 (Skala oben) |
 | `date` | Beobachtungstag `JJJJ-MM-TT` (nicht in der Zukunft) |
 | `occasion` | Anlass: `training`, `match`, `test`, `other` |
-| `eventId` | optional: der Termin, an dem beobachtet wurde, sonst `null` |
+| `eventId` | optional: der Termin, an dem beobachtet wurde, sonst `null`; beim Anlegen muss es ihn im selben Team geben |
 | `position` | optional: Position, auf der beobachtet wurde, sonst `null` |
 | `source` | Quelle; heute nur `trainer` |
 | `note` | optional, kurze Notiz (max. 300 Zeichen) |
 | `by`, `byUid` | Name und Konto der bewertenden Person |
-| `createdAt` | Zeitpunkt des Speicherns |
+| `createdAt` | Zeitpunkt des Speicherns, vom Server vergeben (SCRUM-493; ältere Einträge: Text vom Gerät) |
+| `originalCreatedAt` | nur bei Einträgen aus einer Sicherung: ursprünglicher Zeitpunkt; `by` ist dann der Name aus der Datei |
 
 - Beobachtungen werden **nie geändert**, nur angelegt oder gelöscht (Fehleintrag löschen und neu anlegen). So bleibt
   der Verlauf nachvollziehbar.
+- **Termin** (SCRUM-492): Die Firestore-Regeln nehmen beim Anlegen nur `eventId: null` oder einen Termin an, den es im
+  selben Team gibt. Wird der Termin später gelöscht, bleibt die Beobachtung mit der alten Kennung stehen.
+  - **Das Datum des Termins wird bewusst nicht geprüft**, `date` darf abweichen. Die App übernimmt Tag und Anlass beim
+    Wählen eines Termins, beide bleiben aber änderbar, und Termine lassen sich nachträglich verschieben. Eine Regel
+    „Tag = Termindatum“ würde solche Eingaben und Sicherungen ablehnen. Maßgeblich für das Profil ist `date`.
+    Anders bei Verhaltensbeobachtungen: Dort muss der Termin im angegebenen Zeitraum liegen (SCRUM-408).
+  - **Wiederherstellen aus einer Sicherung:** Gibt es den Termin weder in der Datei noch in der Datenbank, wird die
+    Beobachtung ohne Termin angelegt; die Zusammenfassung vor dem Einspielen nennt die Anzahl.
 - **SCRUM-268** kann darauf aufsetzen: mehrere Trainer = mehrere Dokumente mit verschiedenem `byUid` am selben Tag und
   Kriterium; weitere Quellen (z. B. Selbsteinschätzung) = neuer Wert für `source`; genauere Anker = neue Rasterversion.
   Diese Version baut **keine** Logik für Uneinigkeit; das Profil mittelt einfach alle Beobachtungen.

@@ -48,6 +48,8 @@ const ALLOWED = {
   "core/export/backup-check.ts": "Sicherung einspielen: prueft nur den Aufbau des Abschnitts Reife-Angaben in der Datei (aus backup-import.ts ausgelagert, SCRUM-274)",
   "core/export/revoked-consent.ts": "Sicherung einspielen (SCRUM-416): Widerruf in der Datenbank – Reife-Angaben ohne Groessen der Eltern, fremde Vereine gar nicht",
   "core/export/export.ts": "Datensicherung (SCRUM-280, PO 04.11.2026): Reife-Angaben je Spieler, Export nur fuer Trainer",
+  "core/export/export-reports.ts": "Datensicherung (nur Trainer): Lesen der Angaben je Spieler, unveraendert aus pages/export/export.ts verschoben (Zeilengrenze, SCRUM-576); keine Auswertung und kein Bericht",
+  "core/export/backup-coverage.ts": "Liste, was die Datensicherung abdeckt (SCRUM-576): nennt nur den Pfad players/*/maturity, liest und schreibt keine Daten",
   "pages/export/export.ts": "liest die Reife-Angaben fuer Sicherung und Einspielen (nur Trainer)",
   "pages/event-rating/event-details.ts": "Bio-Banding bei Trainings, nur Trainer/Medizin",
   "pages/team-analysis/development-view-card.ts": "nur Trainer; Hinweistext zum Team-Vergleich (SCRUM-386)",

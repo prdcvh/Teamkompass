@@ -2,11 +2,11 @@ import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { authErrorMessage, errorCode } from '../auth/auth-errors';
 import { SessionService } from '../auth/session.service';
 import { PlayerRecordsApi } from '../firebase/player-records.api';
+import { accountName } from '../shared/account-name';
 import { todayIso } from '../shared/dates';
 import {
   type BehaviorObservation,
   type EvidenceEvent,
-  MAX_BY,
   type ObservationDraft,
   type ObservationErrors,
   calibratedHistory,
@@ -29,8 +29,8 @@ export class BehaviorObservationsService {
   private readonly session = inject(SessionService);
 
   readonly visible = computed(() => this.session.role() === 'trainer');
-  /** Name, der als bewertender Trainer eingetragen wird. */
-  readonly author = computed(() => (this.session.displayName().trim() || this.session.email() || 'Trainer').slice(0, MAX_BY));
+  /** Name, der als bewertender Trainer eingetragen wird (genau das verlangen die Regeln, SCRUM-493). */
+  readonly author = computed(() => accountName(this.session.email()));
   readonly uid = computed(() => this.session.uid());
 
   readonly playerId = signal<string | null>(null);
@@ -105,7 +105,7 @@ export class BehaviorObservationsService {
     if (Object.keys(errors).length > 0) return errors;
     const observation = observationFromDraft(draft, { id: `bo${crypto.randomUUID()}`, date: today, by: this.author(), byUid: uid, createdAt: new Date().toISOString() });
     try {
-      await this.api.savePlayerRecord(playerId, 'behaviorObservations', observation.id, docFromObservation(observation));
+      await this.api.saveStampedRecord(playerId, 'behaviorObservations', observation.id, docFromObservation(observation));
       this.observations.update((list) => [...list.filter((entry) => entry.id !== observation.id), observation]);
       return {};
     } catch (error) {

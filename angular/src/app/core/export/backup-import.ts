@@ -12,14 +12,17 @@ import { docFromRating, ratingFromDoc } from '../ratings/rating';
 import { SERVER_TIME, gradesDoc, valuesDoc } from '../ratings/player-view';
 import { absenceFromDoc, docFromAbsence } from '../records/absence';
 import { docFromFieldTest, fieldTestFromDoc, isFieldTestDoc } from '../records/field-test';
+import { timeText } from '../shared/time-text';
 import { docFromMeasurement, measurementFromDoc } from '../records/measurement';
 import { docFromMaturityInputs, hasMaturityData, maturityInputsFromDoc } from '../records/maturity';
 import { docFromPlan, planFromDoc } from '../records/plan';
 import { isConsentRevoked } from '../player/player';
 import { todayIso } from '../shared/dates';
 import { type ObservationState, type ObservationSummary, observationLines, observationOperations, observationSummary, parseObservations } from './observation-restore';
+import { type StoredReviews, restoredMeasurement } from './measurement-review-restore';
 import { REPORT_GROUPS } from './skipped-reports';
 import { type ExtraSessionState, extraSessionLines, extraSessionOperations, parseExtraSessions } from './extra-session-restore';
+import { type TeamContent, type TeamContentDocs, type TeamContentSummary, parseTeamContent, teamContentLines, teamContentOperations, teamContentSummary } from './team-content';
 export { MAX_BACKUP_BYTES, type BackupCheck, isBackupId, validateBackup } from './backup-check';
 import { type RevokedConsent, type RevokedSummary, keepRevokedConsent, revokedLines, summarizeRevoked } from './revoked-consent';
 
@@ -61,6 +64,8 @@ export interface Backup {
   readonly competenceObservations: Readonly<Record<string, readonly Doc[]>>;
   /** Einheiten außerhalb des Teams (SCRUM-274), nur mit bekannten Feldern; Einspielen: planExtraSessions. */
   readonly extraSessions: Readonly<Record<string, readonly Doc[]>>;
+  /** Wissen, Lernpfade und Rätsel (SCRUM-576); ältere Dateien: leer. */
+  readonly content: TeamContent;
   /** Nur gesetzt, wenn die Datei eine nicht leere Startelf enthält (wie Live-App: sonst bleibt die bestehende). */
   readonly lineup: Doc | null;
 }
@@ -119,35 +124,36 @@ export function parseBackup(raw: Record<string, unknown>, today: string, newId: 
     growthSpurts,
     selfReports: reports('selfReports'),
     wellness: reports('wellness'),
-    growthReviews: restorableReviews(parseObservations(raw, 'growthReviews', playerIds), today),
-    behaviorObservations: parseObservations(raw, 'behaviorObservations', playerIds),
-    competenceObservations: parseObservations(raw, 'competenceObservations', playerIds),
+    growthReviews: withoutFuture(withTextTime(parseObservations(raw, 'growthReviews', playerIds)), today),
+    behaviorObservations: withTextTime(parseObservations(raw, 'behaviorObservations', playerIds)),
+    competenceObservations: withTextTime(parseObservations(raw, 'competenceObservations', playerIds)),
     extraSessions: parseExtraSessions(raw, playerIds),
+    content: parseTeamContent(raw, playerIds, today),
     lineup: lineupIsEmpty(lineup) ? null : docFromLineup(lineup),
   };
 }
 
-/**
- * Wachstums-Prüfungen aus der Datei so, wie die Regeln sie annehmen (SCRUM-397): Ein Datum in der Zukunft lehnen sie ab
- * (das würde das Einspielen abbrechen); ein Zeitstempel als Objekt (Export einer älteren App-Version) wird zum Text.
- */
-function restorableReviews(groups: Record<string, Doc[]>, today: string): Record<string, Doc[]> {
-  const result: Record<string, Doc[]> = {};
-  for (const [playerId, items] of Object.entries(groups)) {
-    const valid = items
-      .filter((item) => !(isDay(item['date']) && String(item['date']) > today))
-      .map((item) => {
-        const seconds = (item['createdAt'] as { seconds?: unknown } | null | undefined)?.seconds;
-        return typeof seconds === 'number' ? { ...item, createdAt: new Date(seconds * 1000).toISOString() } : item;
-      });
-    if (valid.length) result[playerId] = valid;
-  }
-  return result;
+/** Zeitstempel als Objekt (Export einer App-Version, die ihn noch nicht umwandelte) wird zum Text, wie ihn die Regeln annehmen. */
+function withTextTime(groups: Record<string, Doc[]>): Record<string, Doc[]> {
+  return Object.fromEntries(
+    Object.entries(groups).map(([playerId, items]) => [playerId, items.map((item) => (item['createdAt'] && typeof item['createdAt'] === 'object' ? { ...item, createdAt: timeText(item['createdAt']) } : item))]),
+  );
 }
 
-/** Wiederhergestellte Wachstums-Prüfung: `createdAt` vom Server (Regeln, SCRUM-397), der ursprüngliche Zeitpunkt bleibt. */
+/** Wachstums-Prüfungen ohne solche mit einem Datum in der Zukunft: die Regeln lehnen sie ab, das Einspielen bräche ab (SCRUM-397). */
+function withoutFuture(groups: Record<string, Doc[]>, today: string): Record<string, Doc[]> {
+  return Object.fromEntries(
+    Object.entries(groups)
+      .map(([playerId, items]) => [playerId, items.filter((item) => !(isDay(item['date']) && String(item['date']) > today))] as const)
+      .filter(([, items]) => items.length > 0),
+  );
+}
+
+/**
+ * Wiederhergestellte Wachstums-Prüfung oder Beobachtung: `createdAt` vom Server (Regeln, SCRUM-397, SCRUM-493), der
+ * ursprüngliche Zeitpunkt bleibt.
+ */
 function withServerTime(operation: BackupOperation): BackupOperation {
-  if (operation.path[2] !== 'growthReviews') return operation;
   return { ...operation, data: { ...operation.data, createdAt: SERVER_TIME, originalCreatedAt: operation.data['createdAt'] } };
 }
 
@@ -167,6 +173,8 @@ export interface CurrentIds {
   readonly observations?: ObservationState;
   /** Einheiten außerhalb des Teams in der Datenbank (SCRUM-274); fehlt = nichts vorhanden. */
   readonly extraSessions?: ExtraSessionState;
+  /** Wissen, Lernpfade und Rätsel in der Datenbank (SCRUM-576); fehlt = nichts vorhanden. */
+  readonly content?: TeamContentDocs;
 }
 
 export interface Split {
@@ -190,6 +198,8 @@ export interface BackupSummary {
   readonly observations: ObservationSummary;
   /** Einheiten außerhalb des Teams (SCRUM-274): fertige Zeilen für die Zusammenfassung. */
   readonly extraSessions: readonly string[];
+  /** Wissen, Lernpfade und Rätsel (SCRUM-576). */
+  readonly content: TeamContentSummary;
   readonly lineup: boolean;
   /** Was wegen widerrufener Einwilligung in der Datenbank anders eingespielt wird (SCRUM-416). */
   readonly revoked: RevokedSummary;
@@ -229,6 +239,7 @@ export function summarizeBackup(current: CurrentIds, file: Backup, today: string
     growthSpurts: backup.growthSpurts,
     observations: observationSummary(backup, current.observations, current.revoked),
     extraSessions: extraSessionLines(backup, current.extraSessions, current.revoked, today),
+    content: teamContentSummary(backup.content, current.content),
     lineup: backup.lineup !== null,
     revoked: summarizeRevoked(current.revoked, file, backup, (id) => canRestoreMaturity(backup.maturity[id], current.maturity?.get(id) ?? null)),
   };
@@ -247,7 +258,8 @@ function canRestoreMaturity(doc: Doc, existing: Doc | null): boolean {
 }
 
 export function overwriteCount(summary: BackupSummary): number {
-  return [summary.players, summary.events, summary.opponents, summary.plans, summary.absences, summary.measurements].reduce((sum, part) => sum + part.overwritten, 0);
+  const { knowledge, learningPaths, confirmedLevels, puzzles } = summary.content;
+  return [summary.players, summary.events, summary.opponents, summary.plans, summary.absences, summary.measurements, knowledge, learningPaths, confirmedLevels, puzzles].reduce((sum, part) => sum + part.overwritten, 0);
 }
 
 /** Zeilen für die Zusammenfassung vor dem Einspielen, z. B. „Spieler: 2 neu, 1 wird aktualisiert“. */
@@ -266,6 +278,7 @@ export function summaryLines(summary: BackupSummary): string[] {
     summary.growthSpurts ? `Einordnung zur Wachstumsspitze: ${summary.growthSpurts} Spieler werden nicht eingespielt – vorhandene Einträge bleiben, sonst bitte im Profil neu eintragen` : '',
     ...observationLines(summary.observations),
     ...summary.extraSessions,
+    ...teamContentLines(summary.content),
     summary.lineup ? 'Startelf: wird aus der Sicherung übernommen' : '',
     ...revokedLines(summary.revoked),
   ].filter(Boolean);
@@ -277,6 +290,8 @@ export interface BackupOperation {
   readonly merge: boolean;
   /** Einzeln und nach allen anderen schreiben (Wachstums-Prüfungen, Beobachtungen, Einheiten außerhalb des Teams). */
   readonly alone?: boolean;
+  /** Gleicher Wert: gemeinsam in einem eigenen Schreibvorgang (Rätsel und Lösung, SCRUM-576). */
+  readonly together?: string;
 }
 
 /**
@@ -291,7 +306,9 @@ export function backupOperations(
     revoked?: RevokedConsent;
     existingMaturity?: ReadonlyMap<string, Doc | null>;
     observations?: ObservationState;
+    storedReviews?: StoredReviews;
     extraSessions?: ExtraSessionState;
+    content?: TeamContentDocs;
     now?: Date;
   } = {},
 ): BackupOperation[] {
@@ -319,7 +336,11 @@ export function backupOperations(
   }
   for (const name of GROUPS) {
     for (const [playerId, items] of Object.entries(backup[name])) {
-      for (const item of items) ops.push({ path: ['players', playerId, name, String(item['id'])], data: { ...item, playerId }, merge: false });
+      for (const item of items) {
+        const id = String(item['id']);
+        const data = name === 'measurements' ? restoredMeasurement(item, options.storedReviews?.get(playerId)?.get(id), uid) : item;
+        ops.push({ path: ['players', playerId, name, id], data: { ...data, playerId }, merge: false });
+      }
     }
   }
   // Reife-Angaben (SCRUM-280): vollständig überschreiben wie beim Speichern im Profil. Den Nachweis des Einverständnisses
@@ -350,5 +371,6 @@ export function backupOperations(
   for (const opponent of backup.opponents) ops.push({ path: ['opponents', String(opponent['id'])], data: opponent, merge: false });
   // Zusammenführen (merge): die je Spiel gespeicherten Aufstellungen im selben Dokument dürfen nicht verloren gehen.
   if (backup.lineup) ops.push({ path: ['meta', 'lineup'], data: backup.lineup, merge: true });
+  ops.push(...teamContentOperations(backup.content, options.content));
   return ops;
 }

@@ -2,7 +2,8 @@
  * Datenexport (JSON): Sicherung aller Teamdaten als Datei. Enthält Spieler, Events mit allen Bewertungen, Förderpläne,
  * Abwesenheiten, Messwerte, die Angaben nach dem Termin (Anstrengung `selfReports`, Befinden `wellness`, SCRUM-138),
  * die Angaben für den Reife-Kompass (`maturity`, SCRUM-190), Wachstums-Prüfungen sowie Verhaltens- und Kompetenzbeobachtungen (SCRUM-411), Einheiten außerhalb des Teams (`extraSessions`, SCRUM-274) und Gegnerprofile in demselben Aufbau wie die Dokumente in der
- * Datenbank. Exportiert werden nur Daten, die der Trainer ohnehin lesen darf (der Export ist nur für Trainer). Interne
+ * Datenbank, dazu Wissen, Lernpfade und Rätsel (SCRUM-576, team-content.ts). Welche Sammlung dabei ist und welche aus welchem
+ * Grund nicht, steht in backup-coverage.ts. Exportiert werden nur Daten, die der Trainer ohnehin lesen darf (der Export ist nur für Trainer). Interne
  * Trainer-Notizen (privateNotes) und gemeldete Beschwerden im Befinden (SCRUM-495) gehören bewusst nicht dazu. Spieler mit widerrufener Einwilligung werden vor dem
  * Export benannt (SCRUM-51), damit niemand sie unbemerkt weitergibt.
  */
@@ -13,11 +14,13 @@ import { type Player, docFromPlayer, isConsentRevoked } from '../player/player';
 import { type Rating, docFromRating } from '../ratings/rating';
 import { type Absence, docFromAbsence } from '../records/absence';
 import { type FieldTestResult, docFromFieldTest } from '../records/field-test';
+import { timeText } from '../shared/time-text';
 import { type Measurement, docFromMeasurement } from '../records/measurement';
 import { type DevelopmentPlan, docFromPlan } from '../records/plan';
 import { type MaturityInputs, docFromMaturityInputs, hasStoredMaturityData } from '../records/maturity';
 import { OBSERVATION_GROUPS, observationDoc } from './observation-restore';
 import { extraSessionExportDoc } from './extra-session-restore';
+import { type TeamContent, type TeamContentDocs, teamContentExport } from './team-content';
 import { WELLNESS_FIELDS, selfReportFromDoc } from '../self-report/self-report';
 import { type RatingsByEvent } from '../team/team';
 
@@ -45,11 +48,13 @@ export interface ExportInput {
   readonly competenceObservations?: ReadonlyMap<string, readonly RawDoc[]>;
   /** Rohdokumente `players/{id}/extraSessions` (SCRUM-274); bei widerrufener Einwilligung weggelassen. */
   readonly extraSessions?: ReadonlyMap<string, readonly RawDoc[]>;
+  /** Wissen, Lernpfade und Rätsel als Rohdokumente (SCRUM-576). */
+  readonly content?: TeamContentDocs;
 }
 
 type Doc = Record<string, unknown>;
 
-export interface ExportData {
+export interface ExportData extends TeamContent {
   readonly app: 'TeamKompass';
   readonly teamId: string;
   readonly exportedAt: string;
@@ -84,12 +89,11 @@ function reportDoc(raw: RawDoc, fields: readonly string[]): Doc {
 }
 
 /**
- * Wachstums-Prüfung (SCRUM-397): `createdAt` als ISO-Text, wann sie ursprünglich dokumentiert wurde – der
- * Server-Zeitstempel wäre als JSON nicht wieder einspielbar.
+ * Wachstums-Prüfungen und Beobachtungen (SCRUM-397, SCRUM-493): `createdAt` als ISO-Text, wann sie ursprünglich
+ * eingetragen wurden – der Server-Zeitstempel wäre als JSON nicht wieder einspielbar.
  */
-function reviewTime(data: RawDoc['data']): Doc {
-  const created = data['originalCreatedAt'] ?? data['createdAt'];
-  return { createdAt: typeof created === 'string' ? created : (isoOf(created) ?? '') };
+function createdTime(data: RawDoc['data']): Doc {
+  return { createdAt: timeText(data['originalCreatedAt'] ?? data['createdAt']) };
 }
 
 // Das Konto (`byUid`, SCRUM-494) bleibt bewusst weg: Die Datei soll keine Konto-Kennungen weitergeben.
@@ -108,13 +112,14 @@ function byPlayer<T>(source: ReadonlyMap<string, readonly T[]>, players: readonl
 
 export function buildExport(input: ExportInput): ExportData {
   const { players } = input;
+  const content = input.content ?? { settings: null, sharedKnowledge: [], learningPaths: [], learningProgress: [], puzzles: [], puzzleSolutions: [] };
   const ratingsOf = (eventId: string): Record<string, Doc> => {
     const result: Record<string, Doc> = {};
     for (const [playerId, rating] of input.ratings.get(eventId) ?? new Map<string, Rating>()) result[playerId] = docFromRating(rating);
     return result;
   };
-  const observations = (group: (typeof OBSERVATION_GROUPS)[number], extra: (data: RawDoc['data']) => Doc = () => ({})) =>
-    byPlayer(input[group] ?? new Map<string, readonly RawDoc[]>(), players, (raw) => ({ id: raw.id, ...observationDoc(raw.data, group), ...extra(raw.data) }));
+  const observations = (group: (typeof OBSERVATION_GROUPS)[number]) =>
+    byPlayer(input[group] ?? new Map<string, readonly RawDoc[]>(), players, (raw) => ({ id: raw.id, ...observationDoc(raw.data, group), ...createdTime(raw.data) }));
   return {
     app: 'TeamKompass',
     teamId: input.teamId,
@@ -135,7 +140,7 @@ export function buildExport(input: ExportInput): ExportData {
     ),
     selfReports: byPlayer(input.selfReports ?? new Map(), players, (raw) => reportDoc(raw, SELF_REPORT_FIELDS), (raw) => selfReportFromDoc(raw.id, raw.data) !== null),
     wellness: byPlayer(input.wellness ?? new Map(), players, (raw) => reportDoc(raw, WELLNESS_DOC_FIELDS)),
-    growthReviews: observations('growthReviews', reviewTime),
+    growthReviews: observations('growthReviews'),
     behaviorObservations: observations('behaviorObservations'),
     competenceObservations: observations('competenceObservations'),
     // Einheiten außerhalb des Teams (SCRUM-274): bei widerrufener Einwilligung nicht anzeigen, also auch nicht exportieren.
@@ -150,6 +155,7 @@ export function buildExport(input: ExportInput): ExportData {
       }),
     ),
     opponents: [...input.opponents].sort((a, b) => a.name.localeCompare(b.name, 'de')).map((opponent) => ({ id: opponent.id, ...docFromOpponent(opponent) })),
+    ...teamContentExport(content, new Set(players.map((player) => player.id))),
   };
 }
 

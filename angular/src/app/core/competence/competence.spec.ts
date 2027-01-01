@@ -108,7 +108,18 @@ describe('Bisheriges Modell (Eventnoten) bleibt unverändert', () => {
 describe('Beobachtungen', () => {
   it('Dokument hin und zurück', () => {
     const entry = obs('tactics.scanning', 3, '2026-11-02', { eventId: 'e1', position: 'ZM', note: 'zweimal Schulterblick' });
-    expect(observationFromDoc(entry.id, docFromObservation(entry))).toEqual(entry);
+    // Den Zeitpunkt vergibt beim Speichern der Server, nicht das Handy (SCRUM-493).
+    expect(docFromObservation(entry)).not.toHaveProperty('createdAt');
+    expect(observationFromDoc(entry.id, { ...docFromObservation(entry), createdAt: entry.createdAt })).toEqual(entry);
+  });
+
+  it('liest den Zeitpunkt als Server-Zeitstempel, alten Text oder aus einer Sicherung (SCRUM-493)', () => {
+    const doc = docFromObservation(obs('tactics.scanning', 3, '2026-11-02'));
+    const server = { toDate: () => new Date('2026-11-02T18:00:00.000Z') };
+    expect(observationFromDoc('a', { ...doc, createdAt: server })).toMatchObject({ createdAt: '2026-11-02T18:00:00.000Z' });
+    expect(observationFromDoc('a', { ...doc, createdAt: server })).not.toHaveProperty('restored');
+    expect(observationFromDoc('b', { ...doc, createdAt: null })).toMatchObject({ createdAt: '' });
+    expect(observationFromDoc('c', { ...doc, createdAt: server, originalCreatedAt: '2026-09-02T10:00:00Z' })).toMatchObject({ createdAt: '2026-09-02T10:00:00Z', restored: true });
   });
 
   it('verwirft unlesbare Dokumente, behält unbekannte Kriterien', () => {

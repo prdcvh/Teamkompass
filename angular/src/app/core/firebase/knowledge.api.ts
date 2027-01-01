@@ -29,6 +29,14 @@ export class KnowledgeApi {
     );
   }
 
+  /** Einmaliges Lesen beider Ablagen für die Datensicherung (SCRUM-576; nur Trainer). */
+  async readAll(): Promise<{ settings: Readonly<Record<string, unknown>> | null; shared: RawDoc[] }> {
+    const { db } = await this.connection.get();
+    const { collection, doc, getDoc, getDocs } = await import('firebase/firestore');
+    const [settings, shared] = await Promise.all([getDoc(doc(db, 'teams', this.team.id(), 'meta', 'settings')), getDocs(collection(db, 'teams', this.team.id(), 'sharedKnowledge'))]);
+    return { settings: settings.exists() ? settings.data() : null, shared: shared.docs.map((entry) => ({ id: entry.id, data: entry.data() })) };
+  }
+
   /** Legt den Eintrag an oder ersetzt ihn; andere Einträge und Einstellungen bleiben unberührt. */
   async saveEntry(id: string, data: Readonly<Record<string, unknown>>): Promise<void> {
     const { db } = await this.connection.get();

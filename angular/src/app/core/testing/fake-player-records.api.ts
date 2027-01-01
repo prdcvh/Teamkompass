@@ -119,8 +119,8 @@ export class FakePlayerRecordsApi implements Pick<PlayerRecordsApi, keyof Player
   }
 
   /** Wie im Original ergänzt die „Server-Seite“ den Zeitpunkt. */
-  async saveGrowthReview(playerId: string, id: string, data: Readonly<Record<string, unknown>>): Promise<void> {
-    await this.savePlayerRecord(playerId, 'growthReviews', id, { ...data, createdAt: { toDate: () => new Date() } });
+  async saveStampedRecord(playerId: string, name: 'growthReviews' | 'behaviorObservations', id: string, data: Readonly<Record<string, unknown>>): Promise<void> {
+    await this.savePlayerRecord(playerId, name, id, { ...data, createdAt: { toDate: () => new Date() } });
   }
 
   saveMeasurementReviewError: unknown = null;
@@ -133,7 +133,7 @@ export class FakePlayerRecordsApi implements Pick<PlayerRecordsApi, keyof Player
     if (!current) throw new Error('not-found');
     const rest = { ...current };
     delete rest['review'];
-    this.playerRecords.get(key)!.set(id, review ? { ...rest, review } : rest);
+    this.playerRecords.get(key)!.set(id, review ? { ...rest, review: { ...review, at: { toDate: () => new Date() } } } : rest);
     this.emitRecords(key);
   }
 
