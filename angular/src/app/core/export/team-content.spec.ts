@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BACKUP_COVERAGE } from './backup-coverage';
 import { backupOperations, overwriteCount, parseBackup, summarizeBackup, summaryLines, validateBackup } from './backup-import';
 import { buildExport } from './export';
-import { type TeamContentDocs, teamContentOperations, teamContentSummary } from './team-content';
+import { type TeamContentDocs, teamContentLines, teamContentOperations, teamContentSummary } from './team-content';
 import { SERVER_TIME } from '../ratings/player-view';
 import type { Player } from '../player/player';
 
@@ -68,7 +68,7 @@ describe('SCRUM-576: Wissen, Lernpfade und Rätsel in der Datensicherung', () =>
     const summary = summarizeBackup({ ...noIds, content: empty }, backup);
     expect(summaryLines(summary)).toEqual(expect.arrayContaining([
       'Wissen-Einträge: 2 neu, 0 werden aktualisiert',
-      'Wissen-Einträge: 1 davon werden wieder für Spieler und Eltern sichtbar',
+      'Wissen-Einträge: 1 davon wird wieder für Spieler und Eltern sichtbar',
       'Lernpfade: 1 neu, 0 werden aktualisiert',
       'Bestätigte Lernpfad-Stufen: 1 neu, 0 werden aktualisiert',
       'Rätsel: 1 neu, 0 werden aktualisiert',
@@ -88,6 +88,7 @@ describe('SCRUM-576: Wissen, Lernpfade und Rätsel in der Datensicherung', () =>
     const paths = teamContentOperations(backup.content, now).map((op) => op.path.join('/'));
     expect(paths.filter((p) => p.startsWith('sharedKnowledge') || p === 'meta/settings')).toEqual([]);
     expect(teamContentSummary(backup.content, now)).toMatchObject({ keptAudience: 2, released: 0, knowledge: { created: 0, overwritten: 0 } });
+    expect(teamContentLines(teamContentSummary(backup.content, now))).toContain('Wissen-Einträge: 2 bleiben unverändert, weil die Freigabe inzwischen anders ist');
   });
 
   it('ein Rätsel ohne Lösung wird nur angelegt, nie über ein vorhandenes geschrieben', () => {

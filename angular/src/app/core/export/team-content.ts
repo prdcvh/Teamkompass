@@ -212,16 +212,18 @@ export function teamContentSummary(content: TeamContent, state: TeamContentDocs 
   };
 }
 
+const kept = (count: number) => `${count} ${count === 1 ? 'bleibt' : 'bleiben'} unverändert`;
+
 export function teamContentLines(summary: TeamContentSummary): string[] {
   const line = (label: string, part: Split) => (part.created || part.overwritten ? `${label}: ${part.created} neu, ${part.overwritten} werden aktualisiert` : '');
   return [
     line('Wissen-Einträge', summary.knowledge),
-    summary.released ? `Wissen-Einträge: ${summary.released} davon werden wieder für Spieler und Eltern sichtbar` : '',
-    summary.keptAudience ? `Wissen-Einträge: ${summary.keptAudience} bleiben unverändert, weil ihre Freigabe inzwischen anders ist` : '',
+    summary.released ? `Wissen-Einträge: ${summary.released} davon ${summary.released === 1 ? 'wird' : 'werden'} wieder für Spieler und Eltern sichtbar` : '',
+    summary.keptAudience ? `Wissen-Einträge: ${kept(summary.keptAudience)}, weil die Freigabe inzwischen anders ist` : '',
     line('Lernpfade', summary.learningPaths),
     line('Bestätigte Lernpfad-Stufen', summary.confirmedLevels),
     line('Rätsel', summary.puzzles),
-    summary.keptPuzzles ? `Rätsel: ${summary.keptPuzzles} bleiben unverändert, weil die Datei dazu keine Lösung enthält` : '',
+    summary.keptPuzzles ? `Rätsel: ${kept(summary.keptPuzzles)}, weil die Datei dazu keine Lösung enthält` : '',
   ].filter(Boolean);
 }
 

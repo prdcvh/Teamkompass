@@ -74,7 +74,7 @@ describe('Export: Wissen, Lernpfade und Rätsel', () => {
     });
     const dialog = root(fixture).querySelector('.backup-dialog')!;
     expect(dialog.textContent).toContain('Wissen-Einträge: 1 neu, 0 werden aktualisiert');
-    expect(dialog.textContent).toContain('1 bleiben unverändert, weil ihre Freigabe inzwischen anders ist');
+    expect(dialog.textContent).toContain('1 bleibt unverändert, weil die Freigabe inzwischen anders ist');
     expect(dialog.textContent).toContain('Rätsel: 1 neu');
     [...dialog.querySelectorAll<HTMLButtonElement>('button')].find((entry) => entry.textContent?.trim() === 'Sicherung einspielen')!.click();
     await vi.waitFor(() => expect(writes).toHaveLength(1));
